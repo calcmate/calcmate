@@ -149,7 +149,11 @@ def main():
     print("[1] Parity 실행 중...")
     from modules.factory.ground_truth import get_ground_truth_registry
     gt_registry = get_ground_truth_registry()
-    gt_registry.add(gt_suite)
+    existing_suite = gt_registry.get(gt_suite.suite_id)
+    if existing_suite:
+        gt_suite = existing_suite
+    else:
+        gt_registry.add(gt_suite)
     
     parity_report = parity_runner.run(
         suite_id=gt_suite.suite_id,
