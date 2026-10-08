@@ -27,27 +27,41 @@ class GroundTruthSource(str, Enum):
 class GroundTruthCase:
     """단일 Ground Truth 테스트 케이스."""
     id: str = field(default_factory=lambda: str(uuid4()))
+    case_id: str = ""  # 사용자 정의 케이스 ID (예: GT1_1억_5%_30년)
     calculator_id: str = ""
     tier: str = "C"  # S | C | R
     inputs: dict[str, Any] = field(default_factory=dict)
     expected_outputs: dict[str, Any] = field(default_factory=dict)
     source: GroundTruthSource = GroundTruthSource.BENCHMARK
     source_reference: str = ""  # 출처 상세 (URL, 문서명, 페이지 등)
+    evidence_ref: str | None = None  # EvidenceRecord ID 연결 (옵션)
     tolerance: float = 1e-9  # 허용 오차 (절대값)
+    tolerance_interest: float | None = None  # 총이자 별도 tolerance
+    tolerance_total_payment: float | None = None  # 총납입액 별도 tolerance
     effective_date: date = field(default_factory=date.today)
+    effective_from: date = field(default_factory=date.today)
+    effective_to: date | None = None
+    semantic_class: str = ""  # A/B/C/D 분류 (확장 필드)
     notes: str = ""
 
     def to_dict(self) -> dict:
         return {
             "id": self.id,
+            "case_id": self.case_id,
             "calculator_id": self.calculator_id,
             "tier": self.tier,
             "inputs": self.inputs,
             "expected_outputs": self.expected_outputs,
             "source": self.source.value,
             "source_reference": self.source_reference,
+            "evidence_ref": self.evidence_ref,
             "tolerance": self.tolerance,
+            "tolerance_interest": self.tolerance_interest,
+            "tolerance_total_payment": self.tolerance_total_payment,
             "effective_date": self.effective_date.isoformat(),
+            "effective_from": self.effective_from.isoformat(),
+            "effective_to": self.effective_to.isoformat() if self.effective_to else None,
+            "semantic_class": self.semantic_class,
             "notes": self.notes,
         }
 
@@ -55,15 +69,24 @@ class GroundTruthCase:
     def from_dict(cls, data: dict) -> "GroundTruthCase":
         return cls(
             id=data.get("id", str(uuid4())),
+            case_id=data.get("case_id", data.get("id", "")),
             calculator_id=data.get("calculator_id", ""),
             tier=data.get("tier", "C"),
             inputs=data.get("inputs", {}),
             expected_outputs=data.get("expected_outputs", {}),
             source=GroundTruthSource(data.get("source", "BENCHMARK")),
             source_reference=data.get("source_reference", ""),
+            evidence_ref=data.get("evidence_ref"),
             tolerance=data.get("tolerance", 1e-9),
+            tolerance_interest=data.get("tolerance_interest"),
+            tolerance_total_payment=data.get("tolerance_total_payment"),
             effective_date=date.fromisoformat(data["effective_date"])
                 if data.get("effective_date") else date.today(),
+            effective_from=date.fromisoformat(data["effective_from"])
+                if data.get("effective_from") else date.today(),
+            effective_to=date.fromisoformat(data["effective_to"])
+                if data.get("effective_to") else None,
+            semantic_class=data.get("semantic_class", ""),
             notes=data.get("notes", ""),
         )
 
@@ -74,6 +97,8 @@ class GroundTruthSuite:
     suite_id: str = field(default_factory=lambda: str(uuid4()))
     calculator_id: str = ""
     version: str = "1.0.0"
+    spec_version: str = "1.0.0"
+    status: str = "DRAFT"  # DRAFT | RELEASED | DEPRECATED
     cases: list[GroundTruthCase] = field(default_factory=list)
     created_at: str = field(default_factory=lambda: date.today().isoformat())
     updated_at: str = field(default_factory=lambda: date.today().isoformat())
@@ -99,9 +124,11 @@ class GroundTruthSuite:
             "suite_id": self.suite_id,
             "calculator_id": self.calculator_id,
             "version": self.version,
+            "spec_version": getattr(self, "spec_version", "1.0.0"),
+            "status": getattr(self, "status", "DRAFT"),
             "cases": [c.to_dict() for c in self.cases],
-            "created_at": self.created_at,
-            "updated_at": self.updated_at,
+            "created_at": getattr(self, "created_at", date.today().isoformat()),
+            "updated_at": getattr(self, "updated_at", date.today().isoformat()),
         }
 
     @classmethod
@@ -110,6 +137,8 @@ class GroundTruthSuite:
             suite_id=data.get("suite_id", str(uuid4())),
             calculator_id=data.get("calculator_id", ""),
             version=data.get("version", "1.0.0"),
+            spec_version=data.get("spec_version", "1.0.0"),
+            status=data.get("status", "DRAFT"),
             cases=[GroundTruthCase.from_dict(c) for c in data.get("cases", [])],
             created_at=data.get("created_at", date.today().isoformat()),
             updated_at=data.get("updated_at", date.today().isoformat()),
@@ -186,3 +215,31 @@ def validate_ground_truth_case(case: GroundTruthCase) -> tuple[bool, list[str]]:
                 errors.append(f"output '{key}' has suspiciously precise value (possible AI-generated): {value}")
 
     return len(errors) == 0, errors
+
+
+# Persistence exports
+from modules.factory.ground_truth.loader import load_suite, load_latest, LoaderError
+from modules.factory.ground_truth.repository import PersistenceGroundTruthRegistry, RepositoryError, get_ground_truth_registry
+from modules.factory.ground_truth.validator import validate_suite_file, validate_all, ValidationError
+from modules.factory.ground_truth.migrate_loan import migrate_loan_ground_truth, verify_migration
+
+__all__ = [
+    "GroundTruthSource",
+    "GroundTruthCase",
+    "GroundTruthSuite",
+    "GroundTruthRegistry",
+    "get_ground_truth_registry",
+    "validate_ground_truth_case",
+    # Persistence
+    "load_suite",
+    "load_latest",
+    "LoaderError",
+    "PersistenceGroundTruthRegistry",
+    "RepositoryError",
+    "get_ground_truth_registry",
+    "validate_suite_file",
+    "validate_all",
+    "ValidationError",
+    "migrate_loan_ground_truth",
+    "verify_migration",
+]
