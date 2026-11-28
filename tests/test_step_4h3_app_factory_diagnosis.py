@@ -113,10 +113,10 @@ def _gen_app(monkeypatch, name):
 # P0-1: 고아 레코드(DB에만 존재) 자동 정리
 # ══════════════════════════════════════════════════════════════════════════
 
-def test_orphan_db_only_record_is_auto_cleaned_and_retry_succeeds(monkeypatch):
-    """재현: 이전 시도가 DB(calculators+app_templates)에는 저장됐지만 v3
-    Registry에는 없는 상태(고아). 수정 후: 동일 slug 재시도 시 고아를 자동
-    정리하고 정상적으로 새로 저장되어야 한다(기존엔 '이미 등록됨(DB)'로 영구 차단)."""
+def test_orphan_db_only_record_is_blocked_without_auto_cleanup(monkeypatch):
+    """CQ-05 C안(2026-10-17): DB(calculators+app_templates)에는 있지만 v3 Registry에
+    없는 고아 의심 레코드는 더 이상 자동 삭제하지 않는다. 동일 slug 재시도는 거부되고
+    원본은 그대로 보존된다 — 복구는 관리자 orphan-recovery 경로(tests/test_orphan_recovery.py)."""
     fake_db = _FakeDb()
     shared_rows = {
         "calc_orphan": {
@@ -133,14 +133,12 @@ def test_orphan_db_only_record_is_auto_cleaned_and_retry_succeeds(monkeypatch):
 
     ok, msg = save_app(CFG, app, slug="orphan-calc")
 
-    assert ok, msg
-    assert ("app_templates", "tpl_orphan") in fake_db.deleted
-    assert "calc_orphan" not in shared_rows
-    assert any(
-        r["slug"] == "orphan-calc" and r["name"] == "새 이름 계산기"
-        for r in shared_rows.values()
-    )
-    assert saved_checklists, "고아 정리 후에도 정상적으로 checklist 단계까지 도달해야 한다"
+    assert not ok
+    assert "고아 의심" in msg and "자동 삭제하지 않습니다" in msg
+    assert fake_db.deleted == []
+    assert shared_rows["calc_orphan"]["name"] == "이전 시도(고아)"
+    assert [r for r in shared_rows.values() if r["slug"] == "orphan-calc"] == [shared_rows["calc_orphan"]]
+    assert saved_checklists == []
 
 
 def test_genuine_duplicate_slug_still_rejected_without_cleanup(monkeypatch):
@@ -191,9 +189,9 @@ def test_registry_load_failure_skips_orphan_cleanup_conservatively(monkeypatch):
     assert "calc_x" in shared_rows
 
 
-def test_orphan_cleanup_failure_returns_clear_error_and_does_not_proceed(monkeypatch):
-    """고아 정리 자체가 실패하면(예: DB 삭제 권한 오류) 저장을 계속 진행하지
-    않고 명확한 에러로 중단해야 한다(부분 상태가 더 꼬이는 것을 방지)."""
+def test_orphan_block_never_attempts_delete(monkeypatch):
+    """CQ-05 C안: 삭제를 아예 시도하지 않으므로, 삭제가 실패하는 DB에서도 같은
+    고아 차단 메시지로 중단되고 원본은 그대로 보존된다."""
     class _BoomDb(_FakeDb):
         def delete(self, table, id_):
             raise RuntimeError("delete denied")
@@ -211,8 +209,9 @@ def test_orphan_cleanup_failure_returns_clear_error_and_does_not_proceed(monkeyp
     ok, msg = save_app(CFG, app, slug="orphan-calc-2")
 
     assert not ok
-    assert "정리" in msg or "자동 정리" in msg
-    assert "calc_orphan2" in shared_rows  # 정리 실패 시 원본은 그대로 보존
+    assert "고아 의심" in msg and "자동 삭제하지 않습니다" in msg
+    assert fake_db.deleted == []
+    assert "calc_orphan2" in shared_rows
 
 
 # ══════════════════════════════════════════════════════════════════════════

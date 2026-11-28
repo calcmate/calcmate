@@ -18,6 +18,8 @@ from fastapi import FastAPI
 from starlette.responses import JSONResponse
 
 from api.dependencies import fail
+from adapters.db.policy import StorageUnavailableError, validate_db_adapter
+from modules.config_loader import load_config
 
 from api.routers.scheduler import router as scheduler_router
 from api.routers.publishing_policy import router as publishing_policy_router
@@ -41,6 +43,10 @@ from api.services.worker_manager import get_worker_manager
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # 0. D3 P0-2: DB_ADAPTER 정책 검증(운영=dual만, 누락·sheets·dual_legacy·sqlite 단독 거부).
+    #    worker를 하나라도 시작하기 전에 실패시켜 잘못된 저장소 설정으로 기동하지 않는다.
+    validate_db_adapter(load_config())
+
     # 1. WorkerManager 초기화
     wm = get_worker_manager()
 
@@ -129,6 +135,16 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.add_middleware(LocalhostGuardMiddleware)
+
+
+@app.exception_handler(StorageUnavailableError)
+async def _storage_unavailable_handler(_request, exc: StorageUnavailableError):
+    """D3 P0: 감사가 필요한 라우트(api/routers/calculators.py의 명시적 처리)를 제외한 모든
+    저장소 조회 실패를 기존 fail() 봉투 + HTTP 503 STORAGE_UNAVAILABLE로 응답한다.
+    빈 목록·NOT_FOUND와 구분된다. 진단은 예외 유형만 로그에 남긴다(감사 기록 없음)."""
+    import logging
+    logging.getLogger("api.storage").warning("STORAGE_UNAVAILABLE: %s", exc.diagnostics())
+    return JSONResponse(fail("STORAGE_UNAVAILABLE", exc.user_message), status_code=503)
 
 app.include_router(scheduler_router)
 app.include_router(publishing_policy_router)

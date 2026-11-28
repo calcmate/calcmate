@@ -16,9 +16,14 @@ Settings와 동일한 인증 패턴 재사용, 새 인증 체계 없음). GET /{
 "/{slug}/status"(slug="generate")로도 구조적으로 해석될 수 있어 등록 순서로
 명확히 우선순위를 고정한다(Starlette는 먼저 등록된 route를 우선 매칭).
 """
+import logging
+from typing import Callable, Optional
+
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from adapters.db.policy import StorageUnavailableError
 from api.auth.dependencies import require_admin
 from api.auth.models import AuditEvent, CurrentUser
 from api.auth.service import record_audit_event
@@ -26,6 +31,25 @@ from api.dependencies import ok, fail
 from api.services import calculator_service
 
 router = APIRouter(prefix="/api/calculators", tags=["calculators"])
+_LOG = logging.getLogger(__name__)
+
+
+def _storage_unavailable_response(exc: StorageUnavailableError,
+                                  audit: Optional[Callable[[], None]] = None) -> JSONResponse:
+    """D3 P0: 감사가 필요한 라우트 전용 HTTP 503 응답. 응답 본문을 먼저 만들고, 감사 기록이
+    실패해도 원래 저장소 오류 응답(503 STORAGE_UNAVAILABLE)을 가리지 않는다. 그 외 라우트의
+    StorageUnavailableError는 api/main.py 전역 처리기가 같은 형태로 처리한다(감사 없음)."""
+    body = fail("STORAGE_UNAVAILABLE", exc.user_message)
+    if audit is not None:
+        try:
+            audit()
+        except Exception as e:  # noqa: BLE001 — 감사 실패가 503을 500으로 바꾸지 않게 한다
+            _LOG.warning("감사 기록 실패(STORAGE_UNAVAILABLE 응답은 유지): %s", type(e).__name__)
+    return JSONResponse(body, status_code=503)
+
+
+def _storage_audit_result(exc: StorageUnavailableError) -> str:
+    return "verify_unavailable" if exc.after_write else "storage_unavailable"
 
 
 class CalculatorGenerateRequest(BaseModel):
@@ -199,6 +223,9 @@ def _ai_audit(user: CurrentUser, action: str, result: str = "success") -> None:
 def post_ai_suggest_idea(body: AiIdeaRequest, user: CurrentUser = Depends(require_admin)):
     try:
         result = calculator_service.ai_suggest_idea(body.keyword or "")
+    except StorageUnavailableError as e:
+        return _storage_unavailable_response(
+            e, lambda: _ai_audit(user, "calculator_ai_suggest_idea", "storage_unavailable"))
     except calculator_service.CalculatorAiSuggestError as e:
         _ai_audit(user, "calculator_ai_suggest_idea", "failed")
         return fail("AI_SUGGEST_FAILED", str(e))
@@ -230,6 +257,9 @@ def post_ai_tier2b_keywords(body: AiTier2bRequest, user: CurrentUser = Depends(r
 def post_ai_suggest_spec(body: AiSpecRequest, user: CurrentUser = Depends(require_admin)):
     try:
         result = calculator_service.ai_suggest_spec(body.name, body.category, body.description, body.tier)
+    except StorageUnavailableError as e:
+        return _storage_unavailable_response(
+            e, lambda: _ai_audit(user, "calculator_ai_suggest_spec", "storage_unavailable"))
     except calculator_service.CalculatorAiSuggestError as e:
         _ai_audit(user, "calculator_ai_suggest_spec", "failed")
         return fail("AI_SUGGEST_FAILED", str(e))
@@ -734,6 +764,9 @@ def post_calculator_status(
         return fail("VALIDATION_ERROR", str(e))
     except calculator_service.CalculatorNotFound:
         return fail("NOT_FOUND", "계산기를 찾을 수 없습니다.")
+    except StorageUnavailableError as e:
+        return _storage_unavailable_response(
+            e, lambda: _calc_audit(user, "calculator_status_set", slug, _storage_audit_result(e)))
     _calc_audit(user, "calculator_status_set", slug, "success")
     return ok(result)
 
@@ -749,6 +782,9 @@ def post_calculator_delete_prepare(
         return fail("VALIDATION_ERROR", str(e))
     except calculator_service.CalculatorNotFound:
         return fail("NOT_FOUND", "계산기를 찾을 수 없습니다.")
+    except StorageUnavailableError as e:
+        return _storage_unavailable_response(
+            e, lambda: _calc_audit(user, "calculator_delete_prepare", slug, _storage_audit_result(e)))
     except calculator_service.CalculatorDeleteError as e:
         _calc_audit(user, "calculator_delete_prepare", slug, "blocked")
         return fail(e.code, str(e))
@@ -769,6 +805,10 @@ def post_calculator_delete_confirm(
     except calculator_service.CalculatorNotFound:
         _calc_audit(user, "calculator_delete", slug, "not_found")
         return fail("NOT_FOUND", "계산기를 찾을 수 없습니다.")
+    except StorageUnavailableError as e:
+        # after_write=False: 삭제 전 조회 실패(아무것도 지우지 않음) / True: 삭제 실행 후 검증 조회 실패.
+        return _storage_unavailable_response(
+            e, lambda: _calc_audit(user, "calculator_delete", slug, _storage_audit_result(e)))
     except calculator_service.CalculatorDeleteError as e:
         _calc_audit(user, "calculator_delete", slug, "failed" if e.code in ("DELETE_FAILED", "DELETE_VERIFY_FAILED") else "blocked")
         return fail(e.code, str(e))

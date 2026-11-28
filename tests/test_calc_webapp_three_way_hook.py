@@ -178,7 +178,7 @@ def test_h3_calc_webapp_once_success_unaffected_by_three_way_crash(tmp_path):
     — 호출부의 이중 방어(try/except)를 실제로 검증한다."""
     from modules import calc_webapp_pipeline as pipeline
 
-    cfg = {"CALC_WEBAPP_SCHEDULE": {"mode": "qa_only", "targets": ["calc_1"]}}
+    cfg = {"CALC_WEBAPP_SCHEDULE": {"mode": "qa_only", "targets": ["calc_1"]}, "DB_ADAPTER": "sqlite"}
     fake_calc = {"id": "calc_1", "slug": "calc-1", "name": "테스트"}
 
     fake_repo = MagicMock()

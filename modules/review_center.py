@@ -520,11 +520,17 @@ def check_slug_conflict(slug: str, cfg: dict) -> tuple[str, bool, str]:
     except Exception:
         v3_slugs = set()
 
+    # D3 P0-1(2026-11-18): calculators 조회는 calculators 전용 저장소 adapter(strict)를 쓴다.
+    # 저장소 장애를 "중복 없음"으로 처리하지 않는다(fail-open 제거) — StorageUnavailableError는
+    # 그대로 올라가 호출부가 판정을 중단한다.
+    from adapters.db.policy import StorageUnavailableError, DBAdapterPolicyError
     try:
-        from adapters.db.factory import get_db_adapter
+        from adapters.db.factory import get_calculator_storage_adapter
         from repositories.calculator_repository import CalculatorRepository
-        db_calcs = CalculatorRepository(get_db_adapter(cfg)).get_all()
+        db_calcs = CalculatorRepository(get_calculator_storage_adapter(cfg)).get_all()
         db_slugs = {c.get("slug", "") for c in db_calcs if c.get("slug")}
+    except (StorageUnavailableError, DBAdapterPolicyError):
+        raise
     except Exception:
         db_slugs = set()
 

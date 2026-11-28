@@ -173,6 +173,100 @@ def _retry_sqlite_first_adapter_write(cfg: dict, item: dict) -> tuple[bool, str]
     return True, "Sheets backup retried via SQLiteFirstAdapter"
 
 
+def _retry_calculator_backup_write(cfg: dict, item: dict) -> tuple[bool, str]:
+    """R27: CalculatorSQLiteFirstAdapter가 Sheets에 쓰지 못했던 calculators insert/update를
+    재시도한다. 큐에 저장된 오래된 payload를 재생하지 않고, 재시도 시점의 SQLite 최신
+    행(id 기준)을 다시 읽어 Sheets에 반영한다.
+
+    Sheets에 같은 id 행이 이미 있으면 update(Sheets에 이미 있는 컬럼만 — 헤더 자동 확장
+    방지), 없으면 insert. SheetsAdapter.update()는 대상 행이 없으면 아무것도 하지 않으므로
+    존재 여부를 먼저 확인한다. 확인과 쓰기 사이의 경합(다른 프로세스의 동시 insert)까지는
+    막지 못한다 — 중복 위험이 완전히 사라진 것은 아니다."""
+    from .sqlite_adapter import SQLiteAdapter
+    from .sheets_adapter import SheetsAdapter
+    op = item.get("op")
+    table = item.get("table")
+    row_id = item.get("row_id") or ""
+    if table != "calculators":
+        return False, f"CalculatorSQLiteFirstAdapter 재시도는 calculators 전용: {table!r}"
+    if op not in ("insert", "update"):
+        return False, f"unsupported op for CalculatorSQLiteFirstAdapter retry: {op!r}"
+    if not row_id:
+        return False, "row_id(id) 없음 — 재시도 대상 식별 불가"
+    try:
+        sqlite = SQLiteAdapter(cfg)
+        rows = sqlite.get_where_strict(table, {"id": row_id})
+        if not rows:
+            return False, f"SQLite에 id={row_id!r} 행 없음 — 재시도 중단(값을 추측해 만들지 않음)"
+        current = {k: v for k, v in rows[0].items() if k != "sync_status"}
+        sheets = SheetsAdapter(cfg)
+        existing = sheets.get_where(table, {"id": row_id})
+        if existing:
+            allowed = set(existing[0].keys())
+            sheets.update(table, row_id, {k: v for k, v in current.items() if k in allowed})
+            detail = "Sheets update retried from latest SQLite row"
+        else:
+            sheets.insert(table, current)
+            detail = "Sheets insert retried from latest SQLite row"
+    except Exception as e:
+        return False, str(e)[:300]
+    try:
+        sqlite.update_sync_status(table, row_id, "synced")
+    except Exception as e:
+        LOG.warning("[dual] calculators sync_status=synced 기록 실패(id=%s): %s", row_id, e)
+    return True, detail
+
+
+def _retry_sqlite_primary_backup_write(cfg: dict, item: dict) -> tuple[bool, str]:
+    """NEXT-STEP-42: SQLitePrimaryAdapter가 Sheets에 쓰지 못했던 insert/update를 재시도한다.
+    _retry_calculator_backup_write()와 같은 원칙 — 큐의 오래된 payload를 재생하지 않고,
+    재시도 시점의 SQLite 최신 행(id 기준)을 다시 읽어 Sheets에 반영한다.
+
+    Sheets에 같은 id 행이 있으면 update(Sheets에 이미 있는 컬럼만), 없으면 insert.
+    logs는 append-only(Sheets 쪽 id 기준 update 경로가 없음)이므로 같은 로그ID가 이미
+    있으면 다시 쓰지 않고 성공 처리한다(중복 행 방지). 확인과 쓰기 사이의 경합까지는
+    막지 못한다."""
+    from .sqlite_adapter import SQLiteAdapter
+    from .sheets_adapter import SheetsAdapter, _TAB
+    from .sqlite_primary_adapter import ID_COL
+    op = item.get("op")
+    table = item.get("table")
+    row_id = item.get("row_id") or ""
+    if table not in _TAB:
+        return False, f"Sheets 탭이 없는 테이블: {table!r}"
+    if op not in ("insert", "update"):
+        return False, f"unsupported op for SQLitePrimaryAdapter retry: {op!r}"
+    if not row_id:
+        return False, "row_id 없음 — 재시도 대상 식별 불가"
+    id_col = ID_COL.get(table, "id")
+    try:
+        sqlite = SQLiteAdapter(cfg)
+        rows = sqlite.get_where_strict(table, {id_col: row_id})
+        if not rows:
+            return False, f"SQLite에 {id_col}={row_id!r} 행 없음 — 재시도 중단(값을 추측해 만들지 않음)"
+        if len(rows) > 1:
+            return False, f"SQLite에 {id_col}={row_id!r} 행이 {len(rows)}개 — 재시도 중단(임의 선택 안 함)"
+        current = {k: v for k, v in rows[0].items() if k != "sync_status"}
+        sheets = SheetsAdapter(cfg)
+        existing = sheets.get_where(table, {id_col: row_id})
+        if existing and table == "logs":
+            detail = "Sheets에 같은 로그ID가 이미 있음(append-only, 재기록 생략)"
+        elif existing:
+            allowed = set(existing[0].keys())
+            sheets.update(table, row_id, {k: v for k, v in current.items() if k in allowed})
+            detail = "Sheets update retried from latest SQLite row"
+        else:
+            sheets.insert(table, current)
+            detail = "Sheets insert retried from latest SQLite row"
+    except Exception as e:
+        return False, str(e)[:300]
+    try:
+        sqlite.update_sync_status(table, row_id, "synced")
+    except Exception as e:
+        LOG.warning("[dual] %s sync_status=synced 기록 실패(id=%s): %s", table, row_id, e)
+    return True, detail
+
+
 def _retry_delete(cfg: dict, item: dict) -> tuple[bool, str]:
     """delete_targets에 명시된 저장소만 정확히 재시도한다(STEP59 §9).
     대상이 이미 없는 삭제는 각 adapter의 delete()가 예외 없이 통과시키므로
@@ -197,6 +291,15 @@ def _retry_delete(cfg: dict, item: dict) -> tuple[bool, str]:
         return False, "; ".join(errors)
     retried = ",".join(k for k, v in targets.items() if v) or "(no target)"
     return True, f"delete retried for: {retried}"
+
+
+def _mutates_sqlite(item: dict) -> bool:
+    """재시도가 SQLite 데이터를 바꾸는 항목인가(STEP-47 P1).
+    - insert/update: Sheets→SQLite 방향이거나 DualAdapter 항목(_retry_dual_adapter_write가 SQLite에 씀)
+    - delete: delete_targets에 sqlite가 지정된 항목(_retry_delete가 SQLite 행을 지움)"""
+    if item.get("op") == "delete":
+        return bool((item.get("delete_targets") or {}).get("sqlite"))
+    return item.get("direction") == "sheets_to_sqlite" or item.get("source_adapter") == "DualAdapter"
 
 
 def retry_pending_sync(qid: str, cfg: dict) -> dict:
@@ -235,6 +338,15 @@ def retry_pending_sync(qid: str, cfg: dict) -> dict:
             return {"result": "unsupported",
                     "detail": "legacy 항목(direction/source_adapter 없음) — 수동 확인 필요"}
 
+    # STEP-47(P1): SQLite가 원본이므로 재시도가 SQLite 데이터를 바꾸지 않는다. 큐 payload는
+    # 적재 시점 값이라, Sheets→SQLite insert/update나 SQLite 삭제를 재생하면 최신 SQLite 행을
+    # 덮어쓰거나 지우거나 삭제된 행을 되살릴 수 있다. 큐 항목은 상태·payload를 바꾸지 않고
+    # 그대로 남긴다(수동 복구 대상).
+    if _mutates_sqlite(item):
+        return {"result": "unsupported",
+                "detail": "SQLite를 변경하는 재시도(Sheets→SQLite 또는 SQLite 삭제)는 차단됨 — "
+                          "최신 SQLite 값과 비교하는 수동 복구 절차 필요"}
+
     item["status"] = "processing"
     item["last_attempt_at"] = datetime.now().isoformat()
     items[idx] = item
@@ -247,6 +359,10 @@ def retry_pending_sync(qid: str, cfg: dict) -> dict:
             ok, detail = _retry_dual_adapter_write(cfg, item)
         elif source_adapter == "SQLiteFirstAdapter":
             ok, detail = _retry_sqlite_first_adapter_write(cfg, item)
+        elif source_adapter == "CalculatorSQLiteFirstAdapter":
+            ok, detail = _retry_calculator_backup_write(cfg, item)
+        elif source_adapter == "SQLitePrimaryAdapter":
+            ok, detail = _retry_sqlite_primary_backup_write(cfg, item)
         else:
             ok, detail = False, f"unknown source_adapter: {source_adapter!r}"
     except Exception as e:
