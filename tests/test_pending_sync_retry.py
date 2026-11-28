@@ -104,54 +104,69 @@ def test_05_retry_unknown_qid_returns_not_found(tmp_path):
     assert result["result"] == "not_found"
 
 
-# ── 2. Retry: DualAdapter (SQLite 쓰기 재시도) ──────────────────────
+# ── 2. Retry: DualAdapter (Sheets→SQLite) — STEP-47(P1)부터 차단 ────────
+# 계약 변경 사유: SQLite가 원본(STEP-42)이 되면서 큐 payload(적재 시점 값)를 SQLite에
+# 재생하면 최신 값을 덮어쓰거나 삭제된 행을 되살릴 수 있음이 확인됐다(STEP-45/46 CONFIRMED).
+# 이전 기대값("success" + SQLite 반영)을 "unsupported" + SQLite·큐 항목 불변으로 바꾼다.
 
-def test_06_dual_adapter_insert_retry_success(tmp_path):
+# 이 파일의 재시도 수명주기 테스트가 쓰는 "SQLite를 바꾸지 않고 실패하는" 항목:
+# SQLite에 해당 id가 없으면 _retry_calculator_backup_write가 Sheets 호출 없이 실패한다.
+_FAILING_BACKUP = {"direction": "sqlite_to_sheets", "source_adapter": "CalculatorSQLiteFirstAdapter"}
+
+
+def test_06_dual_adapter_insert_retry_blocked_no_resurrection(tmp_path):
+    """SQLite에 없는 행(삭제된 행)을 옛 insert payload로 되살리지 않는다."""
     cfg = _cfg(tmp_path)
     qid = enqueue_sync("insert", "calculators", {"id": "c1", "name": "테스트"}, "c1", "boom",
                         direction="sheets_to_sqlite", source_adapter="DualAdapter")
+    before = _load_queue()
     result = retry_pending_sync(qid, cfg)
-    assert result["result"] == "success"
-    assert list_pending_sync() == []
-    rows = SQLiteAdapter(cfg).get_where("calculators", {"id": "c1"})
-    assert len(rows) == 1
+    assert result["result"] == "unsupported"
+    assert "차단" in result["detail"]
+    assert SQLiteAdapter(cfg).get_where("calculators", {"id": "c1"}) == []
+    assert _load_queue() == before   # 상태·retry_count·payload 전부 불변, 삭제 없음
 
 
-def test_07_dual_adapter_insert_retry_duplicate_prevention(tmp_path):
-    """이미 SQLite에 존재하는 행은 재삽입하지 않고 성공 처리만 한다(중복 INSERT 방지)."""
+def test_07_dual_adapter_insert_retry_blocked_existing_row_untouched(tmp_path):
     cfg = _cfg(tmp_path)
     sqlite = SQLiteAdapter(cfg)
     sqlite.insert("calculators", {"id": "c1", "name": "이미있음"})
     qid = enqueue_sync("insert", "calculators", {"id": "c1", "name": "새값"}, "c1", "boom",
                         direction="sheets_to_sqlite", source_adapter="DualAdapter")
+    before = _load_queue()
     result = retry_pending_sync(qid, cfg)
-    assert result["result"] == "success"
+    assert result["result"] == "unsupported"
     rows = sqlite.get_where("calculators", {"id": "c1"})
     assert len(rows) == 1
     assert rows[0]["name"] == "이미있음"
+    assert _load_queue() == before
 
 
-def test_08_dual_adapter_update_retry_success(tmp_path):
+def test_08_dual_adapter_update_retry_blocked_keeps_latest_sqlite_value(tmp_path):
+    """옛 update payload("구버전")가 SQLite의 최신 값("최신")을 덮어쓰지 않는다."""
     cfg = _cfg(tmp_path)
     sqlite = SQLiteAdapter(cfg)
     sqlite.insert("calculators", {"id": "c1", "name": "구버전"})
-    qid = enqueue_sync("update", "calculators", {"name": "신버전"}, "c1", "boom",
+    qid = enqueue_sync("update", "calculators", {"name": "구버전"}, "c1", "boom",
                         direction="sheets_to_sqlite", source_adapter="DualAdapter")
+    sqlite.update("calculators", "c1", {"name": "최신"})   # 큐 적재 후 SQLite가 바뀜
+    before = _load_queue()
     result = retry_pending_sync(qid, cfg)
-    assert result["result"] == "success"
-    rows = sqlite.get_where("calculators", {"id": "c1"})
-    assert rows[0]["name"] == "신버전"
+    assert result["result"] == "unsupported"
+    assert sqlite.get_where("calculators", {"id": "c1"})[0]["name"] == "최신"
+    assert _load_queue() == before
 
 
-def test_09_dual_adapter_update_retry_fails_when_target_missing(tmp_path):
+def test_09_dual_adapter_update_retry_blocked_when_target_missing(tmp_path):
     cfg = _cfg(tmp_path)
     qid = enqueue_sync("update", "calculators", {"name": "신버전"}, "nope", "boom",
                         direction="sheets_to_sqlite", source_adapter="DualAdapter")
     result = retry_pending_sync(qid, cfg)
-    assert result["result"] == "failed"
+    assert result["result"] == "unsupported"
     item = _load_queue()[0]
-    assert item["retry_count"] == 1
+    assert item["retry_count"] == 0     # 차단은 재시도 실패가 아니므로 카운트하지 않는다
     assert item["status"] == "pending"
+    assert item["last_attempt_at"] is None
 
 
 # ── 3. Retry: SQLiteFirstAdapter (Sheets 백업 재시도) ───────────────
@@ -195,15 +210,19 @@ def test_11_sqlite_first_adapter_insert_retry_failure_cleans_duplicate_queue_ent
 
 # ── 4. Retry: DELETE (delete_targets 선택 재시도) ───────────────────
 
-def test_12_retry_delete_sqlite_only(tmp_path):
+def test_12_retry_delete_sqlite_target_blocked(tmp_path):
+    """STEP-47(P1) 계약 변경: SQLite 삭제 재시도는 같은 id로 다시 만들어진 최신 행까지
+    지울 수 있으므로 차단한다(이전 기대값: success + 행 삭제)."""
     cfg = _cfg(tmp_path)
     sqlite = SQLiteAdapter(cfg)
     sqlite.insert("calculators", {"id": "c1", "name": "x"})
     qid = enqueue_sync("delete", "calculators", {}, "c1", "boom",
                         delete_targets={"sqlite": True, "sheets": False})
+    before = _load_queue()
     result = retry_pending_sync(qid, cfg)
-    assert result["result"] == "success"
-    assert sqlite.get_where("calculators", {"id": "c1"}) == []
+    assert result["result"] == "unsupported"
+    assert len(sqlite.get_where("calculators", {"id": "c1"})) == 1
+    assert _load_queue() == before
 
 
 def test_13_retry_delete_sheets_only(tmp_path, monkeypatch):
@@ -218,31 +237,35 @@ def test_13_retry_delete_sheets_only(tmp_path, monkeypatch):
     assert calls == [("calculators", "c1")]
 
 
-def test_14_retry_delete_both_targets_partial_failure(tmp_path, monkeypatch):
+def test_14_retry_delete_both_targets_blocked_before_any_adapter_call(tmp_path, monkeypatch):
+    """STEP-47(P1) 계약 변경: sqlite가 대상에 포함된 삭제 항목은 Sheets 쪽 대상이 있어도
+    통째로 차단한다(SQLite·Sheets 어느 쪽도 호출하지 않음). 이전 기대값: SQLite 삭제 반영 +
+    Sheets 실패로 failed/retry_count=1."""
     cfg = _cfg(tmp_path)
     sqlite = SQLiteAdapter(cfg)
     sqlite.insert("calculators", {"id": "c1", "name": "x"})
-
-    def _boom(self, table, row_id):
-        raise RuntimeError("sheets down")
-
-    monkeypatch.setattr(SheetsAdapter, "delete", _boom)
+    sheets_calls = []
+    monkeypatch.setattr(SheetsAdapter, "delete",
+                         lambda self, table, row_id: sheets_calls.append((table, row_id)))
     qid = enqueue_sync("delete", "calculators", {}, "c1", "boom",
                         delete_targets={"sqlite": True, "sheets": True})
+    before = _load_queue()
     result = retry_pending_sync(qid, cfg)
-    assert result["result"] == "failed"
-    assert "sheets:" in result["detail"]
-    assert sqlite.get_where("calculators", {"id": "c1"}) == []  # sqlite 삭제는 이미 반영(멱등)
-    item = _load_queue()[0]
-    assert item["retry_count"] == 1
+    assert result["result"] == "unsupported"
+    assert len(sqlite.get_where("calculators", {"id": "c1"})) == 1
+    assert sheets_calls == []
+    assert _load_queue() == before
 
 
 # ── 5. Retry guard: retry_count / status lifecycle ──────────────────
 
+# STEP-47: 아래 수명주기 테스트는 DualAdapter 항목을 "실패를 만드는 도구"로만 썼다. DualAdapter
+# 항목은 이제 재시도 전에 차단되므로(카운트 증가 없음) SQLite를 바꾸지 않는 실패 항목
+# (_FAILING_BACKUP)으로 바꾼다. 검증하는 수명주기 규칙(retry_count·failed_permanent)은 같다.
+
 def test_15_retry_count_reaches_max_becomes_failed_permanent(tmp_path):
     cfg = _cfg(tmp_path)
-    qid = enqueue_sync("update", "calculators", {"name": "x"}, "nope", "boom",
-                        direction="sheets_to_sqlite", source_adapter="DualAdapter")
+    qid = enqueue_sync("update", "calculators", {"name": "x"}, "nope", "boom", **_FAILING_BACKUP)
     for _ in range(_MAX_RETRY):
         result = retry_pending_sync(qid, cfg)
         assert result["result"] == "failed"
@@ -253,8 +276,7 @@ def test_15_retry_count_reaches_max_becomes_failed_permanent(tmp_path):
 
 def test_16_retry_on_failed_permanent_item_is_rejected(tmp_path):
     cfg = _cfg(tmp_path)
-    qid = enqueue_sync("update", "calculators", {"name": "x"}, "nope", "boom",
-                        direction="sheets_to_sqlite", source_adapter="DualAdapter")
+    qid = enqueue_sync("update", "calculators", {"name": "x"}, "nope", "boom", **_FAILING_BACKUP)
     for _ in range(_MAX_RETRY):
         retry_pending_sync(qid, cfg)
     result = retry_pending_sync(qid, cfg)
@@ -275,8 +297,7 @@ def test_17_processing_status_item_rejected_as_duplicate(tmp_path):
 def test_18_single_call_retries_exactly_once_no_internal_loop(tmp_path):
     """한 번 호출하면 정확히 1회만 재시도한다 — 내부에 while/for 자동 반복이 없다."""
     cfg = _cfg(tmp_path)
-    qid = enqueue_sync("update", "calculators", {"name": "x"}, "nope", "boom",
-                        direction="sheets_to_sqlite", source_adapter="DualAdapter")
+    qid = enqueue_sync("update", "calculators", {"name": "x"}, "nope", "boom", **_FAILING_BACKUP)
     retry_pending_sync(qid, cfg)
     item = _load_queue()[0]
     assert item["retry_count"] == 1
@@ -284,11 +305,13 @@ def test_18_single_call_retries_exactly_once_no_internal_loop(tmp_path):
 
 # ── 6. Queue lifecycle ───────────────────────────────────────────────
 
-def test_19_success_removes_item_from_queue(tmp_path):
+def test_19_success_removes_item_from_queue(tmp_path, monkeypatch):
+    # STEP-47: 성공 경로를 만들던 DualAdapter insert가 차단되므로 Sheets 전용 삭제 성공으로 바꾼다.
     cfg = _cfg(tmp_path)
-    qid = enqueue_sync("insert", "calculators", {"id": "c9"}, "c9", "boom",
-                        direction="sheets_to_sqlite", source_adapter="DualAdapter")
-    retry_pending_sync(qid, cfg)
+    monkeypatch.setattr(SheetsAdapter, "delete", lambda self, table, row_id: None)
+    qid = enqueue_sync("delete", "calculators", {}, "c9", "boom",
+                        delete_targets={"sqlite": False, "sheets": True})
+    assert retry_pending_sync(qid, cfg)["result"] == "success"
     assert _load_queue() == []
 
 
@@ -328,8 +351,7 @@ def test_23_list_all_sync_processing_only(tmp_path):
 
 
 def test_24_list_all_sync_failed_permanent_only(tmp_path):
-    qid = enqueue_sync("update", "calculators", {"name": "x"}, "nope", "e",
-                        direction="sheets_to_sqlite", source_adapter="DualAdapter")
+    qid = enqueue_sync("update", "calculators", {"name": "x"}, "nope", "e", **_FAILING_BACKUP)
     for _ in range(_MAX_RETRY):
         retry_pending_sync(qid, {"SQLITE_PATH": "t.db", "_root": str(tmp_path)})
     result = list_all_sync("failed_permanent")
@@ -445,12 +467,18 @@ def test_34_resume_on_unknown_qid_returns_not_found(tmp_path):
     assert result["result"] == "not_found"
 
 
-def test_35_resumed_item_retries_normally_via_retry_pending_sync(tmp_path):
-    """resume 이후 실제 재시도는 기존 retry_pending_sync()가 그대로 담당한다."""
+def test_35_resumed_item_retries_normally_via_retry_pending_sync(tmp_path, monkeypatch):
+    """resume 이후 실제 재시도는 기존 retry_pending_sync()가 그대로 담당한다.
+    STEP-47: 예시 항목을 차단 대상인 DualAdapter(Sheets→SQLite)에서 SQLite→Sheets 백업
+    항목으로 바꾼다. 재시도는 큐 payload가 아니라 최신 SQLite 행을 Sheets에 쓴다."""
     cfg = _cfg(tmp_path)
     sqlite = SQLiteAdapter(cfg)
-    sqlite.insert("calculators", {"id": "r1", "name": "old"})
-    item = _fp_item(row_id="r1", row={"name": "new"})
+    sqlite.insert("calculators", {"id": "r1", "name": "current"})
+    written = []
+    monkeypatch.setattr(SheetsAdapter, "get_where", lambda self, table, filters: [])
+    monkeypatch.setattr(SheetsAdapter, "insert",
+                         lambda self, table, row: written.append((table, dict(row))) or "r1")
+    item = _fp_item(row_id="r1", row={"name": "stale"}, **_FAILING_BACKUP)
     _save_queue([dict(item)])
 
     resume_result = resume_failed_sync("fp1")
@@ -459,8 +487,22 @@ def test_35_resumed_item_retries_normally_via_retry_pending_sync(tmp_path):
     retry_result = retry_pending_sync("fp1", cfg)
     assert retry_result["result"] == "success"
     assert list_all_sync() == []
-    rows = sqlite.get_where("calculators", {"id": "r1"})
-    assert rows[0]["name"] == "new"
+    assert written and written[0][1]["name"] == "current"
+    assert sqlite.get_where("calculators", {"id": "r1"})[0]["name"] == "current"
+
+
+def test_37_resumed_legacy_item_is_still_blocked_on_retry(tmp_path):
+    """STEP-47: resume는 상태만 되돌릴 뿐이고, 레거시 Sheets→SQLite 항목은 재시도에서 다시
+    차단된다(SQLite 최신 값 유지, 큐 항목은 pending으로 남음)."""
+    cfg = _cfg(tmp_path)
+    sqlite = SQLiteAdapter(cfg)
+    sqlite.insert("calculators", {"id": "r1", "name": "latest"})
+    _save_queue([dict(_fp_item(row_id="r1", row={"name": "stale"}))])
+    assert resume_failed_sync("fp1")["result"] == "success"
+    before = _load_queue()
+    assert retry_pending_sync("fp1", cfg)["result"] == "unsupported"
+    assert sqlite.get_where("calculators", {"id": "r1"})[0]["name"] == "latest"
+    assert _load_queue() == before
 
 
 def test_36_resume_itself_does_not_call_any_adapter(tmp_path, monkeypatch):

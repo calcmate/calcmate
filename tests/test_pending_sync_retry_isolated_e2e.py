@@ -74,32 +74,41 @@ def _make_item(id, op, table, row_id, status, retry_count=0, direction=None,
 
 # ── 3. success retry: pending → processing(관찰) → 성공 → 제거 ─────────
 
+# STEP-47(P1): DualAdapter(Sheets→SQLite) 항목은 재시도 전에 차단된다. 아래 03·04·04b는
+# 성공·실패 수명주기를 관찰하려고 DualAdapter 항목을 썼으므로, SQLite를 바꾸지 않는
+# SQLite→Sheets 백업 항목(CalculatorSQLiteFirstAdapter)으로 바꾼다. 검증 규칙은 같다.
+
 def test_03_success_path_observed_processing_then_removed(tmp_path, monkeypatch):
     cfg = _cfg(tmp_path)
     sqlite = SQLiteAdapter(cfg)
-    sqlite.insert("calculators", {"id": "test-row-001", "name": "old"})
+    sqlite.insert("calculators", {"id": "test-row-001", "name": "current"})
+    monkeypatch.setattr(SheetsAdapter, "get_where", lambda self, table, filters: [])
+    written = []
+    monkeypatch.setattr(SheetsAdapter, "insert",
+                         lambda self, table, row: written.append(dict(row)) or "test-row-001")
     item = _make_item("test-update-001", "update", "calculators", "test-row-001",
-                       "pending", direction="sheets_to_sqlite", source_adapter="DualAdapter",
-                       row={"name": "new"})
+                       "pending", direction="sqlite_to_sheets",
+                       source_adapter="CalculatorSQLiteFirstAdapter", row={"name": "stale"})
     _save_queue([item])
 
     observed = []
-    real_fn = dual_adapter_module._retry_dual_adapter_write
+    real_fn = dual_adapter_module._retry_calculator_backup_write
 
     def _spy(cfg_, item_):
         mid = next(i for i in _load_queue() if i["id"] == "test-update-001")
         observed.append(mid["status"])
         return real_fn(cfg_, item_)
 
-    monkeypatch.setattr(dual_adapter_module, "_retry_dual_adapter_write", _spy)
+    monkeypatch.setattr(dual_adapter_module, "_retry_calculator_backup_write", _spy)
 
     result = retry_pending_sync("test-update-001", cfg)
 
     assert observed == ["processing"], "실제 adapter 재시도가 호출되는 시점에 큐 상태가 processing이어야 한다"
     assert result["result"] == "success"
     assert list_all_sync() == []
+    assert written and written[0]["name"] == "current"   # 최신 SQLite 행을 Sheets에 씀
     rows = sqlite.get_where("calculators", {"id": "test-row-001"})
-    assert rows[0]["name"] == "new"
+    assert rows[0]["name"] == "current"                  # SQLite 데이터는 그대로
 
 
 # ── 4. 실패 경로: retry_count 0→1→2→3 단계별 확인, 자동 반복 없음 ────────
@@ -107,8 +116,8 @@ def test_03_success_path_observed_processing_then_removed(tmp_path, monkeypatch)
 def test_04_failure_path_progresses_one_step_per_call(tmp_path):
     cfg = _cfg(tmp_path)
     item = _make_item("test-update-fail-001", "update", "calculators", "nope",
-                       "pending", direction="sheets_to_sqlite", source_adapter="DualAdapter",
-                       row={"name": "x"})
+                       "pending", direction="sqlite_to_sheets",
+                       source_adapter="CalculatorSQLiteFirstAdapter", row={"name": "x"})
     _save_queue([item])
 
     r1 = retry_pending_sync("test-update-fail-001", cfg)
@@ -130,16 +139,17 @@ def test_04_failure_path_progresses_one_step_per_call(tmp_path):
 def test_04b_single_call_invokes_underlying_retry_exactly_once(tmp_path, monkeypatch):
     cfg = _cfg(tmp_path)
     item = _make_item("t2", "update", "calculators", "nope", "pending",
-                       direction="sheets_to_sqlite", source_adapter="DualAdapter", row={"name": "x"})
+                       direction="sqlite_to_sheets", source_adapter="CalculatorSQLiteFirstAdapter",
+                       row={"name": "x"})
     _save_queue([item])
     call_count = {"n": 0}
-    real_fn = dual_adapter_module._retry_dual_adapter_write
+    real_fn = dual_adapter_module._retry_calculator_backup_write
 
     def _counter(cfg_, item_):
         call_count["n"] += 1
         return real_fn(cfg_, item_)
 
-    monkeypatch.setattr(dual_adapter_module, "_retry_dual_adapter_write", _counter)
+    monkeypatch.setattr(dual_adapter_module, "_retry_calculator_backup_write", _counter)
     retry_pending_sync("t2", cfg)
     assert call_count["n"] == 1, "함수 1회 호출 = 내부 retry 시도 정확히 1회(자동 반복 없음)"
 
@@ -223,7 +233,9 @@ def test_10_list_all_sync_separates_statuses_correctly(tmp_path):
 
 # ── 11. DELETE retry: delete_targets에 지정된 쪽만 실행 ─────────────
 
-def test_11_delete_retry_sqlite_only_does_not_touch_sheets(tmp_path, monkeypatch):
+def test_11_delete_retry_sqlite_target_blocked_touches_nothing(tmp_path, monkeypatch):
+    """STEP-47(P1) 계약 변경: SQLite 삭제 재시도는 차단한다(이전 기대값: SQLite delete 1회 호출).
+    어느 adapter도 호출하지 않고 큐 항목도 그대로 둔다."""
     cfg = _cfg(tmp_path)
     sqlite_calls, sheets_calls = [], []
     monkeypatch.setattr(SQLiteAdapter, "delete", lambda self, t, r: sqlite_calls.append((t, r)))
@@ -231,10 +243,12 @@ def test_11_delete_retry_sqlite_only_does_not_touch_sheets(tmp_path, monkeypatch
     item = _make_item("d1", "delete", "calculators", "r1", "pending",
                        delete_targets={"sqlite": True, "sheets": False})
     _save_queue([item])
+    before = list_all_sync()[0]
     result = retry_pending_sync("d1", cfg)
-    assert result["result"] == "success"
-    assert sqlite_calls == [("calculators", "r1")]
+    assert result["result"] == "unsupported"
+    assert sqlite_calls == []
     assert sheets_calls == []
+    assert list_all_sync()[0] == before
 
 
 def test_11b_delete_retry_sheets_only_does_not_touch_sqlite(tmp_path, monkeypatch):
