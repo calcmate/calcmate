@@ -54,6 +54,16 @@ class TestLoanRepaymentCalculator:
         assert "if (!Number.isFinite" in js
         assert "if (principal <= 0 || annual_rate < 0 || term_years <= 0)" in js
 
+    def test_compute_js_rejects_non_integer_principal(self):
+        """CQ-12 원금 입력 계약(T-1): 생성 JS에 정수 원 검증과 안내 경로가 있는가?"""
+        js = _compute_js({"slug": "loan-repayment-calculator"})
+        assert "if (!Number.isInteger(principal))" in js
+        assert 'out.notices.push("대출 원금은 1원 단위의 정수로 입력해 주세요.");' in js
+        # 정수 검증은 기존 양수·유한값 검증 뒤, 계산 시작 전에 있어야 한다.
+        assert js.index("if (principal <= 0 || annual_rate < 0 || term_years <= 0)") \
+            < js.index("if (!Number.isInteger(principal))") \
+            < js.index("var r = annual_rate / 12 / 100")
+
     def test_compute_result_normal_cases(self):
         """정상 케이스 계산 결과 검증"""
         # JS 실행 환경 시뮬레이션을 위해 Python으로 동일 로직 검증
