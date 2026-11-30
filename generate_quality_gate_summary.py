@@ -9,10 +9,42 @@ from modules.factory.evidence import EvidenceRecord, SourceType, VerificationSta
 from modules.factory.semantics import CalculationSemantics, FormulaAST, Definition as SemDef, RoundingMode, RoundingPolicy
 from modules.factory.ground_truth import GroundTruthCase, GroundTruthSuite, GroundTruthSource, GroundTruthRegistry
 from modules.factory.engine import CalculationEngine, CalculationContext, CalculationResult, CalculationStatus
-from modules.factory.parity import ParityRunner, ParityStatus
+from modules.factory.parity import ParityRunner, ParityStatus, run_parity_test
 from modules.factory.gates import QualityGateRunner, QualityGateContext, get_required_gates_for_spec, GateStatus, GateSeverity
 from modules.factory.release import ReleaseManifest, VersionBundle
 from modules.factory.engine.adapters import MortgageMathAdapter, FormualizerAdapter
+import dataclasses
+
+# D-1·D-1a 승인(CQ-10/CQ-12): GT7·GT8은 기대값 내부 산술 불일치로 QUARANTINE한다.
+# 영속 GT suite(ground_truth/loan-repayment-calculator/v1.0.0.json)를 쓸 때만 parity 판정
+# 분모에서 제외하고, 제외 내역은 로그와 quality-gate-summary.json의 "parity_quarantine"에
+# 별도로 남긴다. v1.0.0.json은 수정하지 않으며, 제외 케이스는 PASS로 집계하지 않는다.
+QUARANTINED_GT_CASE_IDS = ("GT7_1억_1000%_30년", "GT8_1억_5%_100년")
+QUARANTINE_EXPECTED_JUDGED_CASES = 6
+QUARANTINE_BASIS = "D-1/D-1a (CQ-10/CQ-12)"
+
+# CQ-12 A-1·B-1 승인: 계약(U-1/H-UP/TP-B/I-1)으로 재계산한 v2 suite(GT1~GT6, 6건)를 명시 선택한다.
+# v2가 있으면 6건 전체를 parity와 GroundTruthGate에 쓰고, 위 GT7·GT8 격리는 v1 경로에만 적용한다.
+GT_V2_SUITE_ID = "gt-loan-repayment-v2"
+GT_V2_EXPECTED_CASES = 6
+GT_V2_CURRENCY_UNIT = "0.000001"
+GT_V2_BASIS = "CQ-12 A-1/B-1"
+
+
+def _check_v2_suite(suite) -> None:
+    """v2 suite fail-closed 검사. 하나라도 어긋나면 parity를 실행하지 않는다."""
+    case_ids = [c.case_id for c in suite.cases]
+    if len(case_ids) != GT_V2_EXPECTED_CASES:
+        raise RuntimeError(f"GT v2 fail-closed: 사례 {len(case_ids)}건 (기대 {GT_V2_EXPECTED_CASES}건)")
+    if len(set(case_ids)) != len(case_ids):
+        raise RuntimeError("GT v2 fail-closed: 중복 case_id가 있음")
+    included = [cid for cid in QUARANTINED_GT_CASE_IDS if cid in case_ids]
+    if included:
+        raise RuntimeError(f"GT v2 fail-closed: 격리 대상 case_id 포함: {included}")
+    bad = [c.case_id for c in suite.cases
+           if not isinstance(c.inputs.get("currency_unit"), str)]
+    if bad:
+        raise RuntimeError(f"GT v2 fail-closed: currency_unit이 문자열이 아님: {bad}")
 
 
 def main():
@@ -149,20 +181,94 @@ def main():
     print("[1] Parity 실행 중...")
     from modules.factory.ground_truth import get_ground_truth_registry
     gt_registry = get_ground_truth_registry()
-    gt_registry.add(gt_suite)
-    
-    parity_report = parity_runner.run(
-        suite_id=gt_suite.suite_id,
-        reference_engine=ref_engine,
-        production_engine=prod_engine,
-        semantics=semantics,
-        parameters=parameters,
-        evidence=evidence_dict,
-        context=context,
-    )
+    v2_suite = gt_registry.get(GT_V2_SUITE_ID)
+    existing_suite = None if v2_suite else gt_registry.get(gt_suite.suite_id)
+    parity_quarantine = None
+    parity_suite_info = None
+    if v2_suite:
+        # v2 경로: 6건 전체를 parity와 GroundTruthGate에 그대로 전달한다(격리 미적용).
+        _check_v2_suite(v2_suite)
+        gt_suite = v2_suite
+        parity_report = run_parity_test(
+            v2_suite, ref_engine, prod_engine, semantics, parameters, evidence_dict, context,
+        )
+        if parity_report.total_cases != GT_V2_EXPECTED_CASES:
+            raise RuntimeError(
+                f"GT v2 fail-closed: parity 판정 분모 {parity_report.total_cases}건 "
+                f"(기대 {GT_V2_EXPECTED_CASES}건)")
+        residuals = {}
+        for cr in parity_report.case_results:
+            for cmp in cr.comparisons:
+                residuals.setdefault(cr.case_id, {})[cmp.field_name] = cmp.difference
+        diffs = [d for fields in residuals.values() for d in fields.values() if d is not None]
+        parity_suite_info = {
+            "basis": GT_V2_BASIS,
+            "suite_id": v2_suite.suite_id,
+            "suite_version": v2_suite.version,
+            "judged_cases": len(v2_suite.cases),
+            "currency_unit": GT_V2_CURRENCY_UNIT,
+            "max_abs_residual": max(diffs) if diffs else None,
+            "residuals": residuals,
+        }
+    elif existing_suite:
+        # 영속 suite 경로: QUARANTINE 케이스를 뺀 suite 객체로 parity를 직접 실행한다.
+        # ParityRunner.run(suite_id=...)은 레지스트리에서 suite를 다시 읽어 필터링을 무시하므로 쓰지 않는다.
+        source_ids = [c.case_id for c in existing_suite.cases]
+        if len(set(source_ids)) != len(source_ids):
+            raise RuntimeError("QUARANTINE fail-closed: 영속 suite에 중복 case_id가 있음")
+        missing_ids = [cid for cid in QUARANTINED_GT_CASE_IDS if cid not in source_ids]
+        if missing_ids:
+            raise RuntimeError(f"QUARANTINE fail-closed: 영속 suite에 격리 대상 case_id가 없음: {missing_ids}")
+        judged_cases = [c for c in existing_suite.cases if c.case_id not in QUARANTINED_GT_CASE_IDS]
+        if not judged_cases or len(judged_cases) != QUARANTINE_EXPECTED_JUDGED_CASES:
+            raise RuntimeError(
+                f"QUARANTINE fail-closed: 판정 케이스 {len(judged_cases)}건 "
+                f"(기대 {QUARANTINE_EXPECTED_JUDGED_CASES}건)")
+        # GroundTruthGate에는 원본 8건 suite를, parity에는 격리 케이스를 뺀 6건 suite를 쓴다.
+        gt_suite = existing_suite
+        parity_suite = dataclasses.replace(existing_suite, cases=judged_cases)
+        parity_quarantine = {
+            "basis": QUARANTINE_BASIS,
+            "suite_id": existing_suite.suite_id,
+            "suite_version": existing_suite.version,
+            "source_cases": len(source_ids),
+            "excluded_case_ids": list(QUARANTINED_GT_CASE_IDS),
+            "excluded_count": len(QUARANTINED_GT_CASE_IDS),
+            "judged_cases": len(judged_cases),
+            "note": "excluded cases are not part of the parity denominator and are not counted as PASS",
+        }
+        parity_report = run_parity_test(
+            parity_suite, ref_engine, prod_engine, semantics, parameters, evidence_dict, context,
+        )
+        if parity_report.total_cases != QUARANTINE_EXPECTED_JUDGED_CASES:
+            raise RuntimeError(
+                f"QUARANTINE fail-closed: parity 판정 분모 {parity_report.total_cases}건 "
+                f"(기대 {QUARANTINE_EXPECTED_JUDGED_CASES}건)")
+    else:
+        # 영속 suite가 없으면 기존 3건 내장 suite 경로를 그대로 쓴다(격리 미적용).
+        gt_registry.add(gt_suite)
+
+        parity_report = parity_runner.run(
+            suite_id=gt_suite.suite_id,
+            reference_engine=ref_engine,
+            production_engine=prod_engine,
+            semantics=semantics,
+            parameters=parameters,
+            evidence=evidence_dict,
+            context=context,
+        )
     print(f"   Parity Report: {parity_report.total_cases} cases, "
           f"passed={parity_report.passed_cases}, failed={parity_report.failed_cases}, "
           f"errors={parity_report.error_cases}")
+    if parity_quarantine is not None:
+        print(f"   QUARANTINE excluded: {parity_quarantine['excluded_count']} "
+              f"({', '.join(parity_quarantine['excluded_case_ids'])}) — "
+              f"judged {parity_quarantine['judged_cases']} of {parity_quarantine['source_cases']} "
+              f"[{parity_quarantine['basis']}]")
+    if parity_suite_info is not None:
+        print(f"   GT suite: {parity_suite_info['suite_id']} v{parity_suite_info['suite_version']} — "
+              f"judged {parity_suite_info['judged_cases']}, "
+              f"max |residual|={parity_suite_info['max_abs_residual']} [{parity_suite_info['basis']}]")
 
     # Quality Gates 실행
     print("[2] Quality Gates 실행 중...")
@@ -206,6 +312,10 @@ def main():
 
     # Summary JSON 생성
     summary = runner.to_summary_json()
+    if parity_quarantine is not None:
+        summary['parity_quarantine'] = parity_quarantine
+    if parity_suite_info is not None:
+        summary['parity_suite'] = parity_suite_info
 
     # JSON 파일로 저장
     import json

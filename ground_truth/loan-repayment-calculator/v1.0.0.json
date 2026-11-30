@@ -1,0 +1,227 @@
+{
+  "suite_id": "gt-loan-repayment-v1",
+  "calculator_id": "loan-repayment-calculator",
+  "version": "1.0.0",
+  "spec_version": "1.0.0",
+  "status": "DRAFT",
+  "created_at": "2026-10-09",
+  "updated_at": "2026-10-09",
+  "cases": [
+    {
+      "id": "b487acc6-b091-4c44-9e4e-56909fc877a6",
+      "case_id": "GT1_1억_5%_30년",
+      "calculator_id": "loan-repayment-calculator",
+      "tier": "C",
+      "inputs": {
+        "principal": 100000000,
+        "annual_rate": 5.0,
+        "term_years": 30
+      },
+      "expected_outputs": {
+        "monthly_payment": 536822,
+        "total_payment": 193255784,
+        "total_interest": 93255784
+      },
+      "source": "VERIFIED_CALCULATOR",
+      "source_reference": "test_loan_calculator.py::test_compute_result_normal_cases Case 1",
+      "evidence_ref": null,
+      "tolerance": 1.0,
+      "tolerance_interest": 500.0,
+      "tolerance_total_payment": 500.0,
+      "effective_date": "2026-10-09",
+      "effective_from": "2026-10-09",
+      "effective_to": null,
+      "semantic_class": "A",
+      "notes": ""
+    },
+    {
+      "id": "cde47b07-6f30-47f4-af9d-286a29432d53",
+      "case_id": "GT2_1천만_6%_1년",
+      "calculator_id": "loan-repayment-calculator",
+      "tier": "C",
+      "inputs": {
+        "principal": 10000000,
+        "annual_rate": 6.0,
+        "term_years": 1
+      },
+      "expected_outputs": {
+        "monthly_payment": 860664,
+        "total_payment": 10327968,
+        "total_interest": 327968
+      },
+      "source": "VERIFIED_CALCULATOR",
+      "source_reference": "test_loan_calculator.py::test_compute_result_normal_cases Case 2",
+      "evidence_ref": null,
+      "tolerance": 1.0,
+      "tolerance_interest": 10.0,
+      "tolerance_total_payment": 50.0,
+      "effective_date": "2026-10-09",
+      "effective_from": "2026-10-09",
+      "effective_to": null,
+      "semantic_class": "A",
+      "notes": ""
+    },
+    {
+      "id": "9630308a-a455-4d1d-8eb7-1462f8b42882",
+      "case_id": "GT3_5천만_15%_5년",
+      "calculator_id": "loan-repayment-calculator",
+      "tier": "C",
+      "inputs": {
+        "principal": 50000000,
+        "annual_rate": 15.0,
+        "term_years": 5
+      },
+      "expected_outputs": {
+        "monthly_payment": 1189497,
+        "total_payment": 71369820,
+        "total_interest": 21369820
+      },
+      "source": "VERIFIED_CALCULATOR",
+      "source_reference": "test_loan_calculator.py::test_compute_result_normal_cases Case 3",
+      "evidence_ref": null,
+      "tolerance": 1.0,
+      "tolerance_interest": 50.0,
+      "tolerance_total_payment": 100.0,
+      "effective_date": "2026-10-09",
+      "effective_from": "2026-10-09",
+      "effective_to": null,
+      "semantic_class": "A",
+      "notes": ""
+    },
+    {
+      "id": "a80c9208-2b20-45eb-857a-a20315bbbf64",
+      "case_id": "GT4_1200만_0%_1년",
+      "calculator_id": "loan-repayment-calculator",
+      "tier": "C",
+      "inputs": {
+        "principal": 12000000,
+        "annual_rate": 0.0,
+        "term_years": 1
+      },
+      "expected_outputs": {
+        "monthly_payment": 1000000,
+        "total_payment": 12000000,
+        "total_interest": 0
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "test_loan_calculator.py::test_compute_result_normal_cases Case 4 (0% 금리)",
+      "evidence_ref": null,
+      "tolerance": 0.0,
+      "tolerance_interest": 0.0,
+      "tolerance_total_payment": 0.0,
+      "effective_date": "2026-10-09",
+      "effective_from": "2026-10-09",
+      "effective_to": null,
+      "semantic_class": "A",
+      "notes": ""
+    },
+    {
+      "id": "d5d770e7-2cfe-496f-a422-055bac7607f2",
+      "case_id": "GT5_3억_4.5%_40년",
+      "calculator_id": "loan-repayment-calculator",
+      "tier": "C",
+      "inputs": {
+        "principal": 300000000,
+        "annual_rate": 4.5,
+        "term_years": 40
+      },
+      "expected_outputs": {
+        "monthly_payment": 1348689,
+        "total_payment": 647370720,
+        "total_interest": 347370720
+      },
+      "source": "VERIFIED_CALCULATOR",
+      "source_reference": "test_loan_calculator.py::test_compute_result_normal_cases Case 5",
+      "evidence_ref": null,
+      "tolerance": 1.0,
+      "tolerance_interest": 500.0,
+      "tolerance_total_payment": 500.0,
+      "effective_date": "2026-10-09",
+      "effective_from": "2026-10-09",
+      "effective_to": null,
+      "semantic_class": "A",
+      "notes": ""
+    },
+    {
+      "id": "3b91a38e-3a84-4414-8297-65ccd4d2aa78",
+      "case_id": "GT6_1조_5%_30년",
+      "calculator_id": "loan-repayment-calculator",
+      "tier": "C",
+      "inputs": {
+        "principal": 1000000000000,
+        "annual_rate": 5.0,
+        "term_years": 30
+      },
+      "expected_outputs": {
+        "monthly_payment": 5368216090,
+        "total_payment": 1932557792400,
+        "total_interest": 932557792400
+      },
+      "source": "VERIFIED_CALCULATOR",
+      "source_reference": "test_loan_calculator.py::test_compute_result_extreme_values Case 1",
+      "evidence_ref": null,
+      "tolerance": 10.0,
+      "tolerance_interest": 5000.0,
+      "tolerance_total_payment": 5000.0,
+      "effective_date": "2026-10-09",
+      "effective_from": "2026-10-09",
+      "effective_to": null,
+      "semantic_class": "B",
+      "notes": ""
+    },
+    {
+      "id": "cf6b903b-dc88-4a90-b211-e83edb645d9d",
+      "case_id": "GT7_1억_1000%_30년",
+      "calculator_id": "loan-repayment-calculator",
+      "tier": "C",
+      "inputs": {
+        "principal": 100000000,
+        "annual_rate": 1000.0,
+        "term_years": 30
+      },
+      "expected_outputs": {
+        "monthly_payment": 83333333,
+        "total_payment": 3000000000000,
+        "total_interest": 2990000000000
+      },
+      "source": "VERIFIED_CALCULATOR",
+      "source_reference": "test_loan_calculator.py::test_compute_result_extreme_values Case 2",
+      "evidence_ref": null,
+      "tolerance": 100.0,
+      "tolerance_interest": 200000000.0,
+      "tolerance_total_payment": 50000.0,
+      "effective_date": "2026-10-09",
+      "effective_from": "2026-10-09",
+      "effective_to": null,
+      "semantic_class": "B",
+      "notes": ""
+    },
+    {
+      "id": "1f48f0d8-fcd4-4f30-83ff-8b663cf70058",
+      "case_id": "GT8_1억_5%_100년",
+      "calculator_id": "loan-repayment-calculator",
+      "tier": "C",
+      "inputs": {
+        "principal": 100000000,
+        "annual_rate": 5.0,
+        "term_years": 100
+      },
+      "expected_outputs": {
+        "monthly_payment": 416667,
+        "total_payment": 500000400000,
+        "total_interest": 400000400000
+      },
+      "source": "VERIFIED_CALCULATOR",
+      "source_reference": "test_loan_calculator.py::test_compute_result_extreme_values Case 3",
+      "evidence_ref": null,
+      "tolerance": 10.0,
+      "tolerance_interest": 5000.0,
+      "tolerance_total_payment": 5000.0,
+      "effective_date": "2026-10-09",
+      "effective_from": "2026-10-09",
+      "effective_to": null,
+      "semantic_class": "B",
+      "notes": ""
+    }
+  ]
+}

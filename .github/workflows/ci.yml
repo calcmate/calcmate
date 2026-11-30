@@ -69,6 +69,14 @@ jobs:
       env:
         PYTHONPATH: .
       run: "# Factory Ground Truth + Parity\npython -m pytest \\\n  modules/factory/tests/test_factory_mvp.py \\\n  -q --tb=short \\\n  -k \"GroundTruth or Parity\" \\\n  --maxfail=3\n\n# Loan Ground Truth + mortgagemath Parity\npython loan_ground_truth_parity.py"
+    - name: Set up Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version: '24'
+    - name: Run Loan GT v2 / Parity Script / JS Runtime Tests
+      env:
+        PYTHONPATH: .
+      run: "node --version\npython -m pytest \\\n  tests/test_loan_ground_truth_parity_script.py \\\n  tests/test_loan_ground_truth_v2.py \\\n  tests/test_loan_calculator_js_runtime.py \\\n  -q --tb=short -rs"
     - name: Upload Parity Report
       if: always()
       uses: actions/upload-artifact@v4

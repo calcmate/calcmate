@@ -580,6 +580,16 @@ def _compute_js(calc) -> str:
             + '  if (principal <= 0 || annual_rate < 0 || term_years <= 0) { return null; }\n'
             + _js_init_out()
             + (
+            # CQ-12 원금 입력 계약: 정수 원만 허용. 소수 원금은 계산하지 않고 0원 + notice로 안내한다
+            # (기존 수급 불가 안내 패턴과 같은 구조).
+            '  if (!Number.isInteger(principal)) {\n'
+            '    out["monthly_payment"] = 0;\n'
+            '    out["total_payment"] = 0;\n'
+            '    out["total_interest"] = 0;\n'
+            '    out.notices.push("대출 원금은 1원 단위의 정수로 입력해 주세요.");\n'
+            '    out._formula = "대출 원금이 정수 원이 아니어서 계산하지 않았습니다";\n'
+            '    return out;\n'
+            '  }\n'
             '  var r = annual_rate / 12 / 100;\n'
             '  var n = term_years * 12;\n'
             '  var monthly_payment, total_payment, total_interest;\n'
