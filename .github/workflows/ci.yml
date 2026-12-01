@@ -104,7 +104,7 @@ jobs:
 
         pip install -r requirements.txt
 
-        pip install pytest pytest-xdist formualizer==0.10.1 mortgagemath'
+        pip install pytest pytest-xdist formualizer mortgagemath'
     - name: Run Quality Gates & Generate Summary
       env:
         PYTHONPATH: .

@@ -22,7 +22,6 @@ FastAPI(/api/scheduler/content-sync/retry, /resume — tests/test_content_sync_m
 _SYNC_QUEUE_PATH를 격리한다. 실제 data/sync/pending_sync.json은 이 파일
 실행 전후로 완전히 동일해야 한다(마지막 테스트에서 SHA256 재확인).
 """
-import hashlib
 import sys
 from pathlib import Path
 
@@ -30,6 +29,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import conftest as C
 import adapters.db.dual_adapter as dual_adapter_module
 from adapters.db.dual_adapter import (
     list_pending_sync,
@@ -46,7 +46,8 @@ from adapters.db.sqlite_first_adapter import SQLiteFirstAdapter
 
 
 _REAL_QUEUE_PATH = Path(__file__).resolve().parent.parent / "data" / "sync" / "pending_sync.json"
-_REAL_QUEUE_HASH_BEFORE = hashlib.sha256(_REAL_QUEUE_PATH.read_bytes()).hexdigest()
+# R42: internal 모드는 기존과 같은 SHA-256, external 모드는 운영 큐를 읽지 않고 외부 무결성 판정으로 위임.
+_REAL_QUEUE_HASH_BEFORE = C.prod_file_digest_or_deferred(_REAL_QUEUE_PATH)
 
 
 @pytest.fixture(autouse=True)
@@ -294,5 +295,5 @@ def test_12_sqlite_first_adapter_retry_uses_backup_method_not_raw_sheets_adapter
 # ── Isolation(최우선 보호 조건) ────────────────────────────────────
 
 def test_99_real_production_queue_file_untouched():
-    after = hashlib.sha256(_REAL_QUEUE_PATH.read_bytes()).hexdigest()
+    after = C.prod_file_digest_or_deferred(_REAL_QUEUE_PATH)
     assert after == _REAL_QUEUE_HASH_BEFORE

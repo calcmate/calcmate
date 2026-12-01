@@ -14,7 +14,6 @@ data/sync/pending_sync.json은 이 파일의 테스트 실행 전후로 완전�
 monkeypatch로 대체한다(생성자 자체는 지연 연결이라 안전 — self._gc/self._sh는
 실제 호출 전까지 None).
 """
-import hashlib
 import sys
 from pathlib import Path
 
@@ -22,6 +21,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import conftest as C
 import adapters.db.dual_adapter as dual_adapter_module
 from adapters.db.dual_adapter import (
     enqueue_sync,
@@ -39,7 +39,8 @@ from adapters.db.sheets_adapter import SheetsAdapter
 
 # 실제 production 큐 파일 — 이 파일의 모든 테스트 실행 전후 SHA256이 동일해야 한다.
 _REAL_QUEUE_PATH = Path(__file__).resolve().parent.parent / "data" / "sync" / "pending_sync.json"
-_REAL_QUEUE_HASH_BEFORE = hashlib.sha256(_REAL_QUEUE_PATH.read_bytes()).hexdigest()
+# R42: internal 모드는 기존과 같은 SHA-256, external 모드는 운영 큐를 읽지 않고 외부 무결성 판정으로 위임.
+_REAL_QUEUE_HASH_BEFORE = C.prod_file_digest_or_deferred(_REAL_QUEUE_PATH)
 
 
 @pytest.fixture(autouse=True)
@@ -525,5 +526,5 @@ def test_36_resume_itself_does_not_call_any_adapter(tmp_path, monkeypatch):
 def test_27_real_production_queue_file_untouched():
     """이 파일의 모든 테스트가 fixture로 격리되어 실행되므로, 모듈 import 시점에
     측정한 해시와 이 테스트 실행 시점의 해시가 완전히 동일해야 한다."""
-    after = hashlib.sha256(_REAL_QUEUE_PATH.read_bytes()).hexdigest()
+    after = C.prod_file_digest_or_deferred(_REAL_QUEUE_PATH)
     assert after == _REAL_QUEUE_HASH_BEFORE
