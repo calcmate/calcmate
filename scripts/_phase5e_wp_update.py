@@ -25,7 +25,49 @@ from modules.law_ssot import get_calc_name
 
 WP_BASE  = "http://127.0.0.1"
 WP_HOST  = "salarymate.test"
-WP_AUTH  = ("geminia", "IfSt cfZ4 CVT5 sqTi DFdj bx4j")
+WP_USER = "geminia"
+# 앱 비밀번호는 코드에 두지 않는다 — 첫 요청 시점에 config/secrets.yaml의 WORDPRESS_APP_PASSWORD를
+# modules.config_loader.load_secrets()로 읽는다(값·길이 비출력).
+from requests.auth import AuthBase, HTTPBasicAuth  # noqa: E402
+
+def _load_app_password() -> str:
+    """secrets에서 WordPress 앱 비밀번호를 읽는다. 로딩 실패·dict 아님·키 누락·None·빈 값·공백뿐이면
+    즉시 중단한다(fail-closed). 예외 내용은 secrets 일부를 담을 수 있으므로 예외 종류만 알린다."""
+    import os as _os
+    import sys as _sys
+    _root = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+    if _root not in _sys.path:
+        _sys.path.insert(0, _root)
+    try:
+        from modules.config_loader import load_secrets
+        secrets = load_secrets()
+    except Exception as e:  # noqa: BLE001
+        raise SystemExit(f"[중단] secrets를 불러오지 못했습니다({type(e).__name__}). 요청을 보내지 않습니다.")
+    if not isinstance(secrets, dict):
+        raise SystemExit("[중단] secrets 형식이 올바르지 않습니다. 요청을 보내지 않습니다.")
+    password = secrets.get("WORDPRESS_APP_PASSWORD")
+    if not isinstance(password, str) or not password.strip():
+        raise SystemExit("[중단] WORDPRESS_APP_PASSWORD가 설정되지 않았습니다. 요청을 보내지 않습니다.")
+    return password
+
+
+class _SecretsBasicAuth(AuthBase):
+    """첫 요청 시점에만 secrets를 읽어 Basic 인증을 붙인다(import 시 secrets 미접근).
+    성공한 값은 이 객체(=프로세스) 안에서만 재사용하며 출력하지 않는다."""
+
+    def __init__(self, username: str):
+        self._username = username
+        self._basic = None
+
+    def __call__(self, r):
+        if self._basic is None:
+            self._basic = HTTPBasicAuth(self._username, _load_app_password())
+        return self._basic(r)
+
+    def __repr__(self) -> str:
+        return "<SecretsBasicAuth>"
+
+WP_AUTH  = _SecretsBasicAuth(WP_USER)
 
 ARTS_DIR = BASE / "data" / "phase5-c" / "articles"
 REQS_DIR = BASE / "data" / "phase5-c" / "requests"

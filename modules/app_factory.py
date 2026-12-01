@@ -32,6 +32,7 @@ _CATEGORY_AF_YAML_MAP: dict[str, str] = {
 }
 
 from adapters.db.factory import get_db_adapter, get_template_storage_adapter, get_calculator_storage_adapter
+from adapters.db.policy import StorageUnavailableError  # D3 P0-1: 기존 목록 조회 장애는 fail-closed
 from repositories.calculator_repository import CalculatorRepository
 from repositories.template_repository import TemplateRepository
 from .ai_roles import make_provider
@@ -1180,6 +1181,8 @@ def generate_app(cfg: dict, name: str, category: str = "", desc: str = "", tier:
     # [0] 기존 계산기 목록 로드 — 사전 중복 확인 + GPT 컨텍스트
     try:
         existing = CalculatorRepository(get_calculator_storage_adapter(cfg)).get_all()
+    except StorageUnavailableError:
+        raise  # 저장소 장애를 "기존 계산기 없음"으로 바꾸지 않는다(중복 확인 fail-closed)
     except Exception:
         existing = []
 
@@ -1264,6 +1267,8 @@ def suggest_idea(cfg: dict, keyword: str = "") -> dict:
     keyword가 주어지면 그 키워드를 중심으로 구체화, 없으면 자유 제안."""
     try:
         existing = CalculatorRepository(get_calculator_storage_adapter(cfg)).get_all()
+    except StorageUnavailableError:
+        raise  # 저장소 장애를 "기존 계산기 없음"으로 바꾸지 않는다(중복 확인 fail-closed)
     except Exception:
         existing = []
     existing_summary = "\n".join(
@@ -1865,24 +1870,15 @@ def _save_app_locked(cfg: dict, app: dict, site_id: str = "", slug: str = None) 
     # 실제로 없음이 확인된 경우에만(_v3_has_slug is False — 조회 자체가 실패한
     # None은 제외해 오탐/오삭제 방지) delete_app()과 동일한 정리 대상(calculators/
     # app_templates/registry_auto)을 제거하고 정상적으로 재시도를 진행한다.
+    # CQ-05 C안(사용자 결정 2026-10-17): 자동 삭제를 비활성화한다. "v3에 slug가 없다"는 사실만으로는
+    # 정상 계산기(v3 파일 누락 등)와 고아를 구별할 수 없고, 삭제는 Sheets 백업까지 되돌릴 수 없다.
+    # 아무것도 지우지 않고 저장을 거부하며, 복구는 관리자 전용 고아 복구 경로에서만 한다.
     if _existing_by_slug is not None and _v3_has_slug is False:
-        try:
-            _orphan_tpl_id = _existing_by_slug.get("template_id")
-            if _orphan_tpl_id:
-                db.delete("app_templates", _orphan_tpl_id)
-            calc_repo.delete(_existing_by_slug.get("id"))
-            try:
-                from .registry_loader import remove_auto_entry
-                remove_auto_entry(new_slug)
-            except Exception:
-                pass
-            LOG.warning("고아 레코드 자동 정리 완료(이전 Registry 기록 실패분으로 추정): slug=%s", new_slug)
-        except Exception as _cleanup_e:
-            return False, (
-                f"'{new_slug}'는 DB에만 존재하는 고아 레코드로 추정되나 자동 정리에 실패했습니다: "
-                f"{_cleanup_e} — 수동 확인 필요"
-            )
-        _all = [c for c in _all if c.get("id") != _existing_by_slug.get("id")]
+        LOG.warning("고아 의심 레코드 — 자동 정리하지 않고 저장 거부: slug=%s", new_slug)
+        return False, (
+            f"🔒 '{new_slug}'는 DB에만 있고 v3 Registry에는 없는 고아 의심 레코드입니다. "
+            "자동 삭제하지 않습니다 — 관리자 고아 복구(orphan-recovery)에서 확인하세요."
+        )
 
     # 중복 체크(이름)
     if any(str(c.get("name", "")).strip().lower() == name.lower() for c in _all):

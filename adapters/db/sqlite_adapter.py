@@ -71,6 +71,44 @@ class SQLiteAdapter(AbstractDBAdapter):
             rows = [r for r in rows if str(r.get(col, "")) == str(val)]
         return rows
 
+    # R27: get_all()/get_where()는 연결 실패·테이블 없음(OperationalError)을 []로
+    # 숨겨 "행이 없음"과 "조회 실패"를 구분할 수 없다. 기존 동작은 그대로 두고,
+    # 오류를 숨기지 않는 strict 조회를 별도로 추가한다(빈 결과 = 실제로 행이 없음).
+    def get_all_strict(self, table: str) -> list[dict]:
+        conn = self._conn_ro()
+        try:
+            rows = conn.execute(f'SELECT * FROM "{table}"').fetchall()
+            return [dict(r) for r in rows]
+        finally:
+            conn.close()
+
+    def get_where_strict(self, table: str, filters: dict) -> list[dict]:
+        rows = self.get_all_strict(table)
+        for col, val in filters.items():
+            rows = [r for r in rows if str(r.get(col, "")) == str(val)]
+        return rows
+
+    def update_sync_status(self, table: str, row_id: str, status: str) -> bool:
+        """sync_status 컬럼만 갱신한다(R27). update()와 달리 updated_at을 바꾸지 않고
+        _ensure_table()의 자동 ALTER TABLE도 하지 않는다 — DB 파일·테이블·sync_status
+        컬럼·대상 행 중 하나라도 없으면 아무것도 바꾸지 않고 False를 반환한다."""
+        if not row_id or not self._path.exists():
+            return False
+        id_col = _ID_COL.get(table, "id")
+        conn = self._conn()
+        try:
+            cols = {r[1] for r in conn.execute(f'PRAGMA table_info("{table}")')}
+            if "sync_status" not in cols or id_col not in cols:
+                return False
+            cur = conn.execute(
+                f'UPDATE "{table}" SET "sync_status" = ? WHERE "{id_col}" = ?',
+                [str(status), str(row_id)],
+            )
+            conn.commit()
+            return cur.rowcount > 0
+        finally:
+            conn.close()
+
     def insert(self, table: str, row: dict) -> str:
         with self._conn() as conn:
             self._ensure_table(conn, table, row)

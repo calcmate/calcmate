@@ -32,6 +32,15 @@ else:
         f"정확히 'internal' 또는 'external'만 허용(미설정 시 internal). 운영 파일을 읽기 전에 중단합니다.")
 _EXTERNAL = INTEGRITY_MODE == "external"
 
+# D3 P0-2(G-1): CALCMATE_TEST_DB_POLICY는 보호용 표시다 — 외부에 설정돼 있으면(값 무관) 프로젝트 모듈
+# import·test mode 활성화보다 먼저, conftest 로드 단계에서 테스트 실행을 거부한다. test mode는 이
+# 환경변수로 켜지지 않으며 아래 pytest_configure의 in-process 호출(policy.enable_test_mode)로만 켜진다
+# (enable_test_mode도 같은 환경변수가 있으면 스스로 거부한다 — 이중 방어).
+if "CALCMATE_TEST_DB_POLICY" in os.environ:
+    raise pytest.UsageError(
+        "CALCMATE: CALCMATE_TEST_DB_POLICY 환경변수가 설정되어 있어 테스트 실행을 거부합니다 "
+        "(test mode는 환경변수로 활성화하지 않습니다). 변수를 제거한 뒤 다시 실행하세요.")
+
 # 테스트 로그가 운영 로그(data/logs/pipeline.log)에 섞이지 않도록, 테스트 프로세스에서만
 # modules.logger.get_logger()가 붙이는 운영 FileHandler를 떼어낸다(콘솔/caplog 출력은
 # pytest가 그대로 캡처). 다른 모듈이 get_logger를 import하기 전에 적용되어야 하므로
@@ -722,6 +731,40 @@ def _external_scope_errors(config) -> list:
     return errors
 
 
+_DB_POLICY_ROOT = None   # D3 P0-2: 이 conftest가 만든 test mode 격리 root(세션 소유)
+
+
+def _enable_db_test_mode():
+    """D3 P0-2: 세션 단위로 test mode를 한 번 켠다(테스트별로 켜고 끄지 않는다 — 앞 테스트가 남긴
+    스레드가 production 모드로 바뀌는 경쟁을 피한다). 격리 root는 저장소 밖 임시 디렉터리."""
+    global _DB_POLICY_ROOT
+    import tempfile
+    from adapters.db import policy as _db_policy
+    if _DB_POLICY_ROOT is None:
+        _DB_POLICY_ROOT = Path(tempfile.mkdtemp(prefix="calcmate_db_policy_"))
+    _db_policy.enable_test_mode(isolated_root=_DB_POLICY_ROOT)
+
+
+def _disable_db_test_mode():
+    """test mode를 끄고, 이 conftest가 mkdtemp로 만든 디렉터리만 지운다."""
+    global _DB_POLICY_ROOT
+    import shutil
+    import tempfile
+    from adapters.db import policy as _db_policy
+    _db_policy.disable_test_mode()
+    root, _DB_POLICY_ROOT = _DB_POLICY_ROOT, None
+    if root is None:
+        return
+    tmp = Path(tempfile.gettempdir()).resolve()
+    try:
+        resolved = root.resolve()
+    except OSError:
+        return
+    if (tmp in resolved.parents and resolved.name.startswith("calcmate_db_policy_")
+            and _REPO_ROOT not in resolved.parents):
+        shutil.rmtree(resolved, ignore_errors=True)
+
+
 def pytest_configure(config):
     """테스트 설정 단계에서 캐시 초기화 (fallback)."""
     if _EXTERNAL:
@@ -729,6 +772,10 @@ def pytest_configure(config):
         if scope_errors:
             raise pytest.UsageError("CALCMATE external 모드 실행 범위 거부:\n- " + "\n- ".join(scope_errors))
     _clear_law_ssot()
+    if not _EXTERNAL:
+        # U4(D3 P0-2): DB test mode는 internal 모드에서만 켠다. external 모드는 프로젝트 DB 정책
+        # 모듈을 import하거나 임시 root를 만들지 않는다(무결성 판정은 운영자 pre/post/verify).
+        _enable_db_test_mode()
 
 
 def pytest_collect_file(file_path, parent):
@@ -746,6 +793,8 @@ def pytest_unconfigure(config):
     원래 함수로 되돌린다."""
     _modules_logger.get_logger = _original_get_logger
     _config_loader.merge_secrets = _original_merge_secrets
+    if not _EXTERNAL:
+        _disable_db_test_mode()
 
 
 @pytest.fixture(scope="session", autouse=True)

@@ -23,6 +23,10 @@ KEEP_DAYS  = 30   # 보관 일수
 
 class BackupManager:
     def __init__(self, cfg: dict):
+        # D3 P0-2(G-4): 어댑터 정책 검증만 추가한다(누락·sheets·dual_legacy 등 fail-closed).
+        # 백업 동작 자체는 바꾸지 않는다 — dual에서는 아래 두 분기 모두 기존처럼 건너뛴다.
+        from adapters.db.policy import validate_db_adapter
+        self._adapter_type = validate_db_adapter(cfg)
         self._cfg  = cfg
         self._root = Path(cfg.get("_root", "."))
         self._backup_dir = self._root / "backups"
@@ -54,7 +58,7 @@ class BackupManager:
 
     # ── Google Sheets CSV 백업 ────────────────────────────────
     def _backup_sheets(self, zf: zipfile.ZipFile):
-        adapter_type = self._cfg.get("DB_ADAPTER", "sheets")
+        adapter_type = self._adapter_type
         if adapter_type != "sheets":
             return
         try:
@@ -81,7 +85,7 @@ class BackupManager:
 
     # ── SQLite DB 덤프 ────────────────────────────────────────
     def _backup_sqlite(self, zf: zipfile.ZipFile):
-        adapter_type = self._cfg.get("DB_ADAPTER", "sheets")
+        adapter_type = self._adapter_type
         if adapter_type != "sqlite":
             return
         try:

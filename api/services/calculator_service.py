@@ -12,6 +12,9 @@ import threading
 
 from modules.config_loader import load_config
 from adapters.db.factory import get_calculator_storage_adapter
+# D3 P0-1: 저장소 조회 실패는 빈 목록·NOT_FOUND·일반 실패로 바꾸지 않고 그대로 올린다
+# (라우터/전역 처리기가 HTTP 503 STORAGE_UNAVAILABLE로 매핑). 넓은 except 앞에서는 재전파한다.
+from adapters.db.policy import StorageUnavailableError
 from repositories.calculator_repository import CalculatorRepository
 from modules.registry_loader import load_registry_v3
 from modules.site_snapshot import read_site_snapshot
@@ -75,6 +78,15 @@ def _get_calc_or_raise(slug: str):
     if not calc:
         raise CalculatorNotFound(slug)
     return calc, v3_reg, cfg
+
+
+def _storage_unavailable_build() -> dict:
+    """저장 완료 후 Build 단계에서 저장소 조회가 실패했을 때의 build 결과(D3 P0).
+    저장 결과(saved=True)와 분리해 기록하며, 재생성·재저장이 아니라 새로고침 후 상태 확인을 안내한다."""
+    return {"ok": False, "stage": "storage_unavailable",
+            "message": ("계산기는 저장되었지만 Build 대상을 저장소에서 확인하지 못했습니다. "
+                        "다시 생성하거나 저장하지 말고, 새로고침해 상태를 확인한 뒤 Build를 다시 실행하세요."),
+            "snapshot_dir": None}
 
 
 def list_calculators() -> list:
@@ -307,9 +319,13 @@ def submit_calculator_generation(
         except CalculatorNotFound as e:
             build = {"ok": False, "stage": "registry",
                      "message": f"Build 대상 조회 실패(v3 Registry/DB): {e}", "snapshot_dir": None}
+        except StorageUnavailableError:
+            # D3 P0: 저장은 끝났고 Build 대상 조회만 저장소 장애로 실패 — Job 상태 계약
+            # (queued/running/succeeded/failed)은 늘리지 않고 저장 결과와 Build 결과를 분리한다.
+            build = _storage_unavailable_build()
         build_note = "🧮 Build 완료" if build["ok"] else f"🧮 Build 미완료({build['stage']})"
         return {"slug": resolved_slug, "name": name, "message": f"{msg} | {build_note}",
-                "build": build}
+                "build": build, "saved": True}
 
     store = get_job_store()
     accepted, message, job_id = store.submit(name, _target)
@@ -457,9 +473,12 @@ def save_calculator_preview(job_id: str, slug: str) -> dict:
     except CalculatorNotFound as e:
         build = {"ok": False, "stage": "registry",
                  "message": f"Build 대상 조회 실패(v3 Registry/DB): {e}", "snapshot_dir": None}
+    except StorageUnavailableError:
+        # D3 P0: 저장은 이미 완료 — "변경 없음/재시도"로 안내하지 않는다.
+        build = _storage_unavailable_build()
     build_note = "🧮 Build 완료" if build["ok"] else f"🧮 Build 미완료({build['stage']})"
     return {"ok": True, "slug": clean_slug, "message": f"{msg} | {build_note}",
-            "build": build, "blocked_reason": None}
+            "build": build, "blocked_reason": None, "saved": True}
 
 
 def discard_calculator_preview(job_id: str) -> dict:
@@ -1265,6 +1284,8 @@ def ai_suggest_idea(keyword: str = "") -> dict:
     from modules import app_factory
     try:
         idea = app_factory.suggest_idea(load_config(), keyword=(keyword or "").strip())
+    except StorageUnavailableError:
+        raise
     except Exception as e:
         _ai_log_failure("아이디어 제안", e)
         raise CalculatorAiSuggestError("AI 제안 실패(직접 입력해주세요).") from None
@@ -1303,6 +1324,8 @@ def ai_suggest_spec(name: str, category: str = "", description: str = "", tier: 
     cfg = load_config()
     try:
         existing = CalculatorRepository(get_calculator_storage_adapter(cfg)).get_all()
+    except StorageUnavailableError:
+        raise
     except Exception:
         existing = []
     try:
@@ -1394,7 +1417,11 @@ def set_calculator_status(slug: str, status: str) -> dict:
         raise CalculatorNotFound(slug)
     previous = calc.get("status", "")
     repo.update(calc.get("id", ""), {"status": status})
-    saved = repo.get_by_slug(slug) or {}
+    try:
+        saved = repo.get_by_slug(slug) or {}
+    except StorageUnavailableError as e:
+        # 쓰기는 이미 실행됨 — 확인 조회만 실패. "변경 없음"으로 안내하지 않는다.
+        raise e.as_after_write() from e
     return {"ok": True, "slug": slug, "status": saved.get("status", status), "previous": previous}
 
 
@@ -1471,13 +1498,20 @@ def confirm_calculator_delete(slug: str, token: str, confirm_slug: str, actor_id
         from modules import app_factory as AF
         try:
             deleted, _msg = AF.delete_app(cfg, slug)
+        except StorageUnavailableError:
+            # delete_app은 calculators 대상 조회(삭제 작업 전)에서 실패한 것 — 아무것도 지우지 않았다.
+            raise
         except Exception:
             deleted = False
         if not deleted:
             raise CalculatorDeleteError("DELETE_FAILED", "계산기 삭제에 실패했습니다. 서버 로그를 확인하세요.")
 
         repo, _cfg2 = _repo_and_cfg()
-        db_removed = repo.get_by_slug(slug) is None
+        try:
+            # 삭제 성공은 조회가 성공하고 실제로 EMPTY일 때만 인정한다.
+            db_removed = repo.get_by_slug(slug) is None
+        except StorageUnavailableError as e:
+            raise e.as_after_write() from e
         registry_removed = slug not in _registry()
         if not (db_removed and registry_removed):
             raise CalculatorDeleteError(

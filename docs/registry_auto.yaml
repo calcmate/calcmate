@@ -227,7 +227,13 @@ loan-repayment-calculator:
   compute_type: dict
   date_fields: []
   validation_mode: formula
-  field_labels: {}
+  field_labels:
+    principal: 대출 원금 (원)
+    annual_rate: 연이율 (%)
+    term_years: 상환 기간 (년)
+    monthly_payment: 월 상환액 (원)
+    total_payment: 총 상환액 (원)
+    total_interest: 총 이자 (원)
   difficulty: multi_output
   difficulty_status: provisional
   needs_human_legal: true

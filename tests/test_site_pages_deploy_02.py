@@ -123,7 +123,7 @@ def test_preview_matches_generate_all_exactly(monkeypatch, tmp_path):
     monkeypatch.setattr(F, "get_blog_article_storage_adapter", lambda cfg: _EmptyDb())
     import repositories.blog_article_repository as B
     monkeypatch.setattr(B, "BlogArticleRepository", lambda adapter: _EmptyBlog())
-    cfg = {"_root": str(tmp_path), "SITE_URL": "https://example-site.kr", "SITE_NAME": "테스트사이트"}
+    cfg = {"_root": str(tmp_path), "SITE_URL": "https://example-site.kr", "SITE_NAME": "테스트사이트", "DB_ADAPTER": "sqlite"}
     monkeypatch.setattr(S, "load_config", lambda *a, **k: dict(cfg))
 
     expected = site_generator.generate_all(dict(cfg))
