@@ -1,5 +1,6 @@
 """tests/conftest.py — pytest 설정 및 캐시 정리"""
 import logging
+import os
 import sys
 from pathlib import Path
 
@@ -8,6 +9,28 @@ import pytest
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
+
+# R42: 운영 무결성 검증 모드.
+#   internal(기본) — 세션 fingerprint(B1: 운영 DB·config·secrets는 stat 메타데이터, budget.json은
+#                    SHA-256, fingerprint 오류는 fail-closed)와 테스트별 운영 파일 해시 비교(SHA-256).
+#   external       — 테스트 프로세스는 운영 파일 내용을 읽지 않는다. 운영자가 직접 실행하는
+#                    scripts/test_integrity_snapshot.py의 pre/post/verify 결과가 무결성 판정을
+#                    맡는다(docs/testing/external_integrity_runbook.md). 필수 조건이 하나라도
+#                    빠지면 세션 시작을 거부한다(fail-closed). 그 외 값은 오류로 세션을 거부한다.
+# R47(G-A): 모드 값은 프로젝트 모듈 import·운영 config 읽기보다 먼저, 정확히 "internal" 또는
+# "external"인지 확인한다. 변수 미설정만 기존 기본값(internal)이고, 빈 값·공백·대소문자 차이·
+# 오타·알 수 없는 값은 보정하거나 다른 모드로 대체하지 않고 conftest 로드 단계에서 거부한다
+# (pytest는 conftest 로드 오류로 테스트 수집 전에 종료한다).
+_RAW_INTEGRITY_MODE = os.environ.get("CALCMATE_TEST_INTEGRITY_MODE")
+if _RAW_INTEGRITY_MODE is None:
+    INTEGRITY_MODE = "internal"
+elif _RAW_INTEGRITY_MODE in ("internal", "external"):
+    INTEGRITY_MODE = _RAW_INTEGRITY_MODE
+else:
+    raise pytest.UsageError(
+        f"CALCMATE: CALCMATE_TEST_INTEGRITY_MODE={_RAW_INTEGRITY_MODE!r}는 허용되지 않음 — "
+        f"정확히 'internal' 또는 'external'만 허용(미설정 시 internal). 운영 파일을 읽기 전에 중단합니다.")
+_EXTERNAL = INTEGRITY_MODE == "external"
 
 # 테스트 로그가 운영 로그(data/logs/pipeline.log)에 섞이지 않도록, 테스트 프로세스에서만
 # modules.logger.get_logger()가 붙이는 운영 FileHandler를 떼어낸다(콘솔/caplog 출력은
@@ -28,7 +51,23 @@ def _detach_prod_log_handlers(logger):
 
 
 def _test_isolated_get_logger(name: str = "pipeline"):
-    logger = _original_get_logger(name)
+    if _EXTERNAL:
+        # R42: 원본 get_logger()는 FileHandler 생성 시 운영 pipeline.log를 추가 쓰기 모드로 연다.
+        # external 모드에서는 그 경로의 FileHandler만 NullHandler로 대체해 운영 로그를 열지 않는다.
+        real_file_handler = logging.FileHandler
+
+        def _no_prod_log_file_handler(filename, *args, **kwargs):
+            if Path(filename).resolve() == _PROD_LOG_FILE:
+                return logging.NullHandler()
+            return real_file_handler(filename, *args, **kwargs)
+
+        logging.FileHandler = _no_prod_log_file_handler
+        try:
+            logger = _original_get_logger(name)
+        finally:
+            logging.FileHandler = real_file_handler
+    else:
+        logger = _original_get_logger(name)
     _detach_prod_log_handlers(logger)
     return logger
 
@@ -57,10 +96,27 @@ def pytest_runtest_setup(item):
     _clear_law_ssot()
 
 
+def _utc_now_iso() -> str:
+    from datetime import datetime, timezone
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
 def pytest_sessionstart(session):
     """테스트 세션 시작 시 추가 캐시 초기화 + 운영 상태 fingerprint 기록."""
     _clear_law_ssot()
+    if INTEGRITY_MODE not in ("internal", "external"):
+        pytest.exit(f"CALCMATE: 알 수 없는 CALCMATE_TEST_INTEGRITY_MODE={INTEGRITY_MODE!r} "
+                    f"(internal|external만 허용)", returncode=3)
+    if _EXTERNAL and _EXTERNAL_PRE_ERRORS:
+        pytest.exit("CALCMATE external 모드 시작 거부 — 사전 무결성 스냅샷(pre) 검증 실패:\n- "
+                    + "\n- ".join(_EXTERNAL_PRE_ERRORS), returncode=3)
     _assert_test_root_isolation()
+    if _EXTERNAL:
+        # R42: 운영 파일 내용을 읽는 세션 fingerprint를 계산하지 않는다. 무결성 판정은
+        # 운영자가 실행하는 post/verify가 맡고, 여기서는 연결에 필요한 시각만 기록한다.
+        session.config._calcmate_external = {"run_id": _EXTERNAL_RUN_ID,
+                                             "session_start": _utc_now_iso()}
+        return
     session.config._calcmate_prod_fingerprint = _production_fingerprint()
 
 
@@ -71,8 +127,10 @@ def _assert_test_root_isolation():
         pytest.exit("CALCMATE: _root 격리(merge_secrets wrapper)가 설치되지 않았습니다.", returncode=3)
     if _CONFIGURED_ROOT is None:
         return
-    effective = _resolve(_config_loader.merge_secrets({"_root": str(_CONFIGURED_ROOT)},
-                                                      str(_PROD_CONFIG_FILE)).get("_root"))
+    # R34: merge_secrets()를 호출하면 운영 secrets.yaml을 로드하므로, wrapper 설치 여부(위)와
+    # wrapper가 쓰는 _root 재작성 규칙(_rewrite_root)을 분리해 검사한다 — secrets 미접촉.
+    effective = _resolve(_rewrite_root({"_root": str(_CONFIGURED_ROOT)},
+                                       _PROD_CONFIG_FILE).get("_root"))
     if effective != _REPO_ROOT:
         pytest.exit(f"CALCMATE: 테스트 cfg의 _root가 테스트 프로젝트 root가 아닙니다 "
                     f"({effective} != {_REPO_ROOT}) — 실제 저장소 접근 위험으로 중단합니다.", returncode=3)
@@ -83,6 +141,11 @@ def pytest_sessionfinish(session, exitstatus):
     만든다(누수를 숨기지 않고 즉시 드러낸다). 테스트와 동시에 돌고 있는 운영
     프로세스(FastAPI worker, 블로그배포 등)가 같은 파일을 바꿨을 수도 있으므로
     변경 항목을 그대로 출력한다."""
+    external = getattr(session.config, "_calcmate_external", None)
+    if external is not None:
+        external["session_end"] = _utc_now_iso()
+        external["exitstatus"] = int(exitstatus)
+        return
     before = getattr(session.config, "_calcmate_prod_fingerprint", None)
     if before is None:
         return
@@ -104,6 +167,18 @@ def pytest_terminal_summary(terminalreporter):
         terminalreporter.section("CALCMATE PRODUCTION STATE CHANGED", sep="!", red=True, bold=True)
         for key in changed:
             terminalreporter.write_line(f"changed: {key}")
+    external = getattr(terminalreporter.config, "_calcmate_external", None)
+    if external is not None:
+        # R42: verify 단계에 넘길 연결 정보. 이 출력만으로는 PASS가 아니다 — 운영자가 실행한
+        # post/verify가 NO_CHANGE여야 무결성이 성립한다(runbook 참조).
+        terminalreporter.section("CALCMATE EXTERNAL INTEGRITY (verdict deferred)", sep="=", bold=True)
+        terminalreporter.write_line(f"run_id: {external.get('run_id')}")
+        terminalreporter.write_line(f"session_start: {external.get('session_start')}")
+        terminalreporter.write_line(f"session_end: {external.get('session_end')}")
+        terminalreporter.write_line(f"pytest_exitstatus: {external.get('exitstatus')}")
+        for path in sorted(set(DEFERRED_INTEGRITY_CHECKS)):
+            terminalreporter.write_line(f"deferred_check: {path}")
+        terminalreporter.write_line("integrity: NOT VERIFIED until operator post+verify returns NO_CHANGE")
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -236,6 +311,25 @@ def _production_fingerprint() -> dict:
     return fp
 
 
+# R42: 테스트가 "운영 파일이 바뀌지 않았다"를 직접 확인할 때 쓰는 공용 helper.
+# internal 모드는 기존과 같은 SHA-256(파일 없으면 "absent")을 돌려준다. external 모드는
+# 운영 파일을 읽지 않고 고정 표식을 돌려주며, 그 경로를 외부 무결성 판정 대상으로 기록한다
+# (터미널 요약의 deferred_check). external에서 이 비교가 같다고 해서 무결성이 확인된 것은
+# 아니다 — 운영자의 post/verify가 NO_CHANGE여야 한다.
+DEFERRED_TO_EXTERNAL_INTEGRITY = "DEFERRED_TO_EXTERNAL_INTEGRITY"
+DEFERRED_INTEGRITY_CHECKS: list = []
+
+
+def prod_file_digest_or_deferred(path) -> str:
+    p = Path(path)
+    if _EXTERNAL:
+        DEFERRED_INTEGRITY_CHECKS.append(str(p))
+        return DEFERRED_TO_EXTERNAL_INTEGRITY
+    if not p.exists():
+        return "absent"
+    return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
 def _resolve(path_like) -> Path | None:
     try:
         return Path(os.fspath(path_like)).resolve()
@@ -267,18 +361,82 @@ def _read_configured_root() -> Path | None:
         return None
 
 
-_CONFIGURED_ROOT = _read_configured_root()
+def _load_external_pre():
+    """R42: external 모드의 사전 스냅샷(pre.json)을 검증한다. 운영 파일은 읽지 않고, 운영자가
+    지정한 저장소 밖 결과 디렉터리의 pre.json만 읽는다. (pre, run_id, integrity_dir, errors) 반환.
+    검증 규칙은 운영자 도구(scripts/test_integrity_snapshot.py)와 같은 함수를 그대로 쓴다."""
+    errors = []
+    run_id = (os.environ.get("CALCMATE_TEST_RUN_ID") or "").strip()
+    raw_dir = (os.environ.get("CALCMATE_TEST_INTEGRITY_DIR") or "").strip()
+    raw_age = (os.environ.get("CALCMATE_TEST_PRE_MAX_AGE_MIN") or "").strip()
+    if not run_id:
+        errors.append("CALCMATE_TEST_RUN_ID 미지정")
+    if not raw_dir:
+        errors.append("CALCMATE_TEST_INTEGRITY_DIR 미지정(운영자가 정한 저장소 밖 결과 디렉터리)")
+    max_age_min = None
+    try:
+        max_age_min = int(raw_age)
+        if max_age_min <= 0:
+            raise ValueError
+    except ValueError:
+        errors.append("CALCMATE_TEST_PRE_MAX_AGE_MIN 미지정 또는 양의 정수 아님(만료 정책은 운영자가 정한다)")
+    integrity_dir = _resolve(raw_dir) if raw_dir else None
+    if raw_dir and (integrity_dir is None or not Path(raw_dir).is_absolute()):
+        errors.append(f"CALCMATE_TEST_INTEGRITY_DIR는 절대경로여야 함: {raw_dir}")
+    elif integrity_dir is not None and (integrity_dir == _REPO_ROOT or _REPO_ROOT in integrity_dir.parents):
+        errors.append(f"CALCMATE_TEST_INTEGRITY_DIR가 저장소 안에 있음: {integrity_dir}")
+    if errors:
+        return None, run_id or None, integrity_dir, errors
+    try:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "_calcmate_integrity_tool", _REPO_ROOT / "scripts" / "test_integrity_snapshot.py")
+        tool = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(tool)
+    except Exception as e:
+        return None, run_id, integrity_dir, [f"무결성 도구 로드 실패: {e}"]
+    # conftest의 internal fingerprint 대상이 외부 스냅샷 대상(TL)에 모두 포함되는지 확인(누락 방지).
+    missing = sorted(set(_FINGERPRINT_FILES) - set(tool.TARGET_FILES)) + \
+        sorted(set(_FINGERPRINT_DIRS) - set(tool.TARGET_DIRS))
+    if missing:
+        errors.append(f"외부 스냅샷 대상 목록에 internal fingerprint 대상이 빠짐: {missing}")
+    # R51: run_id 형식과 결과 디렉터리 경계를 경로 결합 전에 검증한다(도구와 같은 함수, fail-closed).
+    try:
+        pre_path = tool.contained_result_file(integrity_dir, run_id, "pre.json")
+    except ValueError as e:
+        errors.append(str(e))
+        return None, run_id, integrity_dir, errors
+    pre, pre_errors = tool.load_and_validate(pre_path, phase="pre", run_id=run_id,
+                                             max_age_min=max_age_min)
+    errors.extend(pre_errors)
+    return (None if errors else pre), run_id, integrity_dir, errors
+
+
+if _EXTERNAL:
+    _EXTERNAL_PRE, _EXTERNAL_RUN_ID, _EXTERNAL_INTEGRITY_DIR, _EXTERNAL_PRE_ERRORS = _load_external_pre()
+    # external 모드는 운영 config.yaml을 읽지 않고, 운영자 도구가 기록한 configured_root를 쓴다.
+    _CONFIGURED_ROOT = (_resolve(_EXTERNAL_PRE["configured_root"])
+                        if _EXTERNAL_PRE and _EXTERNAL_PRE.get("configured_root") else None)
+else:
+    _EXTERNAL_PRE, _EXTERNAL_RUN_ID, _EXTERNAL_INTEGRITY_DIR, _EXTERNAL_PRE_ERRORS = None, None, None, []
+    _CONFIGURED_ROOT = _read_configured_root()
 # 복사본 실행이면 config가 가리키는 다른 저장소의 data/도 운영 데이터로 보고 SQLite 쓰기를 막는다.
 _PROD_DATA_DIRS = tuple({_DATA_DIR} | ({(_CONFIGURED_ROOT / "data").resolve()} if _CONFIGURED_ROOT else set()))
+
+
+def _rewrite_root(merged, target):
+    """R34: _root 재작성 규칙만 담은 순수 함수(파일 I/O 없음). 운영 config 파일에서 온
+    cfg의 _root가 테스트 프로젝트 root가 아니면 테스트 프로젝트 root로 바꾼다."""
+    if target == _PROD_CONFIG_FILE and isinstance(merged, dict) and merged.get("_root"):
+        if _resolve(merged["_root"]) != _REPO_ROOT:
+            merged["_root"] = str(_REPO_ROOT)
+    return merged
 
 
 def _test_root_merge_secrets(cfg, config_path=None):
     merged = _original_merge_secrets(cfg, config_path)
     target = _resolve(config_path) if config_path else _PROD_CONFIG_FILE
-    if target == _PROD_CONFIG_FILE and isinstance(merged, dict) and merged.get("_root"):
-        if _resolve(merged["_root"]) != _REPO_ROOT:
-            merged["_root"] = str(_REPO_ROOT)
-    return merged
+    return _rewrite_root(merged, target)
 
 
 _config_loader.merge_secrets = _test_root_merge_secrets
@@ -316,6 +474,16 @@ def _isolated_budget_save(self):
 
 def _isolated_budget_load(self):
     iso = _ISOLATED["budget"]
+    if (_EXTERNAL and iso is not None and not iso.exists()
+            and _resolve(self.path) == _PROD_BUDGET_FILE):
+        # R42: external 모드는 운영 budget.json을 읽지 않는다. 아직 없는 임시 경로로 원래 _load()를
+        # 실행해, 파일이 없을 때의 기본 구조(daily/monthly/by_provider/by_model/tokens)로 시작한다.
+        original = self.path
+        self.path = iso
+        try:
+            return _real_budget_load(self)
+        finally:
+            self.path = original
     if iso is not None and iso.exists() and _resolve(self.path) == _PROD_BUDGET_FILE:
         original = self.path
         self.path = iso
@@ -388,22 +556,55 @@ def _is_production_config(path_like) -> bool:
     return resolved is not None and _PROD_CONFIG_DIR in resolved.parents
 
 
+# R34: 운영 동기화 재시도 큐(<data>/sync/pending_sync.json). 기존 큐 테스트가 실행 전후
+# 해시 비교를 위해 읽는 것은 허용하고, 쓰기·교체만 차단한다(복사본 실행 시 config가
+# 가리키는 다른 저장소의 data/ 큐도 같은 대상으로 본다 — _PROD_DATA_DIRS 재사용).
+_SYNC_QUEUE_REL = Path("sync") / "pending_sync.json"
+
+
+def _is_production_queue(path_like) -> bool:
+    resolved = _resolve(path_like)
+    return resolved is not None and any(resolved == d / _SYNC_QUEUE_REL for d in _PROD_DATA_DIRS)
+
+
+def _is_integrity_result(path_like) -> bool:
+    """R42: external 모드에서 운영자 소유 무결성 결과 디렉터리(pre/post/verdict). 테스트
+    프로세스는 읽기만 하고 쓰지 못한다(테스트가 결과를 만들거나 고칠 수 없게)."""
+    if _EXTERNAL_INTEGRITY_DIR is None:
+        return False
+    resolved = _resolve(path_like)
+    return resolved is not None and (resolved == _EXTERNAL_INTEGRITY_DIR
+                                     or _EXTERNAL_INTEGRITY_DIR in resolved.parents)
+
+
 def _guarded_open(file, mode="r", *args, **kwargs):
-    if isinstance(file, (str, bytes, os.PathLike)) and any(c in str(mode) for c in "wax+") \
-            and _is_production_config(file):
-        raise ProductionAccessBlocked(f"운영 config 쓰기 차단: {file}")
+    if isinstance(file, (str, bytes, os.PathLike)) and any(c in str(mode) for c in "wax+"):
+        if _is_production_config(file):
+            raise ProductionAccessBlocked(f"운영 config 쓰기 차단: {file}")
+        if _is_production_queue(file):
+            raise ProductionAccessBlocked(f"운영 동기화 큐 쓰기 차단: {file}")
+        if _is_integrity_result(file):
+            raise ProductionAccessBlocked(f"외부 무결성 결과 쓰기 차단: {file}")
     return _real_io_open(file, mode, *args, **kwargs)
 
 
 def _guarded_os_replace(src, dst, *args, **kwargs):
     if _is_production_config(dst):
         raise ProductionAccessBlocked(f"운영 config 교체 차단: {dst}")
+    if _is_production_queue(dst):
+        raise ProductionAccessBlocked(f"운영 동기화 큐 교체 차단: {dst}")
+    if _is_integrity_result(dst):
+        raise ProductionAccessBlocked(f"외부 무결성 결과 교체 차단: {dst}")
     return _real_os_replace(src, dst, *args, **kwargs)
 
 
 def _guarded_os_rename(src, dst, *args, **kwargs):
     if _is_production_config(dst):
         raise ProductionAccessBlocked(f"운영 config 교체 차단: {dst}")
+    if _is_production_queue(dst):
+        raise ProductionAccessBlocked(f"운영 동기화 큐 교체 차단: {dst}")
+    if _is_integrity_result(dst):
+        raise ProductionAccessBlocked(f"외부 무결성 결과 교체 차단: {dst}")
     return _real_os_rename(src, dst, *args, **kwargs)
 
 
@@ -463,11 +664,18 @@ def _block_production_access(monkeypatch, tmp_path_factory):
     monkeypatch.setattr(socket.socket, "connect_ex", _guarded_socket_connect_ex)
     monkeypatch.setattr(socket, "create_connection", _guarded_create_connection)
     monkeypatch.setattr(socket, "getaddrinfo", _guarded_getaddrinfo)
+    # D2. R34: 동기화 재시도 큐를 테스트별 임시 파일로 돌린다(_load_queue/_save_queue는 호출
+    #     시점에 모듈 전역을 다시 읽으므로 즉시 적용). 테스트 파일이 자체 autouse fixture로
+    #     다른 임시 경로를 지정하면 그 fixture가 이 conftest fixture 다음에 실행되어 그 값이
+    #     최종값이 된다. monkeypatch가 teardown에서 원래 경로로 되돌려 다음 테스트로 새지 않는다.
+    #     실제 큐 파일 쓰기는 아래 F의 _guarded_open/os.replace/os.rename이 별도로 차단한다.
+    import adapters.db.dual_adapter as dual_adapter
+    monkeypatch.setattr(dual_adapter, "_SYNC_QUEUE_PATH", iso_dir / "pending_sync.json")
     # E. Telegram — 실제 전송 대신 기록만(모든 telegram_notifier.send* 가 이 함수를 거친다)
     import modules.telegram_notifier as telegram_notifier
     TELEGRAM_ATTEMPTS.clear()
     monkeypatch.setattr(telegram_notifier, "_send_telegram", _recording_send_telegram)
-    # F. 운영 config.yaml / secrets.yaml 쓰기 차단(tmp_path config는 허용).
+    # F. 운영 config.yaml / secrets.yaml 및 운영 동기화 큐(R34) 쓰기 차단(tmp_path config는 허용).
     #    pathlib.Path.open/write_text는 io.open을 쓰므로 둘 다 막는다.
     monkeypatch.setattr(builtins, "open", _guarded_open)
     monkeypatch.setattr(io, "open", _guarded_open)
@@ -490,9 +698,47 @@ def _block_production_access(monkeypatch, tmp_path_factory):
                     pytrace=False)
 
 
+# R47(G-B): external 모드에서 실행을 허용하는 유일한 테스트 파일. 다른 테스트 모듈(특히 import 시점에
+# 운영 큐를 직접 해시하는 기존 untracked 테스트)이 수집·import되기 전에 실행 범위를 거부한다.
+_EXTERNAL_ALLOWED_TEST = (_REPO_ROOT / "tests" / "test_integrity_snapshot_tool.py").resolve()
+
+
+def _external_scope_errors(config) -> list:
+    """pytest_configure 시점(수집·테스트 모듈 import 전)에 실행 범위를 검사한다. config.args와
+    args_source는 명령행 파싱 직후 확정된다(_pytest/config/__init__.py: _decide_args)."""
+    errors = []
+    if getattr(config.option, "pyargs", False):
+        errors.append("--pyargs는 external 모드에서 허용되지 않음")
+    if config.args_source != pytest.Config.ArgsSource.ARGS:
+        errors.append("실행할 테스트 파일을 명시해야 함(testpaths·현재 디렉터리 전체 수집 금지)")
+    if not config.args:
+        errors.append("실행 대상 인자 없음")
+    base = Path(config.invocation_params.dir)
+    for arg in config.args:
+        resolved = _resolve(base / str(arg).split("::", 1)[0])
+        if resolved != _EXTERNAL_ALLOWED_TEST:
+            errors.append(f"external 모드 허용 대상이 아님: {arg} "
+                          f"(허용: tests/test_integrity_snapshot_tool.py만)")
+    return errors
+
+
 def pytest_configure(config):
     """테스트 설정 단계에서 캐시 초기화 (fallback)."""
+    if _EXTERNAL:
+        scope_errors = _external_scope_errors(config)
+        if scope_errors:
+            raise pytest.UsageError("CALCMATE external 모드 실행 범위 거부:\n- " + "\n- ".join(scope_errors))
     _clear_law_ssot()
+
+
+def pytest_collect_file(file_path, parent):
+    """R47(G-B) 추가 방어: external 모드에서 허용 파일 외의 .py 수집 요청은 모듈 객체를 만들기 전에
+    거부한다(테스트 모듈 import는 Module.collect() 단계에서 일어난다). 이 conftest가 적용되는
+    tests/ 아래 파일에만 호출된다. 정상 범위에서는 pytest_configure가 이미 거부하므로 보조 장치다."""
+    if (_EXTERNAL and file_path.suffix == ".py" and file_path.name != "conftest.py"
+            and _resolve(file_path) != _EXTERNAL_ALLOWED_TEST):
+        raise pytest.UsageError(f"CALCMATE external 모드에서 허용되지 않은 테스트 파일 수집 시도: {file_path}")
+    return None
 
 
 def pytest_unconfigure(config):
