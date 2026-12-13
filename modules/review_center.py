@@ -41,6 +41,11 @@ CODE_BASED_SLUGS = frozenset({
     # slug 조건부 코드 분기(modules/app_generator.py)로 구현됨.
     "irp-tax-credit-v2",
     "loan-repayment-calculator",
+    # P0-2(2026-12-13): DB formula를 계산에 쓰지 않고 _compute_js()의 slug 분기 +
+    # registry 값으로 계산하는 계산기. 누락돼 Step 6이 formula 재현 오류로 오탐 FAIL했다.
+    "four-insurances",
+    "연말정산_환급액_계산기",
+    "육아휴직_급여_계산기",
 })
 
 # STEP 28-208: 위 계산기들의 formula_accuracy/rate_constant display_value.
@@ -119,6 +124,54 @@ CODE_BASED_EVIDENCE = {
             "세율 0.15, 초과면 0.12(modules/app_generator.py). "
             "근거: legal_master income_tax_act_137(연금계좌세액공제 서브항목, 소득세법 "
             "제59조의3). 관련 테스트: tests/test_irp_tax_credit_v2_compute.py(실행 결과 미연결)."
+        ),
+    },
+    # P0-2(2026-12-13): CODE_BASED_SLUGS의 모든 slug는 evidence가 있어야 한다
+    # (extract_checklist가 CODE_BASED_EVIDENCE[slug]를 직접 조회 — 없으면 KeyError).
+    "loan-repayment-calculator": {
+        "formula_accuracy": (
+            "⚠️ DB formula는 계산 근거가 아님 — 실제 계산 로직(원리금균등·원금균등·만기일시)은 "
+            "modules/app_generator.py의 slug 조건부 분기(loan-repayment-calculator)에 구현됨. "
+            "검증 테스트: tests/test_loan_calculator.py, tests/test_loan_calculator_js_runtime.py, "
+            "tests/test_loan_ground_truth_v2.py."
+        ),
+        "rate_constant": (
+            "⚠️ 법정 요율 상수 없음 — 금리·원금·기간은 모두 사용자 입력값"
+            "(modules/app_generator.py loan-repayment-calculator 분기)."
+        ),
+    },
+    "four-insurances": {
+        "formula_accuracy": (
+            "⚠️ DB formula는 계산 근거가 아님 — 실제 계산 로직은 modules/app_generator.py의 "
+            "slug 조건부 분기(four-insurances)에 구현됨. 검증 테스트: tests/test_four_insurances_compute.py."
+        ),
+        "rate_constant": (
+            "⚠️ 요율 상수(NP_RATE·NP_MIN·NP_MAX·HI_RATE·LTC_RATE·EI_RATE)는 registry "
+            "four-insurances.insurance_rates에서 읽음(modules/app_generator.py). "
+            "registry 값이 없으면 코드 내 기본값으로 대체됨 — registry 값 확인 필요."
+        ),
+    },
+    "연말정산_환급액_계산기": {
+        "formula_accuracy": (
+            "⚠️ DB formula 없음 — 실제 계산 로직은 modules/app_generator.py의 slug 조건부 분기"
+            "(연말정산_환급액_계산기)에 구현됨. 전용 계산 테스트 파일 없음."
+        ),
+        "rate_constant": (
+            "⚠️ 근로소득공제표·소득세율 구간은 registry 연말정산_환급액_계산기"
+            "(labor_deduction_table, income_tax_brackets), 4대보험 요율은 registry "
+            "four-insurances.insurance_rates에서 읽음(modules/app_generator.py). "
+            "registry 값이 없으면 코드 내 기본값으로 대체됨 — registry 값 확인 필요."
+        ),
+    },
+    "육아휴직_급여_계산기": {
+        "formula_accuracy": (
+            "⚠️ DB formula 없음 — 실제 계산 로직(일반·6+6 특례)은 modules/app_generator.py의 "
+            "slug 조건부 분기(육아휴직_급여_계산기)에 구현됨. 검증 테스트: tests/test_parental_leave_compute.py."
+        ),
+        "rate_constant": (
+            "⚠️ 지급률·상한·하한·특례 월 상한(GEN_RATE·GEN_CEIL·GEN_FLOOR·SP_RATE·SP_CEILS 등)은 "
+            "registry 육아휴직_급여_계산기.parental_leave_benefit에서 읽음(modules/app_generator.py). "
+            "registry 값이 없으면 코드 내 기본값으로 대체됨 — registry 값 확인 필요."
         ),
     },
 }
@@ -570,22 +623,7 @@ def _js_smoke_test(js_content: str, ins: dict, date_fields: list) -> tuple:
     import tempfile
     import os as _os
 
-    dom_stub = (
-        "globalThis.window = globalThis;\n"
-        "globalThis.document = {\n"
-        "  getElementById: function () { return null; },\n"
-        "  querySelector: function () { return null; },\n"
-        "  querySelectorAll: function () { return []; },\n"
-        "  createElement: function () { return { classList: { add: function () {}, remove: function () {} }, style: {} }; },\n"
-        "  addEventListener: function () {},\n"
-        "  readyState: 'complete',\n"
-        "};\n"
-        "globalThis.addEventListener = function () {};\n"
-        "globalThis.requestAnimationFrame = function () {};\n"
-        "globalThis.localStorage = { getItem: function () { return null; }, setItem: function () {}, removeItem: function () {} };\n"
-        "globalThis.navigator = { userAgent: 'node-test' };\n"
-        "globalThis.location = { pathname: '/test', href: 'http://localhost/test' };\n"
-    )
+    dom_stub = _NODE_DOM_STUB
 
     dummy = {}
     date_pool = ["2015-01-01", "2024-01-01"]
@@ -637,11 +675,130 @@ def _js_smoke_test(js_content: str, ins: dict, date_fields: list) -> tuple:
             pass
 
 
+# Node 실행용 DOM/window 스텁(tests/test_nan_infinity_guard.py에서 검증된 것).
+_NODE_DOM_STUB = (
+    "globalThis.window = globalThis;\n"
+    "globalThis.document = {\n"
+    "  getElementById: function () { return null; },\n"
+    "  querySelector: function () { return null; },\n"
+    "  querySelectorAll: function () { return []; },\n"
+    "  createElement: function () { return { classList: { add: function () {}, remove: function () {} }, style: {} }; },\n"
+    "  addEventListener: function () {},\n"
+    "  readyState: 'complete',\n"
+    "};\n"
+    "globalThis.addEventListener = function () {};\n"
+    "globalThis.requestAnimationFrame = function () {};\n"
+    "globalThis.localStorage = { getItem: function () { return null; }, setItem: function () {}, removeItem: function () {} };\n"
+    "globalThis.navigator = { userAgent: 'node-test' };\n"
+    "globalThis.location = { pathname: '/test', href: 'http://localhost/test' };\n"
+)
+
+
+# D35(2026-12-13): Step 6 실제 JS 계산 검증용 대표 입력.
+# 기본은 app_generator._PLACEHOLDERS(입력폼 예시값)를 쓰고, 거기 없는 필드만 여기서 보충한다.
+# 법정 수치가 아닌 일반 예시값이다. 필드가 하나라도 해석되지 않으면 Step 6은 SKIP(차단)이다.
+CODE_BASED_SMOKE_INPUTS = {
+    "severance-pay": {"start_date": "2020-01-01", "end_date": "2024-12-31"},
+    "자동차_취등록세_계산기": {"car_price": 30000000, "car_type": 1, "eco_type": 0},
+    "loan-repayment-calculator": {"principal": 100000000, "annual_rate": 4.5, "term_years": 30},
+    "연금저축_irp_세액공제_계산기": {"annual_income": 50000000, "pension_contribution": 4000000,
+                                  "irp_contribution": 3000000},
+    "irp-tax-credit-v2": {"annual_income": 50000000, "pension_contribution": 4000000,
+                          "irp_contribution": 3000000},
+}
+
+
+def _smoke_inputs(slug: str, ins: dict) -> tuple[dict, list]:
+    """Step 6 대표 입력 조립. 반환: (inputs, 해석 안 된 필드 목록)."""
+    from modules.app_generator import _PLACEHOLDERS, _ssot_placeholder
+    extra = CODE_BASED_SMOKE_INPUTS.get(slug, {})
+    out, missing = {}, []
+    for k in (ins or {}):
+        if k in extra:
+            out[k] = extra[k]
+            continue
+        raw = _ssot_placeholder(slug, k) or _PLACEHOLDERS.get(k)
+        if raw is None:
+            missing.append(k)
+            continue
+        try:
+            out[k] = float(raw) if "." in str(raw) else int(raw)
+        except (TypeError, ValueError):
+            out[k] = raw
+    return out, missing
+
+
+def _node_compute(js_content: str, inputs: dict):
+    """생성된 script.js 전체를 Node로 실행해 computeResult(inputs) 반환값을 얻는다.
+    반환: ("ok", parsed) | ("error", 메시지) | ("no_node", 메시지)."""
+    import subprocess
+    import tempfile
+    import os as _os
+    harness = (
+        _NODE_DOM_STUB + "\n" + js_content + "\n"
+        + f"var out = window.computeResult({json.dumps(inputs, ensure_ascii=False)});\n"
+        + "process.stdout.write(JSON.stringify(out === undefined ? null : out));\n"
+    )
+    fd, path = tempfile.mkstemp(suffix=".js")
+    try:
+        with _os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(harness)
+        r = subprocess.run(["node", path], capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=10)
+        if r.returncode != 0:
+            return "error", f"JS 실행 오류: {r.stderr.strip()[:200]}"
+        try:
+            return "ok", json.loads(r.stdout.strip() or "null")
+        except Exception:
+            return "error", f"JS 반환값 파싱 실패: {r.stdout.strip()[:200]}"
+    except FileNotFoundError:
+        return "no_node", "Node.js 미설치 — 실제 JS 계산 검증 불가"
+    except subprocess.TimeoutExpired:
+        return "error", "JS 실행 타임아웃(10초 초과)"
+    finally:
+        try:
+            _os.unlink(path)
+        except Exception:
+            pass
+
+
+def _check_js_outputs(result, outs: dict) -> tuple[bool, str]:
+    """D35 판정: dict 반환, _error 없음, output_schema 키가 모두 유한한 수(bool 제외),
+    그중 하나 이상은 0이 아니다(연말정산 환급액처럼 음수=추가 납부도 정상 결과)."""
+    import math
+    if not isinstance(result, dict):
+        return False, f"computeResult가 결과 객체를 반환하지 않음: {str(result)[:80]}"
+    if result.get("_error"):
+        return False, f"computeResult 오류 코드: {result.get('_error')}"
+    keys = list((outs or {}).keys())
+    if not keys:
+        return False, "output_schema 비어 있음 — 검증할 출력 없음"
+    bad = [k for k in keys if type(result.get(k)) not in (int, float) or not math.isfinite(result.get(k))]
+    if bad:
+        return False, f"출력 누락/비정상 값: {', '.join(f'{k}={result.get(k)!r}' for k in bad)}"
+    if not any(result[k] != 0 for k in keys):
+        return False, f"모든 출력이 0: {', '.join(f'{k}={result[k]}' for k in keys)}"
+    return True, ", ".join(f"{k}={result[k]}" for k in keys)
+
+
+# app_generator._js_open()이 모든 계산기 compute 블록의 첫 줄로 쓰는 문자열.
+_COMPUTE_RESULT_MARKER = "window.computeResult = function"
+
+
 def _extract_rate_constants(js_or_html: str) -> dict:
     """JS/HTML 안의 대문자 상수 선언(예: NP_RATE=0.045, DAILY_MAX = 66000)을 추출.
-    요율/기준값 변경 감지(Step 8)용 — 완전한 파서가 아닌 휴리스틱."""
+    요율/기준값 변경 감지(Step 8)용 — 완전한 파서가 아닌 휴리스틱.
+
+    P0-2(2026-12-13): script.js는 공통 컴포넌트(templates/calculators/assets/*.js)
+    + 계산기별 computeResult 순서로 조립된다(app_generator.generate_js). 공통 컴포넌트의
+    UI 상수(예: BMI 게이지 GMIN/GMAX)가 요율로 오탐되지 않도록, computeResult 정의가
+    있으면 그 위치부터만 추출한다. 없으면(Tier2-B index.html 등) 기존대로 전체를 본다."""
+    text = js_or_html or ""
+    _i = text.find(_COMPUTE_RESULT_MARKER)
+    if _i >= 0:
+        text = text[_i:]
     consts = {}
-    for m in re.finditer(r'\b([A-Z][A-Z0-9_]{2,})\s*=\s*([0-9]+(?:\.[0-9]+)?)', js_or_html or ""):
+    for m in re.finditer(r'\b([A-Z][A-Z0-9_]{2,})\s*=\s*([0-9]+(?:\.[0-9]+)?)', text):
         consts[m.group(1)] = m.group(2)
     return consts
 
@@ -858,15 +1015,36 @@ def pre_build_qa(calc: dict, cfg: dict, prev_files: dict = None, files: dict = N
     # slug 전용 pytest(예: tests/test_step28_193_car_tax_compute.py,
     # tests/test_irp_tax_credit_v2_compute.py)가 존재하나 CI/Build에서 실행·강제되지 않음(수동 실행 필요).
     if is_date_based or _slug in CODE_BASED_SLUGS:
-        _reason = ("날짜형 계산기 — 실제 계산은 하드코딩 JS(_compute_js)로 수행되어 "
-                   "formula 재현 검사가 맞지 않음(기존 알려진 한계, Step 3~5와 동일 사유로 skip)"
-                   if is_date_based else
-                   "CODE_BASED_SLUGS 계산기 — 실제 계산은 DB formula가 아니라 "
-                   "_compute_js()의 slug 조건부 분기로 수행되어 formula 재현 검사가 맞지 않음"
-                   "(IRP-26/27, 계산 값 검증은 이 단계에서 수행되지 않음)")
-        results.append({"step": 6, "label": "기본값 계산 실행",
-                        "passed": False, "skipped": True,
-                        "detail": _reason})
+        # D35(2026-12-13): formula 재현 대신 실제 생성된 script.js를 Node로 실행해
+        # 대표 입력(입력폼 예시값)에서 output_schema 출력이 모두 정상 수치인지 검증한다.
+        _kind = "날짜형 계산기" if is_date_based else "CODE_BASED_SLUGS 계산기"
+        _sin, _smiss = _smoke_inputs(_slug, ins)
+        if not (js or "").strip():
+            results.append({"step": 6, "label": "기본값 계산 실행",
+                            "passed": False, "skipped": False,
+                            "detail": f"{_kind} — script.js 없음/공백, 실제 계산 검증 불가"})
+        elif _smiss:
+            results.append({"step": 6, "label": "기본값 계산 실행",
+                            "passed": False, "skipped": True,
+                            "skip_reason": "smoke_inputs_missing",
+                            "detail": (f"{_kind} — 대표 입력 미등록 필드 {_smiss} "
+                                       "(review_center.CODE_BASED_SMOKE_INPUTS에 추가 필요)")})
+        else:
+            _st6, _r6 = _node_compute(js, _sin)
+            if _st6 == "no_node":
+                results.append({"step": 6, "label": "기본값 계산 실행",
+                                "passed": False, "skipped": True,
+                                "skip_reason": "node_unavailable", "detail": _r6})
+            elif _st6 == "error":
+                results.append({"step": 6, "label": "기본값 계산 실행",
+                                "passed": False, "skipped": False,
+                                "detail": f"{_kind} 실제 JS 계산 실패(입력 {_sin}): {_r6}"})
+            else:
+                _ok6, _d6 = _check_js_outputs(_r6, outs)
+                results.append({"step": 6, "label": "기본값 계산 실행",
+                                "passed": _ok6, "skipped": False,
+                                "detail": (f"{'✅' if _ok6 else '❌'} {_kind} 실제 JS 계산"
+                                           f"(입력 {_sin}) → {_d6}")})
     else:
         try:
             import math
@@ -988,6 +1166,12 @@ def _html_js_input_consistency(html: str, js: str) -> tuple:
     return passed, detail
 
 
+def _is_non_statutory(calc: dict, legal_refs: list) -> bool:
+    """D36: 비법정 계산기 판정 — legal_refs 없음 AND 카테고리가 있고 CRITICAL_CATEGORIES 아님."""
+    category = str((calc or {}).get("category") or "").strip()
+    return (not legal_refs) and bool(category) and category not in CRITICAL_CATEGORIES
+
+
 def _faq_forbidden_phrase_check(calc: dict, html: str) -> tuple:
     """SSOT(legal_basis.master.yaml의 계산기별 forbidden_phrases +
     legal_master/*.yaml의 legal_refs 연결 엔티티별 forbidden_phrases)에 등록된
@@ -1023,6 +1207,7 @@ def _faq_forbidden_phrase_check(calc: dict, html: str) -> tuple:
         legal_refs = v3_entry.get("legal_refs") or []
         if not isinstance(legal_refs, list):
             raise ValueError(f"registry_v3[{slug}].legal_refs: list 아님")
+        legal_refs_of_slug = list(legal_refs)
         if legal_refs:
             lm = load_legal_master()
             for ref in legal_refs:
@@ -1031,6 +1216,12 @@ def _faq_forbidden_phrase_check(calc: dict, html: str) -> tuple:
         return (False, False), f"금칙 문구 데이터 형식 오류 — 검사 불가(FAIL): {e}"
 
     forbidden = {p for p in forbidden if p}
+    if not forbidden and _is_non_statutory(calc, legal_refs_of_slug):
+        # D36(2026-12-13): 법령 근거(legal_refs)가 없고 카테고리가 법정 분야(CRITICAL_CATEGORIES)가
+        # 아닌 비법정 계산기(BMI·전월세 등)는 금칙 문구를 등록할 법정 오류 패턴이 없다 → 미등록 = PASS.
+        # 카테고리가 비어 있으면 법정으로 간주한다(fail-closed).
+        return (True, False), ("✅ 비법정 계산기(법령 근거 없음, 카테고리 "
+                               f"'{calc.get('category')}') — 등록 대상 금칙 문구 없음(D36: 미등록=PASS)")
     if not forbidden:
         # M4C D5 10-b: 미등록은 검증 공백 — PASS 아님(passed=False, skipped=True). 사유 코드는 pre_build_qa 가 붙인다.
         return (False, True), "이 계산기에 등록된 forbidden_phrases 없음(SSOT 미연결 또는 금칙 문구 미등록) — 검사 미수행(PASS 아님)"

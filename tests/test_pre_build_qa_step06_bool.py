@@ -132,17 +132,20 @@ def test_step6_passed_type_is_exactly_bool(formula):
     assert type(s["passed"]) is bool and type(s["skipped"]) is bool
 
 
-def test_date_based_step6_still_skipped():
+# D35(2026-12-13): 날짜형·CODE_BASED 계산기는 더 이상 SKIP 이 아니라 실제 script.js 를
+# Node 로 실행해 판정한다(tests/test_d35_step6_real_js.py). 여기서는 script.js 가 비어 있으면
+# 검증 불가 → FAIL(skipped=False) 인지만 확인한다.
+def test_date_based_step6_empty_script_fails():
     s = _step6({"result": "a * 2"}, compute_type="date_based")
-    assert s["skipped"] is True and s["passed"] is False
-    assert "날짜형" in s["detail"]
+    assert s["skipped"] is False and s["passed"] is False
+    assert "날짜형" in s["detail"] and "script.js" in s["detail"]
 
 
-def test_code_based_step6_still_skipped():
+def test_code_based_step6_empty_script_fails():
     slug = sorted(RC.CODE_BASED_SLUGS)[0]
     s = _run(_calc({"result": "a * 2"}, slug=slug))[6]
-    assert s["skipped"] is True and s["passed"] is False
-    assert "CODE_BASED_SLUGS" in s["detail"]
+    assert s["skipped"] is False and s["passed"] is False
+    assert "CODE_BASED_SLUGS" in s["detail"] and "script.js" in s["detail"]
 
 
 def test_tier2b_step6_still_skipped(monkeypatch):

@@ -373,9 +373,11 @@ def test_a_code_based_slug_step6_skipped_not_executed():
     }
     results = pre_build_qa(car_calc, cfg)
     step6 = next(r for r in results if r["step"] == 6)
-    assert step6["skipped"] is True, f"CODE_BASED_SLUGS인데 Step 6이 skip되지 않음: {step6}"
-    # CQ-05 D1(2026-10-17 결정): SKIPPED는 PASS가 아니다 — skip된 단계는 passed=False로 보고한다.
-    assert step6["passed"] is False, f"skip된 Step 6은 PASS로 집계되면 안 됨(passed=False): {step6}"
+    # D35(2026-12-13): CODE_BASED Step 6은 skip 대신 실제 script.js를 Node로 실행해 판정한다
+    # (execute_formula 미호출은 그대로). 대표 입력에서 정상 수치가 나오면 PASS.
+    assert step6["skipped"] is False, f"D35 이후 CODE_BASED Step 6은 실제 JS로 판정해야 함: {step6}"
+    assert "실제 JS 계산" in step6["detail"], f"실제 JS 실행 흔적 없음: {step6}"
+    assert step6["passed"] is True, f"자동차 취등록세 실제 JS 계산이 실패함: {step6}"
     assert "execute_formula" not in step6["detail"], "Step 6 detail에 execute_formula 실행 흔적이 남음"
     assert "계산 결과 이상" not in step6["detail"], (
         f"IRP-26에서 확인된 옛 오탐('계산 결과 이상: {{}}')이 재발함: {step6}")

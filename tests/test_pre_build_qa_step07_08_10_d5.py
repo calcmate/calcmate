@@ -24,7 +24,9 @@ import modules.review_center as RC
 from modules.calc_webapp_pipeline import _qa_strict_pass
 
 SLUG = "step07-08-10-d5-test"
-JS = ('var RATE_A = 0.5;\nwindow.computeResult = function (inputs) {'
+# P0-2: Step 8은 computeResult 정의부터만 상수를 추출한다(앞쪽은 공통 컴포넌트 영역).
+# 실제 생성물과 같이 요율 상수를 computeResult 안에 둔다.
+JS = ('window.computeResult = function (inputs) {\nvar RATE_A = 0.5;\n'
       ' var out = {}; out["result"] = inputs["a"] * 2; return out; };\n')
 G1 = {
     "index.html": '<html><input id="in_a"><div id="out_result"></div></html>',
