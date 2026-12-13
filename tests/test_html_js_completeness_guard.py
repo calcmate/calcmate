@@ -278,12 +278,9 @@ def _auth(token):
     return {"Authorization": f"Bearer {token}"}
 
 
-def _run_generate_via_real_endpoint(code_response_html, monkeypatch):
-    """React가 실제로 호출하는 POST /api/calculators/generate를 FastAPI
-    TestClient로 호출. generate_app()/save_app()은 실제 코드 그대로 실행하되
-    _chat만 결정적 mock, DB/Registry는 fake — save_app이 호출되면 안 되는
-    케이스에서 실제로 호출 여부를 spy로 확인한다."""
-    import os
+def _install_generation_fakes(code_response_html, monkeypatch):
+    """두 helper가 공유하는 대역 설정: ADMIN 토큰 인증(LOCAL_MODE 해제), _chat 결정적 mock,
+    DB/Registry fake, save_app spy. (save_app_calls, shared_rows)를 돌려준다."""
     monkeypatch.setenv("CALCMATE_DASHBOARD_AUTH_TOKEN_ADMIN", ADMIN_TOKEN)
     monkeypatch.delenv("CALCMATE_DASHBOARD_LOCAL_MODE", raising=False)
 
@@ -313,6 +310,15 @@ def _run_generate_via_real_endpoint(code_response_html, monkeypatch):
     monkeypatch.setattr(af, "_chat", _make_chat_mock(code_response_html, calls))
     monkeypatch.setattr(af, "save_app", _spy_save_app)
     monkeypatch.setattr("modules.config_loader.load_config", lambda *a, **k: {})
+    return save_app_calls, shared_rows
+
+
+def _run_generate_via_real_endpoint(code_response_html, monkeypatch):
+    """React가 실제로 호출하는 POST /api/calculators/generate를 FastAPI
+    TestClient로 호출. generate_app()/save_app()은 실제 코드 그대로 실행하되
+    _chat만 결정적 mock, DB/Registry는 fake — save_app이 호출되면 안 되는
+    케이스에서 실제로 호출 여부를 spy로 확인한다."""
+    save_app_calls, shared_rows = _install_generation_fakes(code_response_html, monkeypatch)
 
     import api.services.generation_job_store as job_store_module
     job_store_module._store = None
@@ -341,6 +347,53 @@ def _run_generate_via_real_endpoint(code_response_html, monkeypatch):
     return job, save_app_calls, shared_rows
 
 
+def _run_preview_save_via_real_endpoint(code_response_html, monkeypatch, tmp_path):
+    """CQ-05: formula가 있는 생성물의 /generate 자동 저장은 정책상 차단된다(test_generate_auto_path_
+    still_blocked). 저장까지 가는 정상 케이스는 지원 흐름(미리보기 생성 → 서버 formula 재검증·확정 API →
+    미리보기 저장)으로 실행한다 — 확정 상태를 테스트가 꾸며 넣지 않는다.
+    추가 격리 2개: calculator_service가 모듈에서 직접 쓰는 load_config(미리보기 생성·저장·slug 충돌
+    검사·Build 조회)를 tmp SQLite 설정으로, load_registry_v3(Build 조회)를 빈 Registry로 돌린다 —
+    운영 config·Registry·SQLite·Sheets에 닿지 않는다. 그래서 저장 뒤 Build는 대상 조회에서
+    build.stage="registry"로 멈추며, 이 helper는 Build 성공이 아니라 HTML 게이트 통과 + 저장 계약만 본다."""
+    import api.services.calculator_service as svc
+    save_app_calls, shared_rows = _install_generation_fakes(code_response_html, monkeypatch)
+    monkeypatch.setattr(svc, "load_config", lambda *a, **k: {
+        "DB_ADAPTER": "sqlite", "SQLITE_PATH": "html_guard.db", "_root": str(tmp_path)})
+    monkeypatch.setattr(svc, "load_registry_v3", lambda force=False: {})
+
+    import api.services.generation_job_store as job_store_module
+    job_store_module._store = None
+    from api.main import app
+    client = TestClient(app)
+    try:
+        r = client.post(
+            "/api/calculators/generate/preview",
+            json={"name": "가드테스트계산기", "category": "노무/급여", "description": "테스트", "tier": 2},
+            headers=_auth(ADMIN_TOKEN),
+        )
+        assert r.status_code == 200, r.text
+        job_id = r.json()["data"]["job_id"]
+        deadline = time.time() + 10
+        job = None
+        while time.time() < deadline:
+            job = client.get(f"/api/calculators/generate/{job_id}", headers=_auth(ADMIN_TOKEN)).json()["data"]
+            if job["status"] in ("succeeded", "failed"):
+                break
+            time.sleep(0.05)
+        assert job and job["status"] == "succeeded", job
+        confirm = client.post(f"/api/calculators/generate/preview/{job_id}/confirm-formula",
+                              headers=_auth(ADMIN_TOKEN)).json()
+        save = client.post(f"/api/calculators/generate/preview/{job_id}/save",
+                           json={"slug": "html-guard-calc"}, headers=_auth(ADMIN_TOKEN))
+        assert save.status_code == 200, save.text
+        save_data = save.json()["data"]
+    finally:
+        if job_store_module._store is not None:
+            job_store_module._store.shutdown(wait=True)
+            job_store_module._store = None
+    return confirm, save_data, save_app_calls, shared_rows
+
+
 class TestSaveBlockedOnIncompleteHtml:
     def test_truncated_html_blocks_save_via_real_endpoint(self, monkeypatch):
         """STEP 6 핵심 회귀: 실제 관측된 truncation 패턴이 React 호출 endpoint를
@@ -360,14 +413,17 @@ class TestSaveBlockedOnIncompleteHtml:
         assert save_app_calls == []
         assert shared_rows == {}
 
-    def test_complete_html_still_succeeds_via_real_endpoint(self, monkeypatch):
-        """완결된 정상 HTML은 기존과 동일하게 저장까지 정상 진행되어야 한다
-        (이 게이트가 정상 케이스를 억지로 막지 않는지 확인)."""
-        job, save_app_calls, shared_rows = _run_generate_via_real_endpoint(
-            GOOD_HTML, monkeypatch)
-        assert job["status"] == "succeeded", job.get("error")
+    def test_complete_html_still_succeeds_via_real_endpoint(self, monkeypatch, tmp_path):
+        """완결된 정상 HTML은 저장까지 정상 진행되어야 한다(이 게이트가 정상 케이스를 억지로 막지 않는지 확인).
+        CQ-05: /generate 자동 저장은 formula 확정 없이 차단되므로 지원 흐름(미리보기 → 서버 확정 → 저장)으로
+        검증한다. Build 성공은 이 테스트의 대상이 아니다 — 격리된 빈 Registry 때문에 대상 조회 단계에서 멈춘다."""
+        confirm, data, save_app_calls, shared_rows = _run_preview_save_via_real_endpoint(
+            GOOD_HTML, monkeypatch, tmp_path)
+        assert confirm["success"] is True and confirm["data"]["ok"] is True, confirm   # 서버 재검증 후 확정
+        assert data["ok"] is True and data["blocked_reason"] is None, data            # HTML 게이트 통과 + 저장 성공
         assert len(save_app_calls) == 1
         assert len(shared_rows) == 1
+        assert data["build"]["ok"] is False and data["build"]["stage"] == "registry", data["build"]
 
 
 # ══════════════════════════════════════════════════════════════════════════

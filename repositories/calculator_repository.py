@@ -115,3 +115,25 @@ class CalculatorRepository:
             payload["review_attempts"] = str(payload["review_attempts"])
         payload["generated_at"] = datetime.now().isoformat()
         self.update(calc_id, payload)
+
+    # ---- Phase A-1 opt-in: 결과 반환 저장 (기존 update/update_generated와 무관) ----
+    def update_result(self, calc_id: str, data: dict, *, writer, conn=None,
+                      strict: bool = False, raise_on_error: bool = True):
+        """ResultSQLiteWriter로 저장하고 WriteResult를 반환한다. 기존 update()의
+        어댑터 경로(Sheets/Pending Sync 포함)를 거치지 않는 SQLite 전용 opt-in 경로."""
+        payload = dict(data or {})
+        payload["updated_at"] = datetime.now().isoformat()
+        return writer.update(calc_id, payload, conn=conn, strict=strict,
+                             raise_on_error=raise_on_error)
+
+    def update_generated_result(self, calc_id: str, data: dict, *, writer, conn=None,
+                                strict: bool = False, raise_on_error: bool = True):
+        """update_generated()와 같은 사전 문자열화/generated_at 규칙을 적용한 opt-in 변형."""
+        payload = dict(data or {})
+        if "review_score" in payload and payload["review_score"] is not None:
+            payload["review_score"] = str(payload["review_score"])
+        if "review_attempts" in payload and payload["review_attempts"] is not None:
+            payload["review_attempts"] = str(payload["review_attempts"])
+        payload["generated_at"] = datetime.now().isoformat()
+        return self.update_result(calc_id, payload, writer=writer, conn=conn,
+                                  strict=strict, raise_on_error=raise_on_error)

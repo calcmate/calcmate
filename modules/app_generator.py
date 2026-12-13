@@ -260,7 +260,8 @@ _JS_ORDER = ["analytics.js", "number_input.js", "result_save.js", "share.js", "p
 # Phase D: registry가 유일 소스(관련계산기/compute 분기의 하드코딩 폴백은 제거됨).
 def _registry() -> dict:
     """slug → registry entry dict. 실제 로드/merge/캐시는 registry_loader가 단일 담당
-    (legal_basis.draft.yaml=큐레이션 우선 + registry_auto.yaml=자동생성). 로드 실패 시 {}."""
+    (legal_basis.draft.yaml=큐레이션 우선 + registry_auto.yaml=자동생성). 파일이 없으면 {}.
+    파싱·권한·인코딩 오류와 최상위 dict 아님(RegistryTypeError)은 예외로 전파된다(CQ-06)."""
     from .registry_loader import load_registry
     return load_registry()
 
@@ -432,7 +433,13 @@ def _sm_config(calc, cfg) -> dict:
         for _o in outputs:
             if _o["key"] == "bmi":
                 _o["decimals"] = 2
-    primary = list(outs.keys())[0] if outs else "result"
+    # CQ24-D1: 대출 계산기는 빈 입력칸이 0으로 바뀌면 안 된다(연이율 빈칸 → 0% 무이자 결과).
+    # required 플래그가 있는 필드만 collectInputs()가 빈칸을 null로 넘긴다 — BMI decimals와
+    # 같은 slug 한정 주입이며, 플래그가 없는 다른 계산기는 기존과 동일하게 동작한다.
+    if str(calc.get("slug", "")) == "loan-repayment-calculator":
+        for _i in inputs:
+            _i["required"] = True
+    primary =list(outs.keys())[0] if outs else "result"
     c = cfg if isinstance(cfg, dict) else {}
     flags = _show_flags(cfg)
     return {
@@ -502,14 +509,32 @@ def _js_init_out() -> str:
     return "  var out = {};\n  out.notices = [];\n"
 
 
+def _require_positive_int(value, label: str) -> int:
+    """권위 있는 정수 기준값을 반환. None/빈 문자열/비숫자/0/음수는 ValueError(명시적 실패).
+    bool(int(True)==1)과 정수가 아닌 실수(int()가 소수를 잘라냄)도 조용히 변환하지 않고 거부한다."""
+    if value is None or value == "":
+        raise ValueError(f"{label}이(가) 누락되었습니다")
+    if isinstance(value, bool) or (isinstance(value, float) and not value.is_integer()):
+        raise ValueError(f"{label} 값이 유효하지 않습니다: {value!r}")
+    try:
+        iv = int(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"{label} 값이 유효하지 않습니다: {value!r}")
+    if iv <= 0:
+        raise ValueError(f"{label}은(는) 양수여야 합니다: {iv}")
+    return iv
+
+
 def _compute_js(calc) -> str:
     """계산기별 computeResult(inputs) 생성. 기존 formula/퇴직금 date분기 로직 유지.
     registry의 compute_rules가 있으면 입력 검증(양수/최솟값/최저임금) 코드를 자동 주입한다."""
     if str(calc.get("slug", "")) == "unemployment-benefit":
         ub_reg = (_registry().get("unemployment-benefit") or {})
-        ba = ub_reg.get("benefit_amounts") or {}
-        daily_max = int(ba.get("daily_max", 66000))
-        min_wage = int(ba.get("min_wage_hourly", 10030))
+        ba = ub_reg.get("benefit_amounts")
+        if not isinstance(ba, dict) or not ba:
+            raise ValueError("unemployment-benefit: benefit_amounts가 레지스트리에 없습니다")
+        daily_max = _require_positive_int(ba.get("daily_max"), "unemployment-benefit benefit_amounts.daily_max")
+        min_wage = _require_positive_int(ba.get("min_wage_hourly"), "unemployment-benefit benefit_amounts.min_wage_hourly")
         daily_min = round(min_wage * 8 * 0.8)
         bdt = ub_reg.get("benefit_days_table") or {}
         u50_js = _ub_days_table_js(bdt.get("under_50") or [])
@@ -574,14 +599,21 @@ def _compute_js(calc) -> str:
         return (
             _js_open()
             + _js_read("principal")
-            + _js_read("annual_rate")
+            # CQ24-D1: 연이율은 0%가 유효값이므로 `|| 0` 기본값을 쓰지 않는다 — 빈칸(null)·
+            # 누락(undefined)은 아래 Number.isFinite 검사에서 null로 거절되고, 명시적 0만 0%로 계산된다.
+            + '  var annual_rate = inputs["annual_rate"];\n'
             + _js_read("term_years")
-            + '  if (!Number.isFinite(principal) || !Number.isFinite(annual_rate) || !Number.isFinite(term_years)) { return null; }\n'
-            + '  if (principal <= 0 || annual_rate < 0 || term_years <= 0) { return null; }\n'
+            + '  if (!Number.isFinite(principal) || !Number.isFinite(annual_rate) || !Number.isFinite(term_years)) { return {_error: "invalid_input"}; }\n'
+            + '  if (principal <= 0 || annual_rate < 0 || term_years <= 0) { return {_error: "invalid_input"}; }\n'
+            # DEC-CQ13-04: 연 20% 초과 금리 경고 표시 (계산은 허용)
+            + '  var rate_warning = "";\n'
+            + '  if (annual_rate > 20) { rate_warning = "경고: 입력하신 연이율(" + annual_rate.toFixed(2) + "%)이 법정 최고이자율(연 20%)을 초과합니다. 실제 대출 계약 시 이자제한법 등 관련 법령을 확인하시기 바랍니다. 이 경고는 법률 자문이 아닙니다.\\n\\n"; }\n'
             + _js_init_out()
             + (
             '  var r = annual_rate / 12 / 100;\n'
             '  var n = term_years * 12;\n'
+            # DEC-CQ13-06: 납부 횟수 n이 양의 정수여야 함 (정수로 정확히 변환되는 입력만 허용)
+            + '  if (!Number.isFinite(n) || n <= 0 || !Number.isInteger(n)) { return {_error: "non_integer_term"}; }\n'
             '  var monthly_payment, total_payment, total_interest;\n'
             '  if (r === 0) {\n'
             '    monthly_payment = principal / n;\n'
@@ -593,11 +625,15 @@ def _compute_js(calc) -> str:
             '    total_payment = monthly_payment * n;\n'
             '    total_interest = total_payment - principal;\n'
             '  }\n'
-            '  if (!Number.isFinite(monthly_payment) || !Number.isFinite(total_payment) || !Number.isFinite(total_interest)) { return null; }\n'
-            '  out["monthly_payment"] = monthly_payment;\n'
-            '  out["total_payment"] = total_payment;\n'
-            '  out["total_interest"] = total_interest;\n'
-            '  out._formula = "원리금균등상환: 월이율 " + (r * 100).toFixed(4) + "%, 상환횟수 " + n + "회 → 월상환액 " + Math.round(monthly_payment).toLocaleString() + "원, 총상환액 " + Math.round(total_payment).toLocaleString() + "원, 총이자 " + Math.round(total_interest).toLocaleString() + "원";\n'
+            # DEC-CQ13-05: NaN/Infinity/비정상 값 정상 결과로 노출 방지
+            + '  if (!Number.isFinite(monthly_payment) || !Number.isFinite(total_payment) || !Number.isFinite(total_interest)) { return {_error: "overflow"}; }\n'
+            + '  out["monthly_payment"] = monthly_payment;\n'
+            + '  out["total_payment"] = total_payment;\n'
+            + '  out["total_interest"] = total_interest;\n'
+            # DEC-CQ13-01: 총상환액/총이자 안내 문구 (내부 정밀도 월상환액 × n, 총이자 = 총액 - 원금)
+            # DEC-CQ13-08: 거치·유예 기간 미지원 안내
+            + '  out._disclaimer = rate_warning + "※ 이 계산기는 원리금균등상환(매월 동일 금액 상환) 기준으로 내부 정밀도 월상환액 × 납부횟수(n)로 총상환액을 산출합니다. 표시용 반올림된 월상환액을 다시 곱해 총상환액을 산출하지 않습니다. 총상환액과 총이자는 추정값이며, 실제 금융기관의 상환 스케줄(회차별 원금·이자·잔액)과 차이가 발생할 수 있습니다. 거치기간·원금상환유예 등은 현재 지원하지 않습니다. 실제 대출 조건은 금융기관별 상품 약관 및 관련 법령에 따라 달라질 수 있습니다.";\n'
+            + '  out._formula = "원리금균등상환: 월이율 " + (r * 100).toFixed(4) + "%, 상환횟수 " + n + "회 → 월상환액 " + Math.round(monthly_payment).toLocaleString() + "원, 총상환액 " + Math.round(total_payment).toLocaleString() + "원, 총이자 " + Math.round(total_interest).toLocaleString() + "원";\n'
             '  return out;\n};\n'
             )
         )
@@ -1120,8 +1156,11 @@ def _compute_js(calc) -> str:
         # 반영한다. 입력 validation은 공용 _compute_validation_js()를 그대로
         # 재사용해 Registry compute_rules(non_negative_inputs) 선언만으로 처리한다.
         slug = str(calc.get("slug", ""))
-        rules = (_registry().get(slug) or {}).get("compute_rules") or {}
-        validation = _compute_validation_js(rules, {}) if rules else ""
+        # IRP Registry compute_rules는 비어있음(미등록). 비음수 입력 검증을 위해
+        # _compute_validation_js에 직접 non_negative_inputs 규칙을 전달한다.
+        # Registry 변경을 피하고 검증 계약만 확보한다.
+        rules = {"non_negative_inputs": ["annual_income", "pension_contribution", "irp_contribution"]}
+        validation = _compute_validation_js(rules, {})
         return (
             _js_open()
             + _js_read("annual_income")
@@ -1157,8 +1196,11 @@ def _compute_js(calc) -> str:
         # income_tax_act_137(소득세법 제59조의3)과 동일 — 같은 실존 법령을
         # 인용하는 것이며 기존 IRP 코드/파일을 복사한 것이 아니다.
         slug = str(calc.get("slug", ""))
-        rules = (_registry().get(slug) or {}).get("compute_rules") or {}
-        validation = _compute_validation_js(rules, {}) if rules else ""
+        # IRP Registry compute_rules는 비어있음(미등록). 비음수 입력 검증을 위해
+        # _compute_validation_js에 직접 non_negative_inputs 규칙을 전달한다.
+        # Registry 변경을 피하고 검증 계약만 확보한다.
+        rules = {"non_negative_inputs": ["annual_income", "pension_contribution", "irp_contribution"]}
+        validation = _compute_validation_js(rules, {})
         return (
             _js_open()
             + _js_read("annual_income")
@@ -1322,7 +1364,8 @@ def _compute_validation_js(rules: dict, fmap: dict) -> str:
     min_wage = rules.get("min_wage")
     min_wage_year = rules.get("min_wage_year", "")
     min_wage_field = rules.get("min_wage_field", "")
-    if min_wage and min_wage_field:
+    if min_wage_field:
+        min_wage = _require_positive_int(min_wage, "최저임금 기준값(min_wage)")
         label_str = f"{min_wage_year}년 최저임금({min_wage:,}원)" if min_wage_year else f"최저임금({min_wage:,}원)"
         lines.append(
             f"  if ({min_wage_field} < {min_wage}) {{\n"

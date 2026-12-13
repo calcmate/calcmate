@@ -27,8 +27,10 @@ get_db_adapter()의 전역 동작도 그대로 유지된다 — 이 adapter는 �
           SQLite에 전체 원문 그대로 저장되므로 placeholder는 Sheets 백업 표시 전용).
 """
 import logging
+import sqlite3
 
 from .base import AbstractDBAdapter
+from .policy import StorageUnavailableError
 from .sqlite_adapter import SQLiteAdapter
 from .sheets_adapter import SheetsAdapter, _notify_sheet_failure
 from .dual_adapter import enqueue_sync
@@ -240,3 +242,104 @@ class SQLiteFirstAdapter(AbstractDBAdapter):
         existing = self._sheets.get_where(PARTS_TABLE, {"template_id": template_id})
         for p in existing:
             self._sheets.delete(PARTS_TABLE, p.get("part_id", _part_id(template_id, p.get("part_no", ""))))
+
+
+class CalculatorSQLiteFirstAdapter(SQLiteFirstAdapter):
+    """calculators 전용 SQLite-원본/Sheets-백업 Adapter (R27, S1a).
+
+    부모 SQLiteFirstAdapter(app_templates/blog_articles/topic_pool 공용)는 그대로 두고,
+    get_calculator_storage_adapter()만 이 클래스를 반환한다. 차이점:
+      READ  : SQLite만 읽는다. SQLite 예외 시 Sheets 복구 읽기를 하지 않고 예외를
+              그대로 전파한다(Sheets 값을 조용히 섞어 쓰지 않음).
+              D3 P0-1: get_all()/get_where()도 strict다 — 연결 실패·테이블 없음은
+              StorageUnavailableError로 올라가며(빈 목록·404로 숨기지 않음), API에서는
+              HTTP 503 + STORAGE_UNAVAILABLE로 매핑된다(S1a 한계 해소).
+      WRITE : SQLite 성공 = 운영 성공(백업 실패로 롤백하지 않음). 백업 큐·sync_status
+              식별자는 calculators의 기본키 "id"다(template_id를 쓰지 않음).
+              id가 없으면 잘못된 큐 항목을 만들지 않고 백업을 건너뛴다.
+              sync_status는 SQLiteAdapter.update_sync_status()로만 바꾼다 —
+              updated_at 불변, 스키마 자동 확장 없음.
+    """
+
+    TABLE = "calculators"
+    SOURCE = "CalculatorSQLiteFirstAdapter"
+
+    def _check_table(self, table: str):
+        if table != self.TABLE:
+            raise ValueError(f"CalculatorSQLiteFirstAdapter는 {self.TABLE!r} 전용입니다: {table!r}")
+
+    # ── READ: SQLite만. Sheets 대체 없음 ───────────────────────────────
+    # D3 P0-1(2026-11-18): S1a 한계 해소 — calculators 조회는 모두 strict다.
+    #   FOUND = 행 목록 / EMPTY = 빈 목록(조회 성공, 실제로 행 없음) /
+    #   STORAGE_ERROR = StorageUnavailableError(연결 실패·테이블 없음·DB 손상 등).
+    # 저장소 장애를 []나 None으로 바꾸지 않는다.
+    def _strict(self, fn, op: str, *args):
+        try:
+            return fn(*args)
+        except sqlite3.Error as e:
+            raise StorageUnavailableError(table=self.TABLE, op=op,
+                                          cause_type=type(e).__name__) from e
+
+    def get_all(self, table: str) -> list[dict]:
+        self._check_table(table)
+        return self._strict(self._sqlite.get_all_strict, "get_all", table)
+
+    def get_where(self, table: str, filters: dict) -> list[dict]:
+        self._check_table(table)
+        return self._strict(self._sqlite.get_where_strict, "get_where", table, filters)
+
+    def get_all_strict(self, table: str) -> list[dict]:
+        self._check_table(table)
+        return self._strict(self._sqlite.get_all_strict, "get_all", table)
+
+    def get_where_strict(self, table: str, filters: dict) -> list[dict]:
+        self._check_table(table)
+        return self._strict(self._sqlite.get_where_strict, "get_where", table, filters)
+
+    # ── WRITE: SQLite 성공 후 Sheets 백업 ─────────────────────────────
+    def insert(self, table: str, row: dict) -> str:
+        self._check_table(table)
+        row_id = self._sqlite.insert(table, row)   # 실패 시 즉시 예외 전파(Sheets 쓰기 없음)
+        self._backup(lambda: self._sheets.insert(table, row), "insert", str(row.get("id") or ""), row)
+        return row_id
+
+    def update(self, table: str, row_id: str, data: dict):
+        self._check_table(table)
+        self._sqlite.update(table, row_id, data)   # 실패 시 즉시 예외 전파(Sheets 쓰기 없음)
+        self._backup(lambda: self._sheets.update(table, row_id, data), "update", str(row_id or ""), data)
+
+    def delete(self, table: str, row_id: str):
+        self._check_table(table)
+        self._sqlite.delete(table, row_id)         # 실패 시 즉시 예외 전파
+        try:
+            self._sheets.delete(table, row_id)
+        except Exception as e:
+            LOG.warning("[calc_sqlite_first] Sheets delete 백업 실패(운영은 SQLite 기준 성공): %s", e)
+            if row_id:
+                enqueue_sync("delete", table, {}, str(row_id), str(e),
+                             direction="sqlite_to_sheets", source_adapter=self.SOURCE,
+                             delete_targets={"sqlite": False, "sheets": True})
+
+    def _backup(self, fn, op: str, row_id: str, payload: dict):
+        if not row_id:
+            # 식별자 없는 행은 큐·sync_status로 추적할 수 없다 — 잘못된 큐 항목을 만들지 않는다.
+            LOG.error("[calc_sqlite_first] id 없는 calculators 행 — Sheets 백업·큐 등록 생략(op=%s)", op)
+            _notify_sheet_failure(self._cfg, f"calculators Sheets 백업 생략({op}): id 없음")
+            return
+        try:
+            fn()
+        except Exception as e:
+            LOG.error("[calc_sqlite_first] Sheets 백업 실패(운영 데이터는 SQLite 기준 SUCCESS 유지): %s", e)
+            enqueue_sync(op, self.TABLE, payload, row_id, str(e),
+                         direction="sqlite_to_sheets", source_adapter=self.SOURCE)
+            _notify_sheet_failure(self._cfg, f"calculators Sheets 백업 실패({op}, id={row_id}): {e}")
+            self._set_sync_status(row_id, "sync_pending")
+            return
+        self._set_sync_status(row_id, "synced")
+
+    def _set_sync_status(self, row_id: str, status: str):
+        # 상태 표시 실패는 SQLite에 이미 커밋된 운영 결과를 실패로 바꾸지 않는다.
+        try:
+            self._sqlite.update_sync_status(self.TABLE, row_id, status)
+        except Exception as e:
+            LOG.warning("[calc_sqlite_first] sync_status=%s 기록 실패(id=%s): %s", status, row_id, e)

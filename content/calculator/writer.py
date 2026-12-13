@@ -8,7 +8,8 @@ auto_generate_all(): SEO→FAQ→본문→이미지프롬프트→DB저장(Repos
 모델 규칙: 본문=MODEL_WRITER, (선택)검수=MODEL_EDITOR. 데이터 저장은 Repository 경유.
 """
 import json
-from datetime import datetime
+import re
+from datetime import datetime, timezone
 
 from modules.ai_provider import build_provider_for_role, retry_call
 from modules.logger import get_logger, BudgetTracker
@@ -105,6 +106,158 @@ def generate_article(cfg: dict, calc: dict, seo: dict = None, faq: list = None,
     return html
 
 
+# CQ24-D3 패키지 B: SSOT 값 중 G-NUMSCAN 근거로 인정하는 엄격한 형식(앞뒤 공백 제거만 허용).
+_SSOT_MONEY_RE = re.compile(r"^(\d{1,3}(,\d{3})+|\d+)원$")
+_SSOT_PERCENT_RE = re.compile(r"^\d+(\.\d+)?%$")
+# 숫자·쉼표·소수점·부호·범위 기호와 단위만으로 된 값 — 형식만 틀린 경우(UNSUPPORTED_FORMAT)를 문맥 결합 값과 구분한다.
+_SSOT_NUMERIC_LIKE_RE = re.compile(r"^[\d,.\s+\-~]+\s*(만\s*원|천\s*원|억\s*원|억|원|%|퍼센트)?$")
+
+
+def _parse_ssot_number(s: str):
+    """허용 문법에 맞으면 (kind, value), 아니면 None. money는 원 단위 int, percent는 float."""
+    if _SSOT_MONEY_RE.match(s):
+        return "money", int(s[:-1].replace(",", ""))
+    if _SSOT_PERCENT_RE.match(s):
+        return "percent", float(s[:-1])
+    return None
+
+
+def _ssot_number_pool(items) -> dict:
+    """SSOT content_ssot.items → 단위별 G-NUMSCAN 근거 풀(순수 함수, 패키지 B).
+
+    반환 {"values": {"money": [int], "percent": [float]}, "excluded": [{..., "reason"}], "evidence": [...]}.
+    - 예시 입출력 숫자는 넣지 않는다(단위 정보 없음). numscan의 "any" 풀은 쓰지 않는다 — money는 money끼리,
+      percent는 percent끼리만 비교된다.
+    - 적용 순서: 금지값 충돌(FORBIDDEN_CONFLICT, 같은 slug의 모든 forbidden_in_content 대상) →
+      금액 금지(AMOUNT_BAN, forbid_amounts 항목이 하나라도 있으면 slug 전체 금액) → 허용 문법.
+    - 허용 문법 밖: 숫자형 값 UNITLESS, 비문자열 NOT_STRING, 형식 오류 UNSUPPORTED_FORMAT,
+      문맥 결합("건보료의 13.14%", "취득일로부터 14일 이내", 조문 등) CONTEXTUAL, 숫자 없는 서술 NON_NUMERIC.
+    - effective_period는 evidence/excluded에 그대로 기록만 한다(날짜 비교·만료 판정 없음, P-2).
+    """
+    values = {"money": [], "percent": []}
+    excluded, evidence = [], []
+    items = items if isinstance(items, list) else []
+    dict_items = [it for it in items if isinstance(it, dict)]
+    forbidden_raw = set()
+    for it in dict_items:
+        forb = it.get("forbidden_in_content")
+        for f in (forb if isinstance(forb, list) else []):
+            if isinstance(f, str) and f.strip():
+                forbidden_raw.add(f.strip())
+    forbidden_parsed = {p for p in (_parse_ssot_number(f) for f in forbidden_raw) if p}
+    amount_ban = any(it.get("forbid_amounts") for it in dict_items)
+
+    for idx, it in enumerate(items):
+        if not isinstance(it, dict):
+            excluded.append({"index": idx, "item": None, "value": None, "reason": "NOT_MAPPING"})
+            continue
+        raw = it.get("value")
+        rec = {"index": idx, "item": it.get("item"), "value": raw}
+        if it.get("effective_period"):
+            rec["effective_period"] = it.get("effective_period")
+        if isinstance(raw, (int, float)) and not isinstance(raw, bool):
+            excluded.append({**rec, "reason": "UNITLESS"})
+            continue
+        if not isinstance(raw, str):
+            excluded.append({**rec, "reason": "NOT_STRING"})
+            continue
+        s = raw.strip()
+        parsed = _parse_ssot_number(s)
+        if s in forbidden_raw or (parsed is not None and parsed in forbidden_parsed):
+            excluded.append({**rec, "reason": "FORBIDDEN_CONFLICT"})
+            continue
+        if amount_ban and (s.endswith("원") or (parsed is not None and parsed[0] == "money")):
+            excluded.append({**rec, "reason": "AMOUNT_BAN"})
+            continue
+        if parsed is None:
+            if not re.search(r"\d", s):
+                reason = "NON_NUMERIC"
+            elif _SSOT_NUMERIC_LIKE_RE.match(s):
+                reason = "UNSUPPORTED_FORMAT"
+            else:
+                reason = "CONTEXTUAL"
+            excluded.append({**rec, "reason": reason})
+            continue
+        kind, value = parsed
+        if value not in values[kind]:
+            values[kind].append(value)
+        evidence.append({**rec, "kind": kind, "parsed": value})
+    return {"values": values, "excluded": excluded, "evidence": evidence}
+
+
+def _utcnow() -> str:
+    """관찰 시각(UTC, ISO-8601 "Z"). 기록 계층에서만 부여하며 어떤 지문에도 넣지 않는다(테스트에서 고정 가능)."""
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def build_content_observation(calc: dict, article_html: str, faq, example_context: dict = None,
+                              *, scope: str = "legacy") -> dict:
+    """CQ24-D3 W3 관찰 모드 판정(modules.content_gate W2 순수 함수 사용). 반환값에 첨부만 하고 저장·차단하지 않는다.
+
+    scope: 신규 대상 판별 기준이 미결이므로 기본은 "legacy"(G-LEGAL 본문만). G-CALC는 엔진 실행·본문 대응
+    블록 확인을 아직 하지 않으므로 NOT_CHECKED가 된다. 관찰 계산 중 예외는 결과의 error로만 남긴다.
+
+    패키지 E 증거 메타데이터: gate_version·numscan_version·calc_id·observed_at(오류 경로에도 기록),
+    policy_fingerprint(필수 게이트 G-LEGAL-CURRENT·G-CALC·G-NUMSCAN), ssot_items_hash.
+    입력 지문·엔진 해시는 콘텐츠 생성 단계에서 확보할 수 없으므로 값을 만들지 않고 null+사유로 남긴다(W5)."""
+    from modules.content_gate import fingerprint as FP, numscan as NS, verdict as V
+    slug = str(calc.get("slug", "") or "")
+    meta = {"gate_version": V.GATE_VERSION, "numscan_version": NS.NUMSCAN_VERSION,
+            "calc_id": None, "observed_at": None}
+    try:
+        cid = calc.get("id")
+        meta["calc_id"] = cid if cid not in (None, "") else None
+        meta["observed_at"] = _utcnow()
+    except Exception as e:  # noqa: BLE001 — 메타데이터 실패가 관찰·저장을 막지 않게 한다(값은 null 유지)
+        LOG.warning("[auto-gen] 관찰 메타데이터 일부 확보 실패: %s", e)
+    try:
+        if isinstance(faq, str):
+            try:
+                faq = json.loads(faq)
+            except (ValueError, TypeError):
+                pass   # 형식 오류는 G-NUMSCAN ERROR로 드러난다
+        try:
+            from modules.law_ssot import get_slug_entry
+            entry = get_slug_entry(slug) if slug else {}
+            ssot_status, items = V.determine_ssot_status({slug: entry} if entry else {}, slug)
+        except Exception:
+            ssot_status, items = V.determine_ssot_status(None, slug, load_error=True)
+        from modules.content_integrity import check_g_legal_current
+        g_legal = V.evaluate_g_legal(ssot_status=ssot_status, slug=slug, article_html=article_html or "",
+                                     faq=faq if isinstance(faq, list) else [], scope=scope,
+                                     legal_checker=check_g_legal_current)
+        examples = (example_context or {}).get("verified_examples") if example_context else None
+        g_calc = V.evaluate_g_calc(examples=examples)
+        # 패키지 B: 근거는 같은 slug SSOT의 단위별 값만(예시 숫자·"any" 풀 미사용 — B-02 교차 오검증 방지).
+        ssot_pool = _ssot_number_pool(items)
+        num = NS.scan(article_html or "", faq, ssot_pool["values"])
+        decision = V.final_verdict(gates=[g_legal, g_calc], required_gate_ids=(V.G_LEGAL, V.G_CALC), numscan=num)
+        policy_fp = V.current_policy_fingerprint(
+            numscan_version=meta["numscan_version"], tolerance_policy_ref=None, skip_policy_refs=[],
+            required_gates_set=[V.G_LEGAL, V.G_CALC, V.G_NUMSCAN])   # E-1 승인 집합
+        return {
+            "mode": "observe", "scope": scope, "slug": slug, **meta,
+            "policy_fingerprint": policy_fp,
+            "ssot_status": ssot_status,
+            "ssot_items_hash": FP.ssot_items_hash(ssot_status, items),
+            "content_hash": FP.content_hash(article_html or ""),
+            "examples_hash": FP.examples_hash(examples) if isinstance(examples, list) else None,
+            "input_fingerprint": None, "input_fingerprint_reason": "DEFERRED_W5",
+            "engine": {"basis": None, "hash": None, "reason": "NOT_AVAILABLE_AT_CONTENT_STAGE"},
+            "gates": [g_legal, g_calc],
+            "numscan": {"status": num["status"], "unverified": num["unverified"],
+                        "legal_claims": num["legal_claims"]},
+            "review_items_hash": NS.review_items_hash(num),
+            # 근거 풀 기록(P-2 적용 기간 보존, P-3 FORBIDDEN_CONFLICT 등 제외 사유) — 관찰 반환 전용, 저장하지 않음
+            "ssot_evidence": {"values": ssot_pool["values"], "excluded": ssot_pool["excluded"],
+                              "evidence": ssot_pool["evidence"]},
+            "verdict": decision,
+        }
+    except Exception as e:  # noqa: BLE001 — 관찰 실패가 생성·저장을 바꾸지 않게 한다
+        LOG.warning("[auto-gen] 콘텐츠 판정 관찰 실패(생성은 계속): %s", e)
+        return {"mode": "observe", "slug": slug, **meta, "error": f"{type(e).__name__}: {e}", "verdict": None}
+
+
 def auto_generate_all(cfg: dict, calc: dict, save: bool = True, review: bool = False,
                       auto_review: bool = True, example_context: dict = None,
                       protect_existing: bool = False) -> dict:
@@ -159,13 +312,14 @@ def auto_generate_all(cfg: dict, calc: dict, save: bool = True, review: bool = F
             from modules.calculator_reviewer import auto_review_and_fix
             gen = {
                 "id": calc.get("id", ""), "name": name, "category": calc.get("category", ""),
+                "slug": slug,
                 "formula": calc.get("formula", ""),
                 "input_schema": calc.get("input_schema", ""),
                 "output_schema": calc.get("output_schema", ""),
                 "seo_title": seo["seo_title"], "seo_description": seo["seo_description"],
                 "faq": faq, "article_content": article,
             }
-            gen = auto_review_and_fix(cfg, gen)
+            gen = auto_review_and_fix(cfg, gen, example_context=example_context)
             # 검수/수정 결과 반영
             seo = {"seo_title": gen["seo_title"], "seo_description": gen["seo_description"]}
             faq = gen["faq"]; article = gen["article_content"]
@@ -229,6 +383,9 @@ def auto_generate_all(cfg: dict, calc: dict, save: bool = True, review: bool = F
     result["_legal_current_failures"] = _legal_fails
     result["_g_calc_passed"] = not _g_calc_fails
     result["_g_calc_failures"] = _g_calc_fails
+    # CQ24-D3 W3 관찰 모드: 리뷰어 이후 최종 본문·FAQ의 구조화 판정. _db_payload 이후에 붙여 DB에는
+    # 저장하지 않으며, 위 저장 조건·기존 경고 게이트에는 영향을 주지 않는다.
+    result["_content_verdict"] = build_content_observation(calc, article, faq, example_context)
 
     # 6) DB 저장 (Repository 경유)
     if save and calc.get("id") and not _is_protected:

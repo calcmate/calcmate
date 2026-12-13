@@ -32,6 +32,7 @@ _CATEGORY_AF_YAML_MAP: dict[str, str] = {
 }
 
 from adapters.db.factory import get_db_adapter, get_template_storage_adapter, get_calculator_storage_adapter
+from adapters.db.policy import StorageUnavailableError  # D3 P0-1: 기존 목록 조회 장애는 fail-closed
 from repositories.calculator_repository import CalculatorRepository
 from repositories.template_repository import TemplateRepository
 from .ai_roles import make_provider
@@ -207,7 +208,79 @@ def _build_v3_entry(app: dict, slug: str, tier: int = 2, contract: dict = None) 
         entry["tier_subtype"] = "B"
         entry["html_source"] = "template_db"
         entry["compute_type"] = "date_based_custom"
+    # CQ-05 Mode A: 미리보기 확정 API가 서버에서 기록한 확정 이력만 옮긴다(Mode B는 contract_source).
+    _conf = app.get("formula_confirmation")
+    if not _c and isinstance(_conf, dict) and _conf.get("status") == "operator_confirmed":
+        entry["formula_confirmation"] = dict(_conf)
     return entry
+
+
+def formula_sha256(formula) -> str:
+    """formula의 정규화 해시. dict(또는 DB에 JSON 문자열로 저장된 dict)는 키 정렬 JSON,
+    그 외는 strip한 문자열 기준 — 저장 형식이 달라도 같은 formula면 같은 해시가 된다."""
+    import hashlib
+    value = formula
+    if isinstance(value, str) and value.strip().startswith("{"):
+        try:
+            value = json.loads(value)
+        except json.JSONDecodeError:
+            pass
+    if isinstance(value, dict):
+        canonical = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    else:
+        canonical = str(value if value is not None else "").strip()
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def formula_confirmation_valid(confirmation, formula) -> bool:
+    """Mode A 확정 이력이 현재 formula에 대해 유효한지(해시 일치) 계산만 한다. 저장하지 않는다.
+    formula가 바뀌면(PATCH /formula 등) 해시가 달라져 자동으로 무효가 된다 — READY·조회 반영은 CQ-09."""
+    return (isinstance(confirmation, dict) and confirmation.get("status") == "operator_confirmed"
+            and confirmation.get("formula_sha256") == formula_sha256(formula))
+
+
+# CQ05-E1: _af.yaml을 고치는 모든 경로(save_app·고아 복구·promote·체크리스트·compute_rules·delete_app)가
+# 같은 프로세스 내부 잠금을 쓴다. 저장 경로 안에서 save_af_checklist()를 다시 부르므로 재진입 가능한
+# RLock이어야 한다. 잠금 순서: calculator_service._delete_lock → _SAVE_APP_LOCK (역순 획득 경로 없음).
+# 프로세스 간 잠금은 아니다(E2 범위 밖).
+_SAVE_APP_LOCK = threading.RLock()
+
+
+def _with_save_app_lock(fn):
+    import functools
+
+    @functools.wraps(fn)
+    def _locked(*args, **kwargs):
+        with _SAVE_APP_LOCK:
+            return fn(*args, **kwargs)
+    return _locked
+
+
+def _atomic_write_text(path, text: str) -> None:
+    """CQ05-C1: 같은 디렉터리의 임시 파일에 쓰고 flush·fsync 후 os.replace로 교체한다.
+    어느 단계에서 실패해도 원본 바이트는 그대로이고, 이 함수가 만든 임시 파일만 지운다.
+    os.replace 실패(Windows에서 대상 파일을 다른 핸들이 열고 있는 경우 등)는 재시도하지 않고 그대로 올린다.
+    인코딩·줄바꿈은 Path.write_text(encoding="utf-8")와 같다(newline 변환 동일)."""
+    import os
+    import stat
+    import tempfile
+
+    path = Path(path)
+    fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+            f.flush()
+            os.fsync(f.fileno())
+        if path.exists():
+            os.chmod(tmp, stat.S_IMODE(os.stat(path).st_mode))
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except FileNotFoundError:
+            pass
+        raise
 
 
 def _write_registry_v3(slug: str, entry: dict, category: str) -> None:
@@ -225,13 +298,18 @@ def _write_registry_v3(slug: str, entry: dict, category: str) -> None:
     yaml_name = _category_to_af_yaml(category)
     yaml_file = _REG_DIR / f"{yaml_name}.yaml"
 
-    # 기존 _af 파일 로드 (없으면 빈 dict)
+    # 기존 _af 파일 로드 (없거나 빈 문서면 빈 dict). CQ-06: 최상위가 dict가 아니면 빈 dict로
+    # 바꿔 덮어쓰지 않고 거부한다 — 원본 엔트리 유실 방지.
     try:
-        existing = yaml.safe_load(yaml_file.read_text(encoding="utf-8")) or {}
-        if not isinstance(existing, dict):
-            existing = {}
+        existing = yaml.safe_load(yaml_file.read_text(encoding="utf-8"))
     except FileNotFoundError:
+        existing = None
+    if existing is None:
         existing = {}
+    elif not isinstance(existing, dict):
+        from .registry_loader import RegistryTypeError
+        raise RegistryTypeError(
+            f"레지스트리 YAML 최상위 값은 dict여야 합니다: {yaml_file} (실제 타입: {type(existing).__name__})")
 
     existing[slug] = entry
     _AF_HEADER = (
@@ -241,7 +319,7 @@ def _write_registry_v3(slug: str, entry: dict, category: str) -> None:
         "# status: READY = 공개 (index/sitemap 포함, CalcMate 정적 사이트 빌드 대상)\n"
     )
     body = yaml.dump(existing, allow_unicode=True, sort_keys=False, default_flow_style=False)
-    yaml_file.write_text(_AF_HEADER + "\n" + body, encoding="utf-8")
+    _atomic_write_text(yaml_file, _AF_HEADER + "\n" + body)
     invalidate()
     LOG.info("v3 Registry 기록(HOLD): %s → %s", slug, yaml_file.name)
 
@@ -272,15 +350,45 @@ def _delete_from_registry_v3(slug: str, category: str) -> bool:
         "# status: READY = 공개 (index/sitemap 포함, CalcMate 정적 사이트 빌드 대상)\n"
     )
     body = yaml.dump(existing, allow_unicode=True, sort_keys=False, default_flow_style=False)
-    yaml_file.write_text(_AF_HEADER + "\n" + body, encoding="utf-8")
+    _atomic_write_text(yaml_file, _AF_HEADER + "\n" + body)
     invalidate()
     LOG.info("v3 Registry 엔트리 제거: %s → %s", slug, yaml_file.name)
     return True
 
 
-def promote_to_ready(slug: str) -> tuple:
+_FORMULA_NOT_PROVIDED = object()
+
+
+def _formula_is_empty(formula) -> bool:
+    if formula is None:
+        return True
+    if isinstance(formula, dict):
+        return not formula
+    return str(formula).strip() in ("", "{}", "null")
+
+
+def formula_confirmation_required(slug: str, entry: dict, formula) -> bool:
+    """CQ05-B2: 운영자 formula 확정을 READY 조건으로 요구하는 대상인지만 판정한다.
+    승인 범위 = formula가 있는 Mode A. Mode B(contract_source 있음)·날짜형(date_based/Tier2-B)·
+    CODE_BASED_SLUGS는 기존 정책 그대로 둔다(이 함수가 False)."""
+    from .review_center import CODE_BASED_SLUGS
+    entry = entry or {}
+    if entry.get("contract_source"):
+        return False
+    if entry.get("compute_type") in ("date_based", "date_based_custom") or entry.get("tier_subtype") == "B":
+        return False
+    if slug in CODE_BASED_SLUGS:
+        return False
+    return not _formula_is_empty(formula)
+
+
+@_with_save_app_lock
+def promote_to_ready(slug: str, current_formula=_FORMULA_NOT_PROVIDED) -> tuple:
     """App Factory 계산기의 v3 status를 HOLD → READY로 전환.
-    legal 검증 완료 후 호출. 기존 8개 계산기(source != app_factory)에는 동작 거부."""
+    legal 검증 완료 후 호출. 기존 8개 계산기(source != app_factory)에는 동작 거부.
+    current_formula: CQ05-B2 — 호출자(API 서비스)가 DB의 현재 formula를 넘기면 formula가 있는
+    Mode A는 그 formula에 대한 운영자 확정(해시 일치)이 있어야 승격된다. 확정은 사람이 formula를
+    확인했다는 기록일 뿐 계산 정확성 검증(GT·parity)을 대체하지 않는다."""
     import yaml
     from .registry_loader import load_registry_v3, invalidate
 
@@ -295,12 +403,19 @@ def promote_to_ready(slug: str) -> tuple:
 
     # 체크리스트 🔴 필수 항목 완료 여부 검증
     checklist = entry.get("review_checklist") or []
-    if checklist:
-        incomplete = [i.get("label", i.get("id", "?")) for i in checklist
-                      if i.get("severity") == "critical" and not i.get("checked")]
-        if incomplete:
-            return False, (f"🔴 필수 검토 항목 미완료 ({len(incomplete)}개): "
-                           f"{incomplete} — 대시보드에서 체크 완료 후 재시도")
+    if not checklist:
+        return False, f"'{slug}'의 검토 체크리스트가 비어 있습니다. 필수 검토 항목을 추가한 후 재시도하세요."
+    incomplete = [i.get("label", i.get("id", "?")) for i in checklist
+                  if i.get("severity") == "critical" and not i.get("checked")]
+    if incomplete:
+        return False, (f"🔴 필수 검토 항목 미완료 ({len(incomplete)}개): "
+                       f"{incomplete} — 대시보드에서 체크 완료 후 재시도")
+
+    if current_formula is not _FORMULA_NOT_PROVIDED and formula_confirmation_required(
+            slug, entry, current_formula):
+        if not formula_confirmation_valid(entry.get("formula_confirmation"), current_formula):
+            return False, ("🔒 formula 운영자 확정이 없거나 현재 formula와 일치하지 않습니다 — "
+                           "formula를 다시 확인·확정한 뒤 재시도하세요(계산 정확성 검증은 별도 Gate).")
 
     # 법률 분류가 명시된 엔트리만 검사(필드가 없는 기존 엔트리는 기존 동작 그대로).
     # 체크리스트(기술 QA) 통과 후: REVIEW·REQUIRED+유효 legal_refs 없음 → 승격 차단.
@@ -329,7 +444,7 @@ def promote_to_ready(slug: str) -> tuple:
         "# status: READY = 공개 (index/sitemap 포함, CalcMate 정적 사이트 빌드 대상)\n"
     )
     body = yaml.dump(data, allow_unicode=True, sort_keys=False, default_flow_style=False)
-    yaml_file.write_text(_AF_HEADER + "\n" + body, encoding="utf-8")
+    _atomic_write_text(yaml_file, _AF_HEADER + "\n" + body)
     invalidate()
     LOG.info("v3 Registry HOLD→READY: %s", slug)
     return True, f"✅ '{slug}' HOLD → READY 전환 완료. 사이트 재빌드 후 index/sitemap에 반영됩니다."
@@ -951,7 +1066,7 @@ def _build_contract_enforcement_prompt(contract: dict) -> str:
         f"  ※ 특히 출력 필드 {len(output_fields)}개를 모두 output_schema에 포함해야 한다 — 하나라도 누락 금지.",
     ]
 
-    if formula is not None:
+    if formula is not None and contract.get("slug") != "real-estate-brokerage-fee":
         formula_str = (json.dumps(formula, ensure_ascii=False)
                        if isinstance(formula, dict) else str(formula))
         lines += [
@@ -1180,6 +1295,8 @@ def generate_app(cfg: dict, name: str, category: str = "", desc: str = "", tier:
     # [0] 기존 계산기 목록 로드 — 사전 중복 확인 + GPT 컨텍스트
     try:
         existing = CalculatorRepository(get_calculator_storage_adapter(cfg)).get_all()
+    except StorageUnavailableError:
+        raise  # 저장소 장애를 "기존 계산기 없음"으로 바꾸지 않는다(중복 확인 fail-closed)
     except Exception:
         existing = []
 
@@ -1264,6 +1381,8 @@ def suggest_idea(cfg: dict, keyword: str = "") -> dict:
     keyword가 주어지면 그 키워드를 중심으로 구체화, 없으면 자유 제안."""
     try:
         existing = CalculatorRepository(get_calculator_storage_adapter(cfg)).get_all()
+    except StorageUnavailableError:
+        raise  # 저장소 장애를 "기존 계산기 없음"으로 바꾸지 않는다(중복 확인 fail-closed)
     except Exception:
         existing = []
     existing_summary = "\n".join(
@@ -1802,7 +1921,7 @@ def contract_instance_restore(slug: str) -> dict:
 # (FastAPI의 동기 라우트는 스레드풀에서 실행되므로 같은 프로세스 안에서도
 # 실제 스레드 동시 실행이 가능해 in-process Lock이 여전히 필요함).
 # 기존 로직은 전혀 바꾸지 않고 함수 전체를 이 락으로 감싸기만 한다.
-_SAVE_APP_LOCK = threading.Lock()
+# CQ05-E1: _SAVE_APP_LOCK 정의는 파일 상단(_with_save_app_lock 옆, RLock)으로 옮겼다.
 
 
 def save_app(cfg: dict, app: dict, site_id: str = "", slug: str = None) -> tuple:
@@ -1842,6 +1961,21 @@ def _save_app_locked(cfg: dict, app: dict, site_id: str = "", slug: str = None) 
                                        "Formula 검증을 완료한 후 Operator Confirm을 수행하세요.",
             }.get(_fs, "Contract Formula 상태가 유효하지 않아 저장할 수 없습니다.")
             return False, f"🔒 {_fs_msg} (현재 상태: {_fs})"
+    # ── CQ-05: Mode A(Contract 없음) formula_status Hard-Gate ──
+    # Contract 없는 신규 계산기도 formula가 있으면 operator_confirmed 필요.
+    elif app.get("formula"):
+        _fs = app.get("formula_status", "not_generated")
+        if _fs != "operator_confirmed":
+            _fs_msg = {
+                "not_generated": "Formula가 생성되지 않았거나 검증되지 않아 저장할 수 없습니다. "
+                                 "Formula를 생성하고 검증을 완료한 후 확정하세요.",
+                "ai_suggested": "AI 제안 Formula가 아직 확정되지 않아 저장할 수 없습니다. "
+                                "Formula 검증 후 Operator Confirm을 완료하세요.",
+                "pending_validation": "Formula가 변경되었지만 아직 검증 및 확정되지 않아 저장할 수 없습니다. "
+                                       "Formula 검증을 완료한 후 Operator Confirm을 수행하세요.",
+                "formula_invalid": "Formula 검증에 실패했습니다. Formula를 수정하고 재검증하세요.",
+            }.get(_fs, "Formula 상태가 유효하지 않아 저장할 수 없습니다.")
+            return False, f"🔒 {_fs_msg} (현재 상태: {_fs})"
     try:
         _all = calc_repo.get_all()
     except Exception as e:
@@ -1865,24 +1999,15 @@ def _save_app_locked(cfg: dict, app: dict, site_id: str = "", slug: str = None) 
     # 실제로 없음이 확인된 경우에만(_v3_has_slug is False — 조회 자체가 실패한
     # None은 제외해 오탐/오삭제 방지) delete_app()과 동일한 정리 대상(calculators/
     # app_templates/registry_auto)을 제거하고 정상적으로 재시도를 진행한다.
+    # CQ-05 C안(사용자 결정 2026-10-17): 자동 삭제를 비활성화한다. "v3에 slug가 없다"는 사실만으로는
+    # 정상 계산기(v3 파일 누락 등)와 고아를 구별할 수 없고, 삭제는 Sheets 백업까지 되돌릴 수 없다.
+    # 아무것도 지우지 않고 저장을 거부하며, 복구는 관리자 전용 고아 복구 경로에서만 한다.
     if _existing_by_slug is not None and _v3_has_slug is False:
-        try:
-            _orphan_tpl_id = _existing_by_slug.get("template_id")
-            if _orphan_tpl_id:
-                db.delete("app_templates", _orphan_tpl_id)
-            calc_repo.delete(_existing_by_slug.get("id"))
-            try:
-                from .registry_loader import remove_auto_entry
-                remove_auto_entry(new_slug)
-            except Exception:
-                pass
-            LOG.warning("고아 레코드 자동 정리 완료(이전 Registry 기록 실패분으로 추정): slug=%s", new_slug)
-        except Exception as _cleanup_e:
-            return False, (
-                f"'{new_slug}'는 DB에만 존재하는 고아 레코드로 추정되나 자동 정리에 실패했습니다: "
-                f"{_cleanup_e} — 수동 확인 필요"
-            )
-        _all = [c for c in _all if c.get("id") != _existing_by_slug.get("id")]
+        LOG.warning("고아 의심 레코드 — 자동 정리하지 않고 저장 거부: slug=%s", new_slug)
+        return False, (
+            f"🔒 '{new_slug}'는 DB에만 있고 v3 Registry에는 없는 고아 의심 레코드입니다. "
+            "자동 삭제하지 않습니다 — 관리자 고아 복구(orphan-recovery)에서 확인하세요."
+        )
 
     # 중복 체크(이름)
     if any(str(c.get("name", "")).strip().lower() == name.lower() for c in _all):
@@ -2002,6 +2127,7 @@ def _save_app_locked(cfg: dict, app: dict, site_id: str = "", slug: str = None) 
     return True, _msg
 
 
+@_with_save_app_lock
 def delete_app(cfg: dict, slug: str) -> tuple[bool, str]:
     """App Factory 계산기 전체 삭제 (테스트 정리용).
     삭제 대상: calculators + app_templates (DB), registry_auto.yaml, _af.yaml v3 Registry.
@@ -2079,6 +2205,7 @@ def get_af_checklist(slug: str) -> list[dict]:
     return list(entry.get("review_checklist", []) or [])
 
 
+@_with_save_app_lock
 def save_af_checklist(slug: str, checklist: list[dict]) -> None:
     """_af.yaml에서 slug 엔트리의 review_checklist를 갱신."""
     import yaml
@@ -2109,11 +2236,83 @@ def save_af_checklist(slug: str, checklist: list[dict]) -> None:
         "# status: READY = 공개 (index/sitemap 포함, CalcMate 정적 사이트 빌드 대상)\n"
     )
     body = yaml.dump(data, allow_unicode=True, sort_keys=False, default_flow_style=False)
-    yaml_file.write_text(_AF_HEADER + "\n" + body, encoding="utf-8")
+    _atomic_write_text(yaml_file, _AF_HEADER + "\n" + body)
     invalidate()
     LOG.info("체크리스트 갱신: %s", slug)
 
 
+def _load_af_entry_for_write(slug: str):
+    """잠금 안에서만 호출: v3 엔트리 확인 후 (yaml_file, yaml_name, data) 반환. 실패는 예외."""
+    import yaml
+    from .registry_loader import load_registry_v3
+
+    entry = load_registry_v3(force=True).get(slug)
+    if entry is None or entry.get("source") != "app_factory":
+        raise ValueError(f"'{slug}'은 App Factory 계산기가 아니거나 존재하지 않음")
+    yaml_name = _category_to_af_yaml(entry.get("category", ""))
+    yaml_file = _REG_DIR / f"{yaml_name}.yaml"
+    try:
+        data = yaml.safe_load(yaml_file.read_text(encoding="utf-8")) or {}
+    except Exception as e:
+        raise RuntimeError(f"Registry 파일 읽기 실패: {e}")
+    if not isinstance(data, dict) or not isinstance(data.get(slug), dict):
+        raise ValueError(f"'{slug}'이 {yaml_file.name}에 없음")
+    return yaml_file, yaml_name, data
+
+
+def _dump_af_yaml(yaml_file, yaml_name: str, data: dict) -> None:
+    import yaml
+    from .registry_loader import invalidate
+    _AF_HEADER = (
+        f"# registry/{yaml_name}.yaml — App Factory 자동생성 계산기 (v3 SSOT)\n"
+        "# ⚠️ 이 파일은 App Factory(modules/app_factory)가 자동으로 씁니다. 직접 편집 주의.\n"
+        "# status: HOLD = legal 검증 대기 중 (index/sitemap 비노출)\n"
+        "# status: READY = 공개 (index/sitemap 포함, CalcMate 정적 사이트 빌드 대상)\n"
+    )
+    body = yaml.dump(data, allow_unicode=True, sort_keys=False, default_flow_style=False)
+    _atomic_write_text(yaml_file, _AF_HEADER + "\n" + body)
+    invalidate()
+
+
+@_with_save_app_lock
+def invalidate_formula_confirmation(slug: str, new_formula, reason: str) -> bool:
+    """CQ05-B2: formula가 바뀌면 기존 Mode A 확정 이력을 무효화한다(새 formula와 해시가 같으면 그대로).
+    이력은 지우지 않고 formula_confirmation_invalidated로 옮긴다. 기록할 것이 없으면 쓰지 않고 False.
+    App Factory가 아니거나 확정 이력이 없는 엔트리(기존 계산기 등)는 무효화 대상이 아니므로 아무것도
+    읽거나 쓰지 않고 False — formula PATCH를 막지 않는다. v3 조회 자체가 실패하면 예외(저장 중단)."""
+    from .registry_loader import load_registry_v3
+    v3e = load_registry_v3(force=True).get(slug)
+    if not isinstance(v3e, dict) or v3e.get("source") != "app_factory" or "formula_confirmation" not in v3e:
+        return False
+    yaml_file, yaml_name, data = _load_af_entry_for_write(slug)
+    conf = data[slug].get("formula_confirmation")
+    if conf is None or formula_confirmation_valid(conf, new_formula):
+        return False
+    data[slug].pop("formula_confirmation", None)
+    data[slug]["formula_confirmation_invalidated"] = {
+        "at": datetime.now().astimezone().isoformat(timespec="seconds"),
+        "reason": str(reason),
+        "previous_formula_sha256": conf.get("formula_sha256") if isinstance(conf, dict) else None,
+    }
+    _dump_af_yaml(yaml_file, yaml_name, data)
+    LOG.info("formula 확정 이력 무효화: %s (%s)", slug, reason)
+    return True
+
+
+@_with_save_app_lock
+def set_formula_confirmation(slug: str, confirmation: dict) -> None:
+    """CQ05-B3: 저장된 Mode A 계산기의 운영자 재확정 이력을 기록한다. HOLD 엔트리에만 쓴다."""
+    if not isinstance(confirmation, dict) or confirmation.get("status") != "operator_confirmed":
+        raise ValueError("유효하지 않은 확정 이력")
+    yaml_file, yaml_name, data = _load_af_entry_for_write(slug)
+    if data[slug].get("status") != "HOLD":
+        raise ValueError(f"'{slug}'은 HOLD 상태가 아니어서 확정 이력을 기록하지 않습니다")
+    data[slug]["formula_confirmation"] = dict(confirmation)
+    _dump_af_yaml(yaml_file, yaml_name, data)
+    LOG.info("formula 운영자 재확정 기록: %s", slug)
+
+
+@_with_save_app_lock
 def update_compute_rules(slug: str, rules: dict) -> tuple[bool, str]:
     """기존 App Factory 계산기의 compute_rules를 v2(registry_auto.yaml)와
     v3(docs/registry/*_af.yaml)에 동시에 반영한다(STEP 28-130).
@@ -2174,7 +2373,7 @@ def update_compute_rules(slug: str, rules: dict) -> tuple[bool, str]:
         "# status: READY = 공개 (index/sitemap 포함, CalcMate 정적 사이트 빌드 대상)\n"
     )
     body = yaml.dump(v3_file_data, allow_unicode=True, sort_keys=False, default_flow_style=False)
-    yaml_file.write_text(_AF_HEADER + "\n" + body, encoding="utf-8")
+    _atomic_write_text(yaml_file, _AF_HEADER + "\n" + body)
     invalidate()
     LOG.info("compute_rules 갱신(v2+v3): %s", slug)
     return True, f"'{slug}' compute_rules를 v2/v3 registry에 동시 반영 완료"

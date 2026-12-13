@@ -12,7 +12,7 @@ BUILD ≠ DEPLOY: 여기서는 Git commit/push, GitHub API, WP, Telegram을 호�
 실행은 원본과 같은 고정 명령([sys.executable, scripts/_rebuild_site.py], cwd=프로젝트 루트,
 shell 없음, timeout 180초)이며 사용자 입력은 명령에 들어가지 않는다. stdout/stderr 원문은
 반환하지 않고 [OK]/[SKIP]/[ERROR] 줄 수와 slug만 요약한다. _site 전체를 다시 쓰므로
-블로그배포/사이트 페이지 배포와 같은 기존 lock(wp_blog_deploy.lock)을 함께 잡는다.
+사이트 페이지 배포와 같은 공통 lock(modules.site_deploy_common, 파일 wp_blog_deploy.lock)을 함께 잡는다.
 """
 import os
 import re
@@ -122,8 +122,13 @@ def _manual_deploy_steps(cfg: dict, slug: str) -> list:
 
 def rebuild_site(slug: str) -> dict:
     from api.services import calculator_service as CS
-    from modules import wp_blog_deploy as WBD
+    from modules import site_deploy_common as WBD
     from modules.review_center import pre_build_qa
+    from modules.deploy_freeze import is_frozen, FROZEN_MESSAGE
+
+    # 배포 동결(DEPLOY-FREEZE B2): 전체 재빌드는 _site의 모든 계산기를 다시 쓰므로 가장 먼저 차단.
+    if is_frozen():
+        raise SiteRebuildError("DEPLOY_FROZEN", FROZEN_MESSAGE)
 
     try:
         CS._validate_slug(slug)
@@ -141,13 +146,28 @@ def rebuild_site(slug: str) -> dict:
     cfg["_root"] = str(_ROOT)
     base = {"trigger_slug": slug, "target": f"{_SITE_REL}/", "deployed": False}
 
-    qa = pre_build_qa(calc, cfg)
-    qa_view = [{"step": r.get("step"), "label": r.get("label"), "passed": bool(r.get("passed")),
-                "skipped": bool(r.get("skipped")), "detail": str(r.get("detail", ""))[:500]} for r in qa]
-    qa_failed = [r for r in qa_view if not r["passed"] and not r["skipped"]]
-    if qa_failed:
-        return {**base, "ok": False, "stage": "qa", "qa": qa_view,
-                "message": f"Build 차단 — 사전 QA {len(qa_failed)}개 항목 실패"}
+    # CQ-05: 단일 Build와 같은 공통 게이트(evaluate_build_qa_gate)로 판정한다.
+    # 빈 결과·미분류 SKIPPED는 차단, 비차단 skip은 스냅샷 디렉터리가 없을 때의 Step 8뿐.
+    from modules.site_snapshot import read_site_snapshot, site_slug_dir
+    snapshot_dir_absent = not site_slug_dir(cfg, calc).exists()
+    prev_files = read_site_snapshot(cfg, calc)
+    qa = pre_build_qa(calc, cfg, prev_files=prev_files)
+    qa_list = qa if isinstance(qa, list) else []
+    qa_view = [{"step": r.get("step"), "label": r.get("label"), "passed": r.get("passed") is True,
+                "skipped": r.get("skipped") is True, "skip_reason": r.get("skip_reason"),
+                "detail": str(r.get("detail", ""))[:500]}
+               if isinstance(r, dict) else {"step": None, "label": None, "passed": False, "skipped": False,
+                                            "skip_reason": None, "detail": "invalid QA item"}
+               for r in qa_list]
+    qa_ok, _non_blocking = CS.evaluate_build_qa_gate(qa, snapshot_dir_absent)
+    if not qa_ok:
+        blocked = [r for r in qa_list if not (isinstance(r, dict) and r.get("passed") is True
+                                               and r.get("skipped") is False)
+                   and r not in _non_blocking]
+        n = len(blocked) if qa_list else 0
+        msg = (f"Build 차단 — 사전 QA {n}개 항목 실패/미검증(SKIPPED)" if qa_list
+               else "Build 차단 — 사전 QA 결과가 비어 있습니다")
+        return {**base, "ok": False, "stage": "qa", "qa": qa_view, "message": msg}
 
     repo, _ = CS._repo_and_cfg()
     expected = _expected_calculator_slugs(repo, v3_reg)

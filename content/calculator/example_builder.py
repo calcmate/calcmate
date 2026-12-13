@@ -35,6 +35,7 @@ SSOT 근거는 각 provider 함수의 docstring에 파일:라인으로 명시한
 (CALCMATE-BLOG-QUALITY-STEP126~131의 코드 추적 결과를 그대로 반영).
 """
 import json
+import math
 from datetime import date
 
 from dateutil.relativedelta import relativedelta
@@ -61,6 +62,24 @@ def _parse_formula(raw):
         return json.loads(raw)
     except (TypeError, ValueError):
         return raw
+
+
+def _require_positive_int(value, label: str) -> int:
+    """레지스트리 정수 기준값을 반환. 누락/None/빈 문자열/비숫자/bool/정수 아닌 실수/0/음수는
+    ValueError — 낡은 기본값으로 예시를 만들지 않는다. modules/app_generator.py::
+    _require_positive_int()와 같은 규칙을 이 모듈 전용으로 재구현한다
+    (private 헬퍼라 import 불가하므로 동일 로직만 복제 — 원본은 수정하지 않음)."""
+    if value is None or value == "":
+        raise ValueError(f"{label}이(가) 누락되었습니다")
+    if isinstance(value, bool) or (isinstance(value, float) and not value.is_integer()):
+        raise ValueError(f"{label} 값이 유효하지 않습니다: {value!r}")
+    try:
+        iv = int(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"{label} 값이 유효하지 않습니다: {value!r}")
+    if iv <= 0:
+        raise ValueError(f"{label}은(는) 양수여야 합니다: {iv}")
+    return iv
 
 
 def _example(inputs: dict, result: dict, formula=None) -> dict:
@@ -233,9 +252,11 @@ def _provide_unemployment_benefit(calc: dict) -> dict:
     (benefit_amounts/benefit_days_table). daily_benefit=clamp(wage*0.6, min, max),
     benefit_days=연령대×가입기간 구간표 조회, employment_months<6이면 전액 0."""
     reg = (load_registry().get("unemployment-benefit") or {})
-    ba = reg.get("benefit_amounts") or {}
-    daily_max = int(ba.get("daily_max", 66_000))
-    min_wage = int(ba.get("min_wage_hourly", 10_030))
+    ba = reg.get("benefit_amounts")
+    if not isinstance(ba, dict) or not ba:
+        raise ValueError("unemployment-benefit: benefit_amounts가 레지스트리에 없습니다")
+    daily_max = _require_positive_int(ba.get("daily_max"), "unemployment-benefit benefit_amounts.daily_max")
+    min_wage = _require_positive_int(ba.get("min_wage_hourly"), "unemployment-benefit benefit_amounts.min_wage_hourly")
     daily_min = round(min_wage * 8 * 0.8)
     bdt = reg.get("benefit_days_table") or {}
     under_50 = bdt.get("under_50") or []
@@ -505,6 +526,57 @@ def _provide_military_discharge_date(calc: dict) -> dict:
     return _context([example_1, example_2], facts)
 
 
+def _provide_loan_repayment_calculator(calc: dict) -> dict:
+    """loan-repayment-calculator: 원리금균등상환 0% 금리 단일 예시.
+
+    Production JS(app_generator.py:592-627)의 입력 검증·0% 금리 분기를 Python으로
+    동일 의미로 복제한다. 이 예시는 산술적으로 정확한 0% 금리 케이스(반올림 차이
+    없음)이지만, 독립 외부 GT/Evidence로 검증된 사례는 아니며
+    evidence_ref/GT 레코드는 새로 만들지 않는다. GT6~GT8은 사용하지 않는다.
+    """
+    inputs = {
+        "principal": 12_000_000,
+        "annual_rate": 0,
+        "term_years": 1,
+    }
+
+    principal = inputs["principal"]
+    annual_rate = inputs["annual_rate"]
+    term_years = inputs["term_years"]
+
+    # Production JS와 동일한 입력 검증(Number.isFinite·범위 검사)
+    if not all(isinstance(v, (int, float)) for v in (principal, annual_rate, term_years)):
+        return None
+    if principal <= 0 or annual_rate < 0 or term_years <= 0:
+        return None
+
+    r = annual_rate / 12 / 100
+    n = term_years * 12
+
+    if r == 0:
+        monthly_payment = principal / n
+        total_payment = principal
+        total_interest = 0
+    else:
+        factor = (1 + r) ** n
+        monthly_payment = principal * r * factor / (factor - 1)
+        total_payment = monthly_payment * n
+        total_interest = total_payment - principal
+
+    if not all(math.isfinite(x) for x in (monthly_payment, total_payment, total_interest)):
+        return None
+
+    result = {
+        "monthly_payment": monthly_payment,
+        "total_payment": total_payment,
+        "total_interest": total_interest,
+    }
+
+    return _context(
+        [_example(inputs, result, formula="원리금균등상환: 월상환액 = 원금 ÷ (상환기간 × 12) (0% 금리)")]
+    )
+
+
 # ---------------------------------------------------------------------------
 # Provider registry — 14개 active calculator와 정확히 1:1
 # ---------------------------------------------------------------------------
@@ -515,6 +587,7 @@ PROVIDERS = {
     "annual-leave-allowance": _provide_annual_leave_allowance,
     "freelancer-tax-3p3": _provide_freelancer_tax_3p3,
     "bmi-calculator": _provide_bmi_calculator,
+    "loan-repayment-calculator": _provide_loan_repayment_calculator,
     "four-insurances": _provide_four_insurances,
     "annual-leave-remaining": _provide_annual_leave_remaining,
     "연말정산_환급액_계산기": _provide_yearend_tax_refund,

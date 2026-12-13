@@ -50,14 +50,15 @@ CODE_BASED_EVIDENCE = {
         "formula_accuracy": (
             "⚠️ DB formula 없음(formula={}) — 실제 계산 로직은 "
             "modules/app_generator.py의 slug 조건부 분기(자동차_취등록세_계산기)에 구현됨. "
-            "검증: tests/test_step28_193_car_tax_compute.py(33개), "
-            "tests/test_car_tax_input_validation.py(8개) 전체 PASS."
+            "검증 테스트(정적 기준): tests/test_step28_193_car_tax_compute.py(33개 케이스, Git 미추적), "
+            "tests/test_car_tax_input_validation.py(8개 케이스) — 실행 결과는 이 화면에 연결되지 않음, "
+            "CI/Build 강제 아님."
         ),
         "rate_constant": (
             "⚠️ DB formula 없음 — 코드 내 RATE_MAP={1:0.07,2:0.04,3:0.04,4:0.05,5:0.02}, "
             "경차 감면 한도 750,000원, 친환경차 감면 한도 1,400,000원(modules/app_generator.py). "
             "근거: legal_master local_tax_act_12, local_tax_special_act_67, "
-            "local_tax_special_act_66_4. 검증: tests/test_step28_193_car_tax_compute.py."
+            "local_tax_special_act_66_4. 관련 테스트: tests/test_step28_193_car_tax_compute.py(실행 결과 미연결)."
         ),
     },
     # IRP-10/11: DB calculators.formula는 여전히 옛 공식(min(7000000, ...,
@@ -71,21 +72,22 @@ CODE_BASED_EVIDENCE = {
             "irp_contribution, 0.12 * annual_income) 등)이 남아 있으나 공식 계산 근거가 "
             "아님 — 실제 계산 로직은 modules/app_generator.py의 slug 조건부 분기"
             "(연금저축_irp_세액공제_계산기)에 구현됨. "
-            "검증: tests/test_irp_tax_credit_compute.py(13개) 전체 PASS."
+            "검증 테스트(정적 기준): tests/test_irp_tax_credit_compute.py(13개 케이스, Git 미추적) — "
+            "실행 결과 미연결, CI/Build 강제 아님."
         ),
         "formula_cap": (
             "⚠️ DB formula의 min(7000000, ..., 0.12*annual_income) cap은 실제 코드에 "
             "존재하지 않음(IRP-02에서 법적 근거 없음 확정, IRP-04에서 제거됨) — 실제 상한은 "
             "코드 내 PENSION_CAP=6,000,000(연금저축 인정액), TOTAL_CAP=9,000,000"
             "(연금저축+IRP 합산 인정액)이며 소득 대비 비율 cap은 없음(modules/app_generator.py). "
-            "검증: tests/test_irp_tax_credit_compute.py."
+            "관련 테스트: tests/test_irp_tax_credit_compute.py(실행 결과 미연결)."
         ),
         "rate_constant": (
             "⚠️ DB formula 내 상수(0.12/0.15/0.12)는 옛 공식의 것으로 공식 근거가 아님 — "
             "실제 코드 내 INCOME_THRESHOLD=55,000,000 기준 annual_income<=threshold면 "
             "세율 0.15, 초과면 0.12(modules/app_generator.py). "
             "근거: legal_master income_tax_act_137(연금계좌세액공제 서브항목, 소득세법 "
-            "제59조의3). 검증: tests/test_irp_tax_credit_compute.py."
+            "제59조의3). 관련 테스트: tests/test_irp_tax_credit_compute.py(실행 결과 미연결)."
         ),
     },
     # IRP-24: Contract(build_contract) formula 원안은 삼항 조건식을 포함해 build_calculator()의
@@ -94,26 +96,29 @@ CODE_BASED_EVIDENCE = {
     # calculators.formula를 정리했다 — 연금저축_irp_세액공제_계산기의 "옛 공식이 남아있으나
     # 공식 계산 근거가 아님"과 동일한 성격(Hard Gate/QA 통과용 근사치일 뿐 실제 계산 근거
     # 아님). 실제 계산은 modules/app_generator.py의 slug 조건부 분기(irp-tax-credit-v2)가
-    # 전담하며 조건부 세율(0.15/0.12)을 정확히 반영한다.
+    # 전담하며 총급여 5,500만원 기준 조건부 세율(0.15/0.12)을 구현한다(종합소득 4,500만원 기준
+    # 조건은 미반영 — 법적 정확성 미확인).
     "irp-tax-credit-v2": {
         "formula_accuracy": (
             "⚠️ DB calculators.formula는 삼항식(조건부 세율)을 제거한 단순화 근사치"
             "(세율 0.12 고정)일 뿐 공식 계산 근거가 아님 — 실제 계산 로직은 modules/"
             "app_generator.py의 slug 조건부 분기(irp-tax-credit-v2)에 구현되어 있으며 "
-            "총급여 5,500만원 기준 0.15/0.12 조건부 세율을 정확히 반영함. "
-            "검증: tests/test_irp_tax_credit_v2_compute.py 전체 PASS."
+            "총급여 5,500만원 기준 0.15/0.12 조건부 세율을 구현함(종합소득 4,500만원 기준 조건은 "
+            "미반영 — 법적 정확성 미확인). "
+            "검증 테스트(정적 기준): tests/test_irp_tax_credit_v2_compute.py(23개 케이스, Git 미추적) — "
+            "실행 결과 미연결, CI/Build 강제 아님."
         ),
         "formula_cap": (
             "실제 상한은 코드 내 PENSION_ANNUAL_CAP=6,000,000(연금저축 인정액), "
             "COMBINED_ANNUAL_CAP=9,000,000(연금저축+IRP 합산 인정액)이며 소득 대비 "
             "비율 cap은 없음(modules/app_generator.py). "
-            "검증: tests/test_irp_tax_credit_v2_compute.py."
+            "관련 테스트: tests/test_irp_tax_credit_v2_compute.py(실행 결과 미연결)."
         ),
         "rate_constant": (
             "코드 내 HIGH_INCOME_LINE=55,000,000 기준 annual_income<=threshold면 "
             "세율 0.15, 초과면 0.12(modules/app_generator.py). "
             "근거: legal_master income_tax_act_137(연금계좌세액공제 서브항목, 소득세법 "
-            "제59조의3). 검증: tests/test_irp_tax_credit_v2_compute.py."
+            "제59조의3). 관련 테스트: tests/test_irp_tax_credit_v2_compute.py(실행 결과 미연결)."
         ),
     },
 }
@@ -520,11 +525,17 @@ def check_slug_conflict(slug: str, cfg: dict) -> tuple[str, bool, str]:
     except Exception:
         v3_slugs = set()
 
+    # D3 P0-1(2026-11-18): calculators 조회는 calculators 전용 저장소 adapter(strict)를 쓴다.
+    # 저장소 장애를 "중복 없음"으로 처리하지 않는다(fail-open 제거) — StorageUnavailableError는
+    # 그대로 올라가 호출부가 판정을 중단한다.
+    from adapters.db.policy import StorageUnavailableError, DBAdapterPolicyError
     try:
-        from adapters.db.factory import get_db_adapter
+        from adapters.db.factory import get_calculator_storage_adapter
         from repositories.calculator_repository import CalculatorRepository
-        db_calcs = CalculatorRepository(get_db_adapter(cfg)).get_all()
+        db_calcs = CalculatorRepository(get_calculator_storage_adapter(cfg)).get_all()
         db_slugs = {c.get("slug", "") for c in db_calcs if c.get("slug")}
+    except (StorageUnavailableError, DBAdapterPolicyError):
+        raise
     except Exception:
         db_slugs = set()
 
@@ -635,12 +646,14 @@ def _extract_rate_constants(js_or_html: str) -> dict:
     return consts
 
 
-def pre_build_qa(calc: dict, cfg: dict, prev_files: dict = None) -> list[dict]:
+def pre_build_qa(calc: dict, cfg: dict, prev_files: dict = None, files: dict = None) -> list[dict]:
     """
     Build 전 사전 검사(기존 6단계 + Phase E 확장 2단계).
     calc: DB 계산기 record (slug, formula, input_schema, output_schema 등)
     prev_files: 직전 확정 스냅샷(_site/{slug}/에서 읽은 {index.html,style.css,script.js}).
                 없으면(None) Step 8은 비교 대상 없음으로 skip.
+    files: 호출부가 이미 생성한 산출물 dict(G1). 주어지면 생성기를 재호출하지 않고 이것을 검사한다.
+           None 이면 기존처럼 generate_calculator(calc, cfg)로 생성. dict 가 아니면 fail-closed.
     반환: [{"step": int, "label": str, "passed": bool, "skipped": bool, "detail": str}]
     """
     from modules.app_generator import generate_calculator, _validation_mode
@@ -688,16 +701,34 @@ def pre_build_qa(calc: dict, cfg: dict, prev_files: dict = None) -> list[dict]:
                             "detail": "Step 1/2 실패로 건너뜀"})
         return results
 
-    # generate_calculator로 파일 생성 (Step 3~8에서 사용)
-    try:
-        files = generate_calculator(calc, cfg)
-        html = files.get("index.html", "")
-        js = files.get("script.js", "")
-        gen_ok = True
-    except Exception as e:
-        gen_ok = False
-        gen_err = str(e)
-        html, js = "", ""
+    # Step 3~10 검사 대상 파일.
+    # files 가 주어지면(M4-c 대안 A) 호출부가 이미 생성한 그 산출물(G1)을 그대로 검사하고
+    # 생성기를 다시 호출하지 않는다 — 스냅샷에 기록될 바로 그 객체를 검사하기 위해서다.
+    # files 가 None 이면 기존처럼 여기서 생성한다. 전달받은 dict 는 읽기만 한다(변경 없음).
+    _artifact_invalid = False
+    if files is not None:
+        _html = files.get("index.html", "") if isinstance(files, dict) else None
+        _js = files.get("script.js", "") if isinstance(files, dict) else None
+        if isinstance(_html, str) and isinstance(_js, str):
+            html, js = _html, _js
+            gen_ok = True
+        else:
+            # 형식이 잘못된 산출물은 PASS 할 수 없다(fail-closed) — 생성 실패와 같은 방식으로 기록
+            gen_ok = False
+            _artifact_invalid = True
+            gen_err = ("전달된 산출물(files) 형식 오류: dict 이고 index.html/script.js 가 문자열이어야 함 "
+                       f"(got {type(files).__name__})")
+            html, js = "", ""
+    else:
+        try:
+            files = generate_calculator(calc, cfg)
+            html = files.get("index.html", "")
+            js = files.get("script.js", "")
+            gen_ok = True
+        except Exception as e:
+            gen_ok = False
+            gen_err = str(e)
+            html, js = "", ""
 
     if not gen_ok:
         for s, l in [(3, "HTML 출력 요소 1:1 대응"), (4, "JS 다중 출력 처리"),
@@ -705,7 +736,8 @@ def pre_build_qa(calc: dict, cfg: dict, prev_files: dict = None) -> list[dict]:
                      (7, "JS 실행 스모크 테스트"), (8, "요율/기준값 변경 감지"),
                      (9, "HTML 입력 필드 ↔ JS 입력 키 일치"), (10, "FAQ/본문 금칙 문구 검사")]:
             results.append({"step": s, "label": l, "passed": False, "skipped": False,
-                            "detail": f"generate_calculator() 실패: {gen_err}"})
+                            "detail": (gen_err if _artifact_invalid
+                                       else f"generate_calculator() 실패: {gen_err}")})
         return results
 
     # ── Tier2-B(예: 군인 전역일)는 표준 폼/수식 전제인 Step 3~6이 애초에 맞지 않음.
@@ -713,15 +745,26 @@ def pre_build_qa(calc: dict, cfg: dict, prev_files: dict = None) -> list[dict]:
     if is_tier2b:
         for s, l in [(3, "HTML 출력 요소 1:1 대응"), (4, "JS 다중 출력 처리"),
                      (5, "복수 출력 완전성"), (6, "기본값 계산 실행")]:
-            results.append({"step": s, "label": l, "passed": True, "skipped": True,
+            results.append({"step": s, "label": l, "passed": False, "skipped": True,
                             "detail": "Tier2-B — 표준 폼/수식 기반 검사 대상 아님(DB 템플릿 직접 사용)"})
-        _step7_tier2b = (True, "Tier2-B — 별도 script.js 없음(자체완결형 HTML), 스모크 테스트 대상 아님")
+        _step7_tier2b = (False, "Tier2-B — 별도 script.js 없음(자체완결형 HTML), 스모크 테스트 대상 아님")
+        # M4C D5: 상태 설명용 사유 코드일 뿐 비차단 예외로 등록되지 않음(어느 경로에서도 차단).
         results.append({"step": 7, "label": "JS 실행 스모크 테스트",
-                        "passed": _step7_tier2b[0], "skipped": True, "detail": _step7_tier2b[1]})
-        prev_content = (prev_files or {}).get("index.html") or ""
-        if not prev_content:
+                        "passed": _step7_tier2b[0], "skipped": True,
+                        "skip_reason": "tier2b_no_script", "detail": _step7_tier2b[1]})
+        _prev8 = prev_files or {}
+        prev_content = (_prev8.get("index.html") or "") if isinstance(_prev8, dict) else ""
+        # M4C D5 8-d: 직전 스냅샷 dict 가 있는데 index.html 이 없거나 비어 있으면 최초 생성이 아니라
+        # 불완전 스냅샷 → 차단(FAIL). Tier2-B 산출물은 style.css/script.js 가 원래 없다(빈 파일은 쓰지 않음).
+        _incomplete8 = (not isinstance(_prev8, dict)) or (bool(_prev8) and not str(prev_content).strip())
+        if _incomplete8:
             results.append({"step": 8, "label": "요율/기준값 변경 감지",
-                            "passed": True, "skipped": True,
+                            "passed": False, "skipped": False,
+                            "detail": "직전 스냅샷 불완전(index.html 누락/빈 파일 또는 형식 오류) — 최초 생성으로 간주하지 않음"})
+        elif not prev_content:
+            results.append({"step": 8, "label": "요율/기준값 변경 감지",
+                            "passed": False, "skipped": True,
+                            "skip_reason": "no_prior_snapshot",   # CQ05: Build gate 조건부 비차단 판정용 사유 코드
                             "detail": "직전 스냅샷 없음(최초 생성) — 비교 대상 없음"})
         else:
             _old_c = _extract_rate_constants(prev_content)
@@ -736,22 +779,26 @@ def pre_build_qa(calc: dict, cfg: dict, prev_files: dict = None) -> list[dict]:
             else:
                 results.append({"step": 8, "label": "요율/기준값 변경 감지",
                                 "passed": True, "skipped": False,
-                                "detail": "이전 스냅샷과 요율/기준값 동일"})
+                                "detail": ("이전·현재 모두 비교할 요율/기준값 상수 없음 — 기존 판정 유지(PASS)"
+                                           if not _old_c and not _new_c else "이전 스냅샷과 요율/기준값 동일")})
         # Tier2-B는 별도 script.js가 없는 자체완결형 HTML — Step 9(HTML↔JS)는 대상 아님.
         results.append({"step": 9, "label": "HTML 입력 필드 ↔ JS 입력 키 일치",
-                        "passed": True, "skipped": True,
+                        "passed": False, "skipped": True,
                         "detail": "Tier2-B — 별도 script.js 없음(자체완결형 HTML), 검사 대상 아님"})
         # Step 10(FAQ 금칙 문구)은 HTML 텍스트 검사라 Tier2-B에도 그대로 적용 가능.
         _passed10, _detail10 = _faq_forbidden_phrase_check(calc, html)
-        results.append({"step": 10, "label": "FAQ/본문 금칙 문구 검사",
-                        "passed": _passed10[0], "skipped": _passed10[1], "detail": _detail10})
+        _r10 = {"step": 10, "label": "FAQ/본문 금칙 문구 검사",
+                "passed": _passed10[0], "skipped": _passed10[1], "detail": _detail10}
+        if _passed10[1]:
+            _r10["skip_reason"] = "no_forbidden_phrases_registered"   # M4C D5 10-b: 검증 공백(비차단 아님)
+        results.append(_r10)
         return results
 
     # ── Step 3: output_schema ↔ HTML id="out_*" 1:1 대응 ─────
     if is_date_based:
         results.append({
             "step": 3, "label": "HTML 출력 요소 1:1 대응",
-            "passed": True, "skipped": True,
+            "passed": False, "skipped": True,
             "detail": "날짜형 계산기 — HTML ID 직접 확인 필요 (D-4: 자동 검사 건너뜀)",
         })
     else:
@@ -769,7 +816,7 @@ def pre_build_qa(calc: dict, cfg: dict, prev_files: dict = None) -> list[dict]:
     # ── Step 4: formula dict keys가 JS에서 처리되는지 ─────────
     if is_date_based:
         results.append({"step": 4, "label": "JS 다중 출력 처리",
-                        "passed": True, "skipped": True,
+                        "passed": False, "skipped": True,
                         "detail": "날짜형 계산기 — 자동 검사 건너뜀 (D-4)"})
     elif isinstance(formula, dict):
         js_out_keys = set(re.findall(r'out\["([^"]+)"\]', js))
@@ -789,7 +836,7 @@ def pre_build_qa(calc: dict, cfg: dict, prev_files: dict = None) -> list[dict]:
     # ── Step 5: 복수 출력 완전성 ──────────────────────────────
     if is_date_based:
         results.append({"step": 5, "label": "복수 출력 완전성",
-                        "passed": True, "skipped": True,
+                        "passed": False, "skipped": True,
                         "detail": "날짜형 계산기 — 자동 검사 건너뜀 (D-4)"})
     else:
         schema_keys = set(outs.keys())
@@ -808,20 +855,21 @@ def pre_build_qa(calc: dict, cfg: dict, prev_files: dict = None) -> list[dict]:
     # 조건부 분기로 수행되는 계산기)도 동일한 이유로 execute_formula() 재현이 맞지 않는
     # 검사임(IRP-26 진단: DB formula가 비어있으면 falsy로 오탐 FAIL, 옛 stale formula가
     # 남아있으면 틀린 값으로도 우연히 PASS — 어느 쪽도 실제 계산 정확성과 무관).
-    # 실제 계산 정확성은 slug 전용 pytest(예: tests/test_step28_193_car_tax_compute.py,
-    # tests/test_irp_tax_credit_v2_compute.py)가 별도로 검증한다.
+    # slug 전용 pytest(예: tests/test_step28_193_car_tax_compute.py,
+    # tests/test_irp_tax_credit_v2_compute.py)가 존재하나 CI/Build에서 실행·강제되지 않음(수동 실행 필요).
     if is_date_based or _slug in CODE_BASED_SLUGS:
         _reason = ("날짜형 계산기 — 실제 계산은 하드코딩 JS(_compute_js)로 수행되어 "
                    "formula 재현 검사가 맞지 않음(기존 알려진 한계, Step 3~5와 동일 사유로 skip)"
                    if is_date_based else
                    "CODE_BASED_SLUGS 계산기 — 실제 계산은 DB formula가 아니라 "
                    "_compute_js()의 slug 조건부 분기로 수행되어 formula 재현 검사가 맞지 않음"
-                   "(IRP-26/27, 계산 정확성은 slug 전용 pytest가 별도 검증)")
+                   "(IRP-26/27, 계산 값 검증은 이 단계에서 수행되지 않음)")
         results.append({"step": 6, "label": "기본값 계산 실행",
-                        "passed": True, "skipped": True,
+                        "passed": False, "skipped": True,
                         "detail": _reason})
     else:
         try:
+            import math
             from modules.formula_engine import execute_formula
             dummy = {}
             for k, v in ins.items():
@@ -834,7 +882,11 @@ def pre_build_qa(calc: dict, cfg: dict, prev_files: dict = None) -> list[dict]:
                 else:
                     dummy[k] = 1.0
             result6 = execute_formula(formula, dummy, outs if isinstance(outs, dict) else None)
-            passed6 = isinstance(result6, dict) and result6
+            # M4C-L2 A-1: passed 는 실제 bool. 예외 없음 + dict + 1개 이상 + 모든 값이 bool 아닌
+            # int/float 이고 유한 수일 때만 True(dict 자체·bool(dict) 로 판정하지 않음).
+            passed6 = (isinstance(result6, dict) and len(result6) > 0
+                       and all(type(v) in (int, float) and math.isfinite(v)
+                               for v in result6.values()))
             detail6 = f"✅ 계산 성공: {str(result6)[:80]}" if passed6 else f"계산 결과 이상: {result6}"
         except Exception as e:
             passed6 = False
@@ -843,21 +895,40 @@ def pre_build_qa(calc: dict, cfg: dict, prev_files: dict = None) -> list[dict]:
                         "passed": passed6, "skipped": False, "detail": detail6})
 
     # ── Step 7: 실제 script.js 실행 스모크 테스트(Node.js) ───────
+    # M4C D5 7-d: 표준 생성 경로에서 script.js 부재·공백은 '검사 대상 아님'이 아니라 산출물 결함(FAIL).
+    # M4C D5 7-b: Node 미설치(_p7 is None)는 검증 성공이 아님 → passed=False, skipped=True, node_unavailable.
+    # 그 밖의 OSError(임시 파일 생성 실패 등)는 기존대로 예외 전파(호출부에서 성공으로 처리되지 않음).
     if not (js or "").strip():
         results.append({"step": 7, "label": "JS 실행 스모크 테스트",
-                        "passed": True, "skipped": True,
-                        "detail": "script.js 없음 — 검사 대상 아님"})
+                        "passed": False, "skipped": False,
+                        "detail": "표준 생성 경로인데 script.js 없음/공백 — 산출물 결함(FAIL)"})
     else:
         _p7, _d7 = _js_smoke_test(js, ins, calc.get("date_fields") or [])
-        results.append({"step": 7, "label": "JS 실행 스모크 테스트",
-                        "passed": True if _p7 is None else _p7,
-                        "skipped": _p7 is None, "detail": _d7})
+        if _p7 is None:
+            results.append({"step": 7, "label": "JS 실행 스모크 테스트",
+                            "passed": False, "skipped": True,
+                            "skip_reason": "node_unavailable", "detail": _d7})
+        else:
+            results.append({"step": 7, "label": "JS 실행 스모크 테스트",
+                            "passed": _p7 is True, "skipped": False, "detail": _d7})
 
     # ── Step 8: 직전 스냅샷 대비 요율/기준값 변경 감지 ────────────
-    prev_js = (prev_files or {}).get("script.js") or (prev_files or {}).get("index.html") or ""
-    if not prev_js:
+    _prev8 = prev_files or {}
+    # M4C D5 8-d: 직전 스냅샷 dict 가 있는데 3파일 중 하나라도 없거나 비어 있으면 최초 생성이 아니라
+    # 불완전 스냅샷 → 차단(FAIL). 빈 dict(파일 0개)는 기존대로 no_prior_snapshot — 디렉터리 존재 여부는
+    # 호출부(수동 Build: snapshot_dir_absent)가 판정하고, 자동 경로는 SKIPPED 를 항상 거부한다.
+    _missing8 = ([fn for fn in ("index.html", "style.css", "script.js")
+                  if not isinstance(_prev8.get(fn), str) or not _prev8.get(fn).strip()]
+                 if isinstance(_prev8, dict) else ["<형식 오류>"])
+    prev_js = (_prev8.get("script.js") or _prev8.get("index.html") or "") if isinstance(_prev8, dict) else ""
+    if _prev8 and _missing8:
         results.append({"step": 8, "label": "요율/기준값 변경 감지",
-                        "passed": True, "skipped": True,
+                        "passed": False, "skipped": False,
+                        "detail": f"직전 스냅샷 불완전(누락/빈 파일: {_missing8}) — 최초 생성으로 간주하지 않음"})
+    elif not prev_js:
+        results.append({"step": 8, "label": "요율/기준값 변경 감지",
+                        "passed": False, "skipped": True,
+                        "skip_reason": "no_prior_snapshot",   # CQ05: Build gate 조건부 비차단 판정용 사유 코드
                         "detail": "직전 스냅샷 없음(최초 생성) — 비교 대상 없음"})
     else:
         _old_c = _extract_rate_constants(prev_js)
@@ -872,7 +943,8 @@ def pre_build_qa(calc: dict, cfg: dict, prev_files: dict = None) -> list[dict]:
         else:
             results.append({"step": 8, "label": "요율/기준값 변경 감지",
                             "passed": True, "skipped": False,
-                            "detail": "이전 스냅샷과 요율/기준값 동일"})
+                            "detail": ("이전·현재 모두 비교할 요율/기준값 상수 없음 — 기존 판정 유지(PASS)"
+                                       if not _old_c and not _new_c else "이전 스냅샷과 요율/기준값 동일")})
 
     # ── Step 9(STEP 15-H): 생성된 HTML 입력 필드 ↔ JS가 읽는 입력 키 일치 확인 ──
     # validate_formula()(formula ↔ input_schema)와는 별개 검사 — 이건 실제
@@ -885,8 +957,11 @@ def pre_build_qa(calc: dict, cfg: dict, prev_files: dict = None) -> list[dict]:
 
     # ── Step 10(STEP 15-H): FAQ/본문에 SSOT forbidden_phrases 재등장 여부 ──
     passed10, detail10 = _faq_forbidden_phrase_check(calc, html)
-    results.append({"step": 10, "label": "FAQ/본문 금칙 문구 검사",
-                    "passed": passed10[0], "skipped": passed10[1], "detail": detail10})
+    _r10 = {"step": 10, "label": "FAQ/본문 금칙 문구 검사",
+            "passed": passed10[0], "skipped": passed10[1], "detail": detail10}
+    if passed10[1]:
+        _r10["skip_reason"] = "no_forbidden_phrases_registered"   # M4C D5 10-b: 검증 공백(비차단 아님)
+    results.append(_r10)
 
     return results
 
@@ -923,20 +998,42 @@ def _faq_forbidden_phrase_check(calc: dict, html: str) -> tuple:
     slug = str(calc.get("slug", ""))
     forbidden = set()
 
-    # (a) 구 registry(legal_basis.master.yaml) — 계산기 slug에 직접 forbidden_phrases
-    old_entry = load_registry().get(slug) or {}
-    forbidden.update(old_entry.get("forbidden_phrases") or [])
+    # M4C D5: 데이터 형식 오류(entry 가 dict 아님, forbidden_phrases/legal_refs 가 list 아님, 문구가 str 아님)는
+    # 문자열이 글자 단위로 펼쳐지는 등 검사 의미가 깨지므로 FAIL(fail-closed). None/누락은 기존대로 빈 목록.
+    def _phrases(entry, where):
+        if not entry:
+            return []
+        if not isinstance(entry, dict):
+            raise ValueError(f"{where}: dict 아님({type(entry).__name__})")
+        v = entry.get("forbidden_phrases")
+        if v is None:
+            return []
+        if not isinstance(v, list) or not all(isinstance(p, str) for p in v):
+            raise ValueError(f"{where}.forbidden_phrases: 문자열 list 아님")
+        return v
 
-    # (b) v3 registry의 legal_refs → legal_master 엔티티별 forbidden_phrases
-    v3_entry = load_registry_v3().get(slug) or {}
-    legal_refs = v3_entry.get("legal_refs") or []
-    if legal_refs:
-        lm = load_legal_master()
-        for ref in legal_refs:
-            forbidden.update((lm.get(ref) or {}).get("forbidden_phrases") or [])
+    try:
+        # (a) 구 registry(legal_basis.master.yaml) — 계산기 slug에 직접 forbidden_phrases
+        forbidden.update(_phrases(load_registry().get(slug), f"registry[{slug}]"))
 
+        # (b) v3 registry의 legal_refs → legal_master 엔티티별 forbidden_phrases
+        v3_entry = load_registry_v3().get(slug) or {}
+        if not isinstance(v3_entry, dict):
+            raise ValueError(f"registry_v3[{slug}]: dict 아님")
+        legal_refs = v3_entry.get("legal_refs") or []
+        if not isinstance(legal_refs, list):
+            raise ValueError(f"registry_v3[{slug}].legal_refs: list 아님")
+        if legal_refs:
+            lm = load_legal_master()
+            for ref in legal_refs:
+                forbidden.update(_phrases(lm.get(ref), f"legal_master[{ref}]"))
+    except ValueError as e:
+        return (False, False), f"금칙 문구 데이터 형식 오류 — 검사 불가(FAIL): {e}"
+
+    forbidden = {p for p in forbidden if p}
     if not forbidden:
-        return (True, True), "이 계산기에 등록된 forbidden_phrases 없음(SSOT 미연결 또는 금칙 문구 미등록) — 검사 대상 아님"
+        # M4C D5 10-b: 미등록은 검증 공백 — PASS 아님(passed=False, skipped=True). 사유 코드는 pre_build_qa 가 붙인다.
+        return (False, True), "이 계산기에 등록된 forbidden_phrases 없음(SSOT 미연결 또는 금칙 문구 미등록) — 검사 미수행(PASS 아님)"
 
     hit = [p for p in forbidden if p and p in (html or "")]
     if hit:

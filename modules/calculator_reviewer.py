@@ -142,9 +142,11 @@ def review_and_save(cfg: dict, calc: dict) -> dict:
     return res
 
 
-def _rewrite(cfg: dict, gen: dict) -> dict:
-    """REWRITE 판정 시 텍스트(SEO/FAQ/본문) 재생성. gen을 갱신해 반환."""
+def _rewrite(cfg: dict, gen: dict, example_context: dict = None) -> dict:
+    """REWRITE 판정 시 텍스트(SEO/FAQ/본문) 재생성. gen을 갱신해 반환.
+    CQ24-D3 W3: 최초 생성과 같은 example_context·slug로 FAQ/본문을 재작성한다(None이면 기존과 동일)."""
     calc = {"name": gen.get("name", ""), "category": gen.get("category", ""),
+            "slug": gen.get("slug", ""), "id": gen.get("id", ""),
             "formula": gen.get("formula", ""), "input_schema": gen.get("input_schema", ""),
             "output_schema": gen.get("output_schema", ""),
             "seo_desc": gen.get("seo_description", "")}
@@ -156,7 +158,7 @@ def _rewrite(cfg: dict, gen: dict) -> dict:
         LOG.warning("_rewrite SEO 실패: %s", e)
     try:
         from .calculator_faq_generator import generate_faq
-        gen["faq"] = generate_faq(cfg, calc)
+        gen["faq"] = generate_faq(cfg, calc, example_context=example_context)
     except Exception as e:
         LOG.warning("_rewrite FAQ 실패: %s", e)
     try:
@@ -167,15 +169,18 @@ def _rewrite(cfg: dict, gen: dict) -> dict:
             except Exception: faq = []
         gen["article_content"] = generate_article(
             cfg, calc, {"seo_title": gen.get("seo_title"),
-                        "seo_description": gen.get("seo_description")}, faq)
+                        "seo_description": gen.get("seo_description")}, faq,
+            example_context=example_context)
     except Exception as e:
         LOG.warning("_rewrite 본문 실패: %s", e)
     return gen
 
 
-def auto_review_and_fix(cfg: dict, gen: dict, max_rewrites: int = 2) -> dict:
+def auto_review_and_fix(cfg: dict, gen: dict, max_rewrites: int = 2,
+                        example_context: dict = None) -> dict:
     """검수→(REWRITE 시) 자동 재생성 루프→재채점. gen에 review_* 필드 추가하여 반환.
-    상태: AUTO_APPROVED / AUTO_REWRITTEN / NEEDS_REVIEW. (사용자 승인 단계 없음)"""
+    상태: AUTO_APPROVED / AUTO_REWRITTEN / NEEDS_REVIEW. (사용자 승인 단계 없음)
+    example_context: CQ24-D3 W3 — 재작성(_rewrite)에 그대로 전달(None이면 기존과 동일)."""
     res = review_calculator(cfg, gen)
     attempts = 0
     if res["review_status"] == "PASS":
@@ -183,7 +188,7 @@ def auto_review_and_fix(cfg: dict, gen: dict, max_rewrites: int = 2) -> dict:
     else:
         status = "NEEDS_REVIEW"
         for _ in range(max_rewrites):
-            gen = _rewrite(cfg, gen)
+            gen = _rewrite(cfg, gen, example_context=example_context)
             attempts += 1
             res = review_calculator(cfg, gen)
             if res["review_status"] == "PASS":

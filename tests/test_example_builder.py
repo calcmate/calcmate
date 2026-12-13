@@ -49,7 +49,7 @@ def active_calcs(repo):
 # ─── 1. Provider registry coverage invariant ────────────────────────────────
 
 def test_provider_registry_has_exactly_14_entries():
-    assert len(EB.PROVIDERS) == 14
+    assert len(EB.PROVIDERS) == 15
 
 
 def test_provider_registry_no_duplicate_keys():
@@ -69,6 +69,29 @@ def test_provider_registry_matches_active_calculators(active_calcs):
     assert not missing, f"provider가 없는 active calculator: {missing}"
     assert not extra, f"active가 아닌 calculator에 provider가 등록됨: {extra}"
     assert active_slugs == provider_slugs
+
+
+def test_loan_repayment_provider_zero_rate_example(active_calcs):
+    """loan-repayment-calculator provider: 0% 금리 예시가 production 엔진 결과와 일치.
+
+    이 예시는 산술적으로 정확한 0% 금리 케이스(반올림 차이 없음)이며, 독립
+    외부 GT/Evidence로 검증된 사례는 아님을 docstring에 명시한다.
+    """
+    calc = active_calcs["loan-repayment-calculator"]
+    ctx = EB.build_example_context(calc)
+    assert ctx is not None, "loan-repayment-calculator provider가 등록되지 않음"
+    assert isinstance(ctx["verified_examples"], list) and len(ctx["verified_examples"]) >= 1
+    ex = ctx["verified_examples"][0]
+    assert ex["inputs"] == {
+        "principal": 12_000_000,
+        "annual_rate": 0,
+        "term_years": 1,
+    }
+    assert ex["result"] == {
+        "monthly_payment": 1_000_000,
+        "total_payment": 12_000_000,
+        "total_interest": 0,
+    }
 
 
 def test_unregistered_slug_returns_none_explicitly():
@@ -196,9 +219,12 @@ def test_unemployment_benefit_four_branches_and_facts(active_calcs):
     assert excluded[0]["result"] == {"daily_benefit": 0, "benefit_days": 0, "total_benefit": 0}
 
     reg = (load_registry().get("unemployment-benefit") or {})
-    ba = reg.get("benefit_amounts") or {}
-    daily_max = int(ba.get("daily_max", 66_000))
-    daily_min = round(int(ba.get("min_wage_hourly", 10_030)) * 8 * 0.8)
+    ba = reg["benefit_amounts"]
+    # 기대값은 레지스트리 정본 값만으로 구성한다 — 운영 코드와 같은 폴백을 쓰면 폴백을 잡지 못한다.
+    daily_max = ba["daily_max"]
+    daily_min = round(ba["min_wage_hourly"] * 8 * 0.8)
+    assert isinstance(daily_max, int) and not isinstance(daily_max, bool) and daily_max > 0
+    assert isinstance(ba["min_wage_hourly"], int) and not isinstance(ba["min_wage_hourly"], bool)
 
     non_excluded = [e for e in examples if e["inputs"]["employment_months"] >= 6]
     raws = [e["inputs"]["avg_daily_wage"] * 0.6 for e in non_excluded]
