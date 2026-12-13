@@ -1,0 +1,179 @@
+{
+  "suite_id": "gt-loan-repayment-v2",
+  "calculator_id": "loan-repayment-calculator",
+  "version": "2.0.0",
+  "spec_version": "1.0.0",
+  "status": "DRAFT",
+  "created_at": "2026-11-29",
+  "updated_at": "2026-11-29",
+  "cases": [
+    {
+      "id": "a04253fe-d9df-4049-9274-ec8ce3e20405",
+      "case_id": "GT1_1억_5%_30년",
+      "calculator_id": "loan-repayment-calculator",
+      "tier": "C",
+      "inputs": {
+        "principal": 100000000,
+        "annual_rate": 5.0,
+        "term_years": 30,
+        "currency_unit": "0.000001"
+      },
+      "expected_outputs": {
+        "monthly_payment": 536822,
+        "total_payment": 193255784,
+        "total_interest": 93255784
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "CQ-12 contract (U-1/H-UP/TP-B/I-1), Decimal 50-digit independent arithmetic",
+      "evidence_ref": null,
+      "tolerance": 1.0,
+      "tolerance_interest": 500.0,
+      "tolerance_total_payment": 500.0,
+      "effective_date": "2026-11-29",
+      "effective_from": "2026-11-29",
+      "effective_to": null,
+      "semantic_class": "A",
+      "notes": "v1.0.0 GT1과 기대값 동일"
+    },
+    {
+      "id": "2a545ac4-3067-4d60-ba43-93e3a0707a7a",
+      "case_id": "GT2_1천만_6%_1년",
+      "calculator_id": "loan-repayment-calculator",
+      "tier": "C",
+      "inputs": {
+        "principal": 10000000,
+        "annual_rate": 6.0,
+        "term_years": 1,
+        "currency_unit": "0.000001"
+      },
+      "expected_outputs": {
+        "monthly_payment": 860664,
+        "total_payment": 10327972,
+        "total_interest": 327972
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "CQ-12 contract (U-1/H-UP/TP-B/I-1), Decimal 50-digit independent arithmetic",
+      "evidence_ref": null,
+      "tolerance": 1.0,
+      "tolerance_interest": 10.0,
+      "tolerance_total_payment": 50.0,
+      "effective_date": "2026-11-29",
+      "effective_from": "2026-11-29",
+      "effective_to": null,
+      "semantic_class": "A",
+      "notes": "v1.0.0 total_payment/total_interest(TP-A) 재계산"
+    },
+    {
+      "id": "237a77a4-d609-4fc7-ac05-72f6b5735e92",
+      "case_id": "GT3_5천만_15%_5년",
+      "calculator_id": "loan-repayment-calculator",
+      "tier": "C",
+      "inputs": {
+        "principal": 50000000,
+        "annual_rate": 15.0,
+        "term_years": 5,
+        "currency_unit": "0.000001"
+      },
+      "expected_outputs": {
+        "monthly_payment": 1189497,
+        "total_payment": 71369790,
+        "total_interest": 21369790
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "CQ-12 contract (U-1/H-UP/TP-B/I-1), Decimal 50-digit independent arithmetic",
+      "evidence_ref": null,
+      "tolerance": 1.0,
+      "tolerance_interest": 50.0,
+      "tolerance_total_payment": 100.0,
+      "effective_date": "2026-11-29",
+      "effective_from": "2026-11-29",
+      "effective_to": null,
+      "semantic_class": "A",
+      "notes": "v1.0.0 total_payment/total_interest(TP-A) 재계산"
+    },
+    {
+      "id": "2fecd492-d8da-4353-b254-5433a667ec33",
+      "case_id": "GT4_1200만_0%_1년",
+      "calculator_id": "loan-repayment-calculator",
+      "tier": "C",
+      "inputs": {
+        "principal": 12000000,
+        "annual_rate": 0.0,
+        "term_years": 1,
+        "currency_unit": "0.000001"
+      },
+      "expected_outputs": {
+        "monthly_payment": 1000000,
+        "total_payment": 12000000,
+        "total_interest": 0
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "CQ-12 contract (U-1/H-UP/TP-B/I-1), Decimal 50-digit independent arithmetic (0% 금리)",
+      "evidence_ref": null,
+      "tolerance": 0.0,
+      "tolerance_interest": 0.0,
+      "tolerance_total_payment": 0.0,
+      "effective_date": "2026-11-29",
+      "effective_from": "2026-11-29",
+      "effective_to": null,
+      "semantic_class": "A",
+      "notes": "v1.0.0 GT4와 기대값 동일"
+    },
+    {
+      "id": "f8caba75-bf90-4fbb-b6d4-dcdb7f984fab",
+      "case_id": "GT5_3억_4.5%_40년",
+      "calculator_id": "loan-repayment-calculator",
+      "tier": "C",
+      "inputs": {
+        "principal": 300000000,
+        "annual_rate": 4.5,
+        "term_years": 40,
+        "currency_unit": "0.000001"
+      },
+      "expected_outputs": {
+        "monthly_payment": 1348689,
+        "total_payment": 647370486,
+        "total_interest": 347370486
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "CQ-12 contract (U-1/H-UP/TP-B/I-1), Decimal 50-digit independent arithmetic",
+      "evidence_ref": null,
+      "tolerance": 1.0,
+      "tolerance_interest": 500.0,
+      "tolerance_total_payment": 500.0,
+      "effective_date": "2026-11-29",
+      "effective_from": "2026-11-29",
+      "effective_to": null,
+      "semantic_class": "A",
+      "notes": "v1.0.0 total_payment/total_interest(TP-A) 재계산"
+    },
+    {
+      "id": "0a2c6569-0a22-4e5f-9b8a-ad0befbbb0c6",
+      "case_id": "GT6_1조_5%_30년",
+      "calculator_id": "loan-repayment-calculator",
+      "tier": "C",
+      "inputs": {
+        "principal": 1000000000000,
+        "annual_rate": 5.0,
+        "term_years": 30,
+        "currency_unit": "0.000001"
+      },
+      "expected_outputs": {
+        "monthly_payment": 5368216230,
+        "total_payment": 1932557842844,
+        "total_interest": 932557842844
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "CQ-12 contract (U-1/H-UP/TP-B/I-1), Decimal 50-digit independent arithmetic",
+      "evidence_ref": null,
+      "tolerance": 10.0,
+      "tolerance_interest": 5000.0,
+      "tolerance_total_payment": 5000.0,
+      "effective_date": "2026-11-29",
+      "effective_from": "2026-11-29",
+      "effective_to": null,
+      "semantic_class": "B",
+      "notes": "v1.0.0 monthly_payment(출처 불명) 및 TP-A 총액·이자 재계산"
+    }
+  ]
+}

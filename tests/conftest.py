@@ -11,7 +11,8 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 # R42: 운영 무결성 검증 모드.
-#   internal(기본) — 기존 동작 그대로(세션 SHA-256 fingerprint, 테스트별 운영 파일 해시 비교).
+#   internal(기본) — 세션 fingerprint(B1: 운영 DB·config·secrets는 stat 메타데이터, budget.json은
+#                    SHA-256, fingerprint 오류는 fail-closed)와 테스트별 운영 파일 해시 비교(SHA-256).
 #   external       — 테스트 프로세스는 운영 파일 내용을 읽지 않는다. 운영자가 직접 실행하는
 #                    scripts/test_integrity_snapshot.py의 pre/post/verify 결과가 무결성 판정을
 #                    맡는다(docs/testing/external_integrity_runbook.md). 필수 조건이 하나라도
@@ -158,9 +159,14 @@ def pytest_sessionfinish(session, exitstatus):
     if before is None:
         return
     after = _production_fingerprint()
-    changed = sorted(k for k in set(before) | set(after) if before.get(k) != after.get(k))
+    # B1-Q2(fail-closed): 시작 또는 종료 fingerprint에 "error:" 표식이 있으면 값이 같아도
+    # 변경 항목과 같이 세션을 실패로 만든다(종료 코드 경로는 기존 TESTS_FAILED 그대로).
+    changed = sorted(k for k in set(before) | set(after)
+                     if before.get(k) != after.get(k)
+                     or _is_fingerprint_error(before.get(k)) or _is_fingerprint_error(after.get(k)))
     if changed:
-        session.config._calcmate_prod_changed = changed
+        session.config._calcmate_prod_changed = [_describe_fingerprint_change(k, before, after)
+                                                 for k in changed]
         session.exitstatus = pytest.ExitCode.TESTS_FAILED
 
 
@@ -239,13 +245,39 @@ class ProductionAccessBlocked(RuntimeError):
 
 
 def _file_digest(path: Path) -> str:
-    if not path.exists():
+    """비운영 파일(B1-Q1: data/logs/budget.json) — 기존 SHA-256. 오류는 표식으로 남긴다(B1-Q2)."""
+    try:
+        if not path.exists():
+            return "absent"
+        h = hashlib.sha256()
+        with _real_open(path, "rb") as f:
+            for chunk in iter(lambda: f.read(1 << 20), b""):
+                h.update(chunk)
+        return h.hexdigest()
+    except FileNotFoundError:
         return "absent"
-    h = hashlib.sha256()
-    with _real_open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
+    except OSError as e:
+        return f"error:{type(e).__name__}"
+
+
+# CALCMATE-TEST-ISOLATION-B1: 운영 DB·config·secrets는 내용을 열거나 읽지 않고 os.stat
+# 메타데이터(st_size, st_mtime_ns, 파일 유형)만 비교한다. SHA-256을 유지하는 파일은 아래
+# 목록뿐이며, _FINGERPRINT_FILES의 나머지(및 앞으로 추가되는 항목)는 기본적으로 stat 대상이다.
+# 경로 해석(_REPO_ROOT / rel)과 링크·별칭 처리(E1-Q1 미결)는 기존 그대로다.
+_FINGERPRINT_SHA256_FILES = frozenset({"data/logs/budget.json"})   # B1-Q1=A
+_FINGERPRINT_ERROR_PREFIX = "error:"
+_FINGERPRINT_CHANGE_CAUSE = "외부 프로세스 의심/미확정"            # B1-Q3=A (단정하지 않는다)
+
+
+def _file_meta(path: Path) -> str:
+    try:
+        st = os.stat(path)
+    except FileNotFoundError:
+        return "absent"
+    except OSError as e:
+        return f"{_FINGERPRINT_ERROR_PREFIX}{type(e).__name__}"
+    import stat as _stat
+    return f"meta:{st.st_size}|{st.st_mtime_ns}|{_stat.S_IFMT(st.st_mode):o}"
 
 
 def _dir_digest(path: Path) -> str:
@@ -259,9 +291,32 @@ def _dir_digest(path: Path) -> str:
     return h.hexdigest()
 
 
+def _dir_digest_or_error(path: Path) -> str:
+    """_dir_digest(변경 없음)가 OSError로 빠져나가 세션 시작/종료 hook이 깨지지 않게 표식으로 바꾼다.
+    디렉터리 자체가 없으면 _dir_digest가 "absent"를 돌려주므로, 여기 오는 오류는 순회 중 오류다."""
+    try:
+        return _dir_digest(path)
+    except OSError as e:
+        return f"{_FINGERPRINT_ERROR_PREFIX}{type(e).__name__}"
+
+
+def _is_fingerprint_error(value) -> bool:
+    return isinstance(value, str) and value.startswith(_FINGERPRINT_ERROR_PREFIX)
+
+
+def _describe_fingerprint_change(key: str, before: dict, after: dict) -> str:
+    """터미널 요약의 "changed: ..." 한 줄. 항목 이름을 맨 앞에 두고 원인 분류를 붙인다."""
+    errors = [v for v in (before.get(key), after.get(key)) if _is_fingerprint_error(v)]
+    if errors:
+        return (f"{key} — fingerprint 오류({', '.join(errors)}), fail-closed — "
+                f"원인: {_FINGERPRINT_CHANGE_CAUSE}")
+    return f"{key} — 원인: {_FINGERPRINT_CHANGE_CAUSE}"
+
+
 def _production_fingerprint() -> dict:
-    fp = {rel: _file_digest(_REPO_ROOT / rel) for rel in _FINGERPRINT_FILES}
-    fp.update({rel + "/": _dir_digest(_REPO_ROOT / rel) for rel in _FINGERPRINT_DIRS})
+    fp = {rel: (_file_digest if rel in _FINGERPRINT_SHA256_FILES else _file_meta)(_REPO_ROOT / rel)
+          for rel in _FINGERPRINT_FILES}
+    fp.update({rel + "/": _dir_digest_or_error(_REPO_ROOT / rel) for rel in _FINGERPRINT_DIRS})
     return fp
 
 
@@ -718,6 +773,16 @@ def pytest_configure(config):
             raise pytest.UsageError("CALCMATE external 모드 실행 범위 거부:\n- " + "\n- ".join(scope_errors))
     _clear_law_ssot()
     _enable_db_test_mode()
+
+
+def pytest_collect_file(file_path, parent):
+    """R47(G-B) 추가 방어: external 모드에서 허용 파일 외의 .py 수집 요청은 모듈 객체를 만들기 전에
+    거부한다(테스트 모듈 import는 Module.collect() 단계에서 일어난다). 이 conftest가 적용되는
+    tests/ 아래 파일에만 호출된다. 정상 범위에서는 pytest_configure가 이미 거부하므로 보조 장치다."""
+    if (_EXTERNAL and file_path.suffix == ".py" and file_path.name != "conftest.py"
+            and _resolve(file_path) != _EXTERNAL_ALLOWED_TEST):
+        raise pytest.UsageError(f"CALCMATE external 모드에서 허용되지 않은 테스트 파일 수집 시도: {file_path}")
+    return None
 
 
 def pytest_collect_file(file_path, parent):

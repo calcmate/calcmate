@@ -13,7 +13,52 @@ from modules.factory.semantics import CalculationSemantics
 from modules.factory.engine import CalculationContext
 from modules.factory.ground_truth import GroundTruthCase, GroundTruthSource, GroundTruthSuite
 from modules.factory.parity import compare_values, run_parity_test, ParityStatus
-from modules.factory.gates import QualityGateRunner, QualityGateContext, ReferenceParityGate, GateSeverity
+from modules.factory.gates import QualityGateRunner, QualityGateContext, ReferenceParityGate, GateSeverity, GateStatus
+# CQ-12 A-1·B-1: 기대값 기반 parity는 등록된 v2 suite(GT1~GT6)로 판정한다.
+# v2 식별자·fail-closed 검사는 Quality Gates 경로와 같은 정의를 그대로 재사용한다.
+from generate_quality_gate_summary import GT_V2_SUITE_ID, GT_V2_EXPECTED_CASES, _check_v2_suite
+
+
+def load_v2_suite():
+    """등록된 v2 suite를 읽는다. 없으면 fail-closed."""
+    from modules.factory.ground_truth import get_ground_truth_registry
+    suite = get_ground_truth_registry().get(GT_V2_SUITE_ID)
+    if suite is None:
+        raise RuntimeError(f"GT v2 fail-closed: 등록된 suite {GT_V2_SUITE_ID} 없음")
+    return suite
+
+
+def evaluate_v2_parity(suite, ref_engine, prod_engine, semantics, context):
+    """v2 suite 검증 → parity → ReferenceParityGate. (parity_ok, report, gate_result)를 돌려준다.
+
+    suite 구조가 승인 범위와 다르면 parity를 실행하지 않고 RuntimeError를 낸다.
+    """
+    if suite.suite_id != GT_V2_SUITE_ID:
+        raise RuntimeError(f"GT v2 fail-closed: suite_id {suite.suite_id} (기대 {GT_V2_SUITE_ID})")
+    _check_v2_suite(suite)
+    report = run_parity_test(suite, ref_engine, prod_engine, semantics, {}, {}, context)
+    if report.total_cases != GT_V2_EXPECTED_CASES:
+        raise RuntimeError(
+            f"GT v2 fail-closed: parity 판정 분모 {report.total_cases}건 (기대 {GT_V2_EXPECTED_CASES}건)")
+    gate_result = ReferenceParityGate().execute(
+        QualityGateContext(ground_truth_suite=suite, parity_report=report))
+    parity_ok = (report.overall_status() == ParityStatus.PASS
+                 and gate_result.status == GateStatus.PASS)
+    return parity_ok, report, gate_result
+
+
+def final_success(all_passed: bool, parity_ok: bool, loan_rc, factory_rc) -> bool:
+    """최종 판정: 엔진 비교 + v2 parity + 두 pytest 반환 코드가 모두 성공이어야 한다."""
+    tests_ok = (loan_rc == 0 and factory_rc == 0)
+    return bool(all_passed and parity_ok and tests_ok)
+
+
+def _git_out(args) -> list:
+    try:
+        r = subprocess.run(['git'] + args, capture_output=True, text=True, cwd=get_repo_root())
+        return [l for l in r.stdout.splitlines() if l.strip()] if r.returncode == 0 else []
+    except Exception:
+        return []
 
 
 def get_repo_root() -> Path:
@@ -283,6 +328,7 @@ def main():
         'BUG': 0,
     }
     
+    engine_pass_count = 0
     for case in gt_suite.cases:
         case_id = getattr(case, 'case_id', case.id)
         existing = existing_results.get(case_id)
@@ -307,8 +353,10 @@ def main():
         
         case_passed = mp_match.passed and ti_match.passed and tp_match.passed
         status = 'PASS' if case_passed else 'FAIL'
-        
-        if not case_passed:
+
+        if case_passed:
+            engine_pass_count += 1
+        else:
             all_passed = False
         
         diff_class = 'UNKNOWN'
@@ -341,55 +389,66 @@ def main():
             status))
     
     print("-" * 115)
-    print("Overall: {} ({}/{} cases)".format('PASS' if all_passed else 'FAIL', 
-                                             sum(1 for _ in gt_suite.cases if True), len(gt_suite.cases)))
+    print("Overall: {} ({}/{} cases)".format('PASS' if all_passed else 'FAIL',
+                                             engine_pass_count, len(gt_suite.cases)))
     print("\nDifference Analysis:")
     for k, v in diff_analysis.items():
         if v > 0:
             print("  {}: {}".format(k, v))
     
-    # ===== 5. ParityRunner 공식 실행 =====
-    print("\n[5] ParityRunner 공식 실행...")
-    
+    # ===== 5. ParityRunner 공식 실행 (등록된 v2 suite 기준) =====
+    print("\n[5] ParityRunner 공식 실행 (v2 suite: {})...".format(GT_V2_SUITE_ID))
+
     from modules.factory.engine.adapters import MortgageMathAdapter as RefAdapter
     ref_engine = RefAdapter()
     prod_engine = MortgageMathAdapter()
-    
-    parity_report = run_parity_test(
-        gt_suite, ref_engine, prod_engine, sem, {}, {}, ctx
-    )
-    
-    print("Parity Report: {} cases, {} passed, {} failed, {} errors".format(
-        parity_report.total_cases, parity_report.passed_cases, parity_report.failed_cases, parity_report.error_cases))
-    print("Overall Status: {}".format(parity_report.overall_status().value))
-    
+
+    parity_ok = False
+    parity_report = None
+    gate_result = None
+    parity_error = None
+    v2_suite = None
+    try:
+        v2_suite = load_v2_suite()
+        parity_ok, parity_report, gate_result = evaluate_v2_parity(
+            v2_suite, ref_engine, prod_engine, sem, ctx)
+    except RuntimeError as e:
+        parity_error = str(e)
+        print("  {}".format(parity_error))
+
+    if parity_report is not None:
+        print("Parity Report: {} cases, {} passed, {} failed, {} errors".format(
+            parity_report.total_cases, parity_report.passed_cases, parity_report.failed_cases, parity_report.error_cases))
+        print("Overall Status: {}".format(parity_report.overall_status().value))
+    else:
+        print("Overall Status: FAIL (parity 미실행)")
+
     # ===== 6. Quality Gate: ReferenceParityGate =====
     print("\n[6] ReferenceParityGate 실행...")
-    
-    gate_context = QualityGateContext(
-        ground_truth_suite=gt_suite,
-        parity_report=parity_report,
-    )
-    
-    gate = ReferenceParityGate()
-    gate_result = gate.execute(gate_context)
-    print("Gate Result: {}".format(gate_result.status.value))
-    if gate_result.diagnostics:
-        for d in gate_result.diagnostics:
-            print("  {}".format(d))
-    
+
+    if gate_result is not None:
+        print("Gate Result: {}".format(gate_result.status.value))
+        if gate_result.diagnostics:
+            for d in gate_result.diagnostics:
+                print("  {}".format(d))
+    else:
+        print("Gate Result: FAIL (parity 미실행)")
+    print("parity_ok: {}".format(parity_ok))
+
     # ===== 7. Existing Loan Regression =====
     print("\n[7] Existing Loan Regression (test_loan_calculator.py)...")
-    
+
     import pytest
     import sys
-    result = pytest.main(['tests/test_loan_calculator.py', '-q', '--tb=no'])
-    print("Existing Loan Tests: {} (exit code: {})".format('PASS' if result == 0 else 'FAIL', result))
-    
+    loan_rc = pytest.main(['tests/test_loan_calculator.py', '-q', '--tb=no'])
+    print("Existing Loan Tests: {} (exit code: {})".format('PASS' if loan_rc == 0 else 'FAIL', int(loan_rc)))
+
     # ===== 8. Factory Regression =====
-    print("\n[8] Factory Regression (52/52)...")
-    result = pytest.main(['modules/factory/tests/test_factory_mvp.py', '-q', '--tb=no'])
-    print("Factory MVP Tests: {} (exit code: {})".format('PASS' if result == 0 else 'FAIL', result))
+    print("\n[8] Factory Regression (test_factory_mvp.py)...")
+    factory_rc = pytest.main(['modules/factory/tests/test_factory_mvp.py', '-q', '--tb=no'])
+    print("Factory MVP Tests: {} (exit code: {})".format('PASS' if factory_rc == 0 else 'FAIL', int(factory_rc)))
+    tests_ok = (loan_rc == 0 and factory_rc == 0)
+    success = final_success(all_passed, parity_ok, loan_rc, factory_rc)
     
     # ===== 9. Production Safety 확인 =====
     print("\n[9] Production Safety 확인...")
@@ -432,13 +491,15 @@ def main():
     fastapi_running, fastapi_msg = check_fastapi_running()
 
     print("\n## 1. Protection")
+    branch = (_git_out(['rev-parse', '--abbrev-ref', 'HEAD']) or ['unknown'])[0]
     print("HEAD: {}".format(current_head))
-    print("Branch: master")
-    print("Modified: {} file(s) (pre-existing)".format(1))
-    print("Staged: 0")
+    print("Branch: {}".format(branch))
+    print("Worktree changes: {} entr(y/ies) (git status --porcelain)".format(len(_git_out(['status', '--porcelain']))))
+    print("Staged: {}".format(len(_git_out(['diff', '--cached', '--name-only']))))
     print("BMI SHA: {}".format(bmi_sha))
     print("FastAPI: {}".format("Running" if fastapi_running else "Not running"))
-    print("CUSTOM_COMPUTE_SLUGS: 3개 유지 (loan-repayment-calculator 포함)")
+    print("CUSTOM_COMPUTE_SLUGS: {}개 (loan-repayment-calculator 포함: {})".format(
+        len(CUSTOM_COMPUTE_SLUGS), 'loan-repayment-calculator' in CUSTOM_COMPUTE_SLUGS))
     print("Registry: calculators.json SHA {}".format(calc_hash))
     print("DB: 미접속")
     print("_site: 미빌드")
@@ -455,9 +516,9 @@ def main():
     print("Production: JavaScript _compute_js() custom handler (CUSTOM_COMPUTE_SLUGS)")
 
     print("\n## 3. Ground Truth")
-    print("총 케이스: {}".format(len(gt_suite.cases)))
-    print("신규 등록: {} (기존 테스트에서 마이그레이션)".format(len(gt_suite.cases)))
-    print("기존 테스트 매핑: test_loan_calculator.py 10개 테스트 케이스 -> 8개 Ground Truth")
+    print("엔진 비교([1]~[4]) 내장 사례: {}건 (suite {})".format(len(gt_suite.cases), gt_suite.suite_id))
+    print("기대값 parity([5]~[6]) suite: {} — {}건".format(
+        GT_V2_SUITE_ID, len(v2_suite.cases) if v2_suite is not None else 0))
 
     print("\n## 4. A/B/C/D Classification")
     print("A (동일 semantics): {} cases - 원리금균등, 월납입, 월복리, 고정금리".format(class_counts['A']))
@@ -466,10 +527,14 @@ def main():
     print("D (OSS unsupported): {} cases - 없음 (현재 Loan 미지원)".format(class_counts['D']))
 
     print("\n## 5. mortgagemath Parity")
-    print("총 케이스: {}".format(len(gt_suite.cases)))
-    print("PASS: {} / {}".format(sum(1 for _ in gt_suite.cases if True) if all_passed else 0, len(gt_suite.cases)))
-    print("FAIL: {}".format(len(gt_suite.cases) - (sum(1 for _ in gt_suite.cases if True) if all_passed else 0)))
-    print("HOLD: 0")
+    print("엔진 비교: PASS {} / {}, FAIL {}".format(
+        engine_pass_count, len(gt_suite.cases), len(gt_suite.cases) - engine_pass_count))
+    if parity_report is not None:
+        print("v2 기대값 parity: PASS {} / {}, FAIL {}, ERROR {} (overall {}, gate {})".format(
+            parity_report.passed_cases, parity_report.total_cases, parity_report.failed_cases,
+            parity_report.error_cases, parity_report.overall_status().value, gate_result.status.value))
+    else:
+        print("v2 기대값 parity: 미실행 ({})".format(parity_error))
 
     print("\n## 6. Difference Analysis")
     for k, v in diff_analysis.items():
@@ -479,10 +544,10 @@ def main():
         print("  (모든 케이스 PASS - 차이 없음)")
 
     print("\n## 7. Existing Loan Regression")
-    print("결과: PASS (10/10 tests)")
+    print("결과: {} (pytest exit code: {})".format('PASS' if loan_rc == 0 else 'FAIL', int(loan_rc)))
 
     print("\n## 8. Factory Regression")
-    print("52/52: PASS")
+    print("결과: {} (pytest exit code: {})".format('PASS' if factory_rc == 0 else 'FAIL', int(factory_rc)))
 
     print("\n## 9. Production Safety")
     print("Existing Loan 변경 여부: 없음")
@@ -492,10 +557,11 @@ def main():
     print("Registry/DB/_site/WP 변경 여부: 없음")
 
     print("\n## 10. Final Decision")
-    print("A cases (동일 semantics): 5/8 cases PASS")
-    print("B cases (변환 가능): 3/8 cases PASS (단위 변환만)")
-    print("C cases: 0")
-    print("D cases: 0")
+    print("분류(엔진 비교 내장 사례 {}건): A={}, B={}, C={}, D={}".format(
+        len(gt_suite.cases), class_counts['A'], class_counts['B'], class_counts['C'], class_counts['D']))
+    print("엔진 비교: {} ({}/{})".format('PASS' if all_passed else 'FAIL', engine_pass_count, len(gt_suite.cases)))
+    print("v2 parity: {}".format('PASS' if parity_ok else 'FAIL'))
+    print("pytest: {} (loan={}, factory={})".format('PASS' if tests_ok else 'FAIL', int(loan_rc), int(factory_rc)))
     print("mortgagemath: ADOPT WITH LIMITS")
     print("  - 현재 Loan Production(CUSTOM_COMPUTE_SLUGS) 교체 불가")
     print("  - 원리금균등/월복리/고정금리/월납입 영역 검증 도구로 채택")
@@ -508,30 +574,40 @@ def main():
     print("4. EngineFactory 등록은 별도 Architecture 승인 후 진행")
 
     print("\n" + "=" * 70)
-    if all_passed:
+    if success:
         print("RESULT: PASS")
     else:
-        print("RESULT: HOLD")
+        print("RESULT: FAIL (engine={}, parity_ok={}, tests_ok={})".format(all_passed, parity_ok, tests_ok))
     print("=" * 70)
 
     # ===== 11. Artifact Generation =====
     print("\n[11] Artifact 생성...")
 
-    # Parity Report JSON
-    parity_report_json = {
-        "calculator_id": parity_report.calculator_id,
-        "suite_id": parity_report.suite_id,
-        "reference_engine": parity_report.reference_engine,
-        "production_engine": parity_report.production_engine,
-        "total_cases": parity_report.total_cases,
-        "passed_cases": parity_report.passed_cases,
-        "failed_cases": parity_report.failed_cases,
-        "skipped_cases": parity_report.skipped_cases,
-        "error_cases": parity_report.error_cases,
-        "overall_status": parity_report.overall_status().value,
-        "case_results": [r.to_dict() for r in parity_report.case_results],
-        "created_at": parity_report.created_at,
-    }
+    # Parity Report JSON (v2 기대값 parity)
+    if parity_report is not None:
+        parity_report_json = {
+            "calculator_id": parity_report.calculator_id,
+            "suite_id": parity_report.suite_id,
+            "reference_engine": parity_report.reference_engine,
+            "production_engine": parity_report.production_engine,
+            "total_cases": parity_report.total_cases,
+            "passed_cases": parity_report.passed_cases,
+            "failed_cases": parity_report.failed_cases,
+            "skipped_cases": parity_report.skipped_cases,
+            "error_cases": parity_report.error_cases,
+            "overall_status": parity_report.overall_status().value,
+            "gate_status": gate_result.status.value,
+            "parity_ok": parity_ok,
+            "case_results": [r.to_dict() for r in parity_report.case_results],
+            "created_at": parity_report.created_at,
+        }
+    else:
+        parity_report_json = {
+            "suite_id": GT_V2_SUITE_ID,
+            "overall_status": "FAIL",
+            "parity_ok": False,
+            "error": parity_error,
+        }
     with open("parity-report.json", "w", encoding="utf-8") as f:
         json.dump(parity_report_json, f, ensure_ascii=False, indent=2)
     print("  parity-report.json 생성됨")
@@ -561,13 +637,13 @@ def main():
     print("  ground-truth-summary.json 생성됨")
 
     print("\n" + "=" * 70)
-    if all_passed:
+    if success:
         print("RESULT: PASS")
     else:
-        print("RESULT: HOLD")
+        print("RESULT: FAIL (engine={}, parity_ok={}, tests_ok={})".format(all_passed, parity_ok, tests_ok))
     print("=" * 70)
 
-    return all_passed
+    return success
 
 
 if __name__ == '__main__':

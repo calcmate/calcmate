@@ -610,6 +610,16 @@ def _compute_js(calc) -> str:
             + '  if (annual_rate > 20) { rate_warning = "경고: 입력하신 연이율(" + annual_rate.toFixed(2) + "%)이 법정 최고이자율(연 20%)을 초과합니다. 실제 대출 계약 시 이자제한법 등 관련 법령을 확인하시기 바랍니다. 이 경고는 법률 자문이 아닙니다.\\n\\n"; }\n'
             + _js_init_out()
             + (
+            # CQ-12 원금 입력 계약: 정수 원만 허용. 소수 원금은 계산하지 않고 0원 + notice로 안내한다
+            # (기존 수급 불가 안내 패턴과 같은 구조).
+            '  if (!Number.isInteger(principal)) {\n'
+            '    out["monthly_payment"] = 0;\n'
+            '    out["total_payment"] = 0;\n'
+            '    out["total_interest"] = 0;\n'
+            '    out.notices.push("대출 원금은 1원 단위의 정수로 입력해 주세요.");\n'
+            '    out._formula = "대출 원금이 정수 원이 아니어서 계산하지 않았습니다";\n'
+            '    return out;\n'
+            '  }\n'
             '  var r = annual_rate / 12 / 100;\n'
             '  var n = term_years * 12;\n'
             # DEC-CQ13-06: 납부 횟수 n이 양의 정수여야 함 (정수로 정확히 변환되는 입력만 허용)
