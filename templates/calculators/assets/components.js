@@ -467,7 +467,8 @@
     } else if (!isFinite(num(outputs[CFG.primaryOutput]))) {
       errorMessage = "계산 결과가 유효하지 않습니다. 입력값을 확인해주세요.";
     } else if (_hasNonFiniteNumericOutput(outputs)) {
-      errorMessage = "계산 범위를 초과했습니다. 금액·금리·기간을 줄여 다시 입력해 주세요.";
+      // 모든 계산기 공통 경로 — 특정 계산기(대출) 용어를 쓰지 않는다(D14).
+      errorMessage = "계산 범위를 초과했습니다. 입력값을 줄여 다시 입력해 주세요.";
     } else if (outputs._error === "non_integer_term") {
       errorMessage = "상환 횟수는 정수 개월이어야 합니다. 대출 기간(년)을 조정해 주세요.";
     } else if (outputs._error === "invalid_input") {
