@@ -28,7 +28,11 @@ weekly-holiday-allowance:
     - 법령명(근로기준법) 및 조항(제55조) 언급
     - 15시간 미만 예외 언급
   forbidden_articles: []
-  forbidden_phrases: []
+  forbidden_phrases:
+    # D36 초안(2026-12-13, 법률 검토 필요): 15시간 기준·사업장 규모 오류 패턴
+    - 주 15시간 미만이어도 주휴수당을 받을 수 있
+    - 아르바이트는 주휴수당을 받을 수 없
+    - 5인 미만 사업장은 주휴수당을 지급하지 않아도
   # --- registry v2 (Phase A: 읽기전용 미러, 아직 참조 코드 없음) ---
   slug: weekly-holiday-allowance
   category: 노무/급여
@@ -377,7 +381,11 @@ four-insurances:
     - 산재보험이 근로자 공제 대상이 아님을 구분
     - 소관기관(보건복지부 또는 고용노동부) 최소 1개 언급
   forbidden_articles: []
-  forbidden_phrases: []
+  forbidden_phrases:
+    # D36 초안(2026-12-13, 법률 검토 필요): writer_note 금지 일반화 — 산재보험료는 사업주 전액 부담
+    - 4대보험 모두 근로자 급여에서 공제
+    - 산재보험료도 근로자가 부담
+    - 산재보험료는 근로자와 사업주가 절반씩
   # --- registry v2 (Phase A: 읽기전용 미러) ---
   slug: four-insurances
   category: 고용/보험
@@ -532,7 +540,10 @@ four-insurances:
     - 법령명(소득세법) 및 조항(제137조) 언급
     - 참고용 예상치이며 홈택스/회사 정산결과와 다를 수 있음(면책 문구) 포함
   forbidden_articles: [소득세법 제55조, 소득세법 제63조]   # 세율·기부금세액공제 조항과 혼동(B-2 관찰)
-  forbidden_phrases: []
+  forbidden_phrases:
+    # D36 초안(2026-12-13, 법률 검토 필요): 참고용 예상치를 확정치로 단정하는 패턴
+    - 실제 연말정산 결과와 동일합니다
+    - 정확한 환급액을 보장
   # --- registry v2 (Phase A: 읽기전용 미러) ---
   slug: 연말정산_환급액_계산기
   category: 세금/정부혜택
@@ -637,7 +648,10 @@ four-insurances:
     - 구체적 상한·하한 금액이 본문에 등장하지 않음
     - 연도별 변경 가능 안내 포함
   forbidden_articles: [고용보험법 제40조, 근로기준법 제74조]   # 실업급여·출산휴가 조항과 혼동(B-2 관찰)
-  forbidden_phrases: []
+  forbidden_phrases:
+    # D36 초안(2026-12-13, 법률 검토 필요): 피보험단위기간 180일 요건 누락 패턴
+    - 누구나 육아휴직 급여를 받을 수 있
+    - 피보험단위기간과 관계없이 육아휴직 급여
   # --- registry v2 (Phase A: 읽기전용 미러) ---
   slug: 육아휴직_급여_계산기
   category: 노무/급여/보험

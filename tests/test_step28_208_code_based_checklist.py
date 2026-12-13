@@ -109,6 +109,8 @@ def test_d3_allowlist_contains_only_car_tax_currently():
     assert CODE_BASED_SLUGS == frozenset({
         "자동차_취등록세_계산기", "연금저축_irp_세액공제_계산기", "irp-tax-credit-v2",
         "loan-repayment-calculator",
+        # P0-2(2026-12-13): slug 분기 계산기 3종 추가
+        "four-insurances", "연말정산_환급액_계산기", "육아휴직_급여_계산기",
     })
 
 
