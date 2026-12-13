@@ -8,6 +8,14 @@ AI 생성(generate_app)만 고정 결과로 대체한다.
 pending_sync·_site를 전부 tmp_path로 돌린다. 네트워크는 socket 수준에서 차단하고
 (AI/Sheets/WP/GitHub 호출 불가), Approval/Deploy 함수는 호출 카운터로 감시한다.
 운영 파일은 읽기(legal_master 등 SSOT)만 하며 쓰지 않는다.
+
+CQ-05 D2(2026-10-17 결정): formula가 있는 생성물의 자동 저장 경로(POST /generate)는 확정 없이
+저장되지 않도록 계속 차단된다(차단 자체는 tests/test_mode_a_formula_confirm.py::
+test_generate_auto_path_still_blocked가 검증). 그래서 저장 후 자동 Build를 검증하는 01·03·04는
+지원되는 흐름(미리보기 생성 → 명시적 formula 확정 API → 미리보기 저장)으로 실행한다 — 확정 상태를
+테스트가 직접 꾸며 넣지 않는다. 저장 실패 시 Build 생략(02)은 기존 자동 경로 그대로 둔다. 01의 첫 Build는
+CQ05 BUILD-GATE-SKIPPED-POLICY-01(Step 8 "no_prior_snapshot"은 스냅샷 디렉터리가 없는 최초 Build에서만
+비차단)에 따라 통과해야 한다.
 """
 import socket
 import time
@@ -145,6 +153,30 @@ def _submit_via_http_and_wait(name=NAME, slug=SLUG):
     raise AssertionError("job did not finish")
 
 
+def _preview_confirm_save_via_http(name=NAME, slug=SLUG):
+    """CQ-05 D2: 지원되는 저장 흐름. 미리보기 생성 Job 완료 → 서버 formula 재검증·확정 API →
+    미리보기 저장(save_app + build_calculator). 저장 응답(data)을 그대로 돌려준다."""
+    from api.main import app
+    client = TestClient(app)
+    r = client.post("/api/calculators/generate/preview",
+                    json={"name": name, "category": "노무/급여", "description": "E2E", "tier": 2})
+    assert r.status_code == 200, r.text
+    job_id = r.json()["data"]["job_id"]
+    for _ in range(600):
+        j = client.get(f"/api/calculators/generate/{job_id}").json()["data"]
+        if j["status"] in ("succeeded", "failed"):
+            break
+        time.sleep(0.05)
+    else:
+        raise AssertionError("preview job did not finish")
+    assert j["status"] == "succeeded", j
+    c = client.post(f"/api/calculators/generate/preview/{job_id}/confirm-formula").json()
+    assert c["success"] is True and c["data"]["ok"] is True, c
+    s = client.post(f"/api/calculators/generate/preview/{job_id}/save", json={"slug": slug})
+    assert s.status_code == 200, s.text
+    return s.json()["data"]
+
+
 @pytest.fixture(autouse=True)
 def _local_admin(monkeypatch):
     # 인증은 기존 LOCAL_MODE 경계를 그대로 사용(로컬 admin) — 서버 기동 없이 TestClient만.
@@ -157,12 +189,54 @@ def _assert_clean_side(env):
     assert all(v == 0 for v in env["forbidden"].values()), env["forbidden"]
 
 
-def test_e2e_01_generate_save_autobuild_succeeds(env):
-    job = _submit_via_http_and_wait()
-    assert job["status"] == "succeeded", job
+# M4C D5(10-b) 이후 금칙 문구 미등록 계산기는 Step 10 이 passed=False/skipped=True
+# (no_forbidden_phrases_registered)로 Build 가 차단된다. E2E 01 의 성공 경로를 유지하기 위해,
+# 테스트 실행 중에만 이 계산기 slug 에 테스트 전용 더미 문자열을 금칙 문구로 등록한다.
+# 실제 법무 문구가 아니며 운영 YAML·registry·DB 에 기록하지 않는다(load_registry 반환값만 테스트 범위에서 덧씌움).
+TEST_ONLY_FORBIDDEN_PHRASE = "E2E-TEST-ONLY-DUMMY-PHRASE(테스트 전용 더미, 법무 문구 아님)"
+
+
+@pytest.fixture
+def test_only_forbidden_phrase(monkeypatch):
+    real = rl.load_registry
+
+    def _with_test_phrase(force=False):
+        data = real(force=force)
+        entry = data.get(SLUG)
+        if not isinstance(entry, dict):          # 저장 전(엔트리 없음)에는 아무것도 덧씌우지 않는다
+            return data
+        out = dict(data)
+        out[SLUG] = {**entry, "forbidden_phrases": [TEST_ONLY_FORBIDDEN_PHRASE]}
+        return out
+    monkeypatch.setattr(rl, "load_registry", _with_test_phrase)
+    return TEST_ONLY_FORBIDDEN_PHRASE
+
+
+@pytest.fixture
+def qa_record(monkeypatch):
+    """실제 pre_build_qa 결과를 그대로 기록만 한다(판정·반환값 불변)."""
+    import modules.review_center as RC
+    records = []
+    real = RC.pre_build_qa
+
+    def _record(*a, **k):
+        result = real(*a, **k)
+        records.append(result)
+        return result
+    monkeypatch.setattr(RC, "pre_build_qa", _record)
+    return records
+
+
+def _step(results, n):
+    return next(s for s in results if s["step"] == n)
+
+
+def test_e2e_01_generate_save_autobuild_succeeds(env, test_only_forbidden_phrase, qa_record):
+    r = _preview_confirm_save_via_http()
+    assert r["ok"] is True and r["blocked_reason"] is None, r
     assert env["order"] == ["save", "build"], "save 성공 후 build 정확히 1회"
-    r = job["result"]
-    assert r["slug"] == SLUG and r["name"] == NAME
+    # 미리보기 저장 응답엔 name 필드가 없다 — save_app 성공 메시지("✅ '{name}' 계산기 …")와 아래 registry_auto로 확인
+    assert r["slug"] == SLUG and f"'{NAME}'" in r["message"]
     assert r["message"].startswith("✅") and "Build" in r["message"]   # 기존 저장 메시지 + Build 요약
     b = r["build"]
     assert b["ok"] is True, b
@@ -173,8 +247,54 @@ def test_e2e_01_generate_save_autobuild_succeeds(env):
         assert (site / fn).is_file() and (site / fn).stat().st_size > 0, fn
     # 격리 저장 결과 확인
     assert (env["root"] / "e2e.db").is_file()
-    assert "auto-build-e2e-test" in (env["root"] / "docs" / "registry_auto.yaml").read_text(encoding="utf-8")
+    auto_text = (env["root"] / "docs" / "registry_auto.yaml").read_text(encoding="utf-8")
+    assert "auto-build-e2e-test" in auto_text and NAME in auto_text
     assert (env["root"] / "docs" / "registry" / "labor_af.yaml").is_file()
+    # 테스트 전용 문구로 Step 10 이 실제 검사 경로(등록·미발견 PASS)를 탔는지, 문구가 tmp 파일에도 남지 않았는지
+    assert qa_record, "Build 가 실제 pre_build_qa 를 거쳐야 한다"
+    s10 = _step(qa_record[-1], 10)
+    assert (s10["passed"], s10["skipped"], s10.get("skip_reason")) == (True, False, None), s10
+    assert test_only_forbidden_phrase not in auto_text
+    _assert_clean_side(env)
+
+
+def test_e2e_05_unregistered_forbidden_phrases_blocks_manual_and_auto(env, qa_record, monkeypatch, tmp_path):
+    """금칙 문구 미등록(테스트 전용 문구 fixture 미사용): 저장은 성공하되 Build 는 Step 10
+    no_forbidden_phrases_registered 로 차단되고, 자동 경로(run_calc_webapp_once)도 strict QA 로 차단된다."""
+    from modules.calc_webapp_pipeline import _qa_strict_pass
+    r = _preview_confirm_save_via_http()
+    assert r["ok"] is True, r                                    # 저장 자체는 성공
+    assert env["order"] == ["save", "build"]
+    b = r["build"]
+    assert b["ok"] is False and b["stage"] == "build" and b["snapshot_dir"] is None, b
+    assert "Build 미완료(build)" in r["message"]                 # 생성·Build 성공으로 오인하지 않음
+    site = env["root"] / "data" / "workspace" / "_site" / SLUG
+    assert not site.exists(), "차단 시 스냅샷 미작성"
+    s10 = _step(qa_record[-1], 10)
+    assert (s10["passed"], s10["skipped"], s10.get("skip_reason")) == (
+        False, True, "no_forbidden_phrases_registered"), s10
+    assert _qa_strict_pass(qa_record[-1]) is False
+
+    # 자동 경로: 동결 표식만 tmp 로 바꿔(운영 표식 무변경) 실제 run_calc_webapp_once → 실제 생성·QA 를 거친다.
+    import modules.deploy_freeze as DF
+    from modules import calc_webapp_pipeline as pipeline
+    from adapters.db.factory import get_calculator_storage_adapter
+    from repositories.calculator_repository import CalculatorRepository
+    monkeypatch.setattr(DF, "DEFAULT_MARKER", tmp_path / "no-freeze")
+    monkeypatch.delenv(DF.MARKER_ENV, raising=False)
+    monkeypatch.setattr("modules.calculator_3way_sync.run_three_way_anomaly_check_safely",
+                        lambda cfg, run_id=None: {"status": "stubbed"})
+    calc_id = CalculatorRepository(get_calculator_storage_adapter(dict(env["cfg"]))).get_by_slug(SLUG)["id"]
+    pipeline._cursor["i"] = 0
+    auto_cfg = {**env["cfg"], "CALC_WEBAPP_SCHEDULE": {"mode": "qa_only", "targets": [calc_id]}}
+    before = len(qa_record)
+    assert pipeline.run_calc_webapp_once(auto_cfg) == {"produced": 0, "reason": "qa_not_passed"}
+    assert len(qa_record) == before + 1, "자동 경로도 실제 pre_build_qa 를 거쳐야 한다"
+    s10_auto = _step(qa_record[-1], 10)
+    assert (s10_auto["passed"], s10_auto["skipped"], s10_auto.get("skip_reason")) == (
+        False, True, "no_forbidden_phrases_registered"), s10_auto
+    assert _qa_strict_pass(qa_record[-1]) is False
+    assert not site.exists(), "자동 경로 차단 시에도 스냅샷 미작성"
     _assert_clean_side(env)
 
 
@@ -198,12 +318,12 @@ def test_e2e_03_build_blocked_keeps_job_succeeded(env, monkeypatch):
         files["index.html"] = files["index.html"][: len(files["index.html"]) // 3]
         return files
     monkeypatch.setattr(AG, "generate_calculator", _truncated)
-    job = _submit_via_http_and_wait()
-    assert job["status"] == "succeeded", job
+    r = _preview_confirm_save_via_http()
+    assert r["ok"] is True, r                      # 저장은 성공, Build만 차단
     assert env["order"] == ["save", "build"]
-    b = job["result"]["build"]
+    b = r["build"]
     assert b["ok"] is False and b["stage"] == "build" and b["snapshot_dir"] is None
-    assert "Build 미완료(build)" in job["result"]["message"]
+    assert "Build 미완료(build)" in r["message"]
     assert not (env["root"] / "data" / "workspace" / "_site" / SLUG).exists(), "차단 시 스냅샷 미작성"
     _assert_clean_side(env)
 
@@ -213,11 +333,11 @@ def test_e2e_04_registry_missing_recorded_as_registry_stage(env, monkeypatch):
     def _v3_fail(*a, **k):
         raise OSError("E2E: v3 registry write failed")
     monkeypatch.setattr(af, "_write_registry_v3", _v3_fail)
-    job = _submit_via_http_and_wait()
-    assert job["status"] == "succeeded", job
+    r = _preview_confirm_save_via_http()
+    assert r["ok"] is True, r                      # save_app은 v3 실패를 경고로 반환
     assert env["order"] == ["save", "build"]
-    assert "v3 Registry 기록 실패" in job["result"]["message"]
-    b = job["result"]["build"]
+    assert "v3 Registry 기록 실패" in r["message"]
+    b = r["build"]
     assert b["ok"] is False and b["stage"] == "registry" and SLUG in b["message"]
     assert not (env["root"] / "data" / "workspace" / "_site" / SLUG).exists()
     _assert_clean_side(env)

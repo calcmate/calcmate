@@ -13,6 +13,8 @@ from enum import Enum
 from typing import Any
 from uuid import UUID, uuid4
 
+from modules.factory.parity import ParityStatus
+
 
 class GateStatus(str, Enum):
     """게이트 실행 결과 상태."""
@@ -207,15 +209,24 @@ class ReferenceParityGate(QualityGate):
             return GateResult(self.gate_id, self.name, self.severity, GateStatus.SKIPPED,
                               diagnostics=["ParityReport not provided"])
 
-        if parity_report.overall_status().value == "PASS":
+        overall = parity_report.overall_status()
+        if overall == ParityStatus.PASS:
             return GateResult(self.gate_id, self.name, self.severity, GateStatus.PASS)
 
-        diagnostics = [f"Parity check failed: {parity_report.failed_cases} cases failed"]
-        for case in parity_report.case_results:
-            if case.status.value == "FAIL":
-                for comp in case.comparisons:
-                    if not comp.passed:
-                        diagnostics.append(f"  {comp.field_name}: ref={comp.reference_value} vs prod={comp.production_value} (diff={comp.difference})")
+        diagnostics = []
+        if parity_report.failed_cases > 0:
+            diagnostics.append(f"Parity check failed: {parity_report.failed_cases} cases failed")
+            for case in parity_report.case_results:
+                if case.status.value == "FAIL":
+                    for comp in case.comparisons:
+                        if not comp.passed:
+                            diagnostics.append("  {}: ref={} vs prod={} (diff={})".format(
+                                comp.field_name, comp.reference_value, comp.production_value, comp.difference))
+        if parity_report.error_cases > 0:
+            diagnostics.append("Parity check errors: {} cases errored".format(parity_report.error_cases))
+            for case in parity_report.case_results:
+                if case.status.value == "ERROR":
+                    diagnostics.append("  Case {}: {}".format(case.case_id, case.error_message))
 
         return GateResult(
             self.gate_id, self.name, self.severity, GateStatus.FAIL,
@@ -421,6 +432,55 @@ class ReleaseGate(QualityGate):
         )
 
 
+class HumanReviewGate(QualityGate):
+    """Human Review Gate — 승인 프로세스 강제."""
+    def __init__(self):
+        super().__init__("HumanReviewGate", "Human Review", GateSeverity.CRITICAL)
+
+    def is_applicable(self, context: QualityGateContext) -> bool:
+        spec = context.calculator_spec
+        if not spec:
+            return False
+        from modules.factory.schemas import RiskComplexityMatrix
+        return RiskComplexityMatrix.requires_human_approval(spec.tier, spec.risk_level)
+
+    def execute(self, context: QualityGateContext) -> GateResult:
+        spec = context.calculator_spec
+        if not spec:
+            return GateResult(self.gate_id, self.name, self.severity, GateStatus.FAIL,
+                              diagnostics=["CalculatorSpec not provided"])
+
+        manifest = context.release_manifest
+        if not manifest:
+            return GateResult(self.gate_id, self.name, self.severity, GateStatus.FAIL,
+                              diagnostics=["ReleaseManifest required for Human Review"])
+
+        errors = []
+        if not manifest.approved_by:
+            errors.append("Human Review not completed: missing approved_by")
+        elif manifest.approved_by.strip().lower() in {"auto", "ai", "llm", "bot", "script", "automated", "test"}:
+            errors.append(f"Human Review not valid: approved_by='{manifest.approved_by}' appears to be automated")
+
+        if not manifest.approval_role:
+            errors.append("Human Review not completed: missing approval_role")
+        elif manifest.approval_role not in {"legal_reviewer", "product_owner", "admin"}:
+            errors.append(f"Human Review not valid: invalid approval_role='{manifest.approval_role}'")
+
+        # 승인 정보가 해당 Release에 귀속되어 있는지 확인 (version 연결)
+        if not manifest.released_at:
+            errors.append("Human Review not valid: missing released_at for this Release")
+
+        # 다른 Release의 승인 정보 재사용 방지를 위해 release_version과 승인 시각 연관성 확인
+        # (간단 체크: released_at이 release_version 생성 시기와 합리적으로 근접한지)
+        # MVP에서는 구조만 검증
+
+        return GateResult(
+            self.gate_id, self.name, self.severity,
+            GateStatus.PASS if not errors else GateStatus.FAIL,
+            diagnostics=errors,
+        )
+
+
 # 게이트 레지스트리
 GATE_REGISTRY: dict[str, type[QualityGate]] = {
     "SpecGate": SpecGate,
@@ -435,6 +495,7 @@ GATE_REGISTRY: dict[str, type[QualityGate]] = {
     "LegalGate": LegalGate,
     "RegressionGate": RegressionGate,
     "ReleaseGate": ReleaseGate,
+    "HumanReviewGate": HumanReviewGate,
 }
 
 

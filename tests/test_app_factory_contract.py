@@ -746,7 +746,7 @@ class TestSlugCheckWithContract:
         """Contract 확정 slug가 신규인 경우 충돌 없음."""
         from modules.review_center import check_slug_conflict
         from modules.config_loader import load_config
-        cfg = load_config()
+        cfg = {**load_config(), "DB_ADAPTER": "sqlite"}
         _, conflict, _ = check_slug_conflict("annual-leave-remaining", cfg)
         # 이 slug가 아직 등록되지 않은 경우
         # (이미 등록됐다면 이 테스트는 충돌로 탐지 — 둘 다 유효한 결과)
@@ -757,7 +757,7 @@ class TestSlugCheckWithContract:
         """기존 9개 계산기 slug와 충돌 시 True 반환."""
         from modules.review_center import check_slug_conflict
         from modules.config_loader import load_config
-        cfg = load_config()
+        cfg = {**load_config(), "DB_ADAPTER": "sqlite"}
         for known in ["severance-pay", "annual-leave-allowance", "four-insurances"]:
             _, conflict, msg = check_slug_conflict(known, cfg)
             assert conflict, f"'{known}' 중복 감지 실패"
@@ -767,7 +767,7 @@ class TestSlugCheckWithContract:
         """validate_against_contract + check_slug_conflict 연동 케이스."""
         from modules.review_center import check_slug_conflict
         from modules.config_loader import load_config
-        cfg = load_config()
+        cfg = {**load_config(), "DB_ADAPTER": "sqlite"}
 
         # AI가 annual-leave로 slug 생성했을 때
         ai_slug = "annual-leave"

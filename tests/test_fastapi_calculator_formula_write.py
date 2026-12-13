@@ -365,10 +365,14 @@ def test_calculators_has_only_the_formula_promote_checklist_and_generate_write_r
         ("/api/calculators/generate/contract/{job_id}/confirm-formula", "POST"),  # C-TEST-CONTRACT-FIX-02: 이관 추가분
         ("/api/calculators/generate/contract/{job_id}/save", "POST"),
         ("/api/calculators/generate/preview", "POST"),  # C-TEST-CONTRACT-FIX-02: 이관 추가분
+        ("/api/calculators/generate/preview/{job_id}/confirm-formula", "POST"),  # CQ-05: Mode A 공식 확정(require_admin)
         ("/api/calculators/generate/preview/{job_id}/discard", "POST"),  # C-TEST-CONTRACT-FIX-02: 이관 추가분
         ("/api/calculators/generate/preview/{job_id}/save", "POST"),  # C-TEST-CONTRACT-FIX-02: 이관 추가분
+        ("/api/calculators/orphan-recovery/confirm/{slug}", "POST"),  # CQ-05 D+B: 고아 복구 확정(require_admin)
+        ("/api/calculators/orphan-recovery/prepare/{slug}", "POST"),  # CQ-05 D+B: 고아 복구 미리보기(require_admin)
         ("/api/calculators/{slug}/build", "POST"),
         ("/api/calculators/{slug}/checklist", "PATCH"),
+        ("/api/calculators/{slug}/checklist/regenerate", "POST"),  # CQ05-B3: 빈 체크리스트 재생성(require_admin)
         ("/api/calculators/{slug}/content/body", "POST"),
         ("/api/calculators/{slug}/content/faq", "POST"),
         ("/api/calculators/{slug}/content/generate", "POST"),
@@ -378,6 +382,7 @@ def test_calculators_has_only_the_formula_promote_checklist_and_generate_write_r
         ("/api/calculators/{slug}/delete/prepare", "POST"),  # C-TEST-CONTRACT-FIX-02: 이관 추가분
         ("/api/calculators/{slug}/deploy", "POST"),
         ("/api/calculators/{slug}/formula", "PATCH"),
+        ("/api/calculators/{slug}/formula/confirm", "POST"),  # CQ05-B3: 저장된 Mode A formula 재확정(require_admin)
         ("/api/calculators/{slug}/promote", "POST"),
         ("/api/calculators/{slug}/review/approve", "POST"),
         ("/api/calculators/{slug}/review/unapprove", "POST"),

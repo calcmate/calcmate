@@ -27,7 +27,7 @@ from _route_utils import write_routes
 def _deploy_not_frozen(monkeypatch, tmp_path):
     """배포 동결 표식(data/workspace/DEPLOY_FREEZE)이 실제 저장소에 있어도 이 파일의
     기존 게이트 테스트가 그 상태에 의존하지 않도록 존재하지 않는 경로로 고정한다."""
-    monkeypatch.setenv("CALCMATE_DEPLOY_FREEZE_MARKER", str(tmp_path / "no-freeze"))
+    monkeypatch.setattr("modules.deploy_freeze.DEFAULT_MARKER", tmp_path / "no-freeze")
 
 
 @pytest.fixture(autouse=True)
@@ -137,7 +137,7 @@ def _patch_common(monkeypatch, v3_entry, *, needs_human_legal=False,
     if qa_steps is not None:
         monkeypatch.setattr(
             "modules.review_center.pre_build_qa",
-            lambda calc, cfg, prev_files=None: list(qa_steps),
+            lambda calc, cfg, prev_files=None, files=None: list(qa_steps),
         )
     if write_snapshot_spy is not None:
         monkeypatch.setattr("modules.site_snapshot.write_site_snapshot", write_snapshot_spy)

@@ -465,6 +465,3 @@ loan-repayment-calculator:
     checked: false
     checked_by: null
     checked_at: null
-  compute_rules:
-    positive_inputs:
-      - principal

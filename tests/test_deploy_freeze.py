@@ -33,7 +33,7 @@ def frozen(tmp_path, monkeypatch):
 
 @pytest.fixture
 def unfrozen(tmp_path, monkeypatch):
-    monkeypatch.setenv(deploy_freeze.MARKER_ENV, str(tmp_path / "absent"))
+    monkeypatch.setattr(deploy_freeze, "DEFAULT_MARKER", tmp_path / "absent")
 
 
 def _boom(*_a, **_k):
@@ -43,7 +43,8 @@ def _boom(*_a, **_k):
 # ── B2: 플래그 ─────────────────────────────────────────────────────────────
 def test_is_frozen_follows_marker(frozen, monkeypatch, tmp_path):
     assert deploy_freeze.is_frozen() is True
-    monkeypatch.setenv(deploy_freeze.MARKER_ENV, str(tmp_path / "absent"))
+    monkeypatch.setattr(deploy_freeze, "DEFAULT_MARKER", tmp_path / "absent")
+    monkeypatch.delenv(deploy_freeze.MARKER_ENV)
     assert deploy_freeze.is_frozen() is False
 
 
@@ -160,3 +161,74 @@ def test_workflow_runs_guard_before_upload_and_drops_modules_trigger():
     guard_at = wf.index("scripts/deploy_freeze_guard.py check --baseline .github/deploy_freeze_baseline.json")
     assert guard_at < wf.index("actions/upload-pages-artifact")
     assert guard_at < wf.index("actions/deploy-pages")
+
+
+# ── M4-c D.4·D.5: 환경변수로 저장소 기준 동결을 해제할 수 없다 ────────────────────
+def _active(tmp_path, name="DEPLOY_FREEZE"):
+    p = tmp_path / name
+    p.write_text("frozen\n", encoding="utf-8")
+    return p
+
+
+def test_d45_default_active_env_unset_is_frozen(tmp_path, monkeypatch):
+    monkeypatch.setattr(deploy_freeze, "DEFAULT_MARKER", _active(tmp_path))
+    monkeypatch.delenv(deploy_freeze.MARKER_ENV, raising=False)
+    assert deploy_freeze.is_frozen() is True
+
+
+def test_d45_default_active_env_absent_path_stays_frozen(tmp_path, monkeypatch):
+    monkeypatch.setattr(deploy_freeze, "DEFAULT_MARKER", _active(tmp_path))
+    monkeypatch.setenv(deploy_freeze.MARKER_ENV, str(tmp_path / "absent"))
+    assert deploy_freeze.is_frozen() is True
+
+
+def test_d45_real_repo_marker_cannot_be_bypassed_by_env(tmp_path, monkeypatch):
+    if not deploy_freeze.DEFAULT_MARKER.exists():
+        pytest.skip("저장소 기준 표식이 없는 환경(이 검증은 ACTIVE 표식이 있을 때만 의미가 있다)")
+    monkeypatch.setenv(deploy_freeze.MARKER_ENV, str(tmp_path / "absent"))
+    assert deploy_freeze.is_frozen() is True
+
+
+def test_d45_default_inactive_extra_env_marker_active_is_frozen(tmp_path, monkeypatch):
+    monkeypatch.setattr(deploy_freeze, "DEFAULT_MARKER", tmp_path / "absent")
+    monkeypatch.setenv(deploy_freeze.MARKER_ENV, str(_active(tmp_path, "EXTRA")))
+    assert deploy_freeze.is_frozen() is True
+
+
+def test_d45_both_inactive_is_not_frozen(tmp_path, monkeypatch):
+    monkeypatch.setattr(deploy_freeze, "DEFAULT_MARKER", tmp_path / "absent")
+    monkeypatch.setenv(deploy_freeze.MARKER_ENV, str(tmp_path / "also-absent"))
+    assert deploy_freeze.is_frozen() is False
+    monkeypatch.delenv(deploy_freeze.MARKER_ENV)
+    assert deploy_freeze.is_frozen() is False
+
+
+def test_d45_extra_marker_check_error_is_fail_closed(tmp_path, monkeypatch):
+    monkeypatch.setattr(deploy_freeze, "DEFAULT_MARKER", tmp_path / "absent")
+    def _raise():
+        raise OSError("extra marker check failed")
+    monkeypatch.setattr(deploy_freeze, "extra_marker_path", _raise)
+    assert deploy_freeze.is_frozen() is True
+
+
+def test_d45_default_marker_check_error_is_fail_closed(tmp_path, monkeypatch):
+    monkeypatch.setenv(deploy_freeze.MARKER_ENV, str(tmp_path / "absent"))
+    def _raise():
+        raise PermissionError("denied")
+    monkeypatch.setattr(deploy_freeze, "marker_path", _raise)
+    assert deploy_freeze.is_frozen() is True
+
+
+def test_d45_marker_path_ignores_env(tmp_path, monkeypatch):
+    monkeypatch.setenv(deploy_freeze.MARKER_ENV, str(tmp_path / "elsewhere"))
+    assert deploy_freeze.marker_path() == deploy_freeze.DEFAULT_MARKER
+
+
+def test_d45_monkeypatch_restores_default_marker(tmp_path):
+    original = deploy_freeze.DEFAULT_MARKER
+    assert original == ROOT / "data" / "workspace" / "DEPLOY_FREEZE"
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(deploy_freeze, "DEFAULT_MARKER", tmp_path / "absent")
+        assert deploy_freeze.marker_path() == tmp_path / "absent"
+    assert deploy_freeze.DEFAULT_MARKER == original
+    assert deploy_freeze.marker_path() == original

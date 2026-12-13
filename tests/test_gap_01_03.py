@@ -68,7 +68,7 @@ REG = {
 @pytest.fixture(autouse=True)
 def env(monkeypatch, tmp_path):
     # 배포 동결 표식 상태와 무관하게 기존 재빌드 계약을 검증한다.
-    monkeypatch.setenv("CALCMATE_DEPLOY_FREEZE_MARKER", str(tmp_path / "no-freeze"))
+    monkeypatch.setattr("modules.deploy_freeze.DEFAULT_MARKER", tmp_path / "no-freeze")
     monkeypatch.setenv("CALCMATE_DASHBOARD_AUTH_TOKEN_VIEWER", VIEWER_TOKEN)
     monkeypatch.setenv("CALCMATE_DASHBOARD_AUTH_TOKEN_ADMIN", ADMIN_TOKEN)
     monkeypatch.delenv("CALCMATE_DASHBOARD_LOCAL_MODE", raising=False)
@@ -110,7 +110,7 @@ def env(monkeypatch, tmp_path):
     monkeypatch.setattr(RB, "_ROOT", tmp_path)
     monkeypatch.setattr(RB, "_runner", _ext("runner-not-configured"))
     import modules.review_center as RC
-    monkeypatch.setattr(RC, "pre_build_qa", lambda calc, cfg, prev_files=None: [
+    monkeypatch.setattr(RC, "pre_build_qa", lambda calc, cfg, prev_files=None, files=None: [
         {"step": 1, "label": "수식", "passed": True, "skipped": False, "detail": "ok"}])
 
     with CS._delete_lock:
@@ -281,12 +281,92 @@ def test_rebuild_requires_ready_app_factory(env, monkeypatch):
 
 def test_rebuild_qa_failure_blocks(env, monkeypatch):
     import modules.review_center as RC
-    monkeypatch.setattr(RC, "pre_build_qa", lambda calc, cfg, prev_files=None: [
+    monkeypatch.setattr(RC, "pre_build_qa", lambda calc, cfg, prev_files=None, files=None: [
         {"step": 3, "label": "스모크", "passed": False, "skipped": False, "detail": "실패"}])
     monkeypatch.setattr(env["RB"], "_runner", _good_runner(env))
     d = _client().post("/api/sites/rebuild", json={"slug": "af-ready"}, headers=_h()).json()["data"]
     assert d["ok"] is False and d["stage"] == "qa"
     assert env["calls"]["runner"] == []
+
+
+# ── CQ-05 공통 QA 게이트: 전체 재빌드도 단일 Build와 같은 판정 ─────────────
+_STEP8_NO_PRIOR = {"step": 8, "label": "요율", "passed": False, "skipped": True,
+                   "skip_reason": "no_prior_snapshot", "detail": "skip"}
+_STEP1_OK = {"step": 1, "label": "수식", "passed": True, "skipped": False, "detail": "ok"}
+
+
+def _set_qa(monkeypatch, steps, seen=None):
+    import modules.review_center as RC
+
+    def fake(calc, cfg, prev_files=None, files=None):
+        if seen is not None:
+            seen.append(prev_files)
+        return steps
+    monkeypatch.setattr(RC, "pre_build_qa", fake)
+
+
+def test_rebuild_empty_qa_blocks(env, monkeypatch):
+    _set_qa(monkeypatch, [])
+    monkeypatch.setattr(env["RB"], "_runner", _good_runner(env))
+    d = _client().post("/api/sites/rebuild", json={"slug": "af-ready"}, headers=_h()).json()["data"]
+    assert d["ok"] is False and d["stage"] == "qa"
+    assert env["calls"]["runner"] == []
+
+
+def test_rebuild_unclassified_skip_blocks(env, monkeypatch):
+    _set_qa(monkeypatch, [_STEP1_OK, {"step": 3, "label": "스모크", "passed": False, "skipped": True, "detail": ""}])
+    monkeypatch.setattr(env["RB"], "_runner", _good_runner(env))
+    d = _client().post("/api/sites/rebuild", json={"slug": "af-ready"}, headers=_h()).json()["data"]
+    assert d["ok"] is False and d["stage"] == "qa"
+    assert env["calls"]["runner"] == []
+
+
+def test_rebuild_step8_skip_allowed_only_without_snapshot_dir(env, monkeypatch):
+    _set_qa(monkeypatch, [_STEP1_OK, dict(_STEP8_NO_PRIOR)])
+    monkeypatch.setattr(env["RB"], "_runner", _good_runner(env))
+    d = _client().post("/api/sites/rebuild", json={"slug": "af-ready"}, headers=_h()).json()["data"]
+    assert d["stage"] != "qa"
+    assert len(env["calls"]["runner"]) == 1
+
+
+def test_rebuild_step8_skip_blocks_when_snapshot_dir_exists(env, monkeypatch):
+    (env["tmp"] / "data" / "workspace" / "_site" / "af-ready").mkdir(parents=True, exist_ok=True)
+    _set_qa(monkeypatch, [_STEP1_OK, dict(_STEP8_NO_PRIOR)])
+    monkeypatch.setattr(env["RB"], "_runner", _good_runner(env))
+    d = _client().post("/api/sites/rebuild", json={"slug": "af-ready"}, headers=_h()).json()["data"]
+    assert d["ok"] is False and d["stage"] == "qa"
+    assert env["calls"]["runner"] == []
+
+
+def test_rebuild_passes_prev_files_to_qa(env, monkeypatch):
+    sdir = env["tmp"] / "data" / "workspace" / "_site" / "af-ready"
+    sdir.mkdir(parents=True, exist_ok=True)
+    (sdir / "script.js").write_text("const RATE = 1.5;", encoding="utf-8")
+    seen = []
+    _set_qa(monkeypatch, [_STEP1_OK], seen)
+    monkeypatch.setattr(env["RB"], "_runner", _good_runner(env))
+    _client().post("/api/sites/rebuild", json={"slug": "af-ready"}, headers=_h())
+    assert seen and isinstance(seen[0], dict) and "RATE" in (seen[0].get("script.js") or "")
+
+
+@pytest.mark.parametrize("steps,absent,expected", [
+    ([], True, False),
+    (None, True, False),
+    ("x", True, False),
+    ([_STEP1_OK], False, True),
+    ([_STEP1_OK, "bad"], True, False),
+    ([{**_STEP1_OK, "passed": 1}], True, False),
+    ([{**_STEP1_OK, "skipped": True}], True, False),
+    ([_STEP1_OK, _STEP8_NO_PRIOR], True, True),
+    ([_STEP1_OK, _STEP8_NO_PRIOR], False, False),
+    ([_STEP1_OK, {**_STEP8_NO_PRIOR, "skip_reason": "other"}], True, False),
+])
+def test_evaluate_build_qa_gate(steps, absent, expected):
+    from api.services.calculator_service import evaluate_build_qa_gate
+    ok, nb = evaluate_build_qa_gate(steps, absent)
+    assert ok is expected
+    if expected and steps and _STEP8_NO_PRIOR in steps:
+        assert nb == [_STEP8_NO_PRIOR]
 
 
 def test_rebuild_lock_conflict_file_lock(env, monkeypatch):

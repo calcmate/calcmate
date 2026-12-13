@@ -256,7 +256,7 @@ def test_detect_tier2b_keywords_negative():
 def test_slug_conflict_with_existing_registry():
     """기존 9개 계산기 slug와 충돌 시 True 반환."""
     from modules.config_loader import load_config
-    cfg = load_config()
+    cfg = {**load_config(), "DB_ADAPTER": "sqlite"}
     from modules.review_center import check_slug_conflict
     # 기존 계산기 slug
     for known_slug in ["severance-pay", "freelancer-tax-3p3", "jeonse-vs-monthly"]:
@@ -268,7 +268,7 @@ def test_slug_conflict_with_existing_registry():
 def test_slug_no_conflict_for_new():
     """새 slug는 충돌 없음."""
     from modules.config_loader import load_config
-    cfg = load_config()
+    cfg = {**load_config(), "DB_ADAPTER": "sqlite"}
     from modules.review_center import check_slug_conflict
     _, conflict, _ = check_slug_conflict("this-slug-does-not-exist-xyz-999", cfg)
     assert not conflict, "존재하지 않는 slug가 충돌로 감지됨"
@@ -311,7 +311,7 @@ def test_pre_build_qa_jeonse_all_pass():
     from adapters.db.factory import get_db_adapter
     from repositories.calculator_repository import CalculatorRepository
     from modules.review_center import pre_build_qa
-    cfg = load_config()
+    cfg = {**load_config(), "DB_ADAPTER": "sqlite"}
     calcs = {c["slug"]: c for c in CalculatorRepository(get_db_adapter(cfg)).get_all()}
     jeonse = calcs.get("jeonse-vs-monthly")
     if jeonse is None:
@@ -374,7 +374,8 @@ def test_a_code_based_slug_step6_skipped_not_executed():
     results = pre_build_qa(car_calc, cfg)
     step6 = next(r for r in results if r["step"] == 6)
     assert step6["skipped"] is True, f"CODE_BASED_SLUGS인데 Step 6이 skip되지 않음: {step6}"
-    assert step6["passed"] is True, f"skip된 Step 6은 passed=True여야 함: {step6}"
+    # CQ-05 D1(2026-10-17 결정): SKIPPED는 PASS가 아니다 — skip된 단계는 passed=False로 보고한다.
+    assert step6["passed"] is False, f"skip된 Step 6은 PASS로 집계되면 안 됨(passed=False): {step6}"
     assert "execute_formula" not in step6["detail"], "Step 6 detail에 execute_formula 실행 흔적이 남음"
     assert "계산 결과 이상" not in step6["detail"], (
         f"IRP-26에서 확인된 옛 오탐('계산 결과 이상: {{}}')이 재발함: {step6}")
@@ -423,7 +424,7 @@ def test_c_date_based_step6_skip_unaffected_by_irp27():
     results = pre_build_qa(date_calc, cfg)
     step6 = next(r for r in results if r["step"] == 6)
     assert step6["skipped"] is True, f"날짜형 계산기의 Step 6 skip이 회귀됨: {step6}"
-    assert step6["passed"] is True
+    assert step6["passed"] is False  # CQ-05 D1: SKIPPED는 PASS가 아니다
 
 
 # ─────────────────────────────────────────────────────────────
@@ -547,7 +548,8 @@ def test_faq_forbidden_phrase_none_registered_skips(monkeypatch):
     monkeypatch.setattr("modules.registry_loader.load_registry_v3", lambda: {})
     monkeypatch.setattr("modules.registry_loader.load_legal_master", lambda: {})
     (passed, skipped), detail = _faq_forbidden_phrase_check({"slug": "no-such-calc"}, "<p>안녕</p>")
-    assert passed is True and skipped is True
+    # M4C D5 10-b: 미등록은 검증 공백 — PASS 아님(passed=False, skipped=True)
+    assert passed is False and skipped is True
 
 
 def test_faq_forbidden_phrase_detected_via_old_registry(monkeypatch):

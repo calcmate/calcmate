@@ -362,6 +362,19 @@ def deploy_app(cfg: dict, files: dict, repo: str = None, subdir: str = "",
                     "blockers": [f"dry-run 실패: {e}"]}
         return False, plan
 
+    # 배포 동결(DEPLOY-FREEZE B2) — 호출자와 무관하게 실제 배포 진입 시 직접 확인한다(M4-c).
+    # 상위 호출부(deploy_calculator·calc_webapp)의 검사와 중복이지만 방어 계층으로 유지한다.
+    # 동결 상태를 확인할 수 없으면(import·판정 오류) 배포하지 않는다(fail-closed).
+    try:
+        from .deploy_freeze import is_frozen, FROZEN_MESSAGE
+        frozen = is_frozen()
+    except Exception as e:
+        LOG.error("deploy_app 중단 — 배포 동결 상태 확인 실패(slug=%s): %s", subdir, e)
+        return False, f"배포 중단 — 배포 동결 상태 확인 실패: {e}"
+    if frozen:
+        LOG.warning("deploy_app 차단 — 배포 동결 중(slug=%s)", subdir)
+        return False, FROZEN_MESSAGE
+
     if not is_configured(cfg):
         return False, "GITHUB_TOKEN 미설정 — 배포 건너뜀(로컬 미리보기만 가능)"
     try:

@@ -132,11 +132,16 @@ def test_save_allowed_operator_confirmed(monkeypatch):
 
 # ── Test 5 (가장 중요): Mode A(_contract 없음) → 기존 동작 유지 ────────────
 def test_mode_a_without_contract_unchanged(monkeypatch):
+    """Mode A(_contract 없음)는 Contract instance를 저장하지 않는다.
+    CQ-05(2026-10-17 승인): formula가 있는 Mode A 저장은 operator_confirmed가 필요하다. 이 테스트는
+    instance 미저장만 검증하므로 확정 상태를 fixture로 준다 — API를 통한 실제 확정 검증이 아니다
+    (확정·차단은 tests/test_mode_a_formula_confirm.py가 검증)."""
     calls = []
     def _spy(*a, **k):
         calls.append(a)
     _patch_side_effects(monkeypatch, save_spy=_spy)
-    ok, msg = save_app({"DB_ADAPTER": "memory"}, _app(None), slug="test-calc")
+    app = {**_app(None), "formula_status": "operator_confirmed"}
+    ok, msg = save_app({"DB_ADAPTER": "memory"}, app, slug="test-calc")
     assert ok is True
     assert len(calls) == 0  # instance 저장 없음 (Mode A)
 

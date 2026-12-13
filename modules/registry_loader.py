@@ -20,17 +20,25 @@ _AUTO_PATH = _BASE / "docs" / "registry_auto.yaml"
 _cache = None
 
 
+class RegistryTypeError(ValueError):
+    """레지스트리 YAML의 최상위 값이 dict가 아님(빈 문서만 {}로 허용) — CQ-06."""
+
+
 def _read_yaml(path: Path) -> dict:
-    """YAML 파일 → dict(schema_version 제거). 없거나 파싱 실패 시 {}."""
+    """YAML 파일 → dict(schema_version 제거). 파일이 없거나 빈 문서(None)면 {}.
+    파싱·권한·인코딩 오류는 예외 전파, 최상위 값이 dict가 아니면 RegistryTypeError
+    (빈 레지스트리로 조용히 바꾸면 게이트 우회·쓰기 경로의 원본 덮어쓰기가 생긴다)."""
     try:
         import yaml
-        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         return {}
-    except Exception:
+    # 다른 모든 예외(파싱 오류, 권한 오류 등)는 전파 — 빈 dict 반환으로 게이트 우회 방지
+    if data is None:
         return {}
     if not isinstance(data, dict):
-        return {}
+        raise RegistryTypeError(
+            f"레지스트리 YAML 최상위 값은 dict여야 합니다: {path} (실제 타입: {type(data).__name__})")
     data.pop("schema_version", None)
     return data
 

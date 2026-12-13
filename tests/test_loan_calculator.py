@@ -54,6 +54,16 @@ class TestLoanRepaymentCalculator:
         assert "if (!Number.isFinite" in js
         assert "if (principal <= 0 || annual_rate < 0 || term_years <= 0)" in js
 
+    def test_compute_js_rejects_non_integer_term(self):
+        """BD-05: 상환 횟수 n = term_years * 12가 정수가 아니면 null로 거절하는 검증"""
+        js = _compute_js({"slug": "loan-repayment-calculator"})
+        
+        # Verify the guard code is generated
+        n_line = "var n = term_years * 12;\n"
+        guard = "  if (!Number.isFinite(n) || n <= 0 || !Number.isInteger(n)) { return {_error: \"non_integer_term\"}; }\n"
+        assert guard in js
+        assert js.index(n_line) + len(n_line) == js.index(guard)
+
     def test_compute_js_rejects_non_integer_principal(self):
         """CQ-12 원금 입력 계약(T-1): 생성 JS에 정수 원 검증과 안내 경로가 있는가?"""
         js = _compute_js({"slug": "loan-repayment-calculator"})

@@ -16,16 +16,41 @@ Settings와 동일한 인증 패턴 재사용, 새 인증 체계 없음). GET /{
 "/{slug}/status"(slug="generate")로도 구조적으로 해석될 수 있어 등록 순서로
 명확히 우선순위를 고정한다(Starlette는 먼저 등록된 route를 우선 매칭).
 """
+import logging
+from typing import Callable, Literal, Optional
+
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from adapters.db.policy import StorageUnavailableError
 from api.auth.dependencies import require_admin
 from api.auth.models import AuditEvent, CurrentUser
 from api.auth.service import record_audit_event
 from api.dependencies import ok, fail
 from api.services import calculator_service
+from modules.site_snapshot import SiteWriteFrozenError
 
 router = APIRouter(prefix="/api/calculators", tags=["calculators"])
+_LOG = logging.getLogger(__name__)
+
+
+def _storage_unavailable_response(exc: StorageUnavailableError,
+                                  audit: Optional[Callable[[], None]] = None) -> JSONResponse:
+    """D3 P0: 감사가 필요한 라우트 전용 HTTP 503 응답. 응답 본문을 먼저 만들고, 감사 기록이
+    실패해도 원래 저장소 오류 응답(503 STORAGE_UNAVAILABLE)을 가리지 않는다. 그 외 라우트의
+    StorageUnavailableError는 api/main.py 전역 처리기가 같은 형태로 처리한다(감사 없음)."""
+    body = fail("STORAGE_UNAVAILABLE", exc.user_message)
+    if audit is not None:
+        try:
+            audit()
+        except Exception as e:  # noqa: BLE001 — 감사 실패가 503을 500으로 바꾸지 않게 한다
+            _LOG.warning("감사 기록 실패(STORAGE_UNAVAILABLE 응답은 유지): %s", type(e).__name__)
+    return JSONResponse(body, status_code=503)
+
+
+def _storage_audit_result(exc: StorageUnavailableError) -> str:
+    return "verify_unavailable" if exc.after_write else "storage_unavailable"
 
 
 class CalculatorGenerateRequest(BaseModel):
@@ -114,10 +139,39 @@ def post_calculator_preview_save(
         return fail("NOT_FOUND", f"generation job not found: {job_id}")
     except calculator_service.CalculatorPreviewError as e:
         return fail("PREVIEW_STATE_INVALID", str(e))
+    except SiteWriteFrozenError as e:
+        # 저장(save_app)은 끝났고 직후 Build의 _site 쓰기만 동결로 차단됨 — 서비스의
+        # 기존 Build 실패 처리와 같은 모양(ok=저장 결과, build.ok=False)으로 돌려준다.
+        result = {"ok": True, "slug": body.slug, "message": "저장 완료 | 🧮 Build 미완료(freeze)",
+                  "build": {"ok": False, "stage": "freeze", "message": str(e), "snapshot_dir": None},
+                  "blocked_reason": None}
 
     record_audit_event(AuditEvent(
         actor_id=user.id, actor_role=user.role.value, action="calculator_preview_save",
         resource="calculator", resource_id=body.slug,
+        result="success" if result.get("ok") else "blocked",
+    ))
+    return ok(result)
+
+
+@router.post("/generate/preview/{job_id}/confirm-formula")
+def post_calculator_preview_confirm_formula(
+    job_id: str,
+    user: CurrentUser = Depends(require_admin),
+):
+    # body 없음 — 서버가 Job에 보관된 formula를 다시 검증해 확정 여부를 정한다(CQ-05 Mode A).
+    from api.auth.dependencies import _is_local_mode
+    auth_mode = "local_mode" if _is_local_mode() else "token"
+    try:
+        result = calculator_service.confirm_preview_formula(job_id, user.id, auth_mode)
+    except calculator_service.CalculatorNotFound:
+        return fail("NOT_FOUND", f"generation job not found: {job_id}")
+    except calculator_service.CalculatorPreviewError as e:
+        return fail("PREVIEW_STATE_INVALID", str(e))
+
+    record_audit_event(AuditEvent(
+        actor_id=user.id, actor_role=user.role.value, action="calculator_preview_formula_confirm",
+        resource="calculator", resource_id=job_id,
         result="success" if result.get("ok") else "blocked",
     ))
     return ok(result)
@@ -199,6 +253,9 @@ def _ai_audit(user: CurrentUser, action: str, result: str = "success") -> None:
 def post_ai_suggest_idea(body: AiIdeaRequest, user: CurrentUser = Depends(require_admin)):
     try:
         result = calculator_service.ai_suggest_idea(body.keyword or "")
+    except StorageUnavailableError as e:
+        return _storage_unavailable_response(
+            e, lambda: _ai_audit(user, "calculator_ai_suggest_idea", "storage_unavailable"))
     except calculator_service.CalculatorAiSuggestError as e:
         _ai_audit(user, "calculator_ai_suggest_idea", "failed")
         return fail("AI_SUGGEST_FAILED", str(e))
@@ -230,6 +287,9 @@ def post_ai_tier2b_keywords(body: AiTier2bRequest, user: CurrentUser = Depends(r
 def post_ai_suggest_spec(body: AiSpecRequest, user: CurrentUser = Depends(require_admin)):
     try:
         result = calculator_service.ai_suggest_spec(body.name, body.category, body.description, body.tier)
+    except StorageUnavailableError as e:
+        return _storage_unavailable_response(
+            e, lambda: _ai_audit(user, "calculator_ai_suggest_spec", "storage_unavailable"))
     except calculator_service.CalculatorAiSuggestError as e:
         _ai_audit(user, "calculator_ai_suggest_spec", "failed")
         return fail("AI_SUGGEST_FAILED", str(e))
@@ -532,6 +592,47 @@ def post_calculator_promote(
     return ok(result)
 
 
+# ── CQ05-B3: 저장된 Mode A formula 재확정 · 빈 체크리스트 재생성(관리자 전용) ─────────
+class CalculatorFormulaConfirmRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    formula_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")      # 운영자가 확인한 formula의 해시
+
+
+@router.post("/{slug}/formula/confirm")
+def post_calculator_formula_confirm(
+    slug: str,
+    body: CalculatorFormulaConfirmRequest,
+    user: CurrentUser = Depends(require_admin),
+):
+    from api.auth.dependencies import _is_local_mode
+    auth_mode = "local_mode" if _is_local_mode() else "token"
+    try:
+        result = calculator_service.confirm_calculator_formula(slug, body.formula_sha256, user.id, auth_mode)
+    except calculator_service.CalculatorNotFound:
+        raise HTTPException(status_code=404, detail=f"calculator not found: {slug}")
+    except calculator_service.CalculatorReviewActionError as e:
+        _calc_audit(user, "calculator_formula_reconfirm", slug, "blocked")
+        return fail(e.code, str(e))
+    _calc_audit(user, "calculator_formula_reconfirm", slug, "success")
+    return ok(result)
+
+
+@router.post("/{slug}/checklist/regenerate")
+def post_calculator_checklist_regenerate(
+    slug: str,
+    user: CurrentUser = Depends(require_admin),
+):
+    try:
+        result = calculator_service.regenerate_calculator_checklist(slug, user.id)
+    except calculator_service.CalculatorNotFound:
+        raise HTTPException(status_code=404, detail=f"calculator not found: {slug}")
+    except calculator_service.CalculatorReviewActionError as e:
+        _calc_audit(user, "calculator_checklist_regenerate", slug, "blocked")
+        return fail(e.code, str(e))
+    _calc_audit(user, "calculator_checklist_regenerate", slug, "success")
+    return ok(result)
+
+
 @router.post("/{slug}/build")
 def post_calculator_build(
     slug: str,
@@ -546,6 +647,11 @@ def post_calculator_build(
         result = calculator_service.build_calculator(slug)
     except calculator_service.CalculatorNotFound:
         raise HTTPException(status_code=404, detail=f"calculator not found: {slug}")
+    except SiteWriteFrozenError as e:
+        # 배포 동결: _site 스냅샷을 쓰기 전에 차단됨 — 기존 생성 실패와 같은 결과 모양.
+        result = {"ok": False, "slug": slug, "stage": "freeze", "message": str(e),
+                  "formula_valid": None, "formula_message": None,
+                  "html_completeness": None, "qa_steps": [], "snapshot_dir": None}
 
     record_audit_event(AuditEvent(
         actor_id=user.id, actor_role=user.role.value, action="calculator_build",
@@ -600,6 +706,9 @@ def post_calculator_review_approve(
         result = calculator_service.approve_calculator_review(slug, user.id)
     except calculator_service.CalculatorNotFound:
         raise HTTPException(status_code=404, detail=f"calculator not found: {slug}")
+    except SiteWriteFrozenError as e:
+        # 승인은 Build로 스냅샷을 확정한 뒤 해시를 기록하므로, 동결 중에는 승인도 하지 않는다.
+        result = {"ok": False, "slug": slug, "blocked_reason": str(e), "build_result": None}
 
     record_audit_event(AuditEvent(
         actor_id=user.id, actor_role=user.role.value, action="calculator_review_approve",
@@ -734,6 +843,9 @@ def post_calculator_status(
         return fail("VALIDATION_ERROR", str(e))
     except calculator_service.CalculatorNotFound:
         return fail("NOT_FOUND", "계산기를 찾을 수 없습니다.")
+    except StorageUnavailableError as e:
+        return _storage_unavailable_response(
+            e, lambda: _calc_audit(user, "calculator_status_set", slug, _storage_audit_result(e)))
     _calc_audit(user, "calculator_status_set", slug, "success")
     return ok(result)
 
@@ -749,6 +861,9 @@ def post_calculator_delete_prepare(
         return fail("VALIDATION_ERROR", str(e))
     except calculator_service.CalculatorNotFound:
         return fail("NOT_FOUND", "계산기를 찾을 수 없습니다.")
+    except StorageUnavailableError as e:
+        return _storage_unavailable_response(
+            e, lambda: _calc_audit(user, "calculator_delete_prepare", slug, _storage_audit_result(e)))
     except calculator_service.CalculatorDeleteError as e:
         _calc_audit(user, "calculator_delete_prepare", slug, "blocked")
         return fail(e.code, str(e))
@@ -769,8 +884,64 @@ def post_calculator_delete_confirm(
     except calculator_service.CalculatorNotFound:
         _calc_audit(user, "calculator_delete", slug, "not_found")
         return fail("NOT_FOUND", "계산기를 찾을 수 없습니다.")
+    except StorageUnavailableError as e:
+        # after_write=False: 삭제 전 조회 실패(아무것도 지우지 않음) / True: 삭제 실행 후 검증 조회 실패.
+        return _storage_unavailable_response(
+            e, lambda: _calc_audit(user, "calculator_delete", slug, _storage_audit_result(e)))
     except calculator_service.CalculatorDeleteError as e:
         _calc_audit(user, "calculator_delete", slug, "failed" if e.code in ("DELETE_FAILED", "DELETE_VERIFY_FAILED") else "blocked")
         return fail(e.code, str(e))
     _calc_audit(user, "calculator_delete", slug, "success")
+    return ok(result)
+
+
+# ── CQ-05 D+B: 관리자 전용 고아 복구 — 일반 조회·삭제(/{slug}/...)와 분리된 경로 ──────────
+class OrphanRecoveryConfirmRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    token: str = Field(min_length=1, max_length=128)
+    confirm_slug: str = Field(min_length=1, max_length=128)
+    tier: int = Field(ge=1, le=2)                       # 필수 — 관리자가 직접 지정(기본값 없음)
+    tier_subtype: Optional[Literal["B"]] = None
+
+
+@router.post("/orphan-recovery/prepare/{slug}")
+def post_orphan_recovery_prepare(
+    slug: str,
+    user: CurrentUser = Depends(require_admin),
+):
+    # 쓰기 없는 진단(dry-run). 판정을 모두 통과할 때만 1회용 토큰을 준다.
+    try:
+        result = calculator_service.prepare_orphan_recovery(slug, user.id)
+    except calculator_service.CalculatorValidationError as e:
+        return fail("VALIDATION_ERROR", str(e))
+    except StorageUnavailableError as e:
+        return _storage_unavailable_response(
+            e, lambda: _calc_audit(user, "calculator_orphan_recovery_prepare", slug, _storage_audit_result(e)))
+    _calc_audit(user, "calculator_orphan_recovery_prepare", slug,
+                "success" if result.get("recoverable") else "blocked")
+    return ok(result)
+
+
+@router.post("/orphan-recovery/confirm/{slug}")
+def post_orphan_recovery_confirm(
+    slug: str,
+    body: OrphanRecoveryConfirmRequest,
+    user: CurrentUser = Depends(require_admin),
+):
+    from api.auth.dependencies import _is_local_mode
+    auth_mode = "local_mode" if _is_local_mode() else "token"
+    try:
+        result = calculator_service.confirm_orphan_recovery(
+            slug, body.token, body.confirm_slug, body.tier, body.tier_subtype, user.id, auth_mode)
+    except calculator_service.CalculatorValidationError as e:
+        return fail("VALIDATION_ERROR", str(e))
+    except StorageUnavailableError as e:
+        # 재진단(쓰기 전) 단계의 조회 실패 — Registry 쓰기 없음, lock은 서비스 finally에서 해제됨.
+        return _storage_unavailable_response(
+            e, lambda: _calc_audit(user, "calculator_orphan_recovery", slug, _storage_audit_result(e)))
+    except calculator_service.CalculatorOrphanRecoveryError as e:
+        _calc_audit(user, "calculator_orphan_recovery", slug,
+                    "failed" if e.code.startswith("RECOVERY_") else "blocked")
+        return fail(e.code, str(e))
+    _calc_audit(user, "calculator_orphan_recovery", slug, "success")
     return ok(result)

@@ -338,14 +338,29 @@ def _gen_contract(c, **over):
     raise AssertionError("job timeout")
 
 
-def test_confirm_without_test_cases_allows_save(contract_env):
-    """Dashboard 의미: test_cases가 없어도 Level 1/2 통과 후 운영자 확정 → 저장 가능."""
+def test_confirm_without_test_cases_is_rejected_and_save_stays_blocked(contract_env):
+    """CQ-05 정책 3: Mode B에서 test_cases 0건은 성공이 아니다 → 운영자 확정 거부, 저장 차단 유지."""
     c = _client()
     job_id, res = _gen_contract(c)
     assert res["contract"]["formula_status"] == "pending_validation"
     assert any("HOLD-1" in m for m in res["hold_messages"])
+
+    d = c.post(f"/api/calculators/generate/contract/{job_id}/confirm-formula", headers=_h()).json()["data"]
+    assert d["ok"] is False
+    assert d["formula_status"] == "pending_validation"
+    assert d["validation"]["all_samples_pass"] is False
+    res2 = c.get(f"/api/calculators/generate/contract/{job_id}", headers=_h()).json()["data"]["result"]
+    assert res2["contract"]["formula_status"] == "pending_validation"
+
     blocked = c.post(f"/api/calculators/generate/contract/{job_id}/save", headers=_h(), json={"slug": "test-calc"}).json()["data"]
     assert blocked["ok"] is False and contract_env == []
+
+
+def test_confirm_with_passing_test_cases_allows_save(contract_env):
+    """test_cases가 있고 전부 일치하면 생성 시점에 operator_confirmed → (재확정도 성공) → 저장 가능."""
+    c = _client()
+    job_id, res = _gen_contract(c, test_cases=[{"input": {"a": 2, "b": 3}, "expected": {"result": 6}}])
+    assert res["contract"]["formula_status"] == "operator_confirmed"
 
     d = c.post(f"/api/calculators/generate/contract/{job_id}/confirm-formula", headers=_h()).json()["data"]
     assert d["ok"] is True and d["formula_status"] == "operator_confirmed" and d["validation"]["valid"] is True

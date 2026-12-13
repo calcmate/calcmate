@@ -10,6 +10,29 @@ from pathlib import Path
 
 _SNAPSHOT_FILES = ("index.html", "style.css", "script.js")
 
+# 운영 _site(저장소 루트 기준). 배포 동결 중에는 이 디렉터리 아래 쓰기를 막는다.
+PRODUCTION_SITE_DIR = Path(__file__).resolve().parent.parent / "data" / "workspace" / "_site"
+
+
+class SiteWriteFrozenError(RuntimeError):
+    """배포 동결(DEPLOY_FREEZE) 중 운영 _site 쓰기 시도. 아무 파일도 쓰지 않은 상태에서 던진다."""
+    code = "DEPLOY_FROZEN"
+
+
+def _is_production_site_path(path) -> bool:
+    target = os.path.normcase(str(Path(path).resolve()))
+    prod = os.path.normcase(str(PRODUCTION_SITE_DIR))
+    return target == prod or target.startswith(prod + os.sep)
+
+
+def assert_site_write_allowed(path) -> None:
+    """배포 동결 중이고 path가 운영 _site(또는 그 하위)이면 SiteWriteFrozenError.
+    동결 판정은 modules.deploy_freeze.is_frozen()(표식 파일, fail-closed)을 그대로 쓴다.
+    tmp 경로 등 운영 _site 밖의 쓰기는 막지 않는다(격리 테스트·로컬 산출물 비교용)."""
+    from .deploy_freeze import is_frozen, FROZEN_MESSAGE
+    if _is_production_site_path(path) and is_frozen():
+        raise SiteWriteFrozenError(FROZEN_MESSAGE)
+
 
 def site_slug_dir(cfg: dict, calc: dict) -> Path:
     base = Path(cfg.get("_root", "."))
@@ -21,6 +44,9 @@ def site_slug_dir(cfg: dict, calc: dict) -> Path:
 
 def write_site_snapshot(cfg: dict, calc: dict, files: dict) -> str:
     outdir = site_slug_dir(cfg, calc)
+    # 배포 동결(DEPLOY-FREEZE B2): Build·생성 저장·미리보기 저장·검수 승인·calc_webapp이
+    # 모두 이 함수로 _site를 쓰므로, 디렉터리 생성을 포함한 어떤 쓰기보다 먼저 차단한다.
+    assert_site_write_allowed(outdir)
     os.makedirs(outdir, exist_ok=True)
     for fn in _SNAPSHOT_FILES:
         content = files.get(fn)

@@ -27,8 +27,18 @@ def main(cfg=None, repo=None, site_dir=None, ag=None, sg=None):
     """cfg/repo/site_dir/ag/sg를 주입하지 않으면 실제 설정/운영 DB/기본 경로를 사용한다
     (기존 CLI 동작과 동일). 테스트는 반드시 이 인자들로 격리된 값을 주입해야 한다."""
     from pathlib import Path
+    from modules.site_snapshot import PRODUCTION_SITE_DIR, assert_site_write_allowed, SiteWriteFrozenError
+
+    # 배포 동결(DEPLOY-FREEZE B2): 서비스 계층(rebuild_site)을 거치지 않는 직접 실행도
+    # 운영 _site 대상이면 DB 조회·디렉터리 생성 전에 차단한다.
+    try:
+        assert_site_write_allowed(PRODUCTION_SITE_DIR if site_dir is None else site_dir)
+    except SiteWriteFrozenError as e:
+        print(f"[BLOCKED] {e}")
+        return {"calcs": [], "site_pages": {}, "errors": [str(e)], "frozen": True}
+
     from modules.config_loader import load_config
-    from adapters.db.factory import get_db_adapter, get_template_storage_adapter
+    from adapters.db.factory import get_calculator_storage_adapter, get_template_storage_adapter
     from repositories.calculator_repository import CalculatorRepository
     from modules import app_generator as AG
     from modules import site_generator as SG
@@ -36,13 +46,25 @@ def main(cfg=None, repo=None, site_dir=None, ag=None, sg=None):
 
     if cfg is None:
         cfg = load_config()
+    calc_db = None
     if repo is None:
-        repo = CalculatorRepository(get_db_adapter(cfg))
+        # NEXT-STEP-42: calculators는 SQLite 원본(Sheets 백업)만 읽는다 — Sheets 우선 조회 없음.
+        calc_db = get_calculator_storage_adapter(cfg)
+        repo = CalculatorRepository(calc_db)
     if ag is None:
         ag = AG
     if sg is None:
         sg = SG
-    calcs = repo.get_all()
+    try:
+        # strict 조회: SQLite 접근 실패를 "계산기 0건"으로 숨겨 빈 사이트를 만들지 않는다.
+        if calc_db is not None and hasattr(calc_db, "get_all_strict"):
+            calcs = calc_db.get_all_strict(CalculatorRepository.TABLE)
+        else:
+            calcs = repo.get_all()
+    except Exception as e:
+        print(f"[ERROR] calculators SQLite 조회 실패 — 재빌드 중단: {e}")
+        return {"calcs": [], "site_pages": {}, "errors": [f"calculators_read_failed: {e}"],
+                "storage_error": True}
     _v3 = load_registry_v3()
 
     if site_dir is None:
@@ -126,4 +148,5 @@ def main(cfg=None, repo=None, site_dir=None, ag=None, sg=None):
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    main()
+    _result = main()
+    sys.exit(1 if (_result.get("frozen") or _result.get("storage_error")) else 0)

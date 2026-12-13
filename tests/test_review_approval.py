@@ -51,7 +51,7 @@ _BEFORE_REGISTRY_SNAPSHOT = _registry_snapshot()
 @pytest.fixture(autouse=True)
 def _deploy_not_frozen(monkeypatch, tmp_path):
     """배포 동결 표식 상태와 무관하게 기존 승인 게이트를 검증한다."""
-    monkeypatch.setenv("CALCMATE_DEPLOY_FREEZE_MARKER", str(tmp_path / "no-freeze"))
+    monkeypatch.setattr("modules.deploy_freeze.DEFAULT_MARKER", tmp_path / "no-freeze")
 
 
 @pytest.fixture(autouse=True)
@@ -119,7 +119,7 @@ def _patch_common(monkeypatch, *, v3_entry=None, needs_human_legal=False,
     if qa_steps is not None:
         monkeypatch.setattr(
             "modules.review_center.pre_build_qa",
-            lambda calc, cfg, prev_files=None: list(qa_steps),
+            lambda calc, cfg, prev_files=None, files=None: list(qa_steps),
         )
     return fake_repo, fs
 

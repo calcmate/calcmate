@@ -70,6 +70,9 @@ class RiskComplexityMatrix:
             gates.extend(["LegalGate", "RegressionGate"])
         if tier in (CalculatorTier.C, CalculatorTier.R):
             gates.append("ReleaseGate")
+        # Human Review Gate — 승인 필수인 경우에만 추가
+        if RiskComplexityMatrix.requires_human_approval(tier, risk):
+            gates.append("HumanReviewGate")
         return gates
 
     @staticmethod
