@@ -33,6 +33,7 @@ def _run_writer(article_html, capture_repo):
          patch.object(W, "generate_faq", return_value=[]), \
          patch.object(W, "_seo_pair", return_value={"seo_title": "t", "seo_description": "d"}), \
          patch.object(W, "_image_pair", return_value={"thumbnail": "", "body": ""}), \
+         patch("adapters.db.factory.get_db_adapter", return_value=MagicMock()), \
          patch("repositories.calculator_repository.CalculatorRepository", return_value=capture_repo):
         calc = {"slug": "unemployment-benefit", "name": "실업급여 계산기", "id": "test-id"}
         return W.auto_generate_all({"OPENAI_API_KEY": "fake"}, calc, save=True, auto_review=False)

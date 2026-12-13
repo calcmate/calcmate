@@ -187,6 +187,7 @@ def test_h3_calc_webapp_once_success_unaffected_by_three_way_crash(tmp_path, mon
     fake_repo.get_by_id.return_value = fake_calc
 
     with patch("adapters.db.factory.get_db_adapter", return_value=MagicMock()), \
+         patch("adapters.db.factory.get_calculator_storage_adapter", return_value=MagicMock()), \
          patch("repositories.calculator_repository.CalculatorRepository", return_value=fake_repo), \
          patch("modules.app_generator.generate_calculator", return_value={"index.html": "<html></html>"}), \
          patch("modules.site_snapshot.read_site_snapshot", return_value=None), \
