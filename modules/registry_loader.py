@@ -18,6 +18,26 @@ _CURATED_PATH = _BASE / "docs" / "legal_basis.master.yaml"
 _AUTO_PATH = _BASE / "docs" / "registry_auto.yaml"
 
 _cache = None
+_cache_fp = None
+
+
+def _fingerprint(paths) -> tuple:
+    """P0-3(2026-12-14): 소스 파일 stat 지문(경로, mtime_ns, size). 없는 파일은 (경로, None, None).
+    RMS 승격(scripts/rms_promote.py)은 별도 프로세스에서 master.yaml을 바꾸므로 프로세스 안의
+    invalidate() 호출만으로는 FastAPI 캐시가 갱신되지 않았다 — 매 조회 시 지문을 비교해
+    파일이 바뀌었으면 다시 읽는다(modules/law_ssot.py의 mtime 캐시와 같은 방식)."""
+    out = []
+    for p in paths:
+        try:
+            st = p.stat()
+            out.append((str(p), st.st_mtime_ns, st.st_size))
+        except FileNotFoundError:
+            out.append((str(p), None, None))
+    return tuple(out)
+
+
+def _dir_files(d: Path) -> list:
+    return sorted(d.glob("*.yaml")) if d.exists() else []
 
 
 class RegistryTypeError(ValueError):
@@ -44,21 +64,25 @@ def _read_yaml(path: Path) -> dict:
 
 
 def load_registry(force: bool = False) -> dict:
-    """slug→entry. auto 위에 curated를 덮어써 curated 우선. 1회 캐시(force=True 시 재로딩)."""
-    global _cache
-    if _cache is None or force:
+    """slug→entry. auto 위에 curated를 덮어써 curated 우선. 캐시(force=True 또는
+    소스 파일 stat 지문이 바뀌면 재로딩 — P0-3)."""
+    global _cache, _cache_fp
+    fp = _fingerprint((_AUTO_PATH, _CURATED_PATH))
+    if _cache is None or force or fp != _cache_fp:
         merged = dict(_read_yaml(_AUTO_PATH))      # 자동 먼저
         merged.update(_read_yaml(_CURATED_PATH))   # 큐레이션이 덮어씀(동일 slug 우선)
         _cache = merged
+        _cache_fp = fp
     return _cache
 
 
 def invalidate():
     """캐시 무효화(App Factory가 registry_auto.yaml에 쓴 직후 등)."""
-    global _cache, _lm_cache, _reg_cache
+    global _cache, _lm_cache, _reg_cache, _cache_fp, _lm_fp, _reg_fp
     _cache = None
     _lm_cache = None
     _reg_cache = None
+    _cache_fp = _lm_fp = _reg_fp = None
 
 
 # ── Sprint B-1: legal_master/ + registry/ 병행 로더(SSOT 신구조) ──────────
@@ -68,6 +92,8 @@ _LM_DIR = _BASE / "docs" / "legal_master"
 _REG_DIR = _BASE / "docs" / "registry"
 _lm_cache = None
 _reg_cache = None
+_lm_fp = None
+_reg_fp = None
 
 
 def _read_dir(d: Path) -> dict:
@@ -82,18 +108,22 @@ def _read_dir(d: Path) -> dict:
 
 
 def load_legal_master(force: bool = False) -> dict:
-    """entity_id → 법령필드 dict. legal_master/*.yaml merge. 1회 캐시."""
-    global _lm_cache
-    if _lm_cache is None or force:
+    """entity_id → 법령필드 dict. legal_master/*.yaml merge. 캐시(파일 추가·삭제·변경 시 재로딩 — P0-3)."""
+    global _lm_cache, _lm_fp
+    fp = _fingerprint(_dir_files(_LM_DIR))
+    if _lm_cache is None or force or fp != _lm_fp:
         _lm_cache = _read_dir(_LM_DIR)
+        _lm_fp = fp
     return _lm_cache
 
 
 def load_registry_v3(force: bool = False) -> dict:
-    """slug → 계산기필드(+legal_refs) dict. registry/*.yaml merge. 1회 캐시."""
-    global _reg_cache
-    if _reg_cache is None or force:
+    """slug → 계산기필드(+legal_refs) dict. registry/*.yaml merge. 캐시(파일 추가·삭제·변경 시 재로딩 — P0-3)."""
+    global _reg_cache, _reg_fp
+    fp = _fingerprint(_dir_files(_REG_DIR))
+    if _reg_cache is None or force or fp != _reg_fp:
         _reg_cache = _read_dir(_REG_DIR)
+        _reg_fp = fp
     return _reg_cache
 
 

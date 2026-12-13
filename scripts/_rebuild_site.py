@@ -23,9 +23,42 @@ def _record_published_url_if_missing(repo, cfg, c: dict) -> None:
     print(f"  [PUBLISHED_URL] {slug} -> {url}")
 
 
-def main(cfg=None, repo=None, site_dir=None, ag=None, sg=None):
+def _read_prev_snapshot(slug_dir) -> dict:
+    """slug 디렉터리의 직전 산출물(있는 파일만). 디렉터리가 없으면 {}."""
+    prev = {}
+    if slug_dir.is_dir():
+        for fn in ("index.html", "style.css", "script.js"):
+            fp = slug_dir / fn
+            if fp.is_file():
+                prev[fn] = fp.read_text(encoding="utf-8")
+    return prev
+
+
+def _default_gate(c: dict, cfg: dict, files: dict, slug_dir) -> tuple:
+    """P0-1(2026-12-14): 계산기별 CQ-05 Build QA 게이트 — 단일 Build와 같은
+    pre_build_qa + evaluate_build_qa_gate. 직전 스냅샷은 쓰기 대상 디렉터리에서 읽는다.
+    반환: (통과 여부, 통과하지 못한 step 번호 목록)."""
+    from modules.review_center import pre_build_qa
+    from api.services.calculator_service import evaluate_build_qa_gate
+    snapshot_dir_absent = not slug_dir.is_dir()
+    qa = pre_build_qa(c, cfg, prev_files=_read_prev_snapshot(slug_dir), files=files)
+    ok, non_blocking = evaluate_build_qa_gate(qa, snapshot_dir_absent)
+    bad = [] if ok else [
+        r.get("step") if isinstance(r, dict) else None for r in (qa if isinstance(qa, list) else [])
+        if not (isinstance(r, dict) and r.get("passed") is True and r.get("skipped") is False)
+        and r not in non_blocking]
+    return ok, bad
+
+
+def main(cfg=None, repo=None, site_dir=None, ag=None, sg=None, gate=None):
     """cfg/repo/site_dir/ag/sg를 주입하지 않으면 실제 설정/운영 DB/기본 경로를 사용한다
-    (기존 CLI 동작과 동일). 테스트는 반드시 이 인자들로 격리된 값을 주입해야 한다."""
+    (기존 CLI 동작과 동일). 테스트는 반드시 이 인자들로 격리된 값을 주입해야 한다.
+
+    P0-1(2026-12-14): 각 계산기는 _site에 쓰기 직전 Build QA 게이트를 통과해야 한다.
+    차단되면 그 계산기 디렉터리는 덮어쓰지 않고(직전 스냅샷 유지) published_url도 기록하지
+    않는다 — "[BLOCKED] slug" 줄과 반환값 gate_blocked로 보고한다. 게이트 실행 예외는 [ERROR].
+    gate 미지정 시: 실제 생성기(ag 미주입) 경로는 _default_gate를 쓴다. 가짜 생성기(ag)를 주입한
+    격리 테스트는 gate도 명시적으로 주입하지 않으면 게이트를 적용하지 않는다(실제 산출물이 아님)."""
     from pathlib import Path
     from modules.site_snapshot import PRODUCTION_SITE_DIR, assert_site_write_allowed, SiteWriteFrozenError
 
@@ -51,6 +84,8 @@ def main(cfg=None, repo=None, site_dir=None, ag=None, sg=None):
         # NEXT-STEP-42: calculators는 SQLite 원본(Sheets 백업)만 읽는다 — Sheets 우선 조회 없음.
         calc_db = get_calculator_storage_adapter(cfg)
         repo = CalculatorRepository(calc_db)
+    if gate is None and ag is None:
+        gate = _default_gate
     if ag is None:
         ag = AG
     if sg is None:
@@ -74,6 +109,24 @@ def main(cfg=None, repo=None, site_dir=None, ag=None, sg=None):
     site_dir.mkdir(parents=True, exist_ok=True)
 
     errors = []
+    gate_blocked = []
+
+    def _gate_ok(c, files, slug_dir) -> bool:
+        """True면 써도 된다. 차단·예외는 False(쓰지 않음)."""
+        slug = c.get("slug", "")
+        if gate is None:
+            return True
+        try:
+            ok, bad = gate(c, cfg, files, slug_dir)
+        except Exception as e:
+            print(f"  [ERROR] {slug}: Build QA 게이트 실행 실패 — 쓰지 않음: {e}")
+            errors.append(f"{slug}: gate: {e}")
+            return False
+        if not ok:
+            print(f"  [BLOCKED] {slug} — Build QA 게이트 차단(step {bad}), 직전 스냅샷 유지")
+            gate_blocked.append({"slug": slug, "steps": bad})
+            return False
+        return True
 
     # ─── 1. 사이트 공통 페이지 재생성 ───────────────────────────────────────
     print("=== 사이트 공통 페이지 재생성 ===")
@@ -111,6 +164,8 @@ def main(cfg=None, repo=None, site_dir=None, ag=None, sg=None):
                 if not html:
                     raise ValueError("html_template이 비어있음")
                 slug_dir = site_dir / slug
+                if not _gate_ok(c, {"index.html": html, "style.css": "", "script.js": ""}, slug_dir):
+                    continue
                 slug_dir.mkdir(parents=True, exist_ok=True)
                 (slug_dir / "index.html").write_text(html, encoding="utf-8")
                 print(f"  [OK] {slug} (Tier2-B 템플릿 직접 복사)")
@@ -122,6 +177,8 @@ def main(cfg=None, repo=None, site_dir=None, ag=None, sg=None):
         try:
             files = ag.generate_calculator(c, cfg)
             slug_dir = site_dir / slug
+            if not _gate_ok(c, files, slug_dir):
+                continue
             slug_dir.mkdir(parents=True, exist_ok=True)
             for fname, content in files.items():
                 if fname in ("index.html", "style.css", "script.js"):
@@ -137,13 +194,16 @@ def main(cfg=None, repo=None, site_dir=None, ag=None, sg=None):
     print(f"\n=== 완료: {len(calcs)}종 DB / HOLD 제외 빌드 / {len(site_pages)}개 사이트 페이지 ===")
     if _hold_count:
         print(f"  [INFO] HOLD 상태로 빌드 제외: {_hold_count}종 (READY 전환 후 재빌드 필요)")
+    if gate_blocked:
+        print(f"  [INFO] Build QA 게이트 차단(직전 스냅샷 유지): {len(gate_blocked)}종 — "
+              + ", ".join(b["slug"] for b in gate_blocked))
     if errors:
         print("에러:")
         for e in errors:
             print(f"  - {e}")
     else:
         print("에러 없음")
-    return {"calcs": calcs, "site_pages": site_pages, "errors": errors}
+    return {"calcs": calcs, "site_pages": site_pages, "errors": errors, "gate_blocked": gate_blocked}
 
 
 if __name__ == "__main__":
