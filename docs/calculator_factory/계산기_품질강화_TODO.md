@@ -25,10 +25,10 @@
 | ID | 단계 | 작업명 | 상태 | 선행 | 승인 필요 |
 |---|---|---|---|---|---|
 | CQ-01 | P0 | 기준선·보호 대상 확인 | PASS | — | — |
-| CQ-02 | P0 | Production JS ↔ 독립 GT 비교 테스트 계획·범위 확정 | VERIFY | CQ-01 | 확인 대기 (보고 결과 검토) |
-| CQ-03 | P0 | Factory 비교 유틸리티·GT 재사용성 확인 | VERIFY | CQ-01 | 아니오 (읽기 전용) |
-| CQ-04 | P0 | 실제 불일치·테스트 부족·판정 불가 식별 | BLOCKED | CQ-02, CQ-03 | 예 |
-| CQ-05 | P0 | SKIPPED·빈 테스트 세트의 PASS 처리 경로 | VERIFY | CQ-01 | 예 (차단 정책) |
+| CQ-02 | P0 | Production JS ↔ 독립 GT 비교 테스트 계획·범위 확정 | PASS (제한된 CQ-02 parity/evidence scope — Loan GT1–GT5 관찰 전용, 전체 품질 PASS 아님) | CQ-01 | 승인됨 (CALCMATE-CQ23-DECISION-01, 2026-10-21) |
+| CQ-03 | P0 | Factory 비교 유틸리티·GT 재사용성 확인 | PASS (제한 범위 — 조사·판정 완료, `QualityGateRunner` = DEFER, 구현·운영 준비 PASS 아님) | CQ-01 | 승인됨 (CQ23-NEXT-STEP-32 결정 1, 2026-10-21) |
+| CQ-04 | P0 | 실제 불일치·테스트 부족·판정 불가 식별 | PASS (제한 범위 — D3=B 완료 기준, CQ-02·CQ-03 제한 PASS, HEAD `1915c51` 격리 회귀 262 PASS. 계산 정확성·GT 독립성 PASS 아님) | CQ-02, CQ-03 | 승인됨 (CQ23-NEXT-STEP-34, 2026-10-21) |
+| CQ-05 | P0 | SKIPPED·빈 테스트 세트의 PASS 처리 경로 | PASS (제한 범위) | CQ-01 | 예 (차단 정책) |
 | CQ-06 | P0 | YAML 파싱 실패의 법률·HOLD 게이트 우회 | VERIFY | CQ-01 | 예 (적용 범위) |
 | CQ-07 | P1 | 실제 엔진 비교 결과를 Build QA에 연결 | BLOCKED | CQ-04 | 예 |
 | CQ-08 | P1 | 신규 계산기 필수 명세·테스트 정책 | BLOCKED | CQ-04, CQ-05 | 예 |
@@ -45,10 +45,12 @@
 | CQ-19 | P1 | Reference 독립성 기준 + `computeResult` 결과 계약 어댑터 | BLOCKED | CQ-04, CQ-22 | 예 |
 | CQ-20 | P2 | Engine-Driven Content (예제·FAQ 수치 = 엔진 결과) | BLOCKED | CQ-07, CQ-11 | 예 |
 | CQ-21 | P2 | Release Manifest 기록 + 배포 경로 단일화 | BLOCKED | CQ-09 | 예 |
-| CQ-22 | P0 | 테스트 실행 경로 확보 (CQ-04 격리 러너 colorama/ctypes 또는 Node 전용 하네스) | READY (실행 승인 필요) | CQ-01 | 예 |
+| CQ-22 | P0 | 테스트 실행 경로 확보 (CQ-04 격리 러너 colorama/ctypes 또는 Node 전용 하네스) | PASS — LIMITED SCOPE (Node 권한 검증 범위 한정 — 전체 원본·운영 경로 접근 차단·OS 격리 UNVERIFIED, Docker STEP 6–21 DEFER) | CQ-01 | 승인됨 (CALCMATE-CQ22-LIMITED-PASS-PROMOTION-01, 2026-10-24) |
 | CQ-23 | P0 | Factory MVP 차용 기준 (dirty 파일 처리, 부품별 REUSE/ADAPT/DEFER) | READY (결정 필요) | — | 예 |
 
-다음 작업: **CQ-02 결과 검토(VERIFY → PASS 여부)**, 이후 CQ-10(GT6~GT8 독립 검토)·CQ-12(반올림·허용오차 계약) 착수 승인. 이 표의 "BLOCKED (조사 대기/설계 대기)"는 선행 조건 미충족 상태를 뜻하며 별도 상태값이 아니다.
+다음 작업 (2026-10-12 갱신; 2026-10-25 주석: CQ-02·CQ-03·CQ-04·CQ-22는 이후 제한 범위 PASS로 확정되어 위 "사람 확인" 대기는 해소됨 — 상태는 위 표 행이 기준이며 CQ-07 BLOCKED는 변경 없음): **CQ-02·CQ-03·CQ-04·CQ-22 사람 확인(VERIFY → PASS 여부)** — CQ-02는 격리 재검증 계획만 준비됨(재실행 미승인). 그다음 부동산 중개보수 관통 사례(로드맵 9.4, 정책 결정 3건 대기), CQ-05·CQ-06. CQ-07·10·11·12·19는 CQ-04 PASS 전까지 BLOCKED. 이 표의 "BLOCKED (조사 대기/설계 대기)"는 선행 조건 미충족 상태를 뜻하며 별도 상태값이 아니다.
+
+**배포 동결 (2026-10-12~):** 품질강화 기간 동안 계산기 공개·덮어쓰기 경로를 동결했다 — 서버 플래그(`data/workspace/DEPLOY_FREEZE`, P1 Deploy·P2 전체 재빌드·P7 calc_webapp 차단)와 CI 가드(`scripts/deploy_freeze_guard.py`, 기준선 `cec8f727` `_site` 계산기 파일 43개), 블로그 배포 Task 정지. 기준 커밋 `f5ae296`, 상세는 [공개안전_배포동결_기록_2026-10-12.md](공개안전_배포동결_기록_2026-10-12.md). 품질강화 완료는 배포 재개 승인이 아니다(해제는 별도 승인).
 
 CQ-18~CQ-23은 2026-10-11 로드맵 9절(Factory 최종 아키텍처 정렬 보강)에 따라 등록했다. 첫 관통 사례는 부동산 중개보수(로드맵 9.4)이며, 실행은 CQ-22 결정 후 진행한다.
 
@@ -84,7 +86,10 @@ CQ-18~CQ-23은 2026-10-11 로드맵 9절(Factory 최종 아키텍처 정렬 보�
 
 ### CQ-02 Production JS ↔ 독립 GT 비교 테스트 계획·범위 확정
 - **목적:** 사용자가 실제로 받는 `script.js`(`window.computeResult`) 결과를 독립 기대값과 비교하는 보고 전용 테스트의 범위를 확정한다.
-- **상태:** VERIFY (테스트 작성·실행 완료 보고, 사용자 검토 대기. 결과 존재만으로 전체 계산기 품질 검증 PASS로 보지 않음)
+- **상태:** PASS — 제한된 CQ-02 parity/evidence scope (2026-10-21, 사용자 승인 CALCMATE-CQ23-DECISION-01 선택지 A. 근거 CQ23-NEXT-STEP-23·25·26. 2026-10-19 Notion HOLD 결정 CALCMATE-CQ05-CQ02-HOLD-DECISION-01을 이 승인으로 해제)
+  - **범위:** 비교 테스트 범위·재현성 확정 + BMI 5건·부동산 중개보수 5건 기대값의 공식 출처 독립 재산출(10/10 일치)
+  - **한계:** 전체 계산기 품질 PASS 아님. Loan GT1–GT5는 **관찰 전용** — CQ-02 공식 PASS/FAIL 집계와 기대값 정확성 입증에 쓰지 않으며, 독립성·숫자 정확성은 PASS가 아님(CQ-10·CQ-19에서 계속 추적). Loan GT6–GT8 HOLD/UNRESOLVED 유지, IRP v2 제외 유지, 부동산 Contract `formula` 충돌은 CQ-18·로드맵 9.4에서 계속 추적
+  - (이전 상태: VERIFY — 테스트 작성·실행 완료 보고, 사용자 검토 대기)
 - **선행 Todo:** CQ-01
 - **승인 필요:** 승인됨 — CALCMATE-CALCULATOR-QUALITY-CQ02-JS-PARITY-TEST-01 (신규 테스트 파일 1개 작성과 해당 파일만 pytest 실행)
 - **허용 범위 (승인 시):** 신규 `tests/test_js_engine_expected_parity.py` 1개 작성, 해당 테스트와 기존 테스트 실행. 운영 코드·Registry·DB·배포 설정 변경 금지. 커밋 금지.
@@ -113,13 +118,23 @@ CQ-18~CQ-23은 2026-10-11 로드맵 9절(Factory 최종 아키텍처 정렬 보�
   - **IRP v2:** `_site` 스냅샷 미확보로 검증 범위에서 제외(UNRESOLVED). 스냅샷이 생기면 테스트가 실패해 범위 재검토를 요구
   - **검증하지 않은 것:** UI 표시 형식(`toLocaleString`, `comma()`)과 실제 DOM 동작 — DOM 스텁으로 `computeResult` 반환값만 확인
   - 실행·출력 문제(예외, null, NaN/Infinity, 필드 누락, 파싱 오류): 0건 보고
+- **증거 보강 (2026-10-21, CALCMATE-CQ23-NEXT-STEP-23·25·26):**
+  - 독립 재실행(NEXT-STEP-23): 같은 테스트 파일(sha256 `efc55fa47d774cd5`)을 `env -u CALCMATE_DASHBOARD_LOCAL_MODE`, `-p no:cacheprovider`, 저장소 밖 `--basetemp`로 1회 실행 → **4 passed, exit 0**. 사례별 결과가 위 기록과 동일, 실행 전후 보호 해시·git status(520) 동일
+  - Git 이력(NEXT-STEP-25): BMI test_cases는 `2e65e2ae`(2026-08-29), 부동산 test_cases는 `252c77c1`(2026-08-26)에서 최초 추가 후 변경 없음(부동산 Contract working tree 변경은 test_cases 외 필드만). 이력만으로는 원출처 미입증
+  - 기대값 출처 — BMI 5건: CDC "Calculating BMI"(https://www.cdc.gov/growth-chart-training/hcp/using-bmi/calculating-bmi.html, 2024-06-18) 산식 `kg / m²`로 운영 코드 없이 Decimal 수기 재산출 → 5/5 일치(22.49, 19.53, 30.86, 13.33, 37.5). 소수 2자리는 공식 출처가 아닌 제품 표시 규격(Registry `labor_af.yaml` review_checklist `round(…, 2)`)이며, 5건 모두 HALF_UP·HALF_EVEN·절사 결과가 같아 반올림 모드 영향 없음
+  - 기대값 출처 — 부동산 5건: 공인중개사법 시행규칙 제20조①·[별표 1] 주택 중개보수 상한요율(2021.10.19 신설, 국토교통부령 제1611호 2026.8.28 시행본, law.go.kr 확인)로 독립 재산출 → 5/5 일치(매매 3천만 0.6%=180,000 / 매매 5천만 0.5%=250,000 / 매매 3억 0.4%=1,200,000 / 임대차 3천만 0.5%=150,000 / 임대차 2억 0.3%=600,000, 한도액 미도달). 별표 1에 원 단위 반올림 규정 없음(5건 모두 정수). 금액은 법정 **상한**이며 실제 보수는 시·도 조례 범위 내 협의(제20조①)
+  - 별도 결함(CQ-02 완료 조건 아님): 부동산 Contract `formula`(`min(deal_amount×0.004, 800000)`)는 별표 1과 다르고 5건 모두 기대값과 불일치 — CQ-03 D 기존 기록과 같음. 로드맵 9.4 순서 5·CQ-18에서 처리. `deal_type` 1=매매·교환, 2=임대차 해석은 생성기 주석(`app_generator.py:689`) 기준 입력 인코딩
+  - 판정: CQ-02 완료 기준(대상·기대값 출처·tolerance 출처·제외 케이스·실행 환경 확정 + 범위 승인 ①–④) 전 항목 증거 확보 → **PASS 판정 근거 확보, 사람 확인 후 상태 변경**. 독립 정확성 범위는 BMI·부동산 각 5건에 한정되며, Loan GT 독립성(CQ-10·19)·GT6–8(HOLD)·IRP(제외)는 CQ-02 범위 밖으로 유지
 - **변경 파일:** `tests/test_js_engine_expected_parity.py` (신규, untracked)
 - **미해결 위험:** Contract 기대값의 출처(LLM 생성 여부) 미기록. Loan GT의 "VERIFIED_CALCULATOR" 출처는 운영 공식의 Python 사본이라 독립성이 약함(CQ-03 B) — 테스트 일치가 독립 정답 확립을 뜻하지 않음. 테스트가 dirty 파일 `modules/factory/engine/__init__.py`를 import 경로로 읽음(`compare_values` 재사용).
 - **다음 작업 ID:** CQ-04, CQ-10, CQ-12
 
 ### CQ-03 Factory 비교 유틸리티·GT 재사용성 확인
 - **목적:** Factory MVP 중 기존 라인에 그대로 쓸 수 있는 부분과 제약을 확정한다.
-- **상태:** VERIFY (정적 조사 완료, 런타임 동작은 미검증 — 사용자 검토 대기)
+- **상태:** PASS — 제한 범위 (2026-10-21, 사용자 승인 CQ23-NEXT-STEP-32 결정 1·3. 근거: 아래 정적 조사 + NEXT-STEP-30 현재 소스 재확인)
+  - **판정 유지:** `compare_values` = REUSE(숫자 출력 전용, tolerance 명시 필수, bool·문자열 기대값 금지) / GT loader·validator = REUSE(격리 목록 명시, 출처 독립성 별도 표시) / `run_parity_test`·`ParityReport` = 직접 사용 안 함 / `_js_smoke_test` = 테스트 하네스 패턴만 재사용 / **`QualityGateRunner` = DEFER**
+  - **한계:** CQ-03의 조사·판정 완료일 뿐, DEFER 대상의 구현 완료·Quality Gate Framework 완성·운영 준비·전체 품질 PASS가 아님. CQ-23의 Quality Gate Framework REUSE 제안은 미승인 제안으로 유지(결정 3=A)
+  - (이전 상태: VERIFY — 정적 조사 완료, 런타임 동작은 미검증, 사용자 검토 대기)
 - **선행 Todo:** CQ-01
 - **승인 필요:** 아니오 (읽기 전용)
 - **허용 범위:** 코드·데이터 읽기, 정적 분석
@@ -191,17 +206,32 @@ CQ-18~CQ-23은 2026-10-11 로드맵 9절(Factory 최종 아키텍처 정렬 보�
 
     한계: ① Contract 안의 단순 formula와 test_cases 기대값을 비교한 것이다. ② 실제 JS가 법령상 올바른 값을 내는지 검증한 결과가 아니다(법령 원문 대조 미실시). ③ 기대값 출처·독립성은 확인되지 않았다(Contract·JS 분기·`legal_master/realty.yaml`이 같은 커밋 `252c77c`에서 함께 추가됨). ④ CQ-02의 스냅샷 JS 5/5 정확 일치는 과거 실행 기록(2026-10-10T06:54Z, 에이전트 보고)이며 이번에 재실행하지 않았다. ⑤ Contract의 `formula_status: operator_confirmed`(샘플 전부 일치 시 부여되는 값)와 5/5 불일치의 모순은 **원인 미확인**으로 유지한다.
 - **REUSE 판정:** `compare_values` = REUSE(제약: 숫자 출력에만 사용, tolerance 명시 필수, bool·문자열 기대값 금지) / GT 데이터·loader = REUSE(제약: 격리 목록을 테스트에 명시, 출처 독립성 별도 표시) / `run_parity_test`·`ParityReport` = 사용 안 함(엔진 프로토콜 필요, 필드별 tolerance 무시, 0건 PASS) / `_js_smoke_test` = 직접 재사용 불가, 테스트 쪽 하네스 패턴 재사용 / `QualityGateRunner` = DEFER
+- **현재 소스 재확인 (2026-10-21, CALCMATE-CQ23-NEXT-STEP-30, 읽기 전용):** 위 인용은 working tree에서도 유효 — 줄 번호만 이동. `compare_values` 본문은 HEAD와 동일(`parity/__init__.py:118`, `import math` 추가로 +1). `GroundTruthGate`는 여전히 케이스 구조 검사만(`gates/__init__.py:192-215`). `QualityGateRunner`(`:524-`)는 SKIPPED·NOT_APPLICABLE을 실패로 집계하지 않고 `hold_required`는 CRITICAL FAIL만 반영. `gates/__init__.py`의 미커밋 변경은 EvidenceGate·GATE_REGISTRY(ApprovalGate lazy 등록)뿐. 운영 코드(`api`·`modules` 비-factory·`adapters`·`content`·`main.py`·`dashboard.py`)의 `modules.factory` import 0건 유지
+  - 참고(결정 대기): `docs/calculator_factory/CQ-23_FACTORY_MVP_COMPONENT_DECISION.md`(미승인 제안)는 Quality Gate Framework를 REUSE로 제안해 이 Todo의 `QualityGateRunner = DEFER`와 다름. CQ-23 승인 전까지 이 Todo 판정을 유지
 - **변경 파일:** 없음
 - **미해결 위험:** 절대 오차만 있는 비교가 금액 규모가 다른 계산기에 적합한지 미정(D6 정책). GT6 신규 의심. Loan GT 독립성 약함. IRP 연결 미확인. Contract 기대값 출처 미기록
 - **다음 작업 ID:** CQ-02 (결정 3건 후 승인), CQ-10 (GT6~8)
 
 ### CQ-04 실제 불일치·테스트 부족·판정 불가 식별
 - **목적:** 실제 JS 결과와 기대값의 불일치, 기대값이 없는 계산기, 판정할 수 없는 케이스를 목록화한다.
-- **상태:** BLOCKED
+- **상태:** PASS — 제한 범위 (2026-10-21, 사용자 승인 CQ23-NEXT-STEP-34. 근거: NEXT-STEP-33 원본 증거 대조 — D3=B 완료 기준 ①~⑥ 충족)
+  - **범위:** D3=B 완료 기준에 한정 — ① CQ-02 비교 결과(제한 PASS, Loan GT1–GT5 관찰 전용) ② 기대값 없는 계산기 목록 A ③ 판정 불가 목록 B ④ HEAD `1915c51` 격리 회귀 262 PASS(D1=A 제한 증거) ⑤ 기준선 유지 ⑥ 독립성 과제의 CQ-10·CQ-11·CQ-19 이관. 선행 CQ-02·CQ-03 제한 PASS(`QualityGateRunner` = DEFER 유지)
+  - **한계:** 262개 통과는 기존 테스트 기대값과의 일치일 뿐 계산 정확성·GT 독립성 증명이 아님(운영 JS를 직접 실행하는 테스트는 262개 중 23개). 전체 계산기 정확성·독립 Ground Truth 검증 완료가 아님. Loan GT1–GT5 독립성(CQ-10·CQ-19), GT6–GT8 HOLD, IRP v2 RETIRED, 부동산 Contract formula 충돌(CQ-18)은 계속 추적
+  - **증거 보존:** `C:\Users\연수\CalcMate_evidence\CQ23_CQ02-CQ04_evidence_2026-10-21\` (`cq02_rerun_23/`·`cq04_head_1915c51/` 189개 파일, `SHA256SUMS.txt` 189/189 OK)
+  - (이전 상태: BLOCKED — 2026-10-12 범위 확정(D3=B)과 증거 기록 완료, 회귀 검증 미완료로 BLOCKED 유지)
+- **범위 결정 (사용자 결정, 2026-10-12):**
+  - **D1=A** HEAD 범위 262 PASS를 **제한된 회귀 증거**로만 수용한다(테스트 기대값과의 일치이며 계산 정확성·기대값 독립성 증명이 아님). 개별 nodeid 수준의 v4↔HEAD 동등성은 미확인으로 남긴다.
+  - **D2=A** `tests/test_step28_193_car_tax_compute.py`(33개, 어떤 git ref에도 없음)는 HEAD 회귀 범위에서 제외하되 파일·v4 증거는 보존한다(폐기 아님).
+  - **D3=B** CQ-04는 확인된 범위와 누락·판정 불가 목록을 남기고 종료한다. 계산기별 독립 기대값 검증은 CQ-10(Loan GT6~8)·CQ-11(콘텐츠 예제)·CQ-19(독립성 기준·결과 계약)로 넘긴다.
+  - **IRP v1·v2 RETIRED** (2026-10-12): `test_irp_tax_credit_compute.py`·`test_irp_tax_credit_v2_compute.py`(untracked)는 회귀 범위에서 제외. 실패 원인은 커밋 5cb8800의 Registry 항목 삭제(CONFIRMED).
 - **선행 Todo:** CQ-02 (승인), CQ-03
+  - **선행 조건 현황 (2026-10-21, CALCMATE-CQ23-NEXT-STEP-30):** CQ-02 = PASS(제한 범위, Loan GT1–GT5 관찰 전용) / CQ-03 = VERIFY(인용 현재 소스 재확인 완료, 사람 확인 대기) / 완료 기준 ④ 회귀 증거 = v5 262 PASS는 HEAD `fae11676` 추출본 기준 — 이후 커밋 `27fdfef`(문서)·`1915c51`(`docs/registry/labor_af.yaml`·`docs/registry_auto.yaml` Loan 항목 변경)은 미포함. 2026-10-12 D1=A 수용과 2026-10-13 "회귀 검증 미완료" BLOCKED 정정이 공존하므로 현재 HEAD 기준 회귀 증거가 필요한지 사람 결정 필요 / CQ-04 자체 사람 확인 미완료
+  - **회귀 재검증 준비 (2026-10-21, CQ23-NEXT-STEP-31, 읽기 전용):** v5 원본 증거는 `C:\Users\연수\CalcMate_evidence\CQ-22_isolated_runner_2026-10-12\`에 보존 — `sha256sum -c SHA256SUMS.txt` 18/18 OK, 러너 `run_head_v5.py` sha256 `ce3cbdacb495bcf4…`(기록과 일치). `fae11676`→`1915c51` 차이는 `docs/registry/labor_af.yaml`(Loan `compute_rules` 3줄 삭제)·`docs/registry_auto.yaml`(Loan `field_labels`)·문서 1개뿐이며 v5 대상 테스트 12개 파일은 두 커밋에서 동일. 재실행 계획은 Notion NEXT-STEP-31 기록 — **실행 미승인**
+  - **선행 조건 갱신 (2026-10-21, CQ23-NEXT-STEP-32):** CQ-02 = PASS(제한) / CQ-03 = PASS(제한, Runner DEFER) / 완료 기준 ④ = HEAD `1915c51` 격리 회귀 262 PASS(아래 회귀 실행 증거 표, 승인된 1회 실행) → **선행 조건 충족**. 남은 것은 CQ-04 자체 사람 확인뿐이며, 그 전까지 상태는 BLOCKED 표기 유지(전환은 사용자 결정)
 - **승인 필요:** 예 (CQ-02 승인 범위로 실행)
 - **허용 범위:** CQ-02에서 승인된 테스트 실행
 - **완료 기준:** 계산기별 비교표(입력 / 기대 / JS 출력 / 차이 / 판정), 기대값 없는 계산기 목록, 판정 불가 사유 목록. 기존 테스트 회귀 없음. 기준선 유지.
+  - **D3=B 적용 후 완료 기준 (2026-10-12):** ① 확인된 범위의 비교 결과(CQ-02: BMI·부동산·Loan) ② 기대값 없는 계산기 목록(A) ③ 판정 불가 사유 목록(B) ④ HEAD 범위 회귀 증거(D1=A, 제한적) ⑤ 기준선 유지 ⑥ 미해결 독립성 과제의 후속 Todo 이관 기록. 전체 계산기 비교표·기대값 독립 출처는 이 Todo의 완료 기준이 아니다(CQ-10·11·19).
 - **검증 방법:** pytest 실행 명령과 출력 원문, 실행 전후 기준선 비교
 - **검증 결과와 증거:** 부분 결과만 있음 — CQ-02 테스트 보고서의 계산기별 비교표(BMI·부동산·Loan). 아래 완료 기준 미충족 항목 때문에 상태는 BLOCKED 유지(선행 CQ-02·CQ-03이 VERIFY)
   - 미충족: ① 기대값 없는 계산기 목록 미작성(Contract 없는 READY 계산기 3개, legacy 8개) ② 판정 불가 사유 정리 미완료(IRP v2 스냅샷 없음, Loan GT6~GT8) ③ "기존 테스트 회귀 없음" 미확인(기존 테스트 미실행)
@@ -231,10 +261,10 @@ CQ-18~CQ-23은 2026-10-11 로드맵 9절(Factory 최종 아키텍처 정렬 보�
 
       | # | 대상 | 사유 | 근거 상태 |
       |---|---|---|---|
-      | B-1 | `irp-tax-credit-v2` | `_site/irp-tax-credit-v2/` 스냅샷 없음, v3 Registry 미등록(`tax_af.yaml` 항목 0개). Contract 3건은 존재(`docs/contract_schema/registry.yaml` 인덱스에 포함). DB 레코드 존재 여부 미확인 | 스냅샷·Registry 부재 CONFIRMED / DB UNVERIFIED |
+      | B-1 | `irp-tax-credit-v2` (**2026-10-12 RETIRED** — 사용자 결정, 회귀 범위 제외) | `_site/irp-tax-credit-v2/` 스냅샷 없음, v3 Registry 미등록(`tax_af.yaml` 항목 0개). Contract 3건은 존재(`docs/contract_schema/registry.yaml` 인덱스에 포함). DB 레코드 존재 여부 미확인 | 스냅샷·Registry 부재 CONFIRMED / DB UNVERIFIED |
       | B-2 | Loan GT6·GT7·GT8 | 기대값 산술 불일치·출처 미확인으로 UNRESOLVED(CQ-03 B, `CQ-14_Loan_정책결정_기록.md` §3) | CONFIRMED(기록) / JS 관찰값은 HISTORICAL(CQ-02) |
       | B-3 | Loan 총 상환액·총이자 | tolerance(단일 vs 필드별)·반올림(RD-08)·총액 정의(TP-E) 미확정. CQ-14 문서의 후보는 `PROPOSED — AWAITING HUMAN APPROVAL`, 최종 승인 기록 공란 | CONFIRMED |
-      | B-4 | BMI·부동산 Contract 기대값 | 출처 필드 없음. 부동산은 기대값·JS 분기·legal_master가 같은 커밋 `252c77c` → 독립 GT 아님. BMI는 공식 산술과 일치(수기 확인), 출처는 미기록 | 출처 부재 CONFIRMED / 독립성 UNVERIFIED |
+      | B-4 | BMI·부동산 Contract 기대값 | **갱신 (2026-10-21, CQ23-NEXT-STEP-26·34):** ① 공식 출처 확인 — BMI 5건은 CDC 산식(kg/m²), 부동산 5건은 공인중개사법 시행규칙 제20조①·별표 1(2026.8.28 시행본)로 운영 코드 없이 독립 재산출해 10/10 일치. ② 제품 규격 — BMI 소수 2자리는 공식 출처가 아닌 제품 표시 규격(Registry `round(…, 2)`), 5건은 반올림 모드 영향 없음. ③ 미해결 — Contract에 출처 필드 없음(원 작성 경로·LLM 생성 여부 미기록), 부동산은 기대값·JS 분기·legal_master가 같은 커밋 `252c77c`(원 작성 경로의 독립성은 미입증), 5건 범위 밖 구간·경계는 B-7. (이전: 출처 필드 없음, BMI 공식 산술 일치·출처 미기록 — 출처 부재 CONFIRMED / 독립성 UNVERIFIED) | 공식 출처 대조 CONFIRMED(5+5건) / Contract 출처 메타데이터 부재 CONFIRMED / 원 작성 경로 독립성 UNVERIFIED |
       | B-5 | Loan GT 전체 | `VERIFIED_CALCULATOR` 출처가 운영 공식의 Python 재현(`tests/test_loan_calculator.py`) → 독립성 약함 | CONFIRMED(CQ-03 B) |
       | B-6 | 실행 결과 판정 불가 조건 | Node 없음·timeout·비정상 종료·결과 마커/JSON 오류·결과 개수 불일치(테스트 INCOMPLETE 실패), 예외·`null` 반환·NaN/Infinity·필드 누락·비숫자(사례별 문제 표시) — `tests/test_js_engine_expected_parity.py`(efc55fa47d774cd5)에 정의. CQ-02 실행에서 발생 0건 | 정의 CONFIRMED / 발생 0건 HISTORICAL |
       | B-7 | 부동산 기대값의 검증 범위 | 5건 중 한도액이 실제 적용되는 사례 0건, 9억 이상·임대 5천만~1억 구간 사례 없음, 5천만 경계는 `<`/`<=` 변경을 구분하지 못함 → 해당 구간·경계는 판정 불가 | CONFIRMED(정적 산술) |
@@ -243,13 +273,27 @@ CQ-18~CQ-23은 2026-10-11 로드맵 9절(Factory 최종 아키텍처 정렬 보�
 - **후속 과제 (CQ-02 결과에서 도출):**
   - Loan 총 상환액·총이자: 단일 `tolerance`와 필드별 tolerance(`tolerance_total_payment`·`tolerance_interest`) 중 어느 것을 판정 기준으로 쓸지 **미확정**. 필드별 허용오차 정책은 CQ-12에서 정하기 전까지 공식 판정에 쓰지 않음
   - 차이 원인 추정: 기대값은 "반올림한 월 상환액 × 회차", JS는 반올림 전 값 × 회차로 총액 계산(정적 확인, CQ-12에서 계약으로 확정 필요)
+- **회귀 실행 증거 (2026-10-12, CQ-22 격리 러너, scratchpad — 운영 경로 접근 0, 위반 0, 토큰 불변식 성립, temp JS 잔여 0, 실행 전후 기준선 동일):**
+
+  | 실행 | 입력 | 수집 | 결과 | 결과 JSON SHA-256 |
+  |---|---|---|---|---|
+  | v3 body | working tree 복제(dirty 5 + IRP 포함) | 331 | 325 PASS / 6 FAIL(IRP v1·v2 `test_e_negative_inputs_rejected`) | `74ebea72…` |
+  | v4 collect / body | working tree 복제, IRP 제외 | 295 | 295 PASS | `4787d66d…` / `c80cf13e…` |
+  | **v5 collect / body** | **HEAD `fae11676` `git archive` 추출본(174개 blob 일치)**, step28 NOT_IN_HEAD | **262** (T1/T2/T3 = 194/23/45) | **262 PASS / 0 / 0 / 0, NOT_RUN 0** | `4fd7b4e6…` / `2b0c3267…` |
+  | **2026-10-21 collect / body** (CQ23-NEXT-STEP-32, 사용자 승인 1회) | **HEAD `1915c51` `git archive` 추출본(174개 blob 일치, `core.autocrlf=false`)**. v5 추출본과의 차이는 `docs/registry/labor_af.yaml`·`docs/registry_auto.yaml` 2개뿐. 러너 = 보존본 v5(`ce3cbdac…`) + 승인된 3개 수정(FULL_SHA, manifest 재생성, `CALCMATE_DASHBOARD_LOCAL_MODE` 미설정 확인) → `f9e20e8d…` | **262** (194/23/45), collect_check MATCH | **262 PASS / 0 / 0 / 0, NOT_RUN 0**, pytest exit 0, 위반 0, 토큰 25/25, temp JS 24/24 제거, 추출본 전후 변경 0 | `7e508e38…` / `724b2e90…` |
+
+  - 2026-10-21 실행 위치: 세션 scratchpad `cq04_head_1915c51/` (manifest `aec2324a…`, tar `5c010aaf…`). 실행 전후 저장소 git status(520, 목록 해시 `cd38ccdc…`)·DEPLOY_FREEZE·운영 DB·config·TODO 해시 동일, 보존본 SHA256SUMS 18/18 유지. 러너 판정 `regression_success_declarable=false`(v5와 동일 — 테스트 기대값 일치일 뿐 계산 정확성·독립성 증명 아님, D1=A 제한 유지)
+
+  - v4↔HEAD 비교는 파일 단위만 가능(v4 JSON에 nodeid 없음): 공통 12개 파일 집계 동일. 차이는 step28 33개(NOT_IN_HEAD)뿐.
+  - 검증 범위: 운영 JS를 Node로 직접 실행한 테스트는 262개 중 23개(annual-leave-remaining)뿐. 67개는 JS 텍스트·Python 경로 검사, 172개(T1)는 Python mirror(정적 분류).
+  - 남은 한계: 기대값 독립 출처 UNVERIFIED, pytest·pyyaml 버전 미고정, HEAD 추출본 LF vs working tree CRLF.
 - **변경 파일:** (CQ-02에서) `tests/test_js_engine_expected_parity.py`
-- **미해결 위험:** 공개 중인 Loan에서 불일치가 나오면 즉시 보고(HOLD). 현재 GT1~GT5 월 상환액은 일치, GT6~GT8은 기대값 쪽 의심
-- **다음 작업 ID:** CQ-07, CQ-10, CQ-11, CQ-12
+- **미해결 위험:** 공개 중인 Loan에서 불일치가 나오면 즉시 보고(HOLD). 현재 GT1~GT5 월 상환액은 일치, GT6~GT8은 기대값 쪽 의심. Loan은 목록에서 숨겨졌지만 직접 URL은 공개 중(2026-10-12 확인, HTTP 200)
+- **다음 작업 ID:** 사람 확인(VERIFY → PASS), 이후 CQ-07, CQ-10, CQ-11, CQ-12, CQ-19
 
 ### CQ-05 SKIPPED·빈 테스트 세트의 PASS 처리 경로
 - **목적:** 실행되지 않은 검사나 빈 증거 목록이 통과로 처리되는 경로를 확정한다.
-- **상태:** VERIFY (정적 증거 확보, 재현 테스트와 차단 정책 미정)
+- **상태:** PASS (제한 범위, 2026-12-13 사용자 승인 D3) — 단일 Build·전체 재빌드 트리거 게이트에 한정. 계산기별 재빌드 QA·Tier2-B 정책·Step 8 인라인 요율은 범위 밖
 - **선행 Todo:** CQ-01
 - **승인 필요:** 예 (차단 정책은 사용자 결정)
 - **허용 범위:** 읽기 전용 분석. 코드 변경 금지.
@@ -264,6 +308,14 @@ CQ-18~CQ-23은 2026-10-11 로드맵 9절(Factory 최종 아키텍처 정렬 보�
   - `check_hold_rules`는 경고만 (`app_factory.py:392`)
 - **변경 파일:** 없음
 - **미해결 위험:** 재현 테스트 미실행
+- **비고 (2026-10-25, 상태 변경 없음):** 위 "허용 범위: 읽기 전용 분석. 코드 변경 금지"와 달리 `calculator_service.py` 등에 CQ-05 성격의 미커밋 변경이 존재한다(2026-10-15~16 Kilo 에이전트 세션, 일반 위임 아래 작성, 중단 후 테스트·결과 보고·Notion 기록 없음; 차단 정책 자체의 승인 기록 미발견). 상태는 VERIFY로 유지하며 충돌은 해소되지 않았다(FD-09).
+- **비고 (2026-12-13, 상태 VERIFY 유지 — PASS 승격은 사용자 결정 대기):** 사용자 승인 정책 5건(빈 qa_steps 차단, 비차단 skip은 스냅샷 디렉터리가 없을 때의 (8, no_prior_snapshot)만, Mode B test_cases 0건은 확정 불가, 빈 체크리스트 promote 거부, Mode A formula 확정 필요; `check_hold_rules`는 Soft 유지)에 따라 구현·테스트·커밋 완료.
+  - 단일 Build와 전체 재빌드가 공통 함수 `evaluate_build_qa_gate()`로 판정(`api/services/calculator_service.py`, `api/services/site_rebuild_service.py`). 전체 재빌드는 `prev_files`를 전달한다.
+  - `tests/test_app_factory_ai_02.py`의 옛 기대(test_cases 0건 확정·저장 허용)를 정책 3에 맞게 수정, 재빌드 게이트 테스트 15건 추가(`tests/test_gap_01_03.py`).
+  - 커밋 `e5577c3`(+ 의존 작업 CQ-06·07·24·배포동결·저장소 정책 동봉), `5233ded`, `fdc285d`. 미push, CI 미실행.
+  - 증거: `git archive HEAD` 격리 추출본에서 CQ-05 관련 테스트 전부 통과(gap_01_03 58, cq05_safe_batch 35, build_gate_skip_policy 35, app_factory_ai_02 51, mode_a_formula_confirm 13, pre_build_qa 3개 파일, calculator_auto_build_e2e 5 등).
+  - 남은 범위(별도 작업): 전체 재빌드의 계산기별 QA, Tier2-B 정책(직접 Build 차단 유지), Step 8 인라인 요율 미감지. 운영 절차는 `운영재개_런북.md`.
+- **비고 (2026-12-13, PASS 승격):** 사용자 승인(D3: CQ-05 → PASS 제한 범위)으로 VERIFY → PASS(제한 범위). 근거는 위 2026-12-13 비고의 구현·커밋·격리 테스트 증거. 운영 CI(push 후) 결과는 아직 없음.
 - **다음 작업 ID:** CQ-08, CQ-09
 
 ### CQ-06 YAML 파싱 실패의 법률·HOLD 게이트 우회
@@ -277,16 +329,20 @@ CQ-18~CQ-23은 2026-10-11 로드맵 9절(Factory 최종 아키텍처 정렬 보�
 - **검증 결과와 증거 (정적 증거):** `_read_yaml`이 모든 예외를 삼키고 `{}` 반환 (`modules/registry_loader.py:23-35`). 이 경우 `legal_gate`가 legacy 경로에서 `needs_human_legal` 없음 → 통과 (`:155-161`). `deploy_calculator`의 HOLD 판정도 `{}` 기준 (`calculator_service.py:619-626`).
 - **변경 파일:** 없음
 - **미해결 위험:** 재현 미실행. 차단으로 바꾸면 기존 계산기 배포가 함께 멈출 수 있음.
+- **비고 (2026-10-25, 상태 변경 없음):** `modules/registry_loader.py`의 예외 전파 수정과 `tests/test_registry_loader_type_safety.py`가 미커밋으로 존재하며 격리 사본에서 32 passed(사용자 보고). 원본 저장소 실행과 커밋·승인은 미확인이므로 VERIFY 유지.
 - **다음 작업 ID:** CQ-09
 
 ### CQ-22 테스트 실행 경로 확보
 - **목적:** 운영 파일에 닿지 않는 격리 환경에서 실제 생성 JS 검증과 기존 계산기 테스트(CQ-04 ③)를 실행할 수 있게 한다.
-- **상태:** READY (실행 승인 필요) · **선행:** CQ-01 · **승인 필요:** 예
+- **상태:** PASS — LIMITED SCOPE (2026-10-24, CALCMATE-CQ22-LIMITED-PASS-PROMOTION-01. 이전: TODO VERIFY (2026-10-12 — 실행 기록 확보, 사람 확인 대기) / Notion HOLD) · **선행:** CQ-01 · **승인 필요:** 승인됨 (2026-10-24)
+- **제한 범위 PASS 근거와 한계 (2026-10-24):** 근거 — CALCMATE-CQ22-NODE-PERMISSION-CLOSE-02(Node `--permission` 강제 차단: 원본 worktree 읽기 `ERR_ACCESS_DENIED` 거부, 허용 경로 대조군 성공, HEAD `1915c51` 격리 회귀 262 PASS·위반 0·node 실행 24/24 권한 모드, 보호 대상 8,152개 내용 해시 전후 동일)와 CALCMATE-CQ22-LIMITED-PASS-EVIDENCE-VERIFY-01(`EVIDENCE VERIFIED — LIMITED SCOPE`). 증거 폴더 `C:\Users\연수\CalcMate_evidence\CQ-22_node_permission_2026-10-24\`(`final_snapshot.json` SHA-256 `6b4f47c144c595dbdb48b321e2f2417acd691aae3cfd87b5c17c6caa1c77d5a4`). 한계 — 전체 원본·운영 경로 접근 차단 `UNVERIFIED`, OS 수준 격리·네이티브 애드온·Node 외부 프로세스 경계 `UNVERIFIED`, Docker STEP 6–21 `DEFER`, `DEPLOY_FREEZE` `ACTIVE`. 이 판정은 OS 전체 격리나 모든 경로의 접근 0건을 의미하지 않는다.
 - **배경 (2026-10-11 기록):** CQ-04 격리 러너(scratchpad `cq04_run/`, `--noconftest` + audit hook)에서 pytest 시작 단계의 `_pytest/capture.py:78 _colorama_workaround()`가 colorama → ctypes → `kernel32` 로드를 일으켜 `ctypes.dlopen` 차단에 걸림. 테스트 0건 실행(CQ04-ISOLATED-REGRESSION-RUN-01, CTYPES-DIAGNOSTIC-RUN-01, COLORAMA-IMPORTER-TRACE-01).
 - **선택지:** ① colorama import만 `ImportError`로 거절하는 `sys.meta_path` finder를 둔 새 러너(설계 완료: COLORAMA-IMPORT-BLOCK-DESIGN-01, 차단 규칙 무변경) ② pytest 없이 Node만으로 GT와 스냅샷 JS를 비교하는 하네스 ③ 별도 OS 격리
 - **완료 기준:** 선택한 경로로 audit 위반 0건, 원본·운영 경로 접근 0건, 보호 기준선 불변이 증명된 1회 실행 기록
 - **검증 결과와 증거:** 없음(설계·진단만) · **변경 파일:** 없음
-- **미해결 위험:** audit hook·finder는 보안 경계가 아님. pytest 버전 미고정
+  - **갱신 (2026-10-12):** 선택지 ①(colorama 거절 finder) 계열로 해결. 격리 러너 v3(pending-token + temp-JS 상태 머신) → v4(IRP 제외) → v5(HEAD `git archive` 추출본, 추출본 해시 사전·사후 검증, 모듈 출처 검사, 사전조건 실패 시 결과 JSON 미생성)로 실행. 각 실행에서 audit 위반 0, 원본·운영 경로 접근 0, 토큰 issued = consumed, temp JS 잔여 0, 실행 전후 보호 기준선 동일. 결과는 CQ-04 "회귀 실행 증거" 표. 러너·결과는 세션 scratchpad에 있으며 저장소에 포함하지 않음(v5 러너 SHA-256 `ce3cbdac…`).
+- **미해결 위험:** audit hook·finder는 보안 경계가 아님. pytest 버전 미고정. 러너가 저장소 밖(scratchpad)에 있어 재현하려면 재작성 또는 저장소 편입 결정 필요. v3/v4의 사전조건 실패 시 결과 JSON 생성 결함은 v5에서만 수정됨
+- **비고 (2026-10-25, 상태 변경 없음):** Notion 허브의 2026-10-13~10-24 기록에 남은 `VERIFY / EVIDENCE_INSUFFICIENT / HOLD` 표기는 STALE이며, 2026-10-24 PROMOTION-01과 2026-10-25 CONFIRM-01로 PASS — LIMITED SCOPE가 유효하다. CQ-22 게이트 설계서(개정 C·통합 설계서)는 `DESIGN DRAFT — 미승인`이며 이 상태와 별개다(FD-09).
 - **다음 작업 ID:** CQ-04, CQ-19
 
 ### CQ-23 Factory MVP 차용 기준
@@ -295,6 +351,7 @@ CQ-18~CQ-23은 2026-10-11 로드맵 9절(Factory 최종 아키텍처 정렬 보�
 - **현재 사실 (2026-10-11):** 운영 코드의 `modules.factory` import 0건. dirty 파일 3개(`engine/__init__.py`, `release/__init__.py`, `semantics/__init__.py`)는 CQ-01 기록 해시 그대로. `parity` import 시 dirty `engine` 모듈이 함께 로드됨.
 - **완료 기준:** 부품별 차용 판정표 + dirty 파일 처리 결정 기록
 - **검증 결과와 증거:** 없음 · **변경 파일:** 없음
+- **비고 (2026-10-25, 상태 변경 없음):** `docs/calculator_factory/CQ-23_FACTORY_MVP_COMPONENT_DECISION.md`의 REUSE(Engine Protocol, Quality Gate Framework)/ADAPT(MortgageMath, CQ-12 확정 전 착수 보류)는 "승인 대기"로 기록되어 있으며 승인 기록은 확인되지 않았다. 게이트 수 표기는 문서마다 12/13/14로 달라 정합화 대상이다(FD-02, FD-09).
 - **다음 작업 ID:** CQ-18, CQ-19, CQ-20, CQ-21
 
 ---
@@ -309,6 +366,7 @@ CQ-18~CQ-23은 2026-10-11 로드맵 9절(Factory 최종 아키텍처 정렬 보�
 - **검증 방법:** 기존·신규 테스트 실행 결과, 전 계산기 Build dry-run 비교
 - **검증 결과와 증거:** 없음 · **변경 파일:** 없음
 - **미해결 위험:** Build 시간 증가, Node 의존성
+- **비고 (2026-10-25, 상태 변경 없음):** 위 "변경 파일: 없음"은 미갱신 상태다. 2026-10-25 사용자 결정 6개(CALCMATE-CQ07-ENGINE-PARITY-ADVISORY-DECISIONS-AND-IMPLEMENTATION-INSTRUCTION-01)에 따라 `modules/engine_parity.py`, `tests/test_engine_parity_advisory.py`(미추적)와 `api/services/calculator_service.py`의 3 hunk(+11줄)가 ADVISORY(blocking=false)로 구현되었다. 결정 6에 따라 TODO·CQ 상태는 변경하지 않았고 BLOCKED를 유지한다. 테스트는 격리 사본 기준(56 passed)이며 원본 저장소 실행은 UNVERIFIED, GT 독립성 UNVERIFIED, tolerance 0.0은 임시값.
 - **다음 작업 ID:** CQ-09, CQ-15
 
 ### CQ-08 신규 계산기 필수 명세·테스트 정책
@@ -442,12 +500,34 @@ CQ-18~CQ-23은 2026-10-11 로드맵 9절(Factory 최종 아키텍처 정렬 보�
 - **목적:** 배포마다 구성요소 버전(spec·evidence·parameter·engine·content·validation)을 기록하고, 승인 확인 없이 배포되는 경로를 정리한다(H-NEW-03, 로드맵 9.1 원칙 12).
 - **상태:** BLOCKED · **선행:** CQ-09 · **승인 필요:** 예
 - **현재 사실 (2026-10-11):** FastAPI `deploy_calculator`는 승인 해시 확인. GitHub Actions `deploy.yml`은 master push의 `_site/**`·`modules/**` 변경으로 배포하며 CI·승인과 연결되지 않음.
+- **갱신 (2026-10-12, 커밋 `f5ae296`):** 임시 조치로 배포 동결 적용 — `deploy.yml`에서 `modules/**` 트리거 제거, 업로드 전 계산기 파일 기준선 가드 추가, 서버 동결 플래그(P1·P2·P7 차단). 이는 동결 장치이며 이 Todo의 manifest·승인 결속(P0 설계 M1~M3) 구현을 대신하지 않는다. 승인은 여전히 in-memory(재시작 시 소실, 감사 기록 없음).
 - **재사용 후보:** `modules/factory/release/` (VersionBundle·ReleaseManifest·Validator) — CQ-23 판정 후
 - **완료 기준:** manifest 기록 + 승인 없는 배포 경로 차단(또는 명시적 예외) 테스트
 - **검증 결과와 증거:** 없음 · **변경 파일:** 없음
 - **다음 작업 ID:** CQ-14, CQ-15
 
 ---
+
+## Factory 설계 정합화 (FD-01 ~ FD-10, 2026-10-25 신설)
+
+- 근거: CALCMATE-FACTORY-DESIGN-REVIEW-01(PARTIAL_REDESIGN_RECOMMENDED), CALCMATE-FACTORY-DESIGN-REVIEW-02-SSOT-RECONCILIATION-01, 승인 기록 CALCMATE-ROADMAP-TODO-RECONCILIATION-01(2026-10-25 사용자 승인). 로드맵 [10절](계산기_품질강화_로드맵.md)의 R1~R6 단계와 대응한다. 내용은 사용자 제공 보고와 Notion 기록 기준이며 독립 재검증이 아니다.
+- 기존 CQ 번호와 상태는 유지한다. FD 항목은 기존 CQ를 대체하지 않고, 상태는 위 [상태 정의](#상태-정의)의 6종을 정식 상태로 쓴다. "작업 분류"는 보조 표기(READY_TO_DESIGN / READY_TO_IMPLEMENT / IN_PROGRESS / VERIFY / BLOCKED / HOLD / DEFERRED / DONE_WITH_EVIDENCE)이며 READY_TO_IMPLEMENT는 선행 승인과 증거가 확인된 경우에만 쓴다. 현재 READY_TO_IMPLEMENT인 항목은 없다.
+- 모든 FD 항목 공통 금지: 코드·테스트·Registry·GT·Evidence 파일 수정, 테스트·빌드·설치, Git stage/commit/push, 배포, `DEPLOY_FREEZE` 해제, 서비스 재시작·운영 접근. 방향 기록을 구현 승인으로, 미결정 정책을 확정으로 취급하지 않는다. 모든 FD 항목의 허용 범위는 읽기 전용 조사와 문서·결정안 작성이며, 문서 파일 반영과 Notion 기록은 항목별 승인 후에만 한다.
+
+| ID | 작업명 | 상태 / 작업 분류 | 우선순위 | 근거 | 선행 | 완료 판정 기준 | 사용자 결정 | 다음 실행 작업 |
+|---|---|---|---|---|---|---|---|---|
+| FD-01 | 결정 식별자 계보 정리표(CQ-18 DEC·PC·Q / Evidence D-01~D-08 / 개정 C D1~D7 / CQ-22 Q1~Q6·D1~D6) | READY / READY_TO_DESIGN | 1 | REVIEW-02 6.4: 같은 번호가 서로 다른 목록 | — | 계보별 ID·내용·상태·출처가 한 표에 정리됨 | 불필요 | 정리표 초안 작성(문서 반영은 승인 후) |
+| FD-02 | Factory 게이트 수 12/13/14 불일치 정합 | READY / READY_TO_DESIGN | 2 | 코드: `GATE_REGISTRY` 정적 13개(HEAD 동일) + 지연 등록 `ApprovalGate`; Notion MVP 12개; CQ-23 12+1 | — | 문서별 표기를 코드 사실과 대조한 정합안 | 불필요 | 문서별 표기 위치 목록화 |
+| FD-03 | DEC-06 게이트 필수성·ERROR/SKIPPED/NOT_APPLICABLE 매핑 결정안 | READY / READY_TO_DESIGN | 1 | PC-06·PC-07 방향 승인(설계 한정), Q1 방향 승인, Q2 PENDING, Q3 조건부, Q4 PENDING(DEC-06 의존); 코드 `is_critical_fail()`은 CRITICAL FAIL만 인정 | FD-01 | Spec별 필수/선택/조건부 게이트 분류와 상태 매핑이 사용자 결정 가능한 형태로 정리 | 필요 | 결정 패키지(FD-10)에 포함 |
+| FD-04 | READY 승격 완전 조건·승인 버전 결속 결정안 | READY / READY_TO_DESIGN | 1 | `promote_to_ready`는 체크리스트·Mode A 확정·법률 분류만 확인, Evidence·GT·엔진 비교·게이트 결과·승인 대상 버전 결속은 미확인; CQ-22 통합 설계서는 DESIGN DRAFT 미승인 | FD-03 | READY 필요·충분조건 문서와 승인 버전 결속 방식 | 필요 | 결정 패키지(FD-10)에 포함 |
+| FD-05 | 기존 READY 7개 계산기 재검증·차단 정책 | HOLD / HOLD | 3 | 개정 C §8·D5 BLOCKED_PENDING_DECISION: 상태 자동 변경 금지, 조기 반환으로 승격 게이트를 거치지 않음 | FD-04 | 재검증 방식(읽기 전용 감사 / build 차단 / HOLD 전환) 결정 | 필요 | 결정 대기. 운영 영향이 있어 `DEPLOY_FREEZE` 해제와 무관하게 별도 승인 |
+| FD-06 | Tier 3체계 대응표·Risk/Complexity 원천 결정안 | READY / READY_TO_DESIGN | 2 | 개정 C D2·D3: Registry 숫자 tier / Contract `TierN-X` / Factory `S/C/R` 대응 없음, risk·complexity 원천 없음 | FD-01 | 대응표와 원천 후보가 비교표로 정리 | 필요 | 결정 패키지(FD-10)에 포함 |
+| FD-07 | Evidence 연결 설계(출처·시행일·스냅샷·검증 이력·승인 기록, 근거 없는 계산기 처리) | BLOCKED / BLOCKED | 2 | 레지스트리 `evidence_ref` 0건, `legal_master` 시행일 필드 0건; Factory `evidence/` 모델은 운영 미연결; D-01~D-08 방향은 SSOT-01 기록, 구현 미승인; B+ 모델과 v1.x 설계의 권위 관계 미확인 | FD-06, FD-08, OD-01(Loan 공식 출처) | 설계안 승인(구현 승인과 별개) | 필요 | FD-08 완료 후 재평가 |
+| FD-08 | Evidence D-01~D-08 원본 승인 기록·R1–R13 원문 확보 | VERIFY / VERIFY(EVIDENCE_REQUIRED) | 2 | REVIEW-02: 방향은 확인, 원본 승인 기록·번호 목록 원문 미확인(`NOT_FOUND_IN_SEARCHED_SCOPE`) | — | 원문 위치·날짜·승인 문구가 확인되거나 부재가 명시적으로 기록됨 | 불필요 | Notion 해당 페이지 열람(읽기 전용) |
+| FD-09 | CQ-22 개정 C·통합 설계서, CQ-23 REUSE/ADAPT, CQ-05 미커밋 구현의 승인 상태 확인 | VERIFY / VERIFY | 3 | 설계서 두 건 `DESIGN DRAFT — 미승인`; CQ-23 승인 대기; CQ-05는 일반 위임 아래 작성되어 TODO 범위와 충돌 | — | 항목별 승인됨/미승인/철회가 기록으로 확인됨 | 필요 | 승인 의사 확인 질문 정리 |
+| FD-10 | 통합 정책 결정 패키지(FD-03·04·06·07 묶음) | HOLD / HOLD | 1 | 지시서 §8 | FD-01~FD-04, FD-06 | 사용자 결정이 한 번에 가능한 질문 묶음 | 필요 | 선행 완료 후 제출 |
+
+**유지되는 미결정(자동 확정 금지):** DEC-06 게이트 필수성·ERROR/SKIPPED/NOT_APPLICABLE 매핑 · READY 승격 완전 조건과 승인 버전 연결 · 기존 READY 7개 재검증 · 3체계 Tier 대응표와 Risk/Complexity 원천 · Evidence D-01~D-08 원본 승인 근거와 R1–R13 원문 · CQ-22 설계서·CQ-23 REUSE/ADAPT 승인 상태 · 게이트 수 12/13/14 불일치 · 독립 GT와 Loan 공식 출처 미확보(OD-01 NOT SECURED, GT6~GT8 기존 상태 보존, 반올림 확정 전 mortgagemath 적용 보류) · CQ-18 진입 조건 C18-1~C18-6 UNRESOLVED.
 
 ## 변경 이력
 
@@ -465,3 +545,45 @@ CQ-18~CQ-23은 2026-10-11 로드맵 9절(Factory 최종 아키텍처 정렬 보�
 | 2026-10-11T11:20Z | CQ-03 | VERIFY 유지 | 같은 작업: 부동산 Contract formula ↔ test_cases 불일치 "5건 중 4건" → "5건 모두"로 정정(현재 Contract 파일 직접 산술). 법령 정확성·기대값 출처는 미검증, CQ-02 재실행 없음 |
 | 2026-10-11T11:20Z | CQ-04 | BLOCKED 유지 | 같은 작업: 기대값 없는 계산기 목록(A)·판정 불가 사례 목록(B) 정적 작성. ③ 기존 테스트 회귀 미확인으로 완료 기준 미충족 |
 | 2026-10-11T14:00Z | CQ-18~CQ-23 | (신규) | 사용자 지시로 로드맵 9절(Factory 최종 아키텍처 정렬 보강) 추가와 함께 등록. CQ-18·19·20·21 BLOCKED, CQ-22 READY(실행 승인 필요), CQ-23 READY(결정 필요). 기존 CQ-01~17 상태 변경 없음 |
+| 2026-10-12T08:05Z | CQ-22 | READY → VERIFY | 격리 러너 v3/v4/v5 실행 기록(위반 0·운영 접근 0·기준선 불변). PASS는 사람 확인 후 |
+| 2026-10-12T08:05Z | CQ-04 | BLOCKED → VERIFY | 사용자 결정 D1=A·D2=A·D3=B·IRP 폐기 반영, 완료 기준을 D3=B로 조정, HEAD `fae11676` 262 PASS(v5)를 제한된 회귀 증거로 기록. PASS는 사람 확인과 선행 CQ-02·03 PASS 후. 사용자 TODO 반영 승인(D5) |
+| 2026-10-12T08:05Z | CQ-02·CQ-03 | VERIFY 유지 | 증거 검토(CQ02-CQ03-EVIDENCE-REVIEW-01): 둘 다 PARTIAL_EVIDENCE. CQ-02 테스트 파일·Loan GT JSON은 untracked이고 dirty `modules/factory/engine`을 import, 독립 재실행 없음. CQ-03 코드 인용은 현재 파일과 일치(운영 runtime import 0건, CI 스크립트는 사용) |
+| 2026-10-12T08:05Z | CQ-21 | BLOCKED 유지 | 배포 동결(`f5ae296`) 사실 추가. manifest 구현을 대신하지 않음 |
+| 2026-10-13T03:42Z | CQ-18 | HOLD 유지 | COUNT-INTEGRITY-EXCEPTION-AND-CLOSE-03: 종합 상태 HOLD, U-01~U-04 UNRESOLVED, D1~D6 결정 미완료. 감사 범위 종료와 품질 문제 해결 완료 구분. 미해결 항목 PASS로 변경하지 않음 |
+| 2026-10-13T03:42Z | 전체 | PARTIAL 기록 | PROJECT-DOCUMENTATION-AND-HANDOFF-INVENTORY-01: 결과 PARTIAL. CALCMATE-CURRENT-STATE.md 최신성 문제, docs/archive/README_CURRENT.md 최신성 문제, AGENT_HANDOFF.md 미확인 기록. 독립 검증 불충분한 내용은 확정 사실로 기록하지 않음. 누락 문서 신규 생성 안 함 |
+| 2026-10-13T03:27Z | CQ-04 | 모순 조사 | DOCUMENT-STATUS-DISCREPANCY-READONLY-01: TODO 내부 VERIFY 표기와 본문 BLOCKED 유지 충돌 사실 기록. 로드맵 CQ-04 상태 미명시는 내부 충돌과 구분. 읽기 전용 조사는 정정/회귀 완료로 취급하지 않음 |
+| 2026-10-13T03:33Z | CQ-04 | BLOCKED 정정 | CQ04-STATUS-DOCUMENT-CORRECTION-01: 상태 VERIFY → BLOCKED 정정. 정정 사유: 회귀 검증 미완료. 요약 표와 본문 상태 일치 정정. 작업 결과 PASS는 문서 정정 작업의 PASS. 실제 회귀 검증 완료 아님. BLOCKED 유지 |
+| 2026-10-13T03:42Z | CQ-18 | HOLD 유지 | COUNT-INTEGRITY-EXCEPTION-AND-CLOSE-03: 종합 상태 HOLD, U-01~U-04 UNRESOLVED, D1~D6 결정 미완료. 감사 범위 종료와 품질 문제 해결 완료 구분. 미해결 항목 PASS로 변경하지 않음 |
+| 2026-10-13T03:42Z | 전체 | PARTIAL 기록 | PROJECT-DOCUMENTATION-AND-HANDOFF-INVENTORY-01: 결과 PARTIAL. CALCMATE-CURRENT-STATE.md 최신성 문제, docs/archive/README_CURRENT.md 최신성 문제, AGENT_HANDOFF.md 미확인 기록. 독립 검증 불충분한 내용은 확정 사실로 기록하지 않음. 누락 문서 신규 생성 안 함 |
+| 2026-10-13T03:27Z | CQ-04 | 모순 조사 | DOCUMENT-STATUS-DISCREPANCY-READONLY-01: TODO 내부 VERIFY 표기와 본문 BLOCKED 유지 충돌 사실 기록. 로드맵 CQ-04 상태 미명시는 내부 충돌과 구분. 읽기 전용 조사는 정정/회귀 완료로 취급하지 않음 |
+| 2026-10-13T03:33Z | CQ-04 | BLOCKED 정정 | CQ04-STATUS-DOCUMENT-CORRECTION-01: 상태 VERIFY → BLOCKED 정정. 정정 사유: 회귀 검증 미완료. 요약 표와 본문 상태 일치 정정. 작업 결과 PASS는 문서 정정 작업의 PASS. 실제 회귀 검증 완료 아님. BLOCKED 유지 |
+| 2026-10-13T03:34Z | CQ-18 | HOLD 유지 | COUNT-INTEGRITY-EXCEPTION-AND-CLOSE-03: 종합 상태 HOLD, U-01~U-04 UNRESOLVED, D1~D6 결정 미완료. 감사 범위 종료와 품질 문제 해결 완료 구분. 미해결 항목 PASS로 변경하지 않음 |
+| 2026-10-13T03:35Z | 전체 | PARTIAL 기록 | PROJECT-DOCUMENTATION-AND-HANDOFF-INVENTORY-01: 결과 PARTIAL. CALCMATE-CURRENT-STATE.md 최신성 문제, docs/archive/README_CURRENT.md 최신성 문제, AGENT_HANDOFF.md 미확인 기록. 독립 검증 불충분한 내용은 확정 사실로 기록하지 않음. 누락 문서 신규 생성 안 함 |
+| 2026-10-13T03:27Z | CQ-04 | 모순 조사 | DOCUMENT-STATUS-DISCREPANCY-READONLY-01: TODO 내부 VERIFY 표기와 본문 BLOCKED 유지 충돌 사실 기록. 로드맵 CQ-04 상태 미명시는 내부 충돌과 구분. 읽기 전용 조사는 정정/회귀 완료로 취급하지 않음 |
+| 2026-10-13T03:33Z | CQ-04 | BLOCKED 정정 | CQ04-STATUS-DOCUMENT-CORRECTION-01: 상태 VERIFY → BLOCKED 정정. 정정 사유: 회귀 검증 미완료. 요약 표와 본문 상태 일치 정정. 작업 결과 PASS는 문서 정정 작업의 PASS. 실제 회귀 검증 완료 아님. BLOCKED 유지 |
+| 2026-10-21 | CQ-02 | VERIFY 유지 (증거 추가) | CQ23-NEXT-STEP-23·25·26: 독립 재실행 4 passed, test_cases Git 이력, BMI(CDC 산식)·부동산(별표 1) 5+5건 독립 재산출 전부 일치. 완료 기준 전 항목 증거 확보 — PASS 전환은 사람 확인 후 |
+| 2026-10-21 | CQ-02 | VERIFY → PASS (제한 범위) | CALCMATE-CQ23-DECISION-01: 사용자 선택지 A 명시 승인(2026-10-21) — Loan GT1–GT5 관찰 전용, 공식 집계·정확성 입증 제외, 독립성·정확성은 CQ-10/CQ-19 추적. 근거 CQ23-NEXT-STEP-23·25·26. 2026-10-19 Notion HOLD 결정(CQ05-CQ02-HOLD-DECISION-01, 이 TODO에 미반영이었음)을 이 승인으로 해제. 범위: parity/evidence scope 한정, 전체 품질 PASS 아님. GT6–GT8 HOLD, IRP v2 제외, 부동산 formula 충돌(CQ-18) 유지 |
+| 2026-10-21 | CQ-03 | VERIFY 유지 (증거 추가) | CQ23-NEXT-STEP-30: 정적 인용을 현재 working tree에서 재확인(줄 번호 이동만, 동작·운영 import 0건 동일). CQ-23 제안(Runner REUSE)과의 차이 기록. PASS는 사람 확인 후 |
+| 2026-10-21 | CQ-04 | BLOCKED 유지 (요약표 정정) | CQ23-NEXT-STEP-30: 요약표 VERIFY 표기를 2026-10-13 정정 결정대로 본문 BLOCKED와 일치. 남은 차단: CQ-03 사람 확인, 회귀 증거 기준 커밋(`fae11676` vs 현재 `1915c51`) 결정, CQ-04 사람 확인 |
+| 2026-10-21 | CQ-03 | VERIFY → PASS (제한 범위) | CQ23-NEXT-STEP-32 사용자 결정 1·3: REUSE/DEFER 판정 유지, `QualityGateRunner` = DEFER, CQ-23 REUSE 제안 미승인 유지. 조사·판정 완료이며 구현·운영 준비·전체 품질 PASS 아님 |
+| 2026-10-21 | CQ-04 | BLOCKED 유지 (선행 조건 충족) | CQ23-NEXT-STEP-32 결정 2: HEAD `1915c51` 격리 회귀 1회 — 262 PASS / 0 FAIL / 0 ERROR / 0 SKIP, 위반 0, 저장소·보호 상태 불변. 선행 조건(CQ-02·CQ-03 PASS, 현재 HEAD 회귀 증거) 충족. CQ-04 PASS는 사람 확인 후 |
+| 2026-10-21 | CQ-04 | BLOCKED → PASS (제한 범위) | CQ23-NEXT-STEP-34 사용자 승인: NEXT-STEP-33 원본 증거 대조로 D3=B 완료 기준 ①~⑥ 충족. 범위는 D3=B·제한 CQ-02/CQ-03·HEAD `1915c51` 회귀(262 PASS, 테스트 기대값 일치)에 한정 — 계산 정확성·GT 독립성 PASS 아님, `QualityGateRunner` = DEFER 유지. 같은 작업에서 본문 상태 문구 정정, B-4 갱신(공식 출처 확인/제품 규격/미해결 구분), 증거 보존 복사(`CalcMate_evidence\CQ23_CQ02-CQ04_evidence_2026-10-21\`, 189/189 일치) |
+| 2026-10-24 | CQ-22 | VERIFY (TODO) / HOLD (Notion) → PASS — LIMITED SCOPE | CALCMATE-CQ22-LIMITED-PASS-PROMOTION-01 사용자 지시. 근거 NODE-PERMISSION-CLOSE-02 + EVIDENCE-VERIFY-01(`EVIDENCE VERIFIED — LIMITED SCOPE`). 범위는 Node 권한 검증에 한정 — 전체 원본·운영 경로 접근 차단·OS 격리·Node 외부 프로세스 경계 UNVERIFIED, Docker STEP 6–21 DEFER, `DEPLOY_FREEZE` ACTIVE 유지 |
+| 2026-10-25 | 전체 (FD-01~FD-10 신설) | (신규) — 기존 CQ 상태 변경 없음 | CALCMATE-ROADMAP-TODO-RECONCILIATION-01(사용자 승인 2026-10-25), CALCMATE-FACTORY-DESIGN-REVIEW-01/02 반영. FD 절 신설, CQ-05·06·07·22·23 비고 추가, 후속 작업 상태 갱신. CQ-05 VERIFY·CQ-07 BLOCKED·CQ-22 PASS(제한)·CQ-23 READY(결정 필요) 유지. 로드맵 3.1 주석·8절 행·9.6b·9.7·10절 추가. 코드·테스트·Registry·GT·Evidence 변경 없음 |
+| 2026-12-13 | CQ-05 | VERIFY 유지 (구현·커밋 증거 추가) | 단계 A·B(사용자 승인): 공통 Build QA 게이트, 재빌드 게이트 통일, AI_02 테스트 정책 3 정합, 커밋 e5577c3·5233ded·fdc285d(미push). 격리 추출본 테스트 PASS. PASS 승격은 사용자 결정 대기. 운영 절차 `운영재개_런북.md` 신설 |
+| 2026-12-13 | CQ-05 | VERIFY → PASS (제한 범위) | 사용자 승인 D3. 범위: 단일 Build·전체 재빌드 트리거의 공통 QA 게이트. 계산기별 재빌드 QA·Tier2-B·Step 8 인라인 요율 제외. CI 미실행(미push) |
+
+## 후속 작업 상태
+
+(2026-10-25 갱신. 아래 이전 목록은 이력으로 보존한다.)
+
+1. **FD-01 결정 식별자 계보 정리표** — 다음 실행 가능(READY_TO_DESIGN, 사용자 결정 불필요)
+2. **FD-02 게이트 수 불일치 정합** — 다음 실행 가능(READY_TO_DESIGN)
+3. **FD-08 Evidence D-01~D-08 원본 승인 기록 확인** — 읽기 전용 조사 가능(VERIFY)
+4. **FD-10 통합 정책 결정 패키지(DEC-06·READY 조건·Tier 대응·Evidence 연결)** — FD-01~FD-04, FD-06 완료 후 제출
+5. **"AGENT_HANDOFF.md" 신규 작성 여부 결정** — 대기 중 (핸드오프 문서 부재로 다음 에이전트 연속성 위험)
+6. **승인 확인이 필요한 기존 항목** — CQ-05 미커밋 구현의 차단 정책, CQ-23 REUSE/ADAPT, CQ-22 설계서 2건(FD-09), 원본 저장소 CQ-07 테스트 실행
+
+이전 목록(해소됨): ~~CQ-02/CQ-03의 PASS 근거 확인~~ — 2026-10-21 CQ23-DECISION-01·CQ23-NEXT-STEP-34로 제한 범위 PASS 기록. ~~CQ-04 회귀 검증 완료 여부 확인~~ — 2026-10-21 HEAD `1915c51` 격리 회귀 262 PASS로 CQ-04 PASS(제한 범위), 계산 정확성·GT 독립성 PASS 아님.
+
+(End of file - total 503 lines)
