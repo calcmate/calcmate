@@ -12,10 +12,10 @@ terms/index.html, contact/index.html, 404.html, sitemap.xml, robots.txt.
 local HEAD == origin/master일 때만 push)를 쓴다. Pages 반영은 기존 .github/workflows/
 deploy.yml이 맡는다.
 
-index.html/sitemap.xml은 블로그배포(modules.wp_blog_deploy)도 같은 generator로 갱신·push
-하므로, 배포는 그 기존 lock(wp_blog_deploy.lock)을 함께 잡아 동시에 git 작업을 하지 않게
-하고(새 lock을 만들지 않음), 같은 기존 검증(validate_index_html/validate_sitemap_xml:
-Golden10 그리드 보존·sitemap URL 삭제 금지)을 통과해야만 진행한다.
+배포는 사이트 작업 공통 lock(modules.site_deploy_common, 파일 wp_blog_deploy.lock — 전체
+사이트 재빌드와 공유)을 잡아 동시에 git 작업을 하지 않게 하고(새 lock을 만들지 않음), 공통
+검증(validate_index_html/validate_sitemap_xml: Golden10 그리드 보존·sitemap URL 삭제 금지)을
+통과해야만 진행한다. (정적 블로그 배포 modules.wp_blog_deploy는 폐기됨 — lock·검증만 이전)
 
 부분 생성물은 배포하지 않는다 — 9개가 모두 생성·검증돼야만 파일을 쓰고 배포한다.
 """
@@ -32,7 +32,7 @@ class SitePagesBuildError(Exception):
 
 
 class SitePagesBusy(Exception):
-    """블로그배포(wp_blog_deploy)와 같은 lock을 다른 실행이 보유 중."""
+    """사이트 작업 공통 lock(wp_blog_deploy.lock)을 다른 실행이 보유 중."""
 
 
 def _cfg() -> dict:
@@ -97,8 +97,8 @@ def save_site_pages() -> dict:
 
 
 def _validate_against_current(cfg: dict, pages: dict) -> str | None:
-    """블로그배포와 같은 기존 검증(현재 _site 파일 대비). 실패 사유 또는 None."""
-    from modules.wp_blog_deploy import validate_index_html, validate_sitemap_xml
+    """공통 index/sitemap 검증(현재 _site 파일 대비). 실패 사유 또는 None."""
+    from modules.site_deploy_common import validate_index_html, validate_sitemap_xml
     from content.blog import GOLDEN_10
     site_dir = Path(cfg["_root"]) / _SITE_REL
     golden = {gc.slug for gc in GOLDEN_10}
@@ -115,10 +115,10 @@ def _validate_against_current(cfg: dict, pages: dict) -> str | None:
 
 
 def deploy_site_pages(dry_run: bool = False) -> dict:
-    """generate → validate → (blog deploy lock) → write _site → 로컬 Git 배포.
+    """generate → validate → (site lock) → write _site → 로컬 Git 배포.
     dry_run=True면 파일을 쓰지 않고 현재 _site 기준 배포 계획만 반환한다."""
     from modules import github_deployer as GH
-    from modules import wp_blog_deploy as WBD
+    from modules import site_deploy_common as WBD
 
     cfg = _cfg()
     pages = build_site_pages(cfg)
