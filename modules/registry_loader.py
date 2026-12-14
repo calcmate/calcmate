@@ -84,6 +84,16 @@ def rate_as_of(as_of=None):
     return datetime.now(timezone(timedelta(hours=9))).date()
 
 
+def tax_year_rates_as_of(entry: dict):
+    """D63-A: 귀속연도(tax_year)가 있는 계산기는 그 해 12-31 기준 요율을 쓴다.
+    insurance_rates_as_of를 직접 적으면 그 값이 우선. 둘 다 없으면 None(=오늘 기준)."""
+    entry = entry or {}
+    if entry.get("insurance_rates_as_of"):
+        return str(entry["insurance_rates_as_of"])
+    ty = entry.get("tax_year")
+    return f"{int(ty)}-12-31" if ty else None
+
+
 def apply_rate_schedule(entry: dict, as_of) -> dict:
     """entry의 rate_schedule을 as_of 기준으로 적용한 새 dict(원본 불변). 스케줄이 없으면 그대로."""
     from datetime import date

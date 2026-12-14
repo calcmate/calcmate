@@ -869,9 +869,12 @@ def _compute_js(calc) -> str:
         )
     if str(calc.get("slug", "")) == "연말정산_환급액_계산기":
         yt_reg = (_registry().get("연말정산_환급액_계산기") or {})
-        # D57: 4대보험 요율은 insurance_rates_as_of 기준(귀속연도 고정, 없으면 오늘 기준)
-        from .registry_loader import load_registry
-        fi_reg = (load_registry(as_of=yt_reg.get("insurance_rates_as_of")).get("four-insurances") or {})
+        # D57/D63-A: 4대보험 요율은 귀속연도(tax_year) 말일 기준(없으면 오늘 기준)
+        from .registry_loader import load_registry, tax_year_rates_as_of
+        fi_reg = (load_registry(as_of=tax_year_rates_as_of(yt_reg)).get("four-insurances") or {})
+        _ty = yt_reg.get("tax_year")
+        _ty_label = f"{int(_ty)}년 귀속 기준: " if _ty else ""
+        _ins_basis = f"{int(_ty)}년 귀속 기준 요율" if _ty else "현재 기준 요율"
         ir     = fi_reg.get("insurance_rates") or {}
         # 4대보험 요율
         NP_RATE  = float(ir.get("np_rate",  0.045))
@@ -1051,7 +1054,7 @@ def _compute_js(calc) -> str:
             '    {label:"⑪기납부세액",            value:Math.round(paid_tax).toLocaleString()+"원"},\n'
             '  ];\n'
             # notices
-            '  out.notices.push("4대보험료는 현재 기준 요율로 자동 계산한 예상값이며 실제 원천징수영수증과 차이가 있을 수 있습니다.");\n'
+            f'  out.notices.push("4대보험료는 {_ins_basis}로 자동 계산한 예상값이며 실제 원천징수영수증과 차이가 있을 수 있습니다.");\n'
             '  out.notices.push("본 계산 결과는 참고용 예상치이며, 실제 연말정산 결과는 국세청 홈택스 및 회사 정산 결과와 다를 수 있습니다.");\n'
             '  if (refund >= 0) {\n'
             '    out.notices.push("환급 예상: 기납부세액이 결정세액보다 " + refund.toLocaleString() + "원 많아 환급될 것으로 보입니다.");\n'
@@ -1059,7 +1062,7 @@ def _compute_js(calc) -> str:
             '    out.notices.push("추가납부 예상: 결정세액이 기납부세액보다 " + (-refund).toLocaleString() + "원 많아 추가 납부가 필요할 것으로 보입니다.");\n'
             '  }\n'
             # _formula (1줄 요약)
-            '  out._formula = "총급여 "+gross.toLocaleString()+"원 → 과세표준 "+Math.round(taxable).toLocaleString()+'
+            f'  out._formula = "{_ty_label}총급여 "+gross.toLocaleString()+"원 → 과세표준 "+Math.round(taxable).toLocaleString()+'
             '"원 → 산출세액 "+gross_tax.toLocaleString()+"원 → 결정세액 "+determined.toLocaleString()+'
             '"원 → "+(refund>=0?"환급 "+refund.toLocaleString()+"원":"추가납부 "+(-refund).toLocaleString()+"원");\n'
             '  return out;\n};\n'

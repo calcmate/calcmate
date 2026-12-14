@@ -578,9 +578,10 @@ four-insurances:
   category: 세금/정부혜택
   emoji: "🧾"
   card_label: 연말정산 계산기        # ⚠️override: name("연말정산 환급액 계산기")과 다름 — 카드는 짧은 표시명 유지
-  # D57(2026-12-14): 4대보험 공제는 four-insurances 요율을 이 날짜 기준으로 읽는다(rate_schedule 고정).
-  # 연말정산은 귀속연도 소득 기준이라 1/1에 2027 요율로 바뀌면 안 될 수 있음 — 귀속연도 처리는 D60 결정 전까지 HOLD.
-  insurance_rates_as_of: "2026-12-31"
+  # D63-A(2026-12-14): 귀속연도. 4대보험 공제는 four-insurances 요율을 {tax_year}-12-31 기준으로 읽고,
+  # 화면 산식에 "{tax_year}년 귀속 기준"을 표시한다. D65-A: 다음 귀속연도 전환은 날짜 자동이 아니라
+  # 해당 연도 정산기 종료 + 세법 개정 확정 후 이 값과 아래 표를 함께 수동 갱신한다.
+  tax_year: 2026
   compute_type: single
   date_fields: []
   validation_mode: formula
@@ -596,9 +597,12 @@ four-insurances:
   # 코드정합: v1 신규 inputs(total_salary, family_count, paid_tax) / output(estimated_refund)
   #          누진세율·근로소득공제·근로소득세액공제·4대보험자동계산 완전 구현 → face value 기반
   #          세액공제 → content_caveat null로 격상.
+  # D64-A(2026-12-14) 2026 귀속 검증: 국가법령정보센터 소득세법 [시행 2026. 7. 1.] [법률 제21221호] 본문 대조.
+  #   제55조① 세율표(최종 개정 2022.12.31) · 제47조① 근로소득공제(한도 2천만원, 2019.12.31) ·
+  #   제50조① 기본공제 1명당 150만원 · 제59조①② 근로소득세액공제·한도(2022.12.31) — 아래 값과 모두 일치.
   income_tax_brackets:
     reference_law: 소득세법 제55조
-    reference_year: 2025
+    reference_year: 2026   # D64-A: 2026 귀속 확인(세율표 2023 귀속 이후 동일)
     brackets:
       - {limit: 14000000,   rate: 0.06, deduction: 0}
       - {limit: 50000000,   rate: 0.15, deduction: 1260000}

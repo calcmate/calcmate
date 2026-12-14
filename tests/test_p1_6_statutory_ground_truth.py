@@ -22,7 +22,7 @@ from modules.factory.ground_truth.validator import validate_suite_file
 from modules.review_center import _node_compute
 
 ROOT = Path(__file__).resolve().parent.parent
-SLUGS = ["severance-pay", "unemployment-benefit", "four-insurances"]
+SLUGS = ["severance-pay", "unemployment-benefit", "four-insurances", "연말정산_환급액_계산기"]   # D66-A: 연말정산 추가
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
 
 # 배포 스냅샷이 빌드된 기준일. 동결 해제 후 재빌드·배포하면 그 빌드 날짜로 바꾼다.

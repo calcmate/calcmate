@@ -97,10 +97,23 @@ def test_weekly_holiday_min_wage_warning(monkeypatch, as_of, warn):
     assert "2026년 최저임금" not in notices   # 10,500 ≥ 10,320
 
 
-def test_year_end_tax_insurance_rates_pinned_to_2026(monkeypatch):
-    """HOLD(D60): 연말정산은 귀속연도 처리 결정 전까지 2026 요율 고정 — 2027 빌드에서도 바뀌지 않는다."""
+def test_year_end_tax_uses_tax_year_rates(monkeypatch):
+    """D63-A: 연말정산은 귀속연도(tax_year=2026) 말일 기준 요율 — 2027 빌드에서도 2026 요율, 화면에 귀속연도 표시."""
     monkeypatch.setenv(RL.RATE_AS_OF_ENV, "2027-01-01")
-    assert RL.load_registry()["연말정산_환급액_계산기"]["insurance_rates_as_of"] == "2026-12-31"
+    yt = RL.load_registry()["연말정산_환급액_계산기"]
+    assert yt["tax_year"] == 2026 and RL.tax_year_rates_as_of(yt) == "2026-12-31"
     from modules.app_generator import _compute_js
     js = _compute_js({"slug": "연말정산_환급액_계산기"})
-    assert "var NP_RATE=0.0475;" in js and "0.05;" not in js.split("var NP_RATE=")[1][:30]
+    assert "var NP_RATE=0.0475;" in js and "var LTC_RATE=0.1314;" in js
+    assert "2026년 귀속 기준: 총급여" in js and "2026년 귀속 기준 요율로" in js
+    from modules.income_tax_calculator import compute_insurance_deduction
+    monkeypatch.setenv(RL.RATE_AS_OF_ENV, "2026-06-01")
+    d26 = compute_insurance_deduction(36_000_000)
+    monkeypatch.setenv(RL.RATE_AS_OF_ENV, "2027-06-01")
+    assert compute_insurance_deduction(36_000_000) == d26      # 빌드일과 무관
+
+
+def test_tax_year_rates_as_of_helper():
+    assert RL.tax_year_rates_as_of({"tax_year": 2027}) == "2027-12-31"
+    assert RL.tax_year_rates_as_of({"tax_year": 2027, "insurance_rates_as_of": "2027-06-30"}) == "2027-06-30"
+    assert RL.tax_year_rates_as_of({}) is None and RL.tax_year_rates_as_of(None) is None
