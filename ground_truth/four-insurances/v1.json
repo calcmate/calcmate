@@ -1,0 +1,144 @@
+{
+  "suite_id": "gt-four-insurances-v1",
+  "calculator_id": "four-insurances",
+  "version": "v1",
+  "status": "DRAFT",
+  "created_at": "2026-12-14T00:00:00",
+  "updated_at": "2026-12-14T00:00:00",
+  "reference_module": "modules/statutory_reference.py",
+  "notes": "P1-6. 2026년 법정 기준값. 공식 예시(OFFICIAL_EXAMPLE) 미포함 — 추후 보강.",
+  "cases": [
+    {
+      "case_id": "FI-01 월 300만원",
+      "calculator_id": "four-insurances",
+      "inputs": {
+        "monthly_salary": 3000000
+      },
+      "expected_outputs": {
+        "national_pension": 142500.0,
+        "health_insurance": 107850.0,
+        "long_term_care": 14171.49,
+        "employment_insurance": 27000.0,
+        "total": 291521.49
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000), 건강보험 7.19%, 장기요양 13.14%, 고용보험 1.8% 근로자분 — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 10.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "일반",
+      "tolerance_total": 40.0
+    },
+    {
+      "case_id": "FI-02 월 250만원",
+      "calculator_id": "four-insurances",
+      "inputs": {
+        "monthly_salary": 2500000
+      },
+      "expected_outputs": {
+        "national_pension": 118750.0,
+        "health_insurance": 89875.0,
+        "long_term_care": 11809.575,
+        "employment_insurance": 22500.0,
+        "total": 242934.575
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000), 건강보험 7.19%, 장기요양 13.14%, 고용보험 1.8% 근로자분 — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 10.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "일반",
+      "tolerance_total": 40.0
+    },
+    {
+      "case_id": "FI-03 국민연금 하한",
+      "calculator_id": "four-insurances",
+      "inputs": {
+        "monthly_salary": 350000
+      },
+      "expected_outputs": {
+        "national_pension": 19475.0,
+        "health_insurance": 12582.5,
+        "long_term_care": 1653.3405,
+        "employment_insurance": 3150.0,
+        "total": 36860.8405
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000), 건강보험 7.19%, 장기요양 13.14%, 고용보험 1.8% 근로자분 — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 10.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "기준소득월액 하한 적용",
+      "tolerance_total": 40.0
+    },
+    {
+      "case_id": "FI-04 국민연금 상한",
+      "calculator_id": "four-insurances",
+      "inputs": {
+        "monthly_salary": 8000000
+      },
+      "expected_outputs": {
+        "national_pension": 313025.0,
+        "health_insurance": 287600.0,
+        "long_term_care": 37790.64,
+        "employment_insurance": 72000.0,
+        "total": 710415.64
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000), 건강보험 7.19%, 장기요양 13.14%, 고용보험 1.8% 근로자분 — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 10.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "기준소득월액 상한 적용",
+      "tolerance_total": 40.0
+    },
+    {
+      "case_id": "FI-05 상한 경계",
+      "calculator_id": "four-insurances",
+      "inputs": {
+        "monthly_salary": 6590000
+      },
+      "expected_outputs": {
+        "national_pension": 313025.0,
+        "health_insurance": 236910.5,
+        "long_term_care": 31130.0397,
+        "employment_insurance": 59310.0,
+        "total": 640375.5397
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000), 건강보험 7.19%, 장기요양 13.14%, 고용보험 1.8% 근로자분 — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 10.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "상한과 같음",
+      "tolerance_total": 40.0
+    },
+    {
+      "case_id": "FI-06 하한 경계",
+      "calculator_id": "four-insurances",
+      "inputs": {
+        "monthly_salary": 410000
+      },
+      "expected_outputs": {
+        "national_pension": 19475.0,
+        "health_insurance": 14739.5,
+        "long_term_care": 1936.7703,
+        "employment_insurance": 3690.0,
+        "total": 39841.2703
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000), 건강보험 7.19%, 장기요양 13.14%, 고용보험 1.8% 근로자분 — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 10.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "하한과 같음",
+      "tolerance_total": 40.0
+    }
+  ]
+}
