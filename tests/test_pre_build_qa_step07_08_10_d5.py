@@ -117,7 +117,9 @@ def test_step7_tier2b_has_reason_and_is_still_skipped(monkeypatch):
                         lambda force=False: {**real(force=force), SLUG: {"tier_subtype": "B"}})
     files = {"index.html": "<html>t2b</html>", "style.css": "", "script.js": "", "_formula_valid": True}
     s7 = _qa(files=files)[7]
-    assert _state(s7) == (False, True, "tier2b_no_script")
+    # D42-b(2026-12-14): Tier2-B도 인라인 스크립트를 실행한다. 기준값 케이스가 없으면
+    # 여전히 SKIP이며 비차단 예외가 아니다(사유 코드만 tier2b_cases_missing으로 바뀜).
+    assert _state(s7) == (False, True, "tier2b_cases_missing")
 
 
 def test_step7_mkstemp_oserror_propagates(monkeypatch, phrases):
