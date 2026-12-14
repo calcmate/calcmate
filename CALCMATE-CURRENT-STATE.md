@@ -206,5 +206,6 @@ Windows 작업: `\블로그1회예약` 삭제됨(2026-10-04). 프로젝트 Task�
 1. 계산기 E2E 전 운영 데이터 처리 방침 (`calculator_index` 5건 소실 포함)
 2. 과거 E2E 예약 2건 처리 (KEEP / CANCEL / DELETE / RESCHEDULE)
 3. 계산기 배포 대상 (`calcmate.github.io/calcmate` vs `calcmate.kr`)
+   - 사실(2026-12-15): 공개 사이트 `calcmate.kr`은 master `_site`를 **Cloudflare Pages**가 배포한다(동결 가드·감시 경로 적용). `deploy.yml`(GitHub Pages)은 www용 보조. 단일 Deploy API(`github_deployer`)의 대상 결정은 여전히 미결. 상세: `docs/calculator_factory/배포경로_이력과_Cloudflare_Pages_설정.md`
 4. salarymate.test를 기본 대상으로 쓰는 FastAPI 경로(§4 표) 처리
 5. `data/workspace/_site/index.html`, `sitemap.xml`의 OWNER (`site_generator` vs `wp_blog_deploy`)
