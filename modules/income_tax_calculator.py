@@ -105,7 +105,9 @@ def compute_earned_tax_credit(gross_tax: int) -> int:
 
 def compute_insurance_deduction(total_salary: int) -> dict:
     """4대보험 공제 연간 합계 — four-insurances 요율 상수 재사용."""
-    ir = load_registry().get("four-insurances", {}).get("insurance_rates", {})
+    # D57: insurance_rates_as_of(귀속연도 고정) 기준으로 읽는다 — 없으면 오늘 기준
+    ir = (load_registry(as_of=_get_yt_reg().get("insurance_rates_as_of"))
+          .get("four-insurances", {}).get("insurance_rates", {}))
     NP_RATE  = float(ir.get("np_rate",  0.045))
     NP_MIN   = int(ir.get("np_min",   390_000))
     NP_MAX   = int(ir.get("np_max",   6_170_000))

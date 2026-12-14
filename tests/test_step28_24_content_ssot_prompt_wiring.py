@@ -6,6 +6,7 @@ SSOT 미연결 문제를 STEP 28-24에서 배선한 것에 대한 production wir
 실제 AI API는 호출하지 않는다(전부 mock).
 """
 import sys
+import pytest
 from pathlib import Path
 from unittest.mock import patch, MagicMock
 
@@ -117,6 +118,13 @@ class TestNoContentSsotIsNoOp:
 
 class TestCalculationUnchanged:
     """Test 6: 이번 STEP은 프롬프트 wiring만 변경 — 계산 로직/공식은 절대 변경되지 않아야 한다."""
+
+    # D57(2026-12-14): 이 클래스는 2026 요율 문자열을 확인한다 → 기준일을 2026으로 고정.
+    # (그렇지 않으면 2027-01-01 이후 CI에서 rate_schedule이 적용돼 실패한다. 2027 값은 test_d57_rate_schedule이 검증)
+    @pytest.fixture(autouse=True)
+    def _pin_2026_rates(self, monkeypatch):
+        monkeypatch.setenv("CALCMATE_RATE_AS_OF", "2026-12-31")
+
 
     def test_compute_js_untouched(self):
         import modules.app_generator as AG

@@ -24,7 +24,7 @@
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2026-01-01",
-      "effective_to": "2026-12-31",
+      "effective_to": null,
       "note": "정상 3년"
     },
     {
@@ -43,7 +43,7 @@
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2026-01-01",
-      "effective_to": "2026-12-31",
+      "effective_to": null,
       "note": "윤년 포함 장기"
     },
     {
@@ -62,7 +62,7 @@
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2026-01-01",
-      "effective_to": "2026-12-31",
+      "effective_to": null,
       "note": "1년 경계(지급)"
     },
     {
@@ -81,7 +81,7 @@
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2026-01-01",
-      "effective_to": "2026-12-31",
+      "effective_to": null,
       "note": "1년 미만(미지급)"
     },
     {
@@ -100,7 +100,7 @@
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2026-01-01",
-      "effective_to": "2026-12-31",
+      "effective_to": null,
       "note": "1년 미만(미지급)"
     },
     {
@@ -119,7 +119,7 @@
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2026-01-01",
-      "effective_to": "2026-12-31",
+      "effective_to": null,
       "note": "365일이지만 달력상 1년 미달(2024-03-01 도래 전)"
     },
     {
@@ -138,7 +138,7 @@
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2026-01-01",
-      "effective_to": "2026-12-31",
+      "effective_to": null,
       "note": "장기 근속"
     },
     {
@@ -147,7 +147,7 @@
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2026-01-01",
-      "effective_to": "2026-12-31",
+      "effective_to": null,
       "case_id": "SP-08 2/29 입사 하루 모자람",
       "inputs": {
         "avg_monthly_wage": 3000000,
@@ -166,7 +166,7 @@
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2026-01-01",
-      "effective_to": "2026-12-31",
+      "effective_to": null,
       "case_id": "SP-09 2/29 입사 1년 충족",
       "inputs": {
         "avg_monthly_wage": 3000000,

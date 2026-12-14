@@ -6,7 +6,9 @@
 기대값은 ground_truth/<slug>/v1.json 에 숫자로 고정되며, 테스트가 이 모듈로 다시 만들어
 JSON과 같은지도 확인한다(JSON만 손으로 바뀌는 것 방지).
 
-적용 기간: 2026-01-01 ~ 2026-12-31 (D49-A). 2027년 값은 별도 확인 후 새 버전으로 추가한다.
+적용 기간: 2026-01-01 ~ 2026-12-31 (D49-A).
+2027(D56~D58, 2026-12-14 공식 출처 확인): 4대보험만 연도별 값(FOUR_INS_RATES)을 둔다.
+구직급여 2027 상한액은 확정 확인 전이라 HOLD — 2026 값만 있다.
 """
 from __future__ import annotations
 
@@ -84,13 +86,26 @@ HI_RATE_EMP = 0.03595
 LTC_RATIO = 0.1314
 EI_RATE_EMP = 0.009
 
+# 2027: 국민연금 10.0% → 근로자 5.0% (보건복지부 연금개혁 Q&A, (’27) 10.0%)
+#       건강보험 7.19% 동결 → 3.595% (보건복지부 2026-09-11)
+#       장기요양 건강보험료 대비 13.90% (보건복지부 2026-11-02, 소득 대비 0.9994%)
+#       고용보험 0.9%: 인상안(근로자 1.0%)은 법 개정 확인 전이라 현행값 유지(HOLD)
+#       기준소득월액 하한·상한은 2027-06까지 2026-07 고시값 그대로
+FOUR_INS_RATES = {
+    2026: {"np": NP_RATE_EMP, "np_min": NP_BASE_MIN, "np_max": NP_BASE_MAX,
+           "hi": HI_RATE_EMP, "ltc": LTC_RATIO, "ei": EI_RATE_EMP},
+    2027: {"np": 0.05, "np_min": 410000, "np_max": 6590000,
+           "hi": 0.03595, "ltc": 0.139, "ei": 0.009},
+}
 
-def four_insurances(monthly_salary: float) -> dict:
-    np_base = min(max(monthly_salary, NP_BASE_MIN), NP_BASE_MAX)
-    npv = np_base * NP_RATE_EMP
-    hi = monthly_salary * HI_RATE_EMP
-    ltc = hi * LTC_RATIO
-    ei = monthly_salary * EI_RATE_EMP
+
+def four_insurances(monthly_salary: float, year: int = 2026) -> dict:
+    r = FOUR_INS_RATES[year]
+    np_base = min(max(monthly_salary, r["np_min"]), r["np_max"])
+    npv = np_base * r["np"]
+    hi = monthly_salary * r["hi"]
+    ltc = hi * r["ltc"]
+    ei = monthly_salary * r["ei"]
     return {"national_pension": npv, "health_insurance": hi, "long_term_care": ltc,
             "employment_insurance": ei, "total": npv + hi + ltc + ei}
 
@@ -100,3 +115,11 @@ REFERENCES = {
     "unemployment-benefit": unemployment_benefit,
     "four-insurances": four_insurances,
 }
+
+YEAR_DEPENDENT = {"four-insurances"}   # 연도별 값이 있는 기준 구현(인자 year)
+
+
+def reference(slug: str, inputs: dict, year: int) -> dict:
+    """slug의 기준 구현을 해당 연도 값으로 실행한다."""
+    fn = REFERENCES[slug]
+    return fn(**inputs, year=year) if slug in YEAR_DEPENDENT else fn(**inputs)

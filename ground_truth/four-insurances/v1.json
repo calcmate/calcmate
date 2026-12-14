@@ -6,7 +6,7 @@
   "created_at": "2026-12-14T00:00:00",
   "updated_at": "2026-12-14T00:00:00",
   "reference_module": "modules/statutory_reference.py",
-  "notes": "P1-6. 2026년 법정 기준값. 공식 예시(OFFICIAL_EXAMPLE) 미포함 — 추후 보강.",
+  "notes": "P1-6. 2026년 법정 기준값 + 2027년 상반기 기준값(FI27-, D58-A; 기준소득월액 상·하한이 7월 조정되므로 2027-06-30까지). 공식 예시(OFFICIAL_EXAMPLE) 미포함 — 추후 보강.",
   "cases": [
     {
       "case_id": "FI-01 월 300만원",
@@ -137,6 +137,138 @@
       "tolerance": 10.0,
       "effective_from": "2026-01-01",
       "effective_to": "2026-12-31",
+      "note": "하한과 같음",
+      "tolerance_total": 40.0
+    },
+    {
+      "case_id": "FI27-01 월 300만원",
+      "calculator_id": "four-insurances",
+      "inputs": {
+        "monthly_salary": 3000000
+      },
+      "expected_outputs": {
+        "national_pension": 150000.0,
+        "health_insurance": 107850.0,
+        "long_term_care": 14991.15,
+        "employment_insurance": 27000.0,
+        "total": 299841.15
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "2027: 국민연금 10.0%(근로자 5.0%, 보건복지부 연금개혁 Q&A), 기준소득월액 410,000~6,590,000(2027-06까지), 건강보험 7.19% 동결(보건복지부 2026-09-11), 장기요양 13.90%(보건복지부 2026-11-02), 고용보험 근로자 0.9%(현행 — 인상안 HOLD) — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 10.0,
+      "effective_from": "2027-01-01",
+      "effective_to": "2027-06-30",
+      "note": "일반",
+      "tolerance_total": 40.0
+    },
+    {
+      "case_id": "FI27-02 월 250만원",
+      "calculator_id": "four-insurances",
+      "inputs": {
+        "monthly_salary": 2500000
+      },
+      "expected_outputs": {
+        "national_pension": 125000.0,
+        "health_insurance": 89875.0,
+        "long_term_care": 12492.625,
+        "employment_insurance": 22500.0,
+        "total": 249867.625
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "2027: 국민연금 10.0%(근로자 5.0%, 보건복지부 연금개혁 Q&A), 기준소득월액 410,000~6,590,000(2027-06까지), 건강보험 7.19% 동결(보건복지부 2026-09-11), 장기요양 13.90%(보건복지부 2026-11-02), 고용보험 근로자 0.9%(현행 — 인상안 HOLD) — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 10.0,
+      "effective_from": "2027-01-01",
+      "effective_to": "2027-06-30",
+      "note": "일반",
+      "tolerance_total": 40.0
+    },
+    {
+      "case_id": "FI27-03 국민연금 하한",
+      "calculator_id": "four-insurances",
+      "inputs": {
+        "monthly_salary": 350000
+      },
+      "expected_outputs": {
+        "national_pension": 20500.0,
+        "health_insurance": 12582.5,
+        "long_term_care": 1748.9675,
+        "employment_insurance": 3150.0,
+        "total": 37981.4675
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "2027: 국민연금 10.0%(근로자 5.0%, 보건복지부 연금개혁 Q&A), 기준소득월액 410,000~6,590,000(2027-06까지), 건강보험 7.19% 동결(보건복지부 2026-09-11), 장기요양 13.90%(보건복지부 2026-11-02), 고용보험 근로자 0.9%(현행 — 인상안 HOLD) — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 10.0,
+      "effective_from": "2027-01-01",
+      "effective_to": "2027-06-30",
+      "note": "기준소득월액 하한 적용",
+      "tolerance_total": 40.0
+    },
+    {
+      "case_id": "FI27-04 국민연금 상한",
+      "calculator_id": "four-insurances",
+      "inputs": {
+        "monthly_salary": 8000000
+      },
+      "expected_outputs": {
+        "national_pension": 329500.0,
+        "health_insurance": 287600.0,
+        "long_term_care": 39976.4,
+        "employment_insurance": 72000.0,
+        "total": 729076.4
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "2027: 국민연금 10.0%(근로자 5.0%, 보건복지부 연금개혁 Q&A), 기준소득월액 410,000~6,590,000(2027-06까지), 건강보험 7.19% 동결(보건복지부 2026-09-11), 장기요양 13.90%(보건복지부 2026-11-02), 고용보험 근로자 0.9%(현행 — 인상안 HOLD) — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 10.0,
+      "effective_from": "2027-01-01",
+      "effective_to": "2027-06-30",
+      "note": "기준소득월액 상한 적용",
+      "tolerance_total": 40.0
+    },
+    {
+      "case_id": "FI27-05 상한 경계",
+      "calculator_id": "four-insurances",
+      "inputs": {
+        "monthly_salary": 6590000
+      },
+      "expected_outputs": {
+        "national_pension": 329500.0,
+        "health_insurance": 236910.5,
+        "long_term_care": 32930.5595,
+        "employment_insurance": 59310.0,
+        "total": 658651.0595
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "2027: 국민연금 10.0%(근로자 5.0%, 보건복지부 연금개혁 Q&A), 기준소득월액 410,000~6,590,000(2027-06까지), 건강보험 7.19% 동결(보건복지부 2026-09-11), 장기요양 13.90%(보건복지부 2026-11-02), 고용보험 근로자 0.9%(현행 — 인상안 HOLD) — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 10.0,
+      "effective_from": "2027-01-01",
+      "effective_to": "2027-06-30",
+      "note": "상한과 같음",
+      "tolerance_total": 40.0
+    },
+    {
+      "case_id": "FI27-06 하한 경계",
+      "calculator_id": "four-insurances",
+      "inputs": {
+        "monthly_salary": 410000
+      },
+      "expected_outputs": {
+        "national_pension": 20500.0,
+        "health_insurance": 14739.5,
+        "long_term_care": 2048.7905,
+        "employment_insurance": 3690.0,
+        "total": 40978.2905
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "2027: 국민연금 10.0%(근로자 5.0%, 보건복지부 연금개혁 Q&A), 기준소득월액 410,000~6,590,000(2027-06까지), 건강보험 7.19% 동결(보건복지부 2026-09-11), 장기요양 13.90%(보건복지부 2026-11-02), 고용보험 근로자 0.9%(현행 — 인상안 HOLD) — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 10.0,
+      "effective_from": "2027-01-01",
+      "effective_to": "2027-06-30",
       "note": "하한과 같음",
       "tolerance_total": 40.0
     }

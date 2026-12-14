@@ -1,0 +1,106 @@
+# -*- coding: utf-8 -*-
+"""D57-A(2026-12-14): 레지스트리 rate_schedule — 기준일에 따라 2027 요율이 적용되는지 확인.
+
+- 로더 단위: apply_rate_schedule / rate_as_of
+- 실제 SSOT(legal_basis.master.yaml): 2026-12-31 빌드는 2026 값, 2027-01-01 빌드는 2027 확인값
+- 생성 JS: 주휴수당 최저임금 경고가 2027 빌드에서 10,700원 기준으로 바뀐다
+- HOLD 항목(고용보험 요율, 구직급여 상·하한)은 2027 빌드에서도 바뀌지 않는다
+"""
+import shutil
+from datetime import date
+
+import pytest
+
+import modules.registry_loader as RL
+from modules.review_center import _node_compute
+
+needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
+
+
+# ── 로더 단위 ────────────────────────────────────────────────
+
+def test_apply_rate_schedule_by_date():
+    entry = {"rates": {"a": 1, "b": 2}, "year": 2026, "rate_schedule": [
+        {"effective_from": "2028-01-01", "overrides": {"rates": {"a": 3}}},
+        {"effective_from": "2027-01-01", "overrides": {"rates": {"a": 2}, "year": 2027}},
+    ]}
+    assert RL.apply_rate_schedule(entry, date(2026, 12, 31))["rates"] == {"a": 1, "b": 2}
+    got = RL.apply_rate_schedule(entry, date(2027, 1, 1))
+    assert got["rates"] == {"a": 2, "b": 2} and got["year"] == 2027
+    assert RL.apply_rate_schedule(entry, date(2028, 6, 1))["rates"] == {"a": 3, "b": 2}
+    assert entry["rates"] == {"a": 1, "b": 2} and entry["year"] == 2026   # 원본 불변
+
+
+def test_apply_rate_schedule_without_schedule_returns_same():
+    e = {"rates": {"a": 1}}
+    assert RL.apply_rate_schedule(e, date(2027, 1, 1)) is e
+
+
+def test_rate_schedule_must_be_list():
+    with pytest.raises(RL.RegistryTypeError):
+        RL.apply_rate_schedule({"rate_schedule": {"x": 1}}, date(2027, 1, 1))
+
+
+def test_rate_as_of_env_and_explicit(monkeypatch):
+    monkeypatch.setenv(RL.RATE_AS_OF_ENV, "2027-03-02")
+    assert RL.rate_as_of() == date(2027, 3, 2)
+    assert RL.rate_as_of("2026-05-01") == date(2026, 5, 1)
+    monkeypatch.delenv(RL.RATE_AS_OF_ENV)
+    assert isinstance(RL.rate_as_of(), date)
+
+
+# ── 실제 SSOT ─────────────────────────────────────────────
+
+def test_master_four_insurances_switches_on_2027_01_01():
+    r26 = RL.load_registry(as_of="2026-12-31")["four-insurances"]["insurance_rates"]
+    r27 = RL.load_registry(as_of="2027-01-01")["four-insurances"]["insurance_rates"]
+    assert (r26["np_rate"], r26["hi_rate"], r26["ltc_rate"], r26["ei_rate"]) == (0.0475, 0.03595, 0.1314, 0.009)
+    assert (r27["np_rate"], r27["hi_rate"], r27["ltc_rate"]) == (0.05, 0.03595, 0.139)
+    assert r27["ei_rate"] == 0.009                       # HOLD: 인상안 법 개정 확인 전
+    assert (r27["np_min"], r27["np_max"]) == (410000, 6590000)   # 2027-06까지 현행
+    assert r27["reference_year"] == 2027
+
+
+def test_master_min_wage_switches_on_2027_01_01():
+    c26 = RL.load_registry(as_of="2026-12-31")["weekly-holiday-allowance"]["compute_rules"]
+    c27 = RL.load_registry(as_of="2027-01-01")["weekly-holiday-allowance"]["compute_rules"]
+    assert (c26["min_wage"], c26["min_wage_year"]) == (10320, 2026)
+    assert (c27["min_wage"], c27["min_wage_year"]) == (10700, 2027)
+
+
+def test_unemployment_benefit_held_at_2026_values():
+    """HOLD: 2027 구직급여 상한액 미확정 → 상한·하한 기준 모두 2026 값 유지."""
+    ba = RL.load_registry(as_of="2027-01-01")["unemployment-benefit"]["benefit_amounts"]
+    assert (ba["daily_max"], ba["min_wage_hourly"]) == (68100, 10320)
+
+
+# ── 생성 JS ──────────────────────────────────────────────
+
+def _weekly_js(monkeypatch, as_of):
+    from modules.app_generator import _compute_js
+    monkeypatch.setenv(RL.RATE_AS_OF_ENV, as_of)
+    # 산식은 레지스트리 주석의 코드정합 산식(hourly_wage*(weekly_hours/40*8)). 검증 대상은 최저임금 경고 주입이다.
+    return _compute_js({"slug": "weekly-holiday-allowance",
+                        "formula": {"weekly_holiday_pay": "hourly_wage * (weekly_hours / 40 * 8)"},
+                        "input_schema": {"hourly_wage": "number", "weekly_hours": "number"},
+                        "output_schema": {"weekly_holiday_pay": "number"}})
+
+
+@needs_node
+@pytest.mark.parametrize("as_of,warn", [("2026-12-31", False), ("2027-01-01", True)])
+def test_weekly_holiday_min_wage_warning(monkeypatch, as_of, warn):
+    js = _weekly_js(monkeypatch, as_of)
+    st, got = _node_compute(js, {"hourly_wage": 10500, "weekly_hours": 40})
+    assert st == "ok", got
+    notices = " ".join(got.get("notices") or [])
+    assert ("2027년 최저임금(10,700원)" in notices) is warn
+    assert "2026년 최저임금" not in notices   # 10,500 ≥ 10,320
+
+
+def test_year_end_tax_insurance_rates_pinned_to_2026(monkeypatch):
+    """HOLD(D60): 연말정산은 귀속연도 처리 결정 전까지 2026 요율 고정 — 2027 빌드에서도 바뀌지 않는다."""
+    monkeypatch.setenv(RL.RATE_AS_OF_ENV, "2027-01-01")
+    assert RL.load_registry()["연말정산_환급액_계산기"]["insurance_rates_as_of"] == "2026-12-31"
+    from modules.app_generator import _compute_js
+    js = _compute_js({"slug": "연말정산_환급액_계산기"})
+    assert "var NP_RATE=0.0475;" in js and "0.05;" not in js.split("var NP_RATE=")[1][:30]

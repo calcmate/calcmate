@@ -6,6 +6,9 @@
   1) 생성기 출력 — app_generator._compute_js({"slug": ...}) 를 Node로 실행(다음 빌드가 낼 코드)
   2) 배포 스냅샷 — data/workspace/_site/<slug>/script.js 를 Node로 실행(지금 사용자가 쓰는 코드)
 DB·네트워크를 쓰지 않는다(CI에서 그대로 실행).
+
+2027(D57/D58): 케이스마다 effective_from이 있다. 생성기는 CALCMATE_RATE_AS_OF=effective_from으로 고정해
+그 날짜에 빌드했을 때의 코드를 대조한다. 배포본은 DEPLOYED_RATE_DATE 기준으로 유효한 케이스만 대조한다.
 """
 import json
 import math
@@ -22,6 +25,11 @@ ROOT = Path(__file__).resolve().parent.parent
 SLUGS = ["severance-pay", "unemployment-benefit", "four-insurances"]
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
 
+# 배포 스냅샷이 빌드된 기준일. 동결 해제 후 재빌드·배포하면 그 빌드 날짜로 바꾼다.
+DEPLOYED_RATE_DATE = "2026-12-14"
+# 허용 적용기간: 2026 요율 / 2027 상반기 요율(기준소득월액 7월 조정) / 연도 무관(퇴직금 — 요율 없음)
+ALLOWED_PERIODS = {("2026-01-01", "2026-12-31"), ("2027-01-01", "2027-06-30"), ("2026-01-01", None)}
+
 
 def _suite(slug):
     return json.loads((ROOT / "ground_truth" / slug / "v1.json").read_text(encoding="utf-8"))
@@ -29,6 +37,10 @@ def _suite(slug):
 
 def _cases():
     return [(slug, c) for slug in SLUGS for c in _suite(slug)["cases"]]
+
+
+def _valid_on(case, day):
+    return case["effective_from"] <= day and (case["effective_to"] is None or day <= case["effective_to"])
 
 
 def _ids():
@@ -52,14 +64,18 @@ KNOWN_DISCREPANCIES = {
 def _js_params(target):
     out = []
     for slug, c in _cases():
+        if target == "deployed" and not _valid_on(c, DEPLOYED_RATE_DATE):
+            continue
         why = KNOWN_DISCREPANCIES[target].get((slug, c["case_id"]))
         marks = [pytest.mark.xfail(strict=True, reason=why)] if why else []
         out.append(pytest.param(slug, c, marks=marks, id=f"{slug}:{c['case_id']}"))
     return out
 
 
-def _generator_js(slug):
+def _generator_js(slug, as_of, monkeypatch):
     from modules.app_generator import _compute_js
+    from modules.registry_loader import RATE_AS_OF_ENV
+    monkeypatch.setenv(RATE_AS_OF_ENV, as_of)
     return _compute_js({"slug": slug})
 
 
@@ -87,13 +103,13 @@ def test_suite_file_is_valid(slug):
     s = _suite(slug)
     assert s["calculator_id"] == slug and len(s["cases"]) >= 5
     for c in s["cases"]:
-        assert c["effective_from"] == "2026-01-01" and c["effective_to"] == "2026-12-31"
+        assert (c["effective_from"], c["effective_to"]) in ALLOWED_PERIODS, c["case_id"]
 
 
 @pytest.mark.parametrize("slug,case", _cases(), ids=_ids())
 def test_reference_reproduces_json(slug, case):
     """JSON 기대값이 기준 구현에서 그대로 나온다(손으로 숫자만 바뀌는 것 방지)."""
-    exp = R.REFERENCES[slug](**case["inputs"])
+    exp = R.reference(slug, case["inputs"], int(case["effective_from"][:4]))
     for k, want in case["expected_outputs"].items():
         assert abs(exp[k] - want) < 1e-5, (k, exp[k], want)
 
@@ -109,12 +125,26 @@ def test_reference_constants_2026():
     assert R.four_insurances(3000000)["national_pension"] == 142500
 
 
+def test_reference_constants_2027():
+    """2027 확인값(보건복지부): 국민연금 근로자 5.0%, 건강 3.595% 동결, 장기요양 13.90%. 고용 0.9%는 HOLD(현행)."""
+    r = R.four_insurances(3000000, year=2027)
+    want = {"national_pension": 150000, "health_insurance": 107850, "long_term_care": 14991.15,
+            "employment_insurance": 27000}
+    for k, v in want.items():
+        assert abs(r[k] - v) < 1e-6, (k, r[k])
+
+
+def test_four_insurances_has_2027_cases():
+    ids = [c["case_id"] for c in _suite("four-insurances")["cases"] if c["effective_from"] == "2027-01-01"]
+    assert len(ids) >= 5
+
+
 # ── 실제 JS 대조 ───────────────────────────────────────────
 
 @needs_node
 @pytest.mark.parametrize("slug,case", _js_params("generator"))
-def test_generator_js_matches_ground_truth(slug, case):
-    st, got = _node_compute(_generator_js(slug), case["inputs"])
+def test_generator_js_matches_ground_truth(slug, case, monkeypatch):
+    st, got = _node_compute(_generator_js(slug, case["effective_from"], monkeypatch), case["inputs"])
     assert st == "ok", got
     bad = _compare(case, got)
     assert not bad, f"[생성기] {case['case_id']} ({case.get('note')}): " + "; ".join(bad)
