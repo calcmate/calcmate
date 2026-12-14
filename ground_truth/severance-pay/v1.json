@@ -20,7 +20,7 @@
         "severance_pay": 9008219.178082
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "근로자퇴직급여 보장법 제8조(30일분 평균임금 × 재직일수/365, 계속근로 1년 이상) — modules/statutory_reference.py 독립 산식",
+      "source_reference": "근로자퇴직급여 보장법 제8조(30일분 평균임금 × 재직일수/365, 계속근로 1년 이상, 1년은 달력 기준·민법 제160조) — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2026-01-01",
@@ -39,7 +39,7 @@
         "severance_pay": 20010958.90411
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "근로자퇴직급여 보장법 제8조(30일분 평균임금 × 재직일수/365, 계속근로 1년 이상) — modules/statutory_reference.py 독립 산식",
+      "source_reference": "근로자퇴직급여 보장법 제8조(30일분 평균임금 × 재직일수/365, 계속근로 1년 이상, 1년은 달력 기준·민법 제160조) — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2026-01-01",
@@ -58,7 +58,7 @@
         "severance_pay": 2500000.0
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "근로자퇴직급여 보장법 제8조(30일분 평균임금 × 재직일수/365, 계속근로 1년 이상) — modules/statutory_reference.py 독립 산식",
+      "source_reference": "근로자퇴직급여 보장법 제8조(30일분 평균임금 × 재직일수/365, 계속근로 1년 이상, 1년은 달력 기준·민법 제160조) — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2026-01-01",
@@ -77,7 +77,7 @@
         "severance_pay": 0
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "근로자퇴직급여 보장법 제8조(30일분 평균임금 × 재직일수/365, 계속근로 1년 이상) — modules/statutory_reference.py 독립 산식",
+      "source_reference": "근로자퇴직급여 보장법 제8조(30일분 평균임금 × 재직일수/365, 계속근로 1년 이상, 1년은 달력 기준·민법 제160조) — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2026-01-01",
@@ -96,7 +96,7 @@
         "severance_pay": 0
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "근로자퇴직급여 보장법 제8조(30일분 평균임금 × 재직일수/365, 계속근로 1년 이상) — modules/statutory_reference.py 독립 산식",
+      "source_reference": "근로자퇴직급여 보장법 제8조(30일분 평균임금 × 재직일수/365, 계속근로 1년 이상, 1년은 달력 기준·민법 제160조) — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2026-01-01",
@@ -115,7 +115,7 @@
         "severance_pay": 0
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "근로자퇴직급여 보장법 제8조(30일분 평균임금 × 재직일수/365, 계속근로 1년 이상) — modules/statutory_reference.py 독립 산식",
+      "source_reference": "근로자퇴직급여 보장법 제8조(30일분 평균임금 × 재직일수/365, 계속근로 1년 이상, 1년은 달력 기준·민법 제160조) — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2026-01-01",
@@ -134,12 +134,50 @@
         "severance_pay": 55030136.986301
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "근로자퇴직급여 보장법 제8조(30일분 평균임금 × 재직일수/365, 계속근로 1년 이상) — modules/statutory_reference.py 독립 산식",
+      "source_reference": "근로자퇴직급여 보장법 제8조(30일분 평균임금 × 재직일수/365, 계속근로 1년 이상, 1년은 달력 기준·민법 제160조) — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2026-01-01",
       "effective_to": "2026-12-31",
       "note": "장기 근속"
+    },
+    {
+      "calculator_id": "severance-pay",
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "evidence_ref": null,
+      "tolerance": 1.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "case_id": "SP-08 2/29 입사 하루 모자람",
+      "inputs": {
+        "avg_monthly_wage": 3000000,
+        "start_date": "2024-02-29",
+        "end_date": "2025-02-28"
+      },
+      "source_reference": "근로자퇴직급여 보장법 제8조(30일분 평균임금 × 재직일수/365, 계속근로 1년 이상, 1년은 달력 기준·민법 제160조) — modules/statutory_reference.py 독립 산식",
+      "expected_outputs": {
+        "severance_pay": 0
+      },
+      "note": "대응일 없음 → 2/28 만료, 퇴직일 3/1부터 1년(미지급)"
+    },
+    {
+      "calculator_id": "severance-pay",
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "evidence_ref": null,
+      "tolerance": 1.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "case_id": "SP-09 2/29 입사 1년 충족",
+      "inputs": {
+        "avg_monthly_wage": 3000000,
+        "start_date": "2024-02-29",
+        "end_date": "2025-03-01"
+      },
+      "source_reference": "근로자퇴직급여 보장법 제8조(30일분 평균임금 × 재직일수/365, 계속근로 1년 이상, 1년은 달력 기준·민법 제160조) — modules/statutory_reference.py 독립 산식",
+      "expected_outputs": {
+        "severance_pay": 3008219.178082
+      },
+      "note": "퇴직일 3/1 → 1년 충족(지급)"
     }
   ]
 }
