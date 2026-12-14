@@ -57,7 +57,7 @@ severance-pay:
   field_labels:
     avg_monthly_wage: "평균 월임금(원)"
     start_date: "입사일"
-    end_date: "퇴사일"
+    end_date: "퇴직일 · 마지막 근무일 다음 날"   # D52-b: 괄호는 단위로 분리되므로 쓰지 않는다
     severance_pay: "퇴직금"
   input_labels:
     - avg_monthly_wage

@@ -1091,12 +1091,19 @@ def _compute_js(calc) -> str:
             + '  if (avg_monthly_wage <= 0) { return null; }\n'
             + _js_init_out()
             + (
-            # SP-1: 재직 1년(365일) 미만 → 0원 + notice (근로자퇴직급여보장법 제8조)
-            '  if (total_days < 365) {\n'
+            # SP-1: 계속근로 1년 미만 → 0원 + notice (근로자퇴직급여보장법 제8조)
+            # D52-a(2026-12-14): 1년은 일수(365)가 아니라 달력으로 판단한다. end_date는 퇴직일
+            # (마지막 근무일 다음 날)이므로 입사일의 1년 뒤 같은 날 이상이어야 1년이다.
+            # 2/29 입사처럼 대응일이 없으면 민법 제160조 제3항대로 그 달 말일에 만료 → 다음 날(3/1)부터 충족.
+            # 날짜 문자열은 UTC 자정으로 파싱되므로 UTC 기준으로 계산한다.
+            '  var _ay = s.getUTCFullYear() + 1, _am = s.getUTCMonth(), _ad = s.getUTCDate();\n'
+            '  var _mlast = new Date(Date.UTC(_ay, _am + 1, 0)).getUTCDate();\n'
+            '  var one_year = (_ad > _mlast) ? new Date(Date.UTC(_ay, _am + 1, 1)) : new Date(Date.UTC(_ay, _am, _ad));\n'
+            '  if (e < one_year) {\n'
             '    out["severance_pay"] = 0;\n'
             '    out.notices.push("계속근로기간이 1년 미만이면 퇴직금 지급 의무가 없습니다 (근로자퇴직급여보장법 제8조).");\n'
             '    out._detail = [{label:"재직일수", value:(total_days > 0 ? total_days : 0) + "일 (1년 미만)"}];\n'
-            '    out._formula = total_days + "일 근무 — 1년(365일) 미만으로 퇴직금 미발생";\n'
+            '    out._formula = total_days + "일 근무 — 계속근로 1년 미만으로 퇴직금 미발생";\n'
             '    return out;\n'
             '  }\n'
             '  out["severance_pay"] = avg_monthly_wage * (total_days / 365);\n'

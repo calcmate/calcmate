@@ -22,15 +22,21 @@ EFFECTIVE_TO = "2026-12-31"
 # 재직일수 = 퇴직일 - 입사일 (퇴직일은 고용노동부 계산 관행대로 마지막 근무일의 다음 날).
 # 계속근로기간 1년 미만이면 지급 의무 없음 — 1년은 달력상 1년(입사일의 1년 뒤 같은 날)으로 판단.
 
-def _add_years(d: date, n: int) -> date:
-    y = d.year + n
-    return date(y, d.month, min(d.day, calendar.monthrange(y, d.month)[1]))
+def _one_year_reached_on(start: date) -> date:
+    """계속근로 1년이 채워진 것으로 보는 가장 이른 퇴직일.
+    입사일의 1년 뒤 같은 날. 그런 날이 없으면(2/29 입사) 민법 제160조 제3항에 따라
+    그 달 말일(2/28)에 기간이 만료되므로 그다음 날(3/1)이다."""
+    y = start.year + 1
+    last = calendar.monthrange(y, start.month)[1]
+    if start.day > last:
+        return date(y, start.month + 1, 1)
+    return date(y, start.month, start.day)
 
 
 def severance_pay(avg_monthly_wage: float, start_date: str, end_date: str) -> dict:
     s, e = date.fromisoformat(start_date), date.fromisoformat(end_date)
     days = (e - s).days
-    if e < _add_years(s, 1):
+    if e < _one_year_reached_on(s):
         return {"severance_pay": 0}
     return {"severance_pay": avg_monthly_wage * days / 365}
 

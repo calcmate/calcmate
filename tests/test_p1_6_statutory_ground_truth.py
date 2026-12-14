@@ -35,19 +35,24 @@ def _ids():
     return [f"{slug}:{c['case_id']}" for slug, c in _cases()]
 
 
-# P1-6에서 발견된 계산기 불일치(계산기 수정은 별도 승인 — 범위 밖). strict xfail:
-# 계산기가 고쳐지면 XPASS로 실패하므로 이 목록에서 지워야 한다.
+# 계산기 불일치 목록(target별). strict xfail: 계산기가 고쳐지면 XPASS로 실패하므로 목록에서 지운다.
+# D52-a(2026-12-14): 생성기는 달력 기준 1년 판정으로 수정됨 → 생성기 목록은 비어 있다.
+# 배포본(_site)은 배포 동결 중이라 옛 365일 판정 그대로다. 동결 해제 후 재빌드·배포하면 이 목록을 비운다.
+_OLD_365_RULE = ("배포본은 재직일수 365일 이상이면 1년으로 본다. 2/29가 낀 기간이나 2/29 입사는 "
+                 "365일이어도 달력상 1년에 하루 모자라 지급 대상이 아니다(D52 수정은 생성기에만 반영, 배포 동결).")
 KNOWN_DISCREPANCIES = {
-    ("severance-pay", "SP-06 윤년 걸친 1년 미달"):
-        "계산기는 재직일수 365일 이상이면 1년으로 본다. 2/29가 낀 기간은 365일이어도 "
-        "달력상 1년(입사일의 1년 뒤 같은 날)에 하루 모자라 퇴직금 지급 대상이 아니다.",
+    "generator": {},
+    "deployed": {
+        ("severance-pay", "SP-06 윤년 걸친 1년 미달"): _OLD_365_RULE,
+        ("severance-pay", "SP-08 2/29 입사 하루 모자람"): _OLD_365_RULE,
+    },
 }
 
 
-def _js_params():
+def _js_params(target):
     out = []
     for slug, c in _cases():
-        why = KNOWN_DISCREPANCIES.get((slug, c["case_id"]))
+        why = KNOWN_DISCREPANCIES[target].get((slug, c["case_id"]))
         marks = [pytest.mark.xfail(strict=True, reason=why)] if why else []
         out.append(pytest.param(slug, c, marks=marks, id=f"{slug}:{c['case_id']}"))
     return out
@@ -95,7 +100,8 @@ def test_reference_reproduces_json(slug, case):
 
 def test_known_discrepancies_point_at_real_cases():
     ids = {(slug, c["case_id"]) for slug, c in _cases()}
-    assert set(KNOWN_DISCREPANCIES) <= ids
+    for target, known in KNOWN_DISCREPANCIES.items():
+        assert set(known) <= ids, target
 
 
 def test_reference_constants_2026():
@@ -106,7 +112,7 @@ def test_reference_constants_2026():
 # ── 실제 JS 대조 ───────────────────────────────────────────
 
 @needs_node
-@pytest.mark.parametrize("slug,case", _js_params())
+@pytest.mark.parametrize("slug,case", _js_params("generator"))
 def test_generator_js_matches_ground_truth(slug, case):
     st, got = _node_compute(_generator_js(slug), case["inputs"])
     assert st == "ok", got
@@ -115,7 +121,7 @@ def test_generator_js_matches_ground_truth(slug, case):
 
 
 @needs_node
-@pytest.mark.parametrize("slug,case", _js_params())
+@pytest.mark.parametrize("slug,case", _js_params("deployed"))
 def test_deployed_js_matches_ground_truth(slug, case):
     st, got = _node_compute(_deployed_js(slug), case["inputs"])
     assert st == "ok", got
