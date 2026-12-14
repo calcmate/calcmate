@@ -75,7 +75,7 @@ GitHub Actions `deploy.yml`(GitHub Pages)은 `www.calcmate.kr`·`calcmate.github
 | 자동 배포 실제 동작 | Retry 확인창에 "이후 커밋은 자동 배포되지 않는다"는 문구가 있었다. 설정은 Enabled이므로 다음 `_site` 커밋에서 운영 빌드가 자동으로 생기는지 확인한다 |
 | 빌드 시간 | 저장소 루트 `requirements.txt` 때문에 빌드마다 pip 설치 약 60초. 정적 사이트에는 불필요 — 줄일지 결정(예: Pages 환경 변수로 Python 설치 생략 가능 여부 확인) |
 | `deploy.yml` 역할 | www·github.io용으로 유지할지, 끌지 결정 |
-| 블로그 Worker | `/blog/*`가 WordPress로 연결되어 운영 중(D91=A 유지). 점검 결과는 §7 — `bmi-calculator` canonical·og:url 오류 수정 여부 결정 필요 |
+| 블로그 Worker | `/blog/*`가 WordPress로 연결되어 운영 중(D91=A 유지). 점검 결과는 §7 — `bmi-calculator` canonical·og:url은 2026-12-15 수정 완료(§7) |
 | 전환 경위 | 8말~9초 apex 전환을 누가 어떤 판단으로 했는지 기록 없음(미확인) |
 
 ## 7. 블로그 공개 페이지 점검 (2026-12-15, D92)
@@ -93,4 +93,10 @@ GitHub Actions `deploy.yml`(GitHub Pages)은 `www.calcmate.kr`·`calcmate.github
 - 블로그는 재연결 없이 정상 운영 중이다.
 - `bmi-calculator`는 검색엔진이 origin 주소를 대표 주소로 잡을 수 있다(다른 9편과 달리 Worker의 canonical 치환이 적용되지 않음, 원인 미확인). 수정은 별도 결정(WordPress 또는 Worker 쪽, 사용자 승인 필요).
 - `<head>` 메타 링크 노출은 2026-09 스냅샷 이후 같은 성격(리소스·메타 URL)이며 기능 문제는 아니다.
+
+### 7.1 `bmi-calculator` 원인과 조치 (2026-12-15, D94·D95)
+
+- **원인:** Worker(`calcmate-blog-redirect-test`)는 canonical·og:url을 바꾸지 않는다. 공개 canonical은 WordPress Rank Math의 글별 **Canonical URL 칸**에 직접 입력된 값이다. 다른 9편은 `https://calcmate.kr/blog/{slug}/`가 입력되어 있었고, 전환(09-08) 뒤에 올린 post 585(`bmi-calculator`, 09-14 발행)는 칸이 비어 Rank Math 기본값 `blog.genon.app` 주소가 나갔다. og:url은 canonical을 따른다.
+- **조치:** post 585 Canonical 칸에 `https://calcmate.kr/blog/bmi-calculator/` 입력·업데이트(Claude in Chrome, 사용자 승인, 다른 항목 변경 없음, 발행 상태 유지). 공개 페이지 canonical·og:url 모두 `https://calcmate.kr/blog/bmi-calculator/`로 확인(`CF-Cache-Status: DYNAMIC`, 즉시 반영).
+- **새 글 규칙:** WordPress에 글을 발행하기 전에 Rank Math → Advanced → Canonical URL에 `https://calcmate.kr/blog/{slug}/`를 넣는다. 빠뜨리면 origin 주소가 대표 주소로 나간다. (자동화가 필요하면 Worker에서 canonical·og:url을 치환하는 방안을 별도 검토 — 운영 Worker 변경이라 범위가 큼.)
 
