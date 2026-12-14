@@ -44,6 +44,15 @@ def _patched_db_adapter(tmp_path):
                        side_effect=fake_get_blog_article_storage_adapter)
 
 
+def _patched_sheets_adapter():
+    """DualAdapter.get_all("calculators")가 SheetsAdapter._connect()를 호출하지
+    못하도록 모킹. conftest의 _block_production_access가 SheetsAdapter._connect를
+    차단하므로, 테스트 시트 접근 경로를 사전 차단해 teardown ERROR를 방지한다."""
+    def fake_connect(self):
+        return []
+    return mock.patch("adapters.db.sheets_adapter.SheetsAdapter._connect", fake_connect)
+
+
 def test_extra_published_blog_articles_excludes_golden10_slugs(tmp_path):
     golden_slug = GOLDEN_10[0].slug
     _seed_extra_row(tmp_path, 9001, golden_slug)  # GOLDEN_10과 겹치는 slug는 절대 extra로 안 나옴
@@ -66,8 +75,9 @@ def test_extra_published_blog_articles_excludes_non_publish(tmp_path):
 
 def test_generate_index_preserves_golden10_cards_and_order(tmp_path):
     _seed_extra_row(tmp_path, 9004, "new-guide-x", title="새 글 X", desc="새 글 설명")
-    with _patched_db_adapter(tmp_path):
-        html = sg.generate_index({"SITE_URL": "https://calcmate.kr"})
+    with _patched_db_adapter(tmp_path), _patched_sheets_adapter():
+        html = sg.generate_index({"SITE_URL": "https://calcmate.kr", "DB_ADAPTER": "sqlite",
+                                  "SQLITE_PATH": "test_merge.db", "_root": str(tmp_path)})
 
     # 기존 10개 카드 마커가 그대로, 원래 순서 그대로 존재
     positions = []
@@ -90,8 +100,10 @@ def test_generate_index_without_extra_rows_matches_golden10_only_behavior(tmp_pa
         return SQLiteAdapter({"SQLITE_PATH": "test_merge_empty.db", "_root": str(tmp_path)})
 
     with mock.patch("adapters.db.factory.get_blog_article_storage_adapter",
-                     side_effect=fake_get_blog_article_storage_adapter):
-        html = sg.generate_index({"SITE_URL": "https://calcmate.kr"})
+                     side_effect=fake_get_blog_article_storage_adapter), \
+         _patched_sheets_adapter():
+        html = sg.generate_index({"SITE_URL": "https://calcmate.kr", "DB_ADAPTER": "sqlite",
+                                  "SQLITE_PATH": "test_merge_empty.db", "_root": str(tmp_path)})
 
     for gc in GOLDEN_10:
         assert f'href="https://calcmate.kr/blog/{gc.slug}/"' in html
