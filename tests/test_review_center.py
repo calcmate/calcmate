@@ -321,8 +321,8 @@ def test_pre_build_qa_jeonse_all_pass():
     assert not failed, f"jeonse-vs-monthly QA 실패: {[(r['step'], r['detail']) for r in failed]}"
 
 
-def test_pre_build_qa_date_based_skips_steps_345():
-    """date_based 계산기는 Step 3~5가 skip (D-4)."""
+def test_pre_build_qa_date_based_runs_steps_345():
+    """D42-a(2026-12-14): date_based 계산기도 Step 3~5를 건너뛰지 않고 실제 검사한다."""
     from modules.config_loader import load_config
     from modules.review_center import pre_build_qa
     cfg = load_config()
@@ -336,7 +336,7 @@ def test_pre_build_qa_date_based_skips_steps_345():
     results = pre_build_qa(date_calc, cfg)
     for step_num in [3, 4, 5]:
         step = next(r for r in results if r["step"] == step_num)
-        assert step["skipped"], f"date_based에서 Step {step_num}이 skip되지 않음"
+        assert step["skipped"] is False, f"date_based Step {step_num}이 여전히 skip됨: {step}"
 
 
 # ─────────────────────────────────────────────────────────────

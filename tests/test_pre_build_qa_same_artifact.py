@@ -127,8 +127,12 @@ def test_tier2b_skip_branch_unchanged(monkeypatch):
     via_files = RC.pre_build_qa(dict(CALC), {}, files=copy.deepcopy(t2b))
     assert calls == [] and via_files == via_regen
     s = _steps(via_files)
-    for n in (3, 4, 5, 6, 7, 9):
-        assert s[n]["skipped"] is True, n
+    # D42-b(2026-12-14): Tier2-B도 Step 3/4/9를 실제 검사한다 — 출력·입력 id가 없는 산출물은 FAIL.
+    for n in (3, 4, 9):
+        assert s[n]["passed"] is False and s[n]["skipped"] is False, n
+    # 기준값 케이스가 없는 Tier2-B는 Step 5~7이 차단성 SKIP이다(PASS 아님).
+    for n in (5, 6, 7):
+        assert s[n]["skipped"] is True and s[n]["skip_reason"] == "tier2b_cases_missing", n
 
 
 # ---------------------------------------------------------------------------

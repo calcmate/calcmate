@@ -762,6 +762,188 @@ def _node_compute(js_content: str, inputs: dict):
             pass
 
 
+# ── D42-b(2026-12-14): Tier2-B(자체완결형 HTML) 실제 실행 검증 ─────────────────
+# Tier2-B 계산기는 script.js 없이 index.html 안의 인라인 <script>로 계산한다.
+# 그 스크립트를 Node에서 DOM 스텁과 함께 실제로 실행해 화면 출력 텍스트를 읽고,
+# HTML과 독립된 Python 기준값과 대조한다. 기준값이 없는 Tier2-B는 SKIP(차단)이다.
+
+# 병역법 시행령 기준 복무기간(개월). HTML 안의 상수와 독립적으로 관리한다.
+_MILITARY_DUTY_MONTHS = {"army": 18, "marine": 18, "navy": 20, "air_force": 21, "social_service": 21}
+_MILITARY_BRANCH_NAMES = {"army": "육군", "marine": "해병대", "navy": "해군",
+                          "air_force": "공군", "social_service": "사회복무요원"}
+
+
+def _ref_military_discharge(enlistment_iso: str, branch: str) -> str:
+    """관행 계산식: 입영일 + N개월(말일 클램프) - 1일. 'YYYY년 M월 D일' 텍스트로 반환."""
+    import calendar
+    from datetime import date, timedelta
+    y, m, d = (int(x) for x in enlistment_iso.split("-"))
+    tm = m - 1 + _MILITARY_DUTY_MONTHS[branch]
+    ty, nm = y + tm // 12, tm % 12 + 1
+    dc = date(ty, nm, min(d, calendar.monthrange(ty, nm)[1])) - timedelta(days=1)
+    return f"{dc.year}년 {dc.month}월 {dc.day}일"
+
+
+def _military_cases():
+    rx_rem = r"^(D-\d+|D-Day \(오늘 전역\)|전역 완료)$"
+    rx_pct = r"^(\d|[1-9]\d|100)%$"
+    cases = []
+    for en, br in [("2025-01-15", "army"), ("2025-01-15", "navy"), ("2025-01-15", "air_force"),
+                   ("2025-01-15", "marine"), ("2025-01-15", "social_service"),
+                   ("2025-01-31", "navy"), ("2027-06-01", "army"), ("2024-02-29", "army"),
+                   ("2025-05-31", "air_force")]:
+        cases.append(({"enlistment_date": en, "branch": br},
+                      {"discharge_date": _ref_military_discharge(en, br),
+                       "service_period": f"{_MILITARY_BRANCH_NAMES[br]} {_MILITARY_DUTY_MONTHS[br]}개월",
+                       "remaining_days": ("re", rx_rem), "progress_pct": ("re", rx_pct)}))
+    return cases
+
+
+# slug → [(입력 {element id: value}, 기대 출력 {element id: 정확한 텍스트 | ("re", 패턴)})]
+TIER2B_JS_CASES = {"military-discharge-date": _military_cases}
+
+
+def _inline_scripts(html: str) -> str:
+    """src 없고 JSON-LD가 아닌 인라인 <script> 본문을 이어 붙인다."""
+    parts = []
+    for attrs, body in re.findall(r"<script(\s[^>]*)?>(.*?)</script>", html or "", flags=re.S):
+        attrs = attrs or ""
+        if "src=" in attrs or re.search(r'type\s*=\s*["\'](?!text/javascript)', attrs):
+            continue
+        parts.append(body)
+    return "\n".join(parts)
+
+
+def _tier2b_entry(html: str) -> str | None:
+    """계산 버튼의 onclick 함수명(문서상 첫 번째 '<button ... onclick="fn()"')."""
+    m = re.search(r'<button[^>]*onclick="([A-Za-z_$][\w$]*)\(\)"', html or "")
+    return m.group(1) if m else None
+
+
+def _node_run_inline(html: str, inputs: dict, out_ids: list):
+    """Tier2-B HTML의 인라인 스크립트를 Node로 실행하고 계산 함수를 호출한다.
+    반환: ("ok", {"out": {id: textContent}, "alert": str|None, "shown": bool}) |
+          ("error", 메시지) | ("no_node", 메시지)."""
+    import subprocess
+    import tempfile
+    import os as _os
+    entry = _tier2b_entry(html)
+    if not entry:
+        return "error", "계산 버튼(onclick) 함수를 찾지 못함"
+    stub = (
+        "var __els = {}, __alert = null;\n"
+        "function __el(id){ if(!__els[id]) __els[id] = {id:id, value:'', textContent:'', style:{},\n"
+        "  querySelector:function(){return {textContent:''};}, nextElementSibling:{style:{}}}; return __els[id]; }\n"
+        "globalThis.window = globalThis; globalThis.dataLayer = [];\n"
+        "globalThis.document = {getElementById:__el, querySelector:function(){return null;},\n"
+        "  querySelectorAll:function(){return [];}, addEventListener:function(){}, readyState:'complete'};\n"
+        "globalThis.alert = function(m){ __alert = String(m); };\n"
+        "globalThis.addEventListener = function(){};\n"
+    )
+    sets = "".join(f"__el({json.dumps(k)}).value = {json.dumps(str(v))};\n" for k, v in inputs.items())
+    harness = (stub + _inline_scripts(html) + "\n" + sets
+               + f"{entry}();\n"
+               + "var __o = {}; " + json.dumps(list(out_ids)) + ".forEach(function(k){ __o[k] = __el(k).textContent; });\n"
+               + "process.stdout.write(JSON.stringify({out:__o, alert:__alert,"
+               + " shown: __el('result').style.display === 'block'}));\n")
+    fd, path = tempfile.mkstemp(suffix=".js")
+    try:
+        with _os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(harness)
+        r = subprocess.run(["node", path], capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=10)
+        if r.returncode != 0:
+            return "error", f"JS 실행 오류: {r.stderr.strip()[:200]}"
+        try:
+            return "ok", json.loads(r.stdout.strip())
+        except Exception:
+            return "error", f"JS 결과 파싱 실패: {r.stdout.strip()[:200]}"
+    except FileNotFoundError:
+        return "no_node", "Node.js 미설치 — 실제 JS 계산 검증 불가"
+    except subprocess.TimeoutExpired:
+        return "error", "JS 실행 타임아웃(10초 초과)"
+    finally:
+        try:
+            _os.unlink(path)
+        except Exception:
+            pass
+
+
+def _tier2b_steps(slug: str, html: str, ins: dict, outs: dict) -> list:
+    """Tier2-B Step 3~7, 9 결과를 만든다(D42-b)."""
+    res = []
+    out_keys, in_keys = list(outs or {}), list(ins or {})
+    script = _inline_scripts(html)
+    ids = set(re.findall(r'id="([^"]+)"', html or ""))
+
+    def _has_id(k):
+        return k in ids or f"out_{k}" in ids
+
+    def _js_ref(k):
+        return re.search(r"getElementById\(\s*['\"]%s['\"]\s*\)" % re.escape(k), script) is not None
+
+    miss3 = [k for k in out_keys if not _has_id(k)]
+    res.append({"step": 3, "label": "HTML 출력 요소 1:1 대응", "passed": not miss3, "skipped": False,
+                "detail": (f"✅ Tier2-B 출력 {len(out_keys)}개 모두 HTML에 존재" if not miss3
+                           else f"Tier2-B HTML에 없는 출력 ID: {miss3}")})
+    miss4 = [k for k in out_keys if not _js_ref(k)]
+    res.append({"step": 4, "label": "JS 다중 출력 처리", "passed": not miss4, "skipped": False,
+                "detail": (f"✅ Tier2-B 인라인 스크립트가 출력 {len(out_keys)}개 모두 기록" if not miss4
+                           else f"Tier2-B 스크립트가 기록하지 않는 출력: {miss4}")})
+
+    cases_fn = TIER2B_JS_CASES.get(slug)
+    if cases_fn is None:
+        for s, l in [(5, "복수 출력 완전성"), (6, "기본값 계산 실행"), (7, "JS 실행 스모크 테스트")]:
+            res.append({"step": s, "label": l, "passed": False, "skipped": True,
+                        "skip_reason": "tier2b_cases_missing",
+                        "detail": "Tier2-B — 기준값 케이스 미등록(review_center.TIER2B_JS_CASES에 추가 필요)"})
+    else:
+        cases = cases_fn()
+        check_ids = sorted({k for _, exp in cases for k in exp} | set(out_keys))
+        fails, empties, runs, smoke_err, no_node = [], [], 0, None, None
+        for inp, exp in cases:
+            st, r = _node_run_inline(html, inp, check_ids)
+            if st == "no_node":
+                no_node = r
+                break
+            if st == "error" or r.get("alert") or not r.get("shown"):
+                smoke_err = smoke_err or (r if st == "error" else
+                                          f"입력 {inp}: alert={r.get('alert')!r}, 결과영역 표시={r.get('shown')}")
+                continue
+            runs += 1
+            got = r.get("out") or {}
+            empties += [f"{inp}:{k}" for k in out_keys if str(got.get(k, "")).strip() in ("", "—")]
+            for k, want in exp.items():
+                g = str(got.get(k, ""))
+                ok = (re.fullmatch(want[1], g) is not None) if isinstance(want, tuple) else g == want
+                if not ok:
+                    fails.append(f"{inp} {k}: 기대 {want[1] if isinstance(want, tuple) else want!r}, 실제 {g!r}")
+        if no_node:
+            for s, l in [(5, "복수 출력 완전성"), (6, "기본값 계산 실행"), (7, "JS 실행 스모크 테스트")]:
+                res.append({"step": s, "label": l, "passed": False, "skipped": True,
+                            "skip_reason": "node_unavailable", "detail": no_node})
+        else:
+            res.append({"step": 5, "label": "복수 출력 완전성",
+                        "passed": runs > 0 and not empties, "skipped": False,
+                        "detail": (f"✅ {runs}개 케이스에서 출력 {len(out_keys)}개 모두 표시" if runs and not empties
+                                   else f"빈 출력: {empties[:5]}" if empties else "실행된 케이스 없음")})
+            ok6 = runs == len(cases) and not fails
+            res.append({"step": 6, "label": "기본값 계산 실행", "passed": ok6, "skipped": False,
+                        "detail": (f"✅ Tier2-B 실제 JS 계산 {runs}개 케이스 모두 기준값과 일치" if ok6
+                                   else f"❌ Tier2-B 기준값 불일치/미실행 {len(fails) + len(cases) - runs}건: "
+                                        + "; ".join(fails[:3]))})
+            res.append({"step": 7, "label": "JS 실행 스모크 테스트", "passed": smoke_err is None,
+                        "skipped": False,
+                        "detail": ("✅ Tier2-B 인라인 스크립트 실행·결과 표시 정상" if smoke_err is None
+                                   else f"Tier2-B 실행 오류: {str(smoke_err)[:200]}")})
+
+    miss9 = [k for k in in_keys if not (k in ids and _js_ref(k))]
+    res.append({"step": 9, "label": "HTML 입력 필드 ↔ JS 입력 키 일치", "passed": not miss9, "skipped": False,
+                "detail": (f"✅ Tier2-B 입력 {len(in_keys)}개 HTML·스크립트 일치" if not miss9
+                           else f"HTML 또는 스크립트에 없는 입력: {miss9}")})
+    return res
+
+
 def _check_js_outputs(result, outs: dict) -> tuple[bool, str]:
     """D35 판정: dict 반환, _error 없음, output_schema 키가 모두 유한한 수(bool 제외),
     그중 하나 이상은 0이 아니다(연말정산 환급액처럼 음수=추가 납부도 정상 결과)."""
@@ -900,15 +1082,10 @@ def pre_build_qa(calc: dict, cfg: dict, prev_files: dict = None, files: dict = N
     # ── Tier2-B(예: 군인 전역일)는 표준 폼/수식 전제인 Step 3~6이 애초에 맞지 않음.
     # 잘못된 FAIL 표시를 막기 위해 여기서 skip 처리하고 Step 7/8로 넘어간다.
     if is_tier2b:
-        for s, l in [(3, "HTML 출력 요소 1:1 대응"), (4, "JS 다중 출력 처리"),
-                     (5, "복수 출력 완전성"), (6, "기본값 계산 실행")]:
-            results.append({"step": s, "label": l, "passed": False, "skipped": True,
-                            "detail": "Tier2-B — 표준 폼/수식 기반 검사 대상 아님(DB 템플릿 직접 사용)"})
-        _step7_tier2b = (False, "Tier2-B — 별도 script.js 없음(자체완결형 HTML), 스모크 테스트 대상 아님")
-        # M4C D5: 상태 설명용 사유 코드일 뿐 비차단 예외로 등록되지 않음(어느 경로에서도 차단).
-        results.append({"step": 7, "label": "JS 실행 스모크 테스트",
-                        "passed": _step7_tier2b[0], "skipped": True,
-                        "skip_reason": "tier2b_no_script", "detail": _step7_tier2b[1]})
+        # D42-b(2026-12-14): 표준 폼 검사 대신 인라인 스크립트를 실제 실행해 기준값과 대조한다.
+        _t2b = {r["step"]: r for r in _tier2b_steps(_slug, html, ins, outs)}
+        for s in (3, 4, 5, 6, 7):
+            results.append(_t2b[s])
         _prev8 = prev_files or {}
         prev_content = (_prev8.get("index.html") or "") if isinstance(_prev8, dict) else ""
         # M4C D5 8-d: 직전 스냅샷 dict 가 있는데 index.html 이 없거나 비어 있으면 최초 생성이 아니라
@@ -938,10 +1115,8 @@ def pre_build_qa(calc: dict, cfg: dict, prev_files: dict = None, files: dict = N
                                 "passed": True, "skipped": False,
                                 "detail": ("이전·현재 모두 비교할 요율/기준값 상수 없음 — 기존 판정 유지(PASS)"
                                            if not _old_c and not _new_c else "이전 스냅샷과 요율/기준값 동일")})
-        # Tier2-B는 별도 script.js가 없는 자체완결형 HTML — Step 9(HTML↔JS)는 대상 아님.
-        results.append({"step": 9, "label": "HTML 입력 필드 ↔ JS 입력 키 일치",
-                        "passed": False, "skipped": True,
-                        "detail": "Tier2-B — 별도 script.js 없음(자체완결형 HTML), 검사 대상 아님"})
+        # Tier2-B Step 9: 입력 id가 HTML에 있고 인라인 스크립트가 읽는지(D42-b).
+        results.append(_t2b[9])
         # Step 10(FAQ 금칙 문구)은 HTML 텍스트 검사라 Tier2-B에도 그대로 적용 가능.
         _passed10, _detail10 = _faq_forbidden_phrase_check(calc, html)
         _r10 = {"step": 10, "label": "FAQ/본문 금칙 문구 검사",
@@ -952,29 +1127,28 @@ def pre_build_qa(calc: dict, cfg: dict, prev_files: dict = None, files: dict = N
         return results
 
     # ── Step 3: output_schema ↔ HTML id="out_*" 1:1 대응 ─────
-    if is_date_based:
-        results.append({
-            "step": 3, "label": "HTML 출력 요소 1:1 대응",
-            "passed": False, "skipped": True,
-            "detail": "날짜형 계산기 — HTML ID 직접 확인 필요 (D-4: 자동 검사 건너뜀)",
-        })
-    else:
-        html_out_ids = set(re.findall(r'id="out_([^"]+)"', html))
-        schema_keys = set(outs.keys())
-        missing = schema_keys - html_out_ids
-        extra = html_out_ids - schema_keys
-        passed3 = not missing
-        detail3 = (f"✅ {len(schema_keys)}개 출력 모두 HTML에 존재" if passed3 else
-                   f"HTML에 없는 출력 ID: {missing}" +
-                   (f" | HTML에만 있는 ID: {extra}" if extra else ""))
-        results.append({"step": 3, "label": "HTML 출력 요소 1:1 대응",
-                        "passed": passed3, "skipped": False, "detail": detail3})
+    # D42-a(2026-12-14): 날짜형도 같은 out_* 구조로 생성되므로 Step 3·5는 그대로 검사한다.
+    html_out_ids = set(re.findall(r'id="out_([^"]+)"', html))
+    schema_keys = set(outs.keys())
+    missing = schema_keys - html_out_ids
+    extra = html_out_ids - schema_keys
+    passed3 = not missing
+    detail3 = (f"✅ {len(schema_keys)}개 출력 모두 HTML에 존재" if passed3 else
+               f"HTML에 없는 출력 ID: {missing}" +
+               (f" | HTML에만 있는 ID: {extra}" if extra else ""))
+    results.append({"step": 3, "label": "HTML 출력 요소 1:1 대응",
+                    "passed": passed3, "skipped": False, "detail": detail3})
 
     # ── Step 4: formula dict keys가 JS에서 처리되는지 ─────────
     if is_date_based:
+        # D42-a: 날짜형은 formula가 아니라 생성 JS가 계산 — output_schema 키를 JS가 기록하는지 본다.
+        # 실제 값은 Step 6(실제 JS 계산)에서 검증한다.
+        js_out_keys = set(re.findall(r'out\["([^"]+)"\]', js))
+        missing_js = [k for k in outs if k not in js_out_keys]
         results.append({"step": 4, "label": "JS 다중 출력 처리",
-                        "passed": False, "skipped": True,
-                        "detail": "날짜형 계산기 — 자동 검사 건너뜀 (D-4)"})
+                        "passed": not missing_js, "skipped": False,
+                        "detail": (f"✅ 날짜형 — 출력 {len(outs)}개 모두 JS에서 기록(값은 Step 6 검증)"
+                                   if not missing_js else f"날짜형 — JS에서 기록하지 않는 출력: {missing_js}")})
     elif isinstance(formula, dict):
         js_out_keys = set(re.findall(r'out\["([^"]+)"\]', js))
         js_out_keys -= {"notices"}
@@ -991,18 +1165,13 @@ def pre_build_qa(calc: dict, cfg: dict, prev_files: dict = None, files: dict = N
                         "detail": "단일 출력 formula — 해당 없음 (PASS)"})
 
     # ── Step 5: 복수 출력 완전성 ──────────────────────────────
-    if is_date_based:
-        results.append({"step": 5, "label": "복수 출력 완전성",
-                        "passed": False, "skipped": True,
-                        "detail": "날짜형 계산기 — 자동 검사 건너뜀 (D-4)"})
-    else:
-        schema_keys = set(outs.keys())
-        html_out_ids = set(re.findall(r'id="out_([^"]+)"', html))
-        passed5 = not (len(schema_keys) > 1 and len(html_out_ids) < len(schema_keys))
-        detail5 = (f"✅ 출력 {len(schema_keys)}개, HTML {len(html_out_ids)}개 ID" if passed5 else
-                   f"출력 {len(schema_keys)}개 중 HTML ID {len(html_out_ids)}개만 존재")
-        results.append({"step": 5, "label": "복수 출력 완전성",
-                        "passed": passed5, "skipped": False, "detail": detail5})
+    schema_keys = set(outs.keys())
+    html_out_ids = set(re.findall(r'id="out_([^"]+)"', html))
+    passed5 = not (len(schema_keys) > 1 and len(html_out_ids) < len(schema_keys))
+    detail5 = (f"✅ 출력 {len(schema_keys)}개, HTML {len(html_out_ids)}개 ID" if passed5 else
+               f"출력 {len(schema_keys)}개 중 HTML ID {len(html_out_ids)}개만 존재")
+    results.append({"step": 5, "label": "복수 출력 완전성",
+                    "passed": passed5, "skipped": False, "detail": detail5})
 
     # ── Step 6: 기본 입력값으로 계산 실행 ────────────────────
     # is_date_based 계산기는 Step 3~5와 동일한 이유(실제 계산이 formula 필드가 아니라
