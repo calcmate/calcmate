@@ -37,7 +37,7 @@
       "name": "자발적 퇴사는 실업급여를 못 받나요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "원칙적으로 자발적 이직은 수급 자격이 없습니다. 다만 임금 체불, 직장 내 괴롭힘, 건강 악화 등 정당한 이직 사유로 인정받으면 예외적으로 받을 수 있습니다."
+        "text": "원칙적으로 자발적 이직은 수급 자격이 제한됩니다(고용보험법 제58조). 다만 임금 체불, 직장 내 괴롭힘, 건강 악화 등 정당한 이직 사유로 인정되면 예외적으로 수급 가능성이 있으며, 최종 수급 여부는 고용센터 심사 결과에 따라 달라질 수 있습니다."
       }
     },
     {
@@ -45,7 +45,7 @@
       "name": "수급 기간은 얼마나 되나요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "연령과 피보험기간에 따라 120~270일 범위로 결정됩니다. 50세 이상이거나 피보험기간이 길수록 최대 270일까지 받을 수 있습니다."
+        "text": "소정급여일수는 이직 당시 연령과 피보험기간에 따라 120~270일 범위에서 정해집니다. 50세 이상이거나 피보험기간이 길수록 더 긴 일수가 적용되며, 최대 270일입니다."
       }
     }
   ]
@@ -250,8 +250,8 @@
     <div id="sm-dynamic-faq"></div>
     <div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">실업급여 수급 조건은 무엇인가요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">① 비자발적 이직(권고사직·계약만료 포함), ② 이직 전 18개월 중 피보험단위기간 180일 이상, ③ 재취업 활동 의사 — 이 세 가지를 모두 충족해야 합니다(고용보험법 제40조).</div></div>
 <div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">하루 수급액은 어떻게 계산하나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">이직 전 3개월 일평균임금의 60%를 기초일액으로 하되, 상한(68,100원)과 하한(최저임금 × 8시간 × 80%)이 적용됩니다(고용보험법 제46조).</div></div>
-<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">자발적 퇴사는 실업급여를 못 받나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">원칙적으로 자발적 이직은 수급 자격이 없습니다. 다만 임금 체불, 직장 내 괴롭힘, 건강 악화 등 정당한 이직 사유로 인정받으면 예외적으로 받을 수 있습니다.</div></div>
-<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">수급 기간은 얼마나 되나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">연령과 피보험기간에 따라 120~270일 범위로 결정됩니다. 50세 이상이거나 피보험기간이 길수록 최대 270일까지 받을 수 있습니다.</div></div>
+<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">자발적 퇴사는 실업급여를 못 받나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">원칙적으로 자발적 이직은 수급 자격이 제한됩니다(고용보험법 제58조). 다만 임금 체불, 직장 내 괴롭힘, 건강 악화 등 정당한 이직 사유로 인정되면 예외적으로 수급 가능성이 있으며, 최종 수급 여부는 고용센터 심사 결과에 따라 달라질 수 있습니다.</div></div>
+<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">수급 기간은 얼마나 되나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">소정급여일수는 이직 당시 연령과 피보험기간에 따라 120~270일 범위에서 정해집니다. 50세 이상이거나 피보험기간이 길수록 더 긴 일수가 적용되며, 최대 270일입니다.</div></div>
   </section>
 
   <!-- ⑩ 관련 계산기 -->
@@ -307,7 +307,7 @@
 </div>
 
 <!-- 계산기 설정(파라미터) — app_generator가 주입 -->
-<script>window.SM_CONFIG = {"name": "실업급여 계산기", "slug": "unemployment-benefit", "primaryOutput": "daily_benefit", "resultUnit": "원", "inputs": [{"name": "avg_daily_wage", "label": "평균 일임금", "type": "number", "unit": "원"}, {"name": "age", "label": "나이", "type": "number", "unit": ""}, {"name": "employment_months", "label": "고용 개월수", "type": "number", "unit": ""}], "outputs": [{"key": "daily_benefit", "label": "1일 구직급여", "unit": "원"}, {"key": "total_benefit", "label": "예상 총액", "unit": "원"}], "show_adsense": false, "show_cpa": false, "show_share": true, "show_pwa": false, "show_result_save": true, "show_faq": true, "show_notice": true, "show_related": true, "show_detail": true, "show_article": true, "site_mode": "pre_adsense", "result_export_type": "png", "kakao_js_key": "", "calculator_version": "2.0.0", "law_version": "2026-07", "ga4_id": "G-EP2Q8035VF"};</script>
+<script>window.SM_CONFIG = {"name": "실업급여 계산기", "slug": "unemployment-benefit", "primaryOutput": "daily_benefit", "resultUnit": "원", "inputs": [{"name": "avg_daily_wage", "label": "평균 일임금", "type": "number", "unit": "원"}, {"name": "age", "label": "나이", "type": "number", "unit": ""}, {"name": "employment_months", "label": "고용 개월수", "type": "number", "unit": ""}], "outputs": [{"key": "daily_benefit", "label": "1일 구직급여", "unit": "원"}, {"key": "total_benefit", "label": "예상 총액", "unit": "원"}], "show_adsense": false, "show_cpa": false, "show_share": true, "show_pwa": false, "show_result_save": true, "show_faq": true, "show_notice": true, "show_related": true, "show_detail": true, "show_article": true, "site_mode": "cpa", "result_export_type": "pdf", "kakao_js_key": "test_key", "calculator_version": "3.0.0", "law_version": "2027-01", "ga4_id": "G-EP2Q8035VF"};</script>
 <script src="script.js"></script>
 </body>
 </html>
