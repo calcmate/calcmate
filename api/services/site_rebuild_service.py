@@ -33,7 +33,7 @@ REQUIRED_OUTPUTS = (
     "404.html", "site.css",
 )
 
-_LINE_RE = re.compile(r"^\s*\[(OK|SKIP|ERROR)\]\s+([A-Za-z0-9][A-Za-z0-9._/-]*)")
+_LINE_RE = re.compile(r"^\s*\[(OK|SKIP|ERROR|BLOCKED)\]\s+([A-Za-z0-9][A-Za-z0-9._/-]*)")
 _proc_lock = threading.Lock()
 
 
@@ -64,15 +64,17 @@ _runner = _default_runner
 
 
 def _summarize_output(stdout: str) -> dict:
-    ok, skip, err = [], [], []
+    ok, skip, err, blocked = [], [], [], []
     for line in (stdout or "").splitlines():
         m = _LINE_RE.match(line)
         if not m:
             continue
         kind, name = m.group(1), m.group(2).rstrip(":")
-        (ok if kind == "OK" else skip if kind == "SKIP" else err).append(name)
+        {"OK": ok, "SKIP": skip, "BLOCKED": blocked}.get(kind, err).append(name)
+    # P0-1: BLOCKED = 계산기별 Build QA 게이트 차단(직전 스냅샷 유지, 오류 아님).
     return {"ok_count": len(ok), "skip_count": len(skip), "error_count": len(err),
-            "skipped": skip, "errors": err}
+            "skipped": skip, "errors": err,
+            "gate_blocked_count": len(blocked), "gate_blocked": blocked}
 
 
 def _expected_calculator_slugs(repo, v3_reg: dict) -> list:
@@ -197,7 +199,10 @@ def rebuild_site(slug: str) -> dict:
             return {
                 **base, "ok": all_ok, "stage": "done" if all_ok else "validation", "qa": qa_view,
                 "returncode": 0, "summary": summary, "validation": validation, "duration_sec": duration,
-                "message": "✅ Build 완료 — _site/ 갱신됨" if all_ok else "⚠️ Build 결과 검증 실패 — 아래 항목을 확인하세요.",
+                "message": (("✅ Build 완료 — _site/ 갱신됨" + (
+                    f" (Build QA 게이트 차단 {summary['gate_blocked_count']}종은 직전 버전 유지: "
+                    f"{', '.join(summary['gate_blocked'])})" if summary["gate_blocked_count"] else ""))
+                    if all_ok else "⚠️ Build 결과 검증 실패 — 아래 항목을 확인하세요."),
                 "manual_deploy_steps": _manual_deploy_steps(cfg, slug),
             }
         finally:
