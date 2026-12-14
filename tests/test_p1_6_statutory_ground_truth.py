@@ -25,7 +25,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SLUGS = ["severance-pay", "unemployment-benefit", "four-insurances", "연말정산_환급액_계산기"]   # D66-A: 연말정산 추가
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
 
-# 배포 스냅샷이 빌드된 기준일. 동결 해제 후 재빌드·배포하면 그 빌드 날짜로 바꾼다.
+# 배포 스냅샷이 빌드된 기준일. 재빌드·배포하면 그 빌드 날짜로 바꾼다.
+# 2026-12-14: 동결 해제 후 전체 재빌드(_site 커밋 2ee916c). 2027 요율 반영 재빌드 때 다시 바꾼다.
 DEPLOYED_RATE_DATE = "2026-12-14"
 # 허용 적용기간: 2026 요율 / 2027 상반기 요율(기준소득월액 7월 조정) / 연도 무관(퇴직금 — 요율 없음)
 ALLOWED_PERIODS = {("2026-01-01", "2026-12-31"), ("2027-01-01", "2027-06-30"), ("2026-01-01", None)}
@@ -49,15 +50,10 @@ def _ids():
 
 # 계산기 불일치 목록(target별). strict xfail: 계산기가 고쳐지면 XPASS로 실패하므로 목록에서 지운다.
 # D52-a(2026-12-14): 생성기는 달력 기준 1년 판정으로 수정됨 → 생성기 목록은 비어 있다.
-# 배포본(_site)은 배포 동결 중이라 옛 365일 판정 그대로다. 동결 해제 후 재빌드·배포하면 이 목록을 비운다.
-_OLD_365_RULE = ("배포본은 재직일수 365일 이상이면 1년으로 본다. 2/29가 낀 기간이나 2/29 입사는 "
-                 "365일이어도 달력상 1년에 하루 모자라 지급 대상이 아니다(D52 수정은 생성기에만 반영, 배포 동결).")
+# 2026-12-14 동결 해제 후 재빌드(_site 커밋 2ee916c)로 배포본도 수정됨 → SP-06·SP-08을 목록에서 지웠다.
 KNOWN_DISCREPANCIES = {
     "generator": {},
-    "deployed": {
-        ("severance-pay", "SP-06 윤년 걸친 1년 미달"): _OLD_365_RULE,
-        ("severance-pay", "SP-08 2/29 입사 하루 모자람"): _OLD_365_RULE,
-    },
+    "deployed": {},
 }
 
 
