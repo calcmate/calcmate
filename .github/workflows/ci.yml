@@ -77,10 +77,10 @@ jobs:
       env:
         PYTHONPATH: .
       run: "node --version\npython -m pytest \\\n  tests/test_loan_ground_truth_parity_script.py \\\n  tests/test_loan_ground_truth_v2.py \\\n  tests/test_loan_calculator_js_runtime.py \\\n  -q --tb=short -rs"
-    - name: Run Statutory Ground Truth (severance / unemployment / 4 insurances)
+    - name: Run Statutory Ground Truth (severance / unemployment / 4 insurances / year-end tax) + rate schedule
       env:
         PYTHONPATH: .
-      run: "python -m pytest \\\n  tests/test_p1_6_statutory_ground_truth.py \\\n  -q --tb=short -rs -rx"
+      run: "python -m pytest \\\n  tests/test_p1_6_statutory_ground_truth.py \\\n  tests/test_d57_rate_schedule.py \\\n  -q --tb=short -rs -rx"
     - name: Upload Parity Report
       if: always()
       uses: actions/upload-artifact@v4
