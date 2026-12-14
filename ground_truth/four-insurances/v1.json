@@ -6,7 +6,7 @@
   "created_at": "2026-12-14T00:00:00",
   "updated_at": "2026-12-14T00:00:00",
   "reference_module": "modules/statutory_reference.py",
-  "notes": "P1-6. 2026년 법정 기준값 + 2027년 상반기 기준값(FI27-, D58-A; 기준소득월액 상·하한이 7월 조정되므로 2027-06-30까지). 공식 예시(OFFICIAL_EXAMPLE) 미포함 — 추후 보강.",
+  "notes": "P1-6. 2026년 법정 기준값 + 2027년 상반기 기준값(FI27-, D58-A; 기준소득월액 상·하한이 7월 조정되므로 2027-06-30까지). 공식 예시(OFFICIAL_EXAMPLE) 미포함 — 추후 보강. 허용오차 1원(CQ-12 D78: 기준 구현·생성기·배포본 JS 실측 최대 차이 3e-11원, 2026-12-14).",
   "cases": [
     {
       "case_id": "FI-01 월 300만원",
@@ -24,11 +24,10 @@
       "source": "MATHEMATICAL_KNOWN_VALUE",
       "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000), 건강보험 7.19%, 장기요양 13.14%, 고용보험 1.8% 근로자분 — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
-      "tolerance": 10.0,
+      "tolerance": 1.0,
       "effective_from": "2026-01-01",
       "effective_to": "2026-12-31",
-      "note": "일반",
-      "tolerance_total": 40.0
+      "note": "일반"
     },
     {
       "case_id": "FI-02 월 250만원",
@@ -46,11 +45,10 @@
       "source": "MATHEMATICAL_KNOWN_VALUE",
       "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000), 건강보험 7.19%, 장기요양 13.14%, 고용보험 1.8% 근로자분 — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
-      "tolerance": 10.0,
+      "tolerance": 1.0,
       "effective_from": "2026-01-01",
       "effective_to": "2026-12-31",
-      "note": "일반",
-      "tolerance_total": 40.0
+      "note": "일반"
     },
     {
       "case_id": "FI-03 국민연금 하한",
@@ -68,11 +66,10 @@
       "source": "MATHEMATICAL_KNOWN_VALUE",
       "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000), 건강보험 7.19%, 장기요양 13.14%, 고용보험 1.8% 근로자분 — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
-      "tolerance": 10.0,
+      "tolerance": 1.0,
       "effective_from": "2026-01-01",
       "effective_to": "2026-12-31",
-      "note": "기준소득월액 하한 적용",
-      "tolerance_total": 40.0
+      "note": "기준소득월액 하한 적용"
     },
     {
       "case_id": "FI-04 국민연금 상한",
@@ -90,11 +87,10 @@
       "source": "MATHEMATICAL_KNOWN_VALUE",
       "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000), 건강보험 7.19%, 장기요양 13.14%, 고용보험 1.8% 근로자분 — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
-      "tolerance": 10.0,
+      "tolerance": 1.0,
       "effective_from": "2026-01-01",
       "effective_to": "2026-12-31",
-      "note": "기준소득월액 상한 적용",
-      "tolerance_total": 40.0
+      "note": "기준소득월액 상한 적용"
     },
     {
       "case_id": "FI-05 상한 경계",
@@ -112,11 +108,10 @@
       "source": "MATHEMATICAL_KNOWN_VALUE",
       "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000), 건강보험 7.19%, 장기요양 13.14%, 고용보험 1.8% 근로자분 — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
-      "tolerance": 10.0,
+      "tolerance": 1.0,
       "effective_from": "2026-01-01",
       "effective_to": "2026-12-31",
-      "note": "상한과 같음",
-      "tolerance_total": 40.0
+      "note": "상한과 같음"
     },
     {
       "case_id": "FI-06 하한 경계",
@@ -134,11 +129,10 @@
       "source": "MATHEMATICAL_KNOWN_VALUE",
       "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000), 건강보험 7.19%, 장기요양 13.14%, 고용보험 1.8% 근로자분 — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
-      "tolerance": 10.0,
+      "tolerance": 1.0,
       "effective_from": "2026-01-01",
       "effective_to": "2026-12-31",
-      "note": "하한과 같음",
-      "tolerance_total": 40.0
+      "note": "하한과 같음"
     },
     {
       "case_id": "FI27-01 월 300만원",
@@ -156,11 +150,10 @@
       "source": "MATHEMATICAL_KNOWN_VALUE",
       "source_reference": "2027: 국민연금 10.0%(근로자 5.0%, 보건복지부 연금개혁 Q&A), 기준소득월액 410,000~6,590,000(2027-06까지), 건강보험 7.19% 동결(보건복지부 2026-09-11), 장기요양 13.90%(보건복지부 2026-11-02), 고용보험 근로자 0.9%(현행 — 인상안 HOLD) — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
-      "tolerance": 10.0,
+      "tolerance": 1.0,
       "effective_from": "2027-01-01",
       "effective_to": "2027-06-30",
-      "note": "일반",
-      "tolerance_total": 40.0
+      "note": "일반"
     },
     {
       "case_id": "FI27-02 월 250만원",
@@ -178,11 +171,10 @@
       "source": "MATHEMATICAL_KNOWN_VALUE",
       "source_reference": "2027: 국민연금 10.0%(근로자 5.0%, 보건복지부 연금개혁 Q&A), 기준소득월액 410,000~6,590,000(2027-06까지), 건강보험 7.19% 동결(보건복지부 2026-09-11), 장기요양 13.90%(보건복지부 2026-11-02), 고용보험 근로자 0.9%(현행 — 인상안 HOLD) — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
-      "tolerance": 10.0,
+      "tolerance": 1.0,
       "effective_from": "2027-01-01",
       "effective_to": "2027-06-30",
-      "note": "일반",
-      "tolerance_total": 40.0
+      "note": "일반"
     },
     {
       "case_id": "FI27-03 국민연금 하한",
@@ -200,11 +192,10 @@
       "source": "MATHEMATICAL_KNOWN_VALUE",
       "source_reference": "2027: 국민연금 10.0%(근로자 5.0%, 보건복지부 연금개혁 Q&A), 기준소득월액 410,000~6,590,000(2027-06까지), 건강보험 7.19% 동결(보건복지부 2026-09-11), 장기요양 13.90%(보건복지부 2026-11-02), 고용보험 근로자 0.9%(현행 — 인상안 HOLD) — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
-      "tolerance": 10.0,
+      "tolerance": 1.0,
       "effective_from": "2027-01-01",
       "effective_to": "2027-06-30",
-      "note": "기준소득월액 하한 적용",
-      "tolerance_total": 40.0
+      "note": "기준소득월액 하한 적용"
     },
     {
       "case_id": "FI27-04 국민연금 상한",
@@ -222,11 +213,10 @@
       "source": "MATHEMATICAL_KNOWN_VALUE",
       "source_reference": "2027: 국민연금 10.0%(근로자 5.0%, 보건복지부 연금개혁 Q&A), 기준소득월액 410,000~6,590,000(2027-06까지), 건강보험 7.19% 동결(보건복지부 2026-09-11), 장기요양 13.90%(보건복지부 2026-11-02), 고용보험 근로자 0.9%(현행 — 인상안 HOLD) — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
-      "tolerance": 10.0,
+      "tolerance": 1.0,
       "effective_from": "2027-01-01",
       "effective_to": "2027-06-30",
-      "note": "기준소득월액 상한 적용",
-      "tolerance_total": 40.0
+      "note": "기준소득월액 상한 적용"
     },
     {
       "case_id": "FI27-05 상한 경계",
@@ -244,11 +234,10 @@
       "source": "MATHEMATICAL_KNOWN_VALUE",
       "source_reference": "2027: 국민연금 10.0%(근로자 5.0%, 보건복지부 연금개혁 Q&A), 기준소득월액 410,000~6,590,000(2027-06까지), 건강보험 7.19% 동결(보건복지부 2026-09-11), 장기요양 13.90%(보건복지부 2026-11-02), 고용보험 근로자 0.9%(현행 — 인상안 HOLD) — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
-      "tolerance": 10.0,
+      "tolerance": 1.0,
       "effective_from": "2027-01-01",
       "effective_to": "2027-06-30",
-      "note": "상한과 같음",
-      "tolerance_total": 40.0
+      "note": "상한과 같음"
     },
     {
       "case_id": "FI27-06 하한 경계",
@@ -266,11 +255,10 @@
       "source": "MATHEMATICAL_KNOWN_VALUE",
       "source_reference": "2027: 국민연금 10.0%(근로자 5.0%, 보건복지부 연금개혁 Q&A), 기준소득월액 410,000~6,590,000(2027-06까지), 건강보험 7.19% 동결(보건복지부 2026-09-11), 장기요양 13.90%(보건복지부 2026-11-02), 고용보험 근로자 0.9%(현행 — 인상안 HOLD) — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
-      "tolerance": 10.0,
+      "tolerance": 1.0,
       "effective_from": "2027-01-01",
       "effective_to": "2027-06-30",
-      "note": "하한과 같음",
-      "tolerance_total": 40.0
+      "note": "하한과 같음"
     }
   ]
 }

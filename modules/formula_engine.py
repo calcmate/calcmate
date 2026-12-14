@@ -18,7 +18,9 @@ JSON 기반 수식 정의를 안전하게 실행한다.
 """
 import ast
 import json
+import math
 import operator
+from decimal import ROUND_FLOOR, Decimal
 
 # custom compute slugs: _compute_js() 전용 분기 사용, formula 필드 의도적 공백
 # validate_formula()에서 formula 검증을 건너뛰고 compute handler 존재만 확인한다.
@@ -38,8 +40,42 @@ _OPS = {
     ast.Div: operator.truediv, ast.FloorDiv: operator.floordiv, ast.Mod: operator.mod,
     ast.Pow: operator.pow, ast.USub: operator.neg, ast.UAdd: operator.pos,
 }
-# 허용 함수
-_FUNCS = {"min": min, "max": max, "round": round, "abs": abs, "int": int, "float": float}
+
+def _js_math_round(x: float):
+    """JS Math.round와 같은 반올림: 가장 가까운 정수, .5는 +∞ 쪽(-2.5 → -2).
+
+    float 덧셈 오차(0.49999999999999994 + 0.5 == 1.0)를 피하려고 Decimal로 정확히 계산한다.
+    """
+    x = float(x)
+    if not math.isfinite(x):
+        return x
+    return int((Decimal(x) + Decimal("0.5")).to_integral_value(rounding=ROUND_FLOOR))
+
+
+def contract_round(value, digits=0):
+    """CQ-12 반올림 계약(D75-A): 배포 JS와 같은 결과를 낸다.
+
+    - digits == 0: JS Math.round (정수 반환)
+    - digits > 0: components.js pyRound(value, digits)를 그대로 옮긴 것 —
+      10진 표현(repr ≒ JS toString)을 digits만큼 지수 이동 → Math.round → 되돌림.
+      양수 tie는 HALF_UP(1.005 → 1.01), 음수 tie는 +∞ 쪽(-6.145 → -6.14).
+    Python 내장 round()(이진 표현 기준, .5는 짝수 쪽)에 위임하지 않는다(DEC-CQ13-03).
+    계약 문서: docs/calculator_factory/CQ-12_반올림_허용오차_계약.md
+    """
+    digits = int(digits or 0)
+    v = float(value)
+    if not math.isfinite(v):
+        return v
+    if digits == 0:
+        return _js_math_round(v)
+    shifted = float(Decimal(repr(v)).scaleb(digits))  # JS: Number(value.toString() + "e" + digits)
+    if not math.isfinite(shifted):
+        return v
+    return float(Decimal(_js_math_round(shifted)).scaleb(-digits))  # JS: Number(rounded + "e" + -digits)
+
+
+# 허용 함수 — round는 JS 변환(round(x) → Math.round, round(x, n) → pyRound)과 같은 계약 반올림
+_FUNCS = {"min": min, "max": max, "round": contract_round, "abs": abs, "int": int, "float": float}
 _MAX_POW = 8   # 거듭제곱 폭주 방지
 
 
@@ -102,12 +138,12 @@ def execute_formula(formula, inputs: dict, output_schema=None) -> dict:
     results = {}
     if isinstance(formula, dict):
         for out_key, expr in formula.items():
-            results[out_key] = round(float(_eval_expr(expr, vars_)), 2)
+            results[out_key] = contract_round(float(_eval_expr(expr, vars_)), 2)
     else:
         # 단일 식 → output_schema 첫 키(없으면 'result')에 매핑
         keys = list((output_schema or {}).keys()) if isinstance(output_schema, dict) else []
         out_key = keys[0] if keys else "result"
-        results[out_key] = round(float(_eval_expr(formula, vars_)), 2)
+        results[out_key] = contract_round(float(_eval_expr(formula, vars_)), 2)
     return results
 
 
