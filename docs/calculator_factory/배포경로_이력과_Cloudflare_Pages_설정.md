@@ -75,5 +75,22 @@ GitHub Actions `deploy.yml`(GitHub Pages)은 `www.calcmate.kr`·`calcmate.github
 | 자동 배포 실제 동작 | Retry 확인창에 "이후 커밋은 자동 배포되지 않는다"는 문구가 있었다. 설정은 Enabled이므로 다음 `_site` 커밋에서 운영 빌드가 자동으로 생기는지 확인한다 |
 | 빌드 시간 | 저장소 루트 `requirements.txt` 때문에 빌드마다 pip 설치 약 60초. 정적 사이트에는 불필요 — 줄일지 결정(예: Pages 환경 변수로 Python 설치 생략 가능 여부 확인) |
 | `deploy.yml` 역할 | www·github.io용으로 유지할지, 끌지 결정 |
-| 블로그 Worker | `/blog/*`가 아직 WordPress로 연결되어 있음. 의도와 다르면 별도 결정 |
+| 블로그 Worker | `/blog/*`가 WordPress로 연결되어 운영 중(D91=A 유지). 점검 결과는 §7 — `bmi-calculator` canonical·og:url 오류 수정 여부 결정 필요 |
 | 전환 경위 | 8말~9초 apex 전환을 누가 어떤 판단으로 했는지 기록 없음(미확인) |
+
+## 7. 블로그 공개 페이지 점검 (2026-12-15, D92)
+
+방법: `calcmate.kr/blog/` 목록에서 글 URL 10개를 뽑아 `calcmate.kr`로만 GET(WordPress 직접 요청 없음, 읽기 전용).
+
+| 항목 | 결과 |
+|---|---|
+| 응답 | 10/10 200. 끝 슬래시 없는 주소 301 → 슬래시 주소(자기 도메인 유지), 없는 글 404 |
+| 클릭 링크 노출 (`<a href="https://blog.genon.app…">`) | 목록 0, 글 10편 모두 0 |
+| canonical·og:url = `https://calcmate.kr/blog/{slug}/` | 9/10 일치(한글 슬러그 2편은 퍼센트 인코딩 표기 차이만 있음). **`bmi-calculator` 1편은 둘 다 `https://blog.genon.app/bmi-calculator/`** |
+| `<head>` 메타 링크의 origin 노출 | 모든 글에 `blog.genon.app`의 feed·wp-json·oembed·xmlrpc `<link>`와 wp-content 스크립트 1개(글당 10개, bmi는 11개). 클릭 링크는 아님 |
+
+판단:
+- 블로그는 재연결 없이 정상 운영 중이다.
+- `bmi-calculator`는 검색엔진이 origin 주소를 대표 주소로 잡을 수 있다(다른 9편과 달리 Worker의 canonical 치환이 적용되지 않음, 원인 미확인). 수정은 별도 결정(WordPress 또는 Worker 쪽, 사용자 승인 필요).
+- `<head>` 메타 링크 노출은 2026-09 스냅샷 이후 같은 성격(리소스·메타 URL)이며 기능 문제는 아니다.
+
