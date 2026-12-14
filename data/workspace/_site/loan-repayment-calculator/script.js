@@ -330,6 +330,13 @@
       // STEP 28-11: checkbox는 value가 아니라 checked로 상태를 판정해야 하며,
       // 값은 기존 computeResult()가 기대하는 1(적용)/0(미적용)으로 넘긴다.
       if (f.type === "boolean") { inputs[f.name] = el.checked ? 1 : 0; return; }
+      // CQ24-D1: required 필드의 빈칸·숫자 아닌 값은 0이 아니라 null로 넘긴다(computeResult가
+      // 거절 → 오류 표시). required가 없는 필드는 기존과 동일하게 num()의 0 폴백을 쓴다.
+      if (f.required) {
+        var rv = parseFloat(String(el.value).replace(/,/g, ""));
+        inputs[f.name] = isFinite(rv) ? rv : null;
+        return;
+      }
       inputs[f.name] = (f.type === "date") ? el.value : num(el.value);
     });
     return inputs;
@@ -545,6 +552,24 @@
     var sub = d.getElementById("result-formula");
     if (sub) sub.textContent = outputs._formula || "";
 
+    // DEC-CQ13-01, DEC-CQ13-08: 총상환액·총이자 안내 문구 및 거치·유예 미지원 안내 표시
+    if (outputs._disclaimer) {
+      var disclaimerEl = d.getElementById("result-disclaimer");
+      if (!disclaimerEl) {
+        disclaimerEl = d.createElement("div");
+        disclaimerEl.id = "result-disclaimer";
+        disclaimerEl.style.cssText = "margin-top:12px;padding:10px;background:#FEF3C7;border:1px solid #FCD34D;border-radius:6px;font-size:13px;color:#92400E;line-height:1.6;white-space:pre-wrap;";
+        var formulaEl = d.getElementById("result-formula");
+        if (formulaEl && formulaEl.parentNode) {
+          formulaEl.parentNode.insertBefore(disclaimerEl, formulaEl.nextSibling);
+        }
+      }
+      disclaimerEl.textContent = outputs._disclaimer;
+    } else {
+      var disclaimerEl = d.getElementById("result-disclaimer");
+      if (disclaimerEl) disclaimerEl.textContent = "";
+    }
+
     // STEP 28-157: BMI 전용 판정 등급(slug 조건부, 다른 계산기는 즉시 return)
     _renderBmiGrade(outputs);
     // STEP 28-165: BMI 전용 적정 체중 범위(slug 조건부, 다른 계산기는 즉시 return)
@@ -692,7 +717,25 @@
     try {
       outputs = (typeof w.computeResult === "function") ? w.computeResult(inputs) : null;
     } catch (e) { console.error(e); outputs = null; }
-    if (!outputs || !isFinite(num(outputs[CFG.primaryOutput])) || _hasNonFiniteNumericOutput(outputs)) {
+    
+    // DEC-CQ13-05, DEC-CQ13-06: 구체적 오류 메시지
+    var errorMessage = "";
+    if (!outputs) {
+      errorMessage = "입력값을 확인해주세요.";
+    } else if (!isFinite(num(outputs[CFG.primaryOutput]))) {
+      errorMessage = "계산 결과가 유효하지 않습니다. 입력값을 확인해주세요.";
+    } else if (_hasNonFiniteNumericOutput(outputs)) {
+      // 모든 계산기 공통 경로 — 특정 계산기(대출) 용어를 쓰지 않는다(D14).
+      errorMessage = "계산 범위를 초과했습니다. 입력값을 줄여 다시 입력해 주세요.";
+    } else if (outputs._error === "non_integer_term") {
+      errorMessage = "상환 횟수는 정수 개월이어야 합니다. 대출 기간(년)을 조정해 주세요.";
+    } else if (outputs._error === "invalid_input") {
+      errorMessage = "입력값을 확인해주세요.";
+    } else if (outputs._error === "overflow") {
+      errorMessage = "계산 범위를 초과했습니다. 금액·금리·기간을 줄여 다시 입력해 주세요.";
+    }
+    
+    if (errorMessage) {
       var errEl = d.getElementById("calc-error");
       if (!errEl) {
         errEl = d.createElement("p");
@@ -701,9 +744,10 @@
         var btn = d.querySelector(".sm-btn");
         if (btn && btn.parentNode) btn.parentNode.insertBefore(errEl, btn.nextSibling);
       }
-      errEl.textContent = "입력값을 확인해주세요.";
+      errEl.textContent = errorMessage;
       return;
     }
+    
     var errEl2 = d.getElementById("calc-error");
     if (errEl2) errEl2.textContent = "";
     renderResult(inputs, outputs);
@@ -745,14 +789,25 @@
 
 window.computeResult = function(inputs){
   var principal = inputs["principal"] || 0;
-  var annual_rate = inputs["annual_rate"] || 0;
+  var annual_rate = inputs["annual_rate"];
   var term_years = inputs["term_years"] || 0;
-  if (!Number.isFinite(principal) || !Number.isFinite(annual_rate) || !Number.isFinite(term_years)) { return null; }
-  if (principal <= 0 || annual_rate < 0 || term_years <= 0) { return null; }
+  if (!Number.isFinite(principal) || !Number.isFinite(annual_rate) || !Number.isFinite(term_years)) { return {_error: "invalid_input"}; }
+  if (principal <= 0 || annual_rate < 0 || term_years <= 0) { return {_error: "invalid_input"}; }
+  var rate_warning = "";
+  if (annual_rate > 20) { rate_warning = "경고: 입력하신 연이율(" + annual_rate.toFixed(2) + "%)이 법정 최고이자율(연 20%)을 초과합니다. 실제 대출 계약 시 이자제한법 등 관련 법령을 확인하시기 바랍니다. 이 경고는 법률 자문이 아닙니다.\n\n"; }
   var out = {};
   out.notices = [];
+  if (!Number.isInteger(principal)) {
+    out["monthly_payment"] = 0;
+    out["total_payment"] = 0;
+    out["total_interest"] = 0;
+    out.notices.push("대출 원금은 1원 단위의 정수로 입력해 주세요.");
+    out._formula = "대출 원금이 정수 원이 아니어서 계산하지 않았습니다";
+    return out;
+  }
   var r = annual_rate / 12 / 100;
   var n = term_years * 12;
+  if (!Number.isFinite(n) || n <= 0 || !Number.isInteger(n)) { return {_error: "non_integer_term"}; }
   var monthly_payment, total_payment, total_interest;
   if (r === 0) {
     monthly_payment = principal / n;
@@ -764,10 +819,11 @@ window.computeResult = function(inputs){
     total_payment = monthly_payment * n;
     total_interest = total_payment - principal;
   }
-  if (!Number.isFinite(monthly_payment) || !Number.isFinite(total_payment) || !Number.isFinite(total_interest)) { return null; }
+  if (!Number.isFinite(monthly_payment) || !Number.isFinite(total_payment) || !Number.isFinite(total_interest)) { return {_error: "overflow"}; }
   out["monthly_payment"] = monthly_payment;
   out["total_payment"] = total_payment;
   out["total_interest"] = total_interest;
+  out._disclaimer = rate_warning + "※ 이 계산기는 원리금균등상환(매월 동일 금액 상환) 기준으로 내부 정밀도 월상환액 × 납부횟수(n)로 총상환액을 산출합니다. 표시용 반올림된 월상환액을 다시 곱해 총상환액을 산출하지 않습니다. 총상환액과 총이자는 추정값이며, 실제 금융기관의 상환 스케줄(회차별 원금·이자·잔액)과 차이가 발생할 수 있습니다. 거치기간·원금상환유예 등은 현재 지원하지 않습니다. 실제 대출 조건은 금융기관별 상품 약관 및 관련 법령에 따라 달라질 수 있습니다.";
   out._formula = "원리금균등상환: 월이율 " + (r * 100).toFixed(4) + "%, 상환횟수 " + n + "회 → 월상환액 " + Math.round(monthly_payment).toLocaleString() + "원, 총상환액 " + Math.round(total_payment).toLocaleString() + "원, 총이자 " + Math.round(total_interest).toLocaleString() + "원";
   return out;
 };

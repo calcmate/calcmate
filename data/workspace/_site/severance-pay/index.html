@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2563EB">
 <meta name="naver-site-verification" content="de4ad3f1575284b5a8ea58baab7bc7a77b7cf07e">
-<meta name="description" content="입사일과 퇴사일만 입력하면 퇴직금을 자동으로 계산해 드립니다. 간편하게 사용하세요!">
-<title>2026 퇴직금 계산기 | 입사일·퇴사일 입력으로 정확 계산</title>
+<meta name="description" content="2026년 최신 퇴직금 계산법을 알아보세요. 계산기 사용법부터 핵심 공식까지 꼼꼼한 설명을 제공합니다. 지금 클릭하여 퇴직금을 정확히 계산해 보세요.">
+<title>퇴직금 계산법 완벽 가이드 2026</title>
 <link rel="canonical" href="https://calcmate.kr/severance-pay/">
 <link rel="stylesheet" href="style.css">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-EP2Q8035VF"></script>
@@ -98,7 +98,7 @@
     </nav>
     <div class="sm-hero-badge">💰 노무/급여</div>
     <h1>퇴직금 계산기</h1>
-    <p class="sm-hero-sub">입사일과 퇴사일만 입력하면 퇴직금을 자동으로 계산해 드립니다. 간편하게 사용하세요!</p>
+    <p class="sm-hero-sub">2026년 최신 퇴직금 계산법을 알아보세요. 계산기 사용법부터 핵심 공식까지 꼼꼼한 설명을 제공합니다. 지금 클릭하여 퇴직금을 정확히 계산해 보세요.</p>
   </header>
 
   <!-- ② 계산 입력 -->
@@ -106,7 +106,7 @@
     <h2 class="sm-card-title">계산 입력</h2>
     <div class="sm-field"><label class="sm-label" for="in_avg_monthly_wage">평균 월임금</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_avg_monthly_wage" name="in_avg_monthly_wage" placeholder="예) 3000000"><span class="sm-unit">원</span></div></div>
 <div class="sm-field"><label class="sm-label" for="in_start_date">입사일</label><div class="sm-input-wrap"><input class="sm-input" type="date" id="in_start_date" name="in_start_date"></div></div>
-<div class="sm-field"><label class="sm-label" for="in_end_date">퇴사일</label><div class="sm-input-wrap"><input class="sm-input" type="date" id="in_end_date" name="in_end_date"></div></div>
+<div class="sm-field"><label class="sm-label" for="in_end_date">퇴직일 · 마지막 근무일 다음 날</label><div class="sm-input-wrap"><input class="sm-input" type="date" id="in_end_date" name="in_end_date"></div></div>
     <button class="sm-btn" type="button" onclick="calculate()">퇴직금 계산하기</button>
   </section>
 
@@ -164,72 +164,37 @@
 
   <!-- ⑧ 본문 -->
   <section class="sm-card sm-article">
-    <h2>지급 대상</h2>
-<p>퇴직금은 <strong>1년 이상 계속 근로한 근로자</strong>가 퇴직할 때 받는 법정 급여입니다. 근로자퇴직급여보장법 제8조는 계속근로기간 1년에 대해 30일분 이상의 평균임금을 지급하도록 사용자에게 의무를 부과합니다. 이를 위반하면 3년 이하의 징역 또는 3,000만 원 이하의 벌금에 처할 수 있습니다(동법 제44조).</p>
-<p>주 15시간 미만 단시간 근로자 또는 계속근로기간이 1년 미만인 근로자는 법정 지급 대상에서 제외됩니다. 단, 취업규칙이나 단체협약에서 더 유리한 조건을 정했다면 그에 따릅니다.</p>
+    <h2>계산기 소개</h2>
+이 퇴직금 계산기는 여러분이 근무한 기간을 기준으로 퇴직금을 정확히 계산하는 도구입니다. 퇴직금은 근로자가 직장을 떠날 때 받을 수 있는 중요한 혜택이므로, 퇴직을 앞둔 모든 근로자에게 유용합니다. 
 
-<h2>근로시간 조건</h2>
-<table>
-<thead><tr><th>구분</th><th>법정 퇴직금</th><th>제외</th></tr></thead>
-<tbody>
-<tr><td>계속근로기간</td><td>1년 이상</td><td>1년 미만</td></tr>
-<tr><td>주 근무시간</td><td>15시간 이상</td><td>15시간 미만</td></tr>
-<tr><td>고용 형태</td><td>정규직·계약직·파견직 동일 적용</td><td>—</td></tr>
-<tr><td>계약 갱신</td><td>전후 기간 합산 1년 이상이면 대상</td><td>—</td></tr>
-</tbody>
-</table>
-<p>계속근로기간은 퇴직일로부터 역산해 계산합니다. 계약 갱신으로 이어진 경우 갱신 전후 기간을 합산합니다. 이를 피하기 위해 사용자가 의도적으로 11개월에 계약을 끊는 사례가 있는데, 이는 부당한 관행으로 노동청 신고 대상입니다.</p>
-
-<h2>제외 대상</h2>
-<ul>
-<li><strong>주 15시간 미만 단시간 근로자</strong> — 주휴일 규정이 적용되지 않아 법정 퇴직금 대상에서 제외됩니다.</li>
-<li><strong>계속근로기간 1년 미만</strong> — 퇴직금 지급 의무가 없습니다. 다만 근로계약서나 취업규칙에 지급 약정이 있다면 그에 따라야 합니다.</li>
-<li><strong>일용직</strong> — 동일 사업장에서 1년 이상 계속 근로한 경우에만 대상이 됩니다.</li>
-</ul>
-
-<h2>계산 방법</h2>
-<p>퇴직금 = 1일 평균임금 × 30일 × (총 재직일수 ÷ 365)</p>
-<p>1일 평균임금은 퇴직 전 3개월간 지급된 임금 총액(기본급 + 상여금 3개월분 + <a href="https://calcmate.kr/annual-leave-allowance/" class="sm-internal-link">연차수당 계산</a> 3개월분 등)을 해당 기간의 총 일수로 나눈 금액입니다(근로기준법 제2조). 이 계산기에서는 3개월 월평균 임금을 입력하면 자동 환산됩니다.</p>
-
-<h2>계산 예시</h2>
-<h3>예시 1 — 3년 근무, 월 평균임금 300만 원</h3>
-<p>재직일수 1,095일(365 × 3)<br>
-퇴직금 = (3,000,000 ÷ 30) × 30 × (1,095 ÷ 365) = 3,000,000 × 3 = <strong>9,000,000원</strong><br>
-상여금(연 600만 원 → 월 50만 원)을 포함하면 평균임금이 350만 원으로 올라 퇴직금은 10,500,000원이 됩니다. 기본급만 계산하면 1,500,000원 이상 차이가 납니다.</p>
-
-<h3>예시 2 — 11개월 근무 후 퇴직 (1년 미만)</h3>
-<p>계속근로기간이 1년 미만이므로 법정 퇴직금 지급 의무가 없습니다. 다만 근로계약서나 취업규칙에 지급 약정이 있다면 그에 따라야 합니다. 계약 갱신으로 이어진 경우 갱신 전후 기간을 합산해 1년 이상이면 지급 대상이 됩니다.</p>
-
-<h3>예시 3 — 중간정산 후 잔여 근무 2년, 월 평균임금 350만 원</h3>
-<p>중간정산일 이후 재직일수 730일<br>
-퇴직금 = (3,500,000 ÷ 30) × 30 × (730 ÷ 365) = 3,500,000 × 2 = <strong>7,000,000원</strong><br>
-중간정산 이전 기간은 이미 정산됐으므로 합산하지 않습니다.</p>
-
+이 계산기는 근무 기간과 월평균 임금을 입력하면 퇴직금을 자동으로 산출해 제공합니다. 이를 통해 복잡한 계산 없이도 쉽게 예상 퇴직금을 확인할 수 있습니다.
+<h2>입력 방법</h2>
+퇴직금 계산기에 입력해야 할 항목으로는 주로 월평균 임금과 근속일수가 있습니다. 월평균 임금은 퇴직 전에 3개월간 지급받은 임금을 기준으로 하며, 이때 기본급과 정기적으로 지급된 상여금, 수당 등이 포함됩니다. 
+근속일수는 실제로 일한 총 일수를 의미하고, 매년 365일을 기준으로 산출됩니다. 
+이때 중요한 점은 입사일과 퇴직일을 정확히 파악해야 한다는 것입니다. 근속 기간 계산의 시작점과 끝점이 정확하지 않으면 퇴직금 계산 결과가 달라질 수 있습니다. 
+<h2>결과 확인</h2>
+계산된 결과는 여러분의 근무 기간에 대한 퇴직금 총액을 의미합니다. 이 금액은 퇴직 후 생활 자금을 계획하는 데 중요한 기초가 될 수 있습니다. 
+실무에서는 퇴직금이 합법적으로 계산되었는지 확인하고, 퇴직일로부터 14일 내에 제대로 지급되었는지 관리하는 데 활용됩니다. 그러나 이 계산 결과는 법률적 책임을 대체하지 않으며, 실제 지급과는 차이가 있을 수 있습니다.
+<h2>계산 원리</h2>
+근로자퇴직급여 보장법 제8조에 따르면 사용자는 근로자에게 퇴직 시 퇴직금을 지급해야 합니다. 이 계산기는 평균 월임금에 총근로일수를 365로 나누어 계산하는 간이 방식을 활용합니다.
+퇴직금의 계산 단계는 다음과 같습니다. 먼저, 퇴직 전 3개월 동안의 임금 총액을 구하고 그 기간의 총 일수로 나누어 1일 평균임금을 산출합니다. 이 값을 연간 근무 일수와 곱하면 퇴직금이 산출됩니다. 
+예를 들어, 매달 200만 원의 월급을 받으며 3년을 근무했다면, 200만 원 × (3 × 365 ÷ 365) = 600만 원이 됩니다. 다른 예로, 월급 250만 원을 받으며 5년을 근무했다면, 250만 원 × (5 × 365 ÷ 365) = 1,250만 원이 됩니다.
 <h2>주의사항</h2>
-<ul>
-<li><strong>평균임금을 기본급으로만 계산합니다.</strong> 퇴직금은 평균임금 기준입니다. 상여금, 연차수당, 정기 지급되는 식대·교통비 등을 모두 포함해야 합니다. 기본급만 넣으면 퇴직금이 크게 낮아집니다.</li>
-<li><strong>중간정산 이후에도 전체 기간을 합산합니다.</strong> 중간정산을 받은 경우 정산일부터 새로 기산해야 합니다. 이전 기간을 포함하면 이중 청구입니다.</li>
-<li><strong>IRP 계좌를 미리 개설하지 않습니다.</strong> 퇴직금 300만 원 이상은 IRP로 이전해야 합니다(2022년 4월부터). 계좌가 없으면 지급이 지연될 수 있으므로 퇴직 전 미리 개설하세요.</li>
-<li><strong>DC형 퇴직연금과 법정 퇴직금을 혼동합니다.</strong> DC형은 사업주가 근로자 개인 계좌에 납입하고, 근로자가 운용합니다. 법정 퇴직금(퇴직 시 30일분 평균임금)은 별도로 지급해야 합니다.</li>
-<li><strong>퇴직금에 대한 세금을 고려하지 않습니다.</strong> 퇴직금 중 근속연수 공제를 제외한 나머지에 대해 퇴직소득세가 부과됩니다.</li>
-</ul>
-
+1. **계속근로 요건**: 근로자퇴직급여 보장법 제8조는 계속근로 1년 이상이어야 퇴직금 지급 대상이 됩니다. 1년 미만 근로자에게는 퇴직금이 발생하지 않습니다.
+2. **평균임금 계산 시 주의점**: 평균임금 계산에 포함되는 항목에는 기본급, 상여금, 야간수당 등이 있지만, 일회성 지급 항목은 제외됩니다. 
+3. **중간정산 조건**: 무주택 세대주로서 주택 구입 또는 전세보증금 목적으로 퇴직금을 미리 받을 수 있습니다. 정확한 세부 기준은 고용노동부에 확인하시기 바랍니다.
 <h2>FAQ</h2>
 <dl>
-<dt>퇴직금은 얼마나 일해야 받을 수 있나요?</dt>
-<dd>동일 사업장에서 1년 이상 계속 근로하고, 주당 평균 15시간 이상 근무해야 합니다(근로자퇴직급여보장법 제8조). 1년 미만이면 퇴직금 지급 의무가 없습니다.</dd>
-
-<dt>계산에 사용하는 「평균임금」이란 무엇인가요?</dt>
-<dd>퇴직일 이전 3개월간 지급받은 임금 총액을 그 기간 총 일수로 나눈 1일 평균임금입니다. 이 계산기에는 3개월 월평균 임금을 입력해 주세요.</dd>
-
-<dt>계약직·파견직도 퇴직금을 받을 수 있나요?</dt>
-<dd>고용 형태와 관계없이 1년 이상 계속 근로 + 주 15시간 이상이면 받습니다. 계약 갱신으로 이어진 경우 근무 기간을 합산합니다.</dd>
-
-<dt>퇴직금은 퇴직 후 언제까지 받을 수 있나요?</dt>
-<dd>퇴직일로부터 14일 이내 지급이 원칙입니다(근로기준법 제36조). 정당한 사유 없이 지연 시 지연이자(연 20%)가 붙습니다.</dd>
-
-<dt>DC형 퇴직연금과 법정 퇴직금은 다른 건가요?</dt>
-<dd>네, 다릅니다. DC형은 사업주가 매년 근로자 계좌에 납입하며, 운용은 근로자가 직접 합니다. 법정 퇴직금은 퇴직 시 30일분 이상의 평균임금을 지급하는 것입니다. DC형 가입자도 법정 퇴직금 수급 권리는 별도로 인정됩니다.</dd>
+  <dt>퇴직금은 얼마나 일해야 받을 수 있나요?</dt>
+  <dd>동일 사업장에서 1년 이상 계속 근로하고, 주당 평균 15시간 이상 근무해야 합니다(근로자퇴직급여보장법 제8조). 1년 미만이면 퇴직금 지급 의무가 없습니다.</dd>
+  <dt>계산에 사용하는 「평균임금」이란 무엇인가요?</dt>
+  <dd>퇴직일 이전 3개월간 지급받은 임금 총액을 그 기간 총 일수로 나눈 1일 평균임금입니다. 이 계산기에는 3개월 월평균 임금을 입력해 주세요.</dd>
+  <dt>계약직·파견직도 퇴직금을 받을 수 있나요?</dt>
+  <dd>고용 형태와 관계없이 1년 이상 계속 근로 + 주 15시간 이상이면 받습니다. 계약 갱신으로 이어진 경우 근무 기간을 합산합니다.</dd>
+  <dt>퇴직금은 퇴직 후 언제까지 받을 수 있나요?</dt>
+  <dd>퇴직일로부터 14일 이내 지급이 원칙입니다(근로기준법 제36조). 정당한 사유 없이 지연 시 지연이자(연 20%)가 붙습니다.</dd>
+  <dt>퇴직금 중간정산은 어떻게 가능한가요?</dt>
+  <dd>무주택 세대주로서 주택 구입이나 전세보증금 등을 마련하기 위한 목적으로 근로자퇴직급여보장법 시행령 제3조에 따라 중간정산이 가능합니다.</dd>
 </dl>
   </section>
 
@@ -305,7 +270,7 @@
 </div>
 
 <!-- 계산기 설정(파라미터) — app_generator가 주입 -->
-<script>window.SM_CONFIG = {"name": "퇴직금 계산기", "slug": "severance-pay", "primaryOutput": "severance_pay", "resultUnit": "원", "inputs": [{"name": "avg_monthly_wage", "label": "평균 월임금", "type": "number", "unit": "원"}, {"name": "start_date", "label": "입사일", "type": "date", "unit": ""}, {"name": "end_date", "label": "퇴사일", "type": "date", "unit": ""}], "outputs": [{"key": "severance_pay", "label": "퇴직금", "unit": "원"}], "show_adsense": false, "show_cpa": false, "show_share": true, "show_pwa": false, "show_result_save": true, "show_faq": true, "show_notice": true, "show_related": true, "show_detail": true, "show_article": true, "site_mode": "pre_adsense", "result_export_type": "png", "kakao_js_key": "", "calculator_version": "2.0.0", "law_version": "2026-07", "ga4_id": "G-EP2Q8035VF"};</script>
+<script>window.SM_CONFIG = {"name": "퇴직금 계산기", "slug": "severance-pay", "primaryOutput": "severance_pay", "resultUnit": "원", "inputs": [{"name": "avg_monthly_wage", "label": "평균 월임금", "type": "number", "unit": "원"}, {"name": "start_date", "label": "입사일", "type": "date", "unit": ""}, {"name": "end_date", "label": "퇴직일 · 마지막 근무일 다음 날", "type": "date", "unit": ""}], "outputs": [{"key": "severance_pay", "label": "퇴직금", "unit": "원"}], "show_adsense": false, "show_cpa": false, "show_share": true, "show_pwa": false, "show_result_save": true, "show_faq": true, "show_notice": true, "show_related": true, "show_detail": true, "show_article": true, "site_mode": "cpa", "result_export_type": "pdf", "kakao_js_key": "test_key", "calculator_version": "3.0.0", "law_version": "2027-01", "ga4_id": "G-EP2Q8035VF"};</script>
 <script src="script.js"></script>
 </body>
 </html>
