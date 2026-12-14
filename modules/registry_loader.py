@@ -19,6 +19,8 @@ _AUTO_PATH = _BASE / "docs" / "registry_auto.yaml"
 
 _cache = None
 _cache_fp = None
+_resolved = None
+_resolved_key = None
 
 
 def _fingerprint(paths) -> tuple:
@@ -63,23 +65,70 @@ def _read_yaml(path: Path) -> dict:
     return data
 
 
-def load_registry(force: bool = False) -> dict:
+# ── 연도별 요율 전환(2027 요율, D57-A) ──────────────────────────────
+# entry["rate_schedule"] = [{"effective_from": "YYYY-MM-DD", "overrides": {section: {key: value}}}, ...]
+# 기준일(as_of)이 effective_from 이상인 항목을 날짜 순으로 덮어쓴다. section 값이 dict면 키 단위로 병합,
+# 아니면 통째로 바꾼다. 기준일 = 환경변수 CALCMATE_RATE_AS_OF(YYYY-MM-DD, 테스트·재현용) 또는 오늘(KST).
+# 정적 사이트라 실제 반영 시점은 '그 날짜 이후의 빌드'다.
+RATE_AS_OF_ENV = "CALCMATE_RATE_AS_OF"
+
+
+def rate_as_of(as_of=None):
+    import os
+    from datetime import date, datetime, timedelta, timezone
+    if as_of is not None:
+        return as_of if isinstance(as_of, date) else date.fromisoformat(str(as_of))
+    env = os.environ.get(RATE_AS_OF_ENV, "").strip()
+    if env:
+        return date.fromisoformat(env)
+    return datetime.now(timezone(timedelta(hours=9))).date()
+
+
+def apply_rate_schedule(entry: dict, as_of) -> dict:
+    """entry의 rate_schedule을 as_of 기준으로 적용한 새 dict(원본 불변). 스케줄이 없으면 그대로."""
+    from datetime import date
+    sched = entry.get("rate_schedule") if isinstance(entry, dict) else None
+    if not sched:
+        return entry
+    if not isinstance(sched, list):
+        raise RegistryTypeError(f"rate_schedule은 list여야 합니다 (실제 타입: {type(sched).__name__})")
+    out = dict(entry)
+    for item in sorted(sched, key=lambda i: str(i.get("effective_from", ""))):
+        if date.fromisoformat(str(item["effective_from"])) > as_of:
+            continue
+        for section, val in (item.get("overrides") or {}).items():
+            if isinstance(val, dict) and isinstance(out.get(section), dict):
+                merged = dict(out[section])
+                merged.update(val)
+                out[section] = merged
+            else:
+                out[section] = val
+    return out
+
+
+def load_registry(force: bool = False, as_of=None) -> dict:
     """slug→entry. auto 위에 curated를 덮어써 curated 우선. 캐시(force=True 또는
-    소스 파일 stat 지문이 바뀌면 재로딩 — P0-3)."""
-    global _cache, _cache_fp
+    소스 파일 stat 지문이 바뀌면 재로딩 — P0-3). 반환값에는 기준일의 rate_schedule이 적용돼 있다."""
+    global _cache, _cache_fp, _resolved, _resolved_key
     fp = _fingerprint((_AUTO_PATH, _CURATED_PATH))
     if _cache is None or force or fp != _cache_fp:
         merged = dict(_read_yaml(_AUTO_PATH))      # 자동 먼저
         merged.update(_read_yaml(_CURATED_PATH))   # 큐레이션이 덮어씀(동일 slug 우선)
         _cache = merged
         _cache_fp = fp
-    return _cache
+        _resolved = None
+    day = rate_as_of(as_of)
+    if _resolved is None or _resolved_key != day:
+        _resolved = {k: apply_rate_schedule(v, day) for k, v in _cache.items()}
+        _resolved_key = day
+    return _resolved
 
 
 def invalidate():
     """캐시 무효화(App Factory가 registry_auto.yaml에 쓴 직후 등)."""
-    global _cache, _lm_cache, _reg_cache, _cache_fp, _lm_fp, _reg_fp
+    global _cache, _lm_cache, _reg_cache, _cache_fp, _lm_fp, _reg_fp, _resolved
     _cache = None
+    _resolved = None
     _lm_cache = None
     _reg_cache = None
     _cache_fp = _lm_fp = _reg_fp = None

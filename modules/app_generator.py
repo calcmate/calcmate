@@ -869,7 +869,9 @@ def _compute_js(calc) -> str:
         )
     if str(calc.get("slug", "")) == "연말정산_환급액_계산기":
         yt_reg = (_registry().get("연말정산_환급액_계산기") or {})
-        fi_reg = (_registry().get("four-insurances") or {})
+        # D57: 4대보험 요율은 insurance_rates_as_of 기준(귀속연도 고정, 없으면 오늘 기준)
+        from .registry_loader import load_registry
+        fi_reg = (load_registry(as_of=yt_reg.get("insurance_rates_as_of")).get("four-insurances") or {})
         ir     = fi_reg.get("insurance_rates") or {}
         # 4대보험 요율
         NP_RATE  = float(ir.get("np_rate",  0.045))

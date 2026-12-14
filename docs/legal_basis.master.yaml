@@ -59,6 +59,15 @@ weekly-holiday-allowance:
     min_wage_year: 2026
     min_wage_field: hourly_wage                   # 최저임금 비교 대상 입력 필드
     positive_inputs: [hourly_wage, weekly_hours]  # 0 이하 시 null 반환(입력 오류)
+  # 2027 최저임금 시간급 10,700원 — 고용노동부 2026-08-05 결정·고시(2027년도 적용). D57-A: 2027-01-01 이후 빌드부터 적용.
+  rate_schedule:
+    - effective_from: "2027-01-01"
+      sources:
+        - https://www.moel.go.kr/news/enews/report/enewsView.do?news_seq=19744
+      overrides:
+        compute_rules:
+          min_wage: 10700
+          min_wage_year: 2027
   content_ssot:
     # STEP 28-26: compute_rules.min_wage(10320)와 동일 값을 콘텐츠 검증 대상으로도 등록.
     effective_year: 2026
@@ -308,6 +317,9 @@ unemployment-benefit:
     daily_max: 68100          # 고용노동부 고시 2026년 기준 (1일 상한액 68,100원)
     min_wage_hourly: 10320    # 최저임금 시간급 10,320원 (2026년, 고용노동부 고시 / easylaw.go.kr 2026 기준)
     # 하한 = min_wage_hourly × 8 × 0.8 (고용보험법 제46조 제2항)
+    # 2027: HOLD(D56, 2026-12-14). 최저임금 10,700원이면 하한 68,480원 > 현행 상한 68,100원이 되는데,
+    #   2027 상한액(하한 연동 시행령 개정안, 입법예고 2026-09~11)은 확정·공포를 확인하지 못했다.
+    #   상한·하한을 함께 바꿔야 하므로 둘 다 2026 값을 유지한다. 확정 후 rate_schedule로 추가.
   benefit_days_table:
     # 고용보험법 별표1 소정급여일수 (2019년 개정 이후 현행)
     # months_lo 이상 ~ months_hi 미만. months_hi: null = 상한 없음(Infinity)
@@ -414,6 +426,23 @@ four-insurances:
     ltc_rate: 0.1314       # 장기요양보험 = 건강보험료 × 13.14% (2026년, 총 0.9448% / 보건복지부 보도자료 2025-11-05)
     ei_rate:  0.009        # 고용보험 근로자 요율 0.9%
     reference_year: 2026
+  # 2027 요율(D56/D57, 2026-12-14 공식 출처 확인). 기준일 2027-01-01 이후 빌드부터 insurance_rates에 덮어쓴다.
+  #   국민연금 10.0%(근로자 5.0%) — 보건복지부 연금개혁 Q&A: (’26) 9.5% → (’27) 10.0% (2025년 개정 국민연금법)
+  #   건강보험 7.19% 동결(근로자 3.595%, 바뀌지 않으므로 덮어쓰지 않음) — 보건복지부 2026-09-11, 제15차 건정심
+  #   장기요양 건강보험료 대비 13.90%(소득 대비 0.9994%) — 보건복지부 2026-11-02, 장기요양위원회
+  #   고용보험 근로자 0.9%: HOLD — 2.0%(근로자 1.0%) 인상안은 정부안이며 법 개정 확인 전(덮어쓰지 않음)
+  #   기준소득월액 하한·상한: 410,000 / 6,590,000원이 2027-06까지 적용(7월 고시 후 갱신)
+  rate_schedule:
+    - effective_from: "2027-01-01"
+      sources:
+        - https://www.mohw.go.kr/menu.es?mid=a10714060000
+        - https://www.korea.kr/news/policyNewsView.do?newsId=148971715
+        - https://m.korea.kr/news/policyNewsView.do?newsId=148974757
+      overrides:
+        insurance_rates:
+          np_rate:  0.05
+          ltc_rate: 0.139
+          reference_year: 2027
   content_ssot:
     # G-LEGAL-CURRENT Gate가 읽는 콘텐츠 수치 SSOT
     # forbidden_in_content: 이 값이 게시물 본문/FAQ에 등장하면 CRITICAL fail
@@ -549,6 +578,9 @@ four-insurances:
   category: 세금/정부혜택
   emoji: "🧾"
   card_label: 연말정산 계산기        # ⚠️override: name("연말정산 환급액 계산기")과 다름 — 카드는 짧은 표시명 유지
+  # D57(2026-12-14): 4대보험 공제는 four-insurances 요율을 이 날짜 기준으로 읽는다(rate_schedule 고정).
+  # 연말정산은 귀속연도 소득 기준이라 1/1에 2027 요율로 바뀌면 안 될 수 있음 — 귀속연도 처리는 D60 결정 전까지 HOLD.
+  insurance_rates_as_of: "2026-12-31"
   compute_type: single
   date_fields: []
   validation_mode: formula

@@ -5,6 +5,7 @@ STEP 28-19에서 확인된 구조 문제(계산 로직만 SSOT를 읽고 placeho
 독립 하드코딩)를 STEP 28-20에서 SSOT 참조로 전환한 부분의 최소 회귀 테스트.
 """
 import sys
+import pytest
 from pathlib import Path
 from unittest.mock import patch
 
@@ -94,6 +95,13 @@ class TestIntegrityGateDetectsStaleValue:
 
 class TestCalculationUnchanged:
     """Test D: 기존 계산기 계산 결과는 이번 구조개선으로 변경되지 않아야 한다."""
+
+    # D57(2026-12-14): 이 클래스는 2026 요율 문자열을 확인한다 → 기준일을 2026으로 고정.
+    # (그렇지 않으면 2027-01-01 이후 CI에서 rate_schedule이 적용돼 실패한다. 2027 값은 test_d57_rate_schedule이 검증)
+    @pytest.fixture(autouse=True)
+    def _pin_2026_rates(self, monkeypatch):
+        monkeypatch.setenv("CALCMATE_RATE_AS_OF", "2026-12-31")
+
 
     def test_weekly_holiday_allowance_compute_unchanged(self):
         calc = {

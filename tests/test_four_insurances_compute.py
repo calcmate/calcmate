@@ -353,7 +353,8 @@ def test_yaml_sync_constants():
     실업급여 테스트와 동일한 YAML-상수 동기화 패턴.
     """
     from modules.registry_loader import load_registry
-    reg = load_registry()
+    # D57: 이 파일의 상수는 2026 요율이다 → 2026 기준일로 고정(2027 요율은 test_d57_rate_schedule·GT가 검증)
+    reg = load_registry(as_of="2026-12-31")
     fi_reg = reg.get("four-insurances") or {}
     ir = fi_reg.get("insurance_rates") or {}
 
@@ -371,7 +372,7 @@ def test_yaml_driven_300():
     이 흐름: YAML → load_registry → compute_fi → 정부 기준.
     """
     from modules.registry_loader import load_registry
-    reg = load_registry()
+    reg = load_registry(as_of="2026-12-31")   # D57: 2026 정부 기준 fixture와 비교
     ir  = reg.get("four-insurances", {}).get("insurance_rates", {})
     # YAML 요율로 직접 계산
     np_rate  = float(ir.get("np_rate",  NP_RATE))
