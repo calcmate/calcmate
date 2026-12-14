@@ -227,6 +227,100 @@ def _classify_pair(calc: dict, sm: dict) -> dict:
             "normalization_applied": normalization_applied}
 
 
+# ── NEXT-STEP-42: 콘텐츠 정합성(article_content·faq ↔ 생성된 index.html) ─────────
+# app_generator는 article_content를 그대로 본문에 넣되 {변수} placeholder 변환과 내부링크
+# <a> 삽입을 하고, faq는 FAQ 카드·JSON-LD로 렌더링한다. 그래서 태그를 지운 텍스트 기준으로
+# "SQLite의 문단·FAQ 문구가 페이지에 있는가"만 본다. {변수}가 든 문단은 렌더링 결과가 달라
+# 비교하지 않는다. 판정만 하고 어느 쪽도 고치지 않는다.
+_TAG_RE = re.compile(r"<[^>]+>")
+_WS_RE = re.compile(r"\s+")
+_P_RE = re.compile(r"<p[^>]*>(.*?)</p>", re.DOTALL | re.IGNORECASE)
+_CONTENT_PREFIX = 40
+
+
+def _plain_text(s: str) -> str:
+    """태그와 모든 공백을 지운 비교용 텍스트(태그 경계·<br>·줄바꿈 표현 차이 흡수)."""
+    import html as _html
+    return _WS_RE.sub("", _html.unescape(_TAG_RE.sub("", s or "")))
+
+
+def _article_snippets(article: str, slug: str = "") -> list:
+    # Build와 같은 내부링크 변환(앵커 문구가 바뀜, 예: "연말정산" → "연말정산 계산기")을 먼저
+    # 적용한다. 결정적 함수이며 읽기만 한다. 실패하면 원문 그대로 비교한다.
+    try:
+        from modules.app_generator import _auto_internal_links
+        article = _auto_internal_links(article or "", slug, "")
+    except Exception:
+        pass
+    out = []
+    for p in _P_RE.findall(article or ""):
+        if "{" in p:
+            continue
+        t = _plain_text(p)
+        if t:
+            out.append(t[:_CONTENT_PREFIX])
+    return out
+
+
+def _faq_snippets(faq) -> list:
+    if isinstance(faq, str):
+        try:
+            faq = json.loads(faq) if faq.strip() else []
+        except Exception:
+            return [None]   # 파싱 불가 — 호출부가 faq_unparseable로 기록
+    out = []
+    for item in faq or []:
+        if not isinstance(item, dict):
+            continue
+        for key in ("question", "answer", "q", "a"):
+            t = _plain_text(str(item.get(key) or ""))
+            if t:
+                out.append(t[:_CONTENT_PREFIX])
+    return out
+
+
+def _content_changes(calc: dict, page_text: str) -> list:
+    calc_id = calc.get("id", "")
+    slug = calc.get("slug", "")
+    changes = []
+    missing = [s for s in _article_snippets(calc.get("article_content"), slug) if s not in page_text]
+    if missing:
+        changes.append({"calculator_id": calc_id, "slug": slug, "field": "article_content",
+                        "sqlite_value": f"{len(missing)} paragraph(s) not found",
+                        "site_value": missing[:3], "reason": "article_content_mismatch"})
+    faq = _faq_snippets(calc.get("faq"))
+    if faq == [None]:
+        changes.append({"calculator_id": calc_id, "slug": slug, "field": "faq",
+                        "sqlite_value": "faq JSON parse failed", "site_value": None,
+                        "reason": "faq_unparseable"})
+    else:
+        missing = [s for s in faq if s not in page_text]
+        if missing:
+            changes.append({"calculator_id": calc_id, "slug": slug, "field": "faq",
+                            "sqlite_value": f"{len(missing)} faq text(s) not found",
+                            "site_value": missing[:3], "reason": "faq_mismatch"})
+    return changes
+
+
+def _apply_content_check(entry: dict, calc: dict, site_dir: Path) -> dict:
+    """_classify_pair() 결과에 콘텐츠 불일치를 덧붙인다(불일치 = FAIL)."""
+    if not (calc.get("article_content") or calc.get("faq")):
+        return entry
+    try:
+        page = (site_dir / calc.get("slug", "") / "index.html").read_text(encoding="utf-8")
+    except Exception:
+        return entry   # SM_CONFIG를 이미 읽은 경로라 여기서 실패할 일은 드물다 — 기존 판정 유지
+    changes = _content_changes(calc, _plain_text(page))
+    if not changes:
+        return entry
+    entry = dict(entry)
+    entry["changed_fields"] = list(entry["changed_fields"]) + changes
+    reasons = [r for r in entry["reasons"] if r != "no_change"]
+    entry["reasons"] = reasons + [c["reason"] for c in changes]
+    entry["severity"] = SEVERITY_FAIL
+    return entry
+
+
 def _empty_result(counts: dict) -> dict:
     return {
         "total": 0, "matched": 0, "mismatched": 0,
@@ -342,7 +436,7 @@ def compare_calculators_sqlite_vs_site(cfg: dict = None, sqlite_repo=None, site_
             reasons_all.append(sm["_error"])
             continue
 
-        entry = _classify_pair(calc, sm)
+        entry = _apply_content_check(_classify_pair(calc, sm), calc, site_dir)
         results.append(entry)
         counts[entry["severity"]] += 1
         if entry["changed_fields"]:

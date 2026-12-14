@@ -30,6 +30,8 @@ DualAdapter(Sheets-primary/SQLite-secondary)는 그대로 두고 건드리지 �
 경유로는애초에 두 저장소의 드리프트 자체를 관측할 수 없다. config.yaml의
 DB_ADAPTER 설정은 이 모듈이 읽지도 바꾸지도 않는다.
 """
+import hashlib
+import json
 from pathlib import Path
 from repositories.calculator_repository import CalculatorRepository
 
@@ -47,6 +49,12 @@ COMPARE_FIELDS = [
     "slug", "name", "status", "category",
     "review_score", "review_status", "review_attempts", "reviewed_at",
 ]
+
+# NEXT-STEP-42: 공개 페이지에 그대로 렌더링되는 콘텐츠 필드. 불일치는 FAIL이다.
+# 값이 길어 로그에 원문을 남기지 않고 길이·sha256 앞 12자리만 기록한다. faq는 JSON
+# 직렬화 표현 차이(공백·키 순서)를 흡수하도록 파싱 후 비교한다(파싱 실패 시 문자열 비교).
+# 어느 쪽이 최신인지 판단하지 않고, 어떤 쪽도 덮어쓰지 않는다.
+CONTENT_FIELDS = ["article_content", "faq"]
 
 # reviewed_at만 다르고 나머지 COMPARE_FIELDS가 전부 동일하면 WARN(타임스탬프성
 # 드리프트 — 검수 결과 자체는 같음)로만 처리한다. 그 외 필드 불일치는 FAIL.
@@ -80,6 +88,28 @@ def _normalize(value):
         return s
 
 
+def _normalize_content(field: str, value) -> str:
+    """CONTENT_FIELDS 비교 전용 정규화(원본 불변). None/공백 = 빈 값, 줄바꿈 CRLF→LF."""
+    if value is None:
+        return ""
+    if field == "faq" and not isinstance(value, str):
+        return json.dumps(value, ensure_ascii=False, sort_keys=True)
+    s = str(value).replace("\r\n", "\n").strip()
+    if field == "faq" and s:
+        try:
+            return json.dumps(json.loads(s), ensure_ascii=False, sort_keys=True)
+        except (ValueError, TypeError):
+            return s
+    return s
+
+
+def _content_digest(value) -> str:
+    """로그용 요약: 원문 대신 길이와 sha256 앞 12자리."""
+    s = "" if value is None else (value if isinstance(value, str)
+                                  else json.dumps(value, ensure_ascii=False, sort_keys=True))
+    return f"len={len(s)} sha256={hashlib.sha256(s.encode('utf-8')).hexdigest()[:12]}"
+
+
 def _classify_pair(calc_id: str, slug: str, sqlite_row: dict, sheets_row: dict) -> dict:
     """매칭된 SQLite/Sheets 행 1쌍을 비교해 판정 dict를 반환한다."""
     changed_fields = []
@@ -100,6 +130,18 @@ def _classify_pair(calc_id: str, slug: str, sqlite_row: dict, sheets_row: dict) 
             soft_mismatch = True
         else:
             hard_mismatch = True
+
+    for field in CONTENT_FIELDS:
+        sv_raw = sqlite_row.get(field)
+        hv_raw = sheets_row.get(field)
+        if _normalize_content(field, sv_raw) == _normalize_content(field, hv_raw):
+            continue
+        changed_fields.append({
+            "calculator_id": calc_id, "slug": slug, "field": field,
+            "sqlite_value": _content_digest(sv_raw), "sheets_value": _content_digest(hv_raw),
+            "reason": f"{field}_changed",
+        })
+        hard_mismatch = True
 
     if hard_mismatch:
         severity = SEVERITY_FAIL
