@@ -53,12 +53,17 @@ def cmd_promote(slug: str, source: str, skip_regression: bool) -> None:
         print(f"  영향 계산기: {', '.join(find_impacted(slug)) or '없음'}")
         print("  → LEGAL_BASIS_AUDIT.md 기록 완료")
         print("  → archive/{year}.yaml 스냅샷 갱신 완료")
+        sys.exit(0)
+    sys.exit(1)
 
 
 def cmd_approve(slug: str, approver: str) -> None:
     result = approve_draft(slug, approver=approver)
     status = result["status"]
     print(f"  [{status}] {result['message']}")
+    if status == "APPROVED":
+        sys.exit(0)
+    sys.exit(1)
 
 
 def main():
