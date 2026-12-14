@@ -133,10 +133,34 @@ async function openPreviewMode(result = PREVIEW_RESULT) {
   return { gen, slugCheck, legacy }
 }
 
+// CQ-05 Mode A: formula가 있는 미리보기는 서버 확정(confirm-formula)이 성공한 뒤에만 저장 버튼이 열린다
+// (승인된 계약 — 최종 차단은 서버 save_app 게이트). 기본 응답은 확정 성공.
+async function confirmFormula(response = ok({
+  ok: true, formula_status: 'operator_confirmed', message: '✅ Formula 운영자 확정 완료',
+  confirmation: { status: 'operator_confirmed', auth_mode: 'token' },
+})) {
+  const confirm = vi.spyOn(apiClient, 'postCalculatorPreviewConfirmFormula').mockResolvedValue(response)
+  fireEvent.click(screen.getByRole('button', { name: /Formula 확정/ }))
+  return confirm
+}
+
+const saveButton = () => screen.getByRole('button', { name: /app_templates 저장/ })
+
 describe('Mode A 생성 후 검토·저장', () => {
-  it('existing Mode A form remains the default', async () => {
+  // CQ-05 Mode A(승인된 정책): 기본 생성 방식은 AP이고 확정 없는 자동 생성 선택지는 비활성이다.
+  it('AP (생성 후 검토·저장) is the default and the Mode A auto-generate option is disabled', async () => {
     vi.spyOn(apiClient, 'getCurrentUser').mockResolvedValue(ADMIN)
     render(<GenerateCalculatorPanel pollIntervalMs={5} pollMaxAttempts={5} />)
+    expect(await screen.findByRole('button', { name: /미리보기 생성/ })).toBeInTheDocument()
+    expect(screen.getByLabelText(/생성 후 검토·저장/)).toBeChecked()
+    expect(screen.getByLabelText(/Mode A — 🏭 자동 생성/)).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /생성 시작/ })).not.toBeInTheDocument()
+  })
+
+  // 기존 Mode A 폼 계약은 삭제하지 않았다 — initialMode="A"로 명시하면 그대로 렌더된다.
+  it('existing Mode A form contract still renders when initialMode="A" is given', async () => {
+    vi.spyOn(apiClient, 'getCurrentUser').mockResolvedValue(ADMIN)
+    render(<GenerateCalculatorPanel initialMode="A" pollIntervalMs={5} pollMaxAttempts={5} />)
     expect(await screen.findByText('🏭 새 계산기 생성 (Mode A)')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /생성 시작/ })).toBeInTheDocument()
   })
@@ -158,6 +182,9 @@ describe('Mode A 생성 후 검토·저장', () => {
   it('slug conflict disables save', async () => {
     vi.spyOn(apiClient, 'getCurrentUser').mockResolvedValue(ADMIN)
     await openPreviewMode()
+    await screen.findByText(/슬러그 사용 가능/)
+    await confirmFormula()                                   // 확정 후에도 slug 중복이면 저장이 막히는지 확인
+    await waitFor(() => expect(saveButton()).toBeEnabled())
     apiClient.postContractSlugCheck.mockResolvedValue(ok({ slug: 'taken', conflict: true, message: '이미 존재' }))
     fireEvent.change(screen.getByLabelText(/영문 slug/), { target: { value: 'taken' } })
     fireEvent.click(screen.getByRole('button', { name: /slug 중복 확인/ }))
@@ -176,10 +203,29 @@ describe('Mode A 생성 후 검토·저장', () => {
       .mockResolvedValue(ok({ ok: true, slug: 'severance-pay', message: '저장 완료 | 🧮 Build 완료', blocked_reason: null }))
     await openPreviewMode()
     await screen.findByText(/슬러그 사용 가능/)
-    fireEvent.click(screen.getByRole('button', { name: /app_templates 저장/ }))
+    expect(saveButton()).toBeDisabled()                      // 확정 전에는 저장 차단
+    expect(screen.getByTestId('formula-confirm-status')).toHaveTextContent(/미확정/)
+    const confirm = await confirmFormula()
+    expect(confirm).toHaveBeenCalledWith('pv-1')
+    await waitFor(() => expect(saveButton()).toBeEnabled())   // 확정 후에만 저장 가능
+    expect(screen.getByTestId('formula-confirm-status')).toHaveTextContent(/운영자 확정됨/)
+    fireEvent.click(saveButton())
     expect(await screen.findByText(/저장 완료 \| 🧮 Build 완료/)).toBeInTheDocument()
     expect(save).toHaveBeenCalledWith('pv-1', 'severance-pay')
     expect(screen.queryByTestId('mode-a-preview')).not.toBeInTheDocument()
+  })
+
+  it('save stays blocked when the server refuses formula confirmation', async () => {
+    const save = vi.spyOn(apiClient, 'postCalculatorPreviewSave')
+    await openPreviewMode()
+    await screen.findByText(/슬러그 사용 가능/)
+    await confirmFormula(ok({
+      ok: false, formula_status: null, message: '서버 formula 재검증에 실패해 확정할 수 없습니다.',
+      validation: { valid: false, message: '변수 불일치' },
+    }))
+    expect(await screen.findByText(/서버 formula 재검증에 실패/)).toBeInTheDocument()
+    expect(saveButton()).toBeDisabled()
+    expect(save).not.toHaveBeenCalled()
   })
 
   it('blocked save shows the server reason', async () => {
@@ -187,7 +233,9 @@ describe('Mode A 생성 후 검토·저장', () => {
       .mockResolvedValue(ok({ ok: false, slug: 'severance-pay', message: null, blocked_reason: '슬러그 중복: 이미 존재' }))
     await openPreviewMode()
     await screen.findByText(/슬러그 사용 가능/)
-    fireEvent.click(screen.getByRole('button', { name: /app_templates 저장/ }))
+    await confirmFormula()
+    await waitFor(() => expect(saveButton()).toBeEnabled())
+    fireEvent.click(saveButton())
     expect(await screen.findByText(/슬러그 중복: 이미 존재/)).toBeInTheDocument()
     expect(screen.getByTestId('mode-a-preview')).toBeInTheDocument()
   })

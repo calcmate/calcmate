@@ -18,10 +18,13 @@ export default function CurrentSiteCard({ sites, currentSite, currentSiteId, onC
       if (!alive) return
       const gd = g?.success ? g.data || {} : {}
       const od = o?.success ? o.data || {} : {}
+      // D3 P0: 계산기 목록 조회 실패(예: STORAGE_UNAVAILABLE)를 "계산기 없음"으로 표시하지 않는다.
+      const calcLookupFailed = !c?.success
       const hasCalc = Boolean(c?.success && (c.data?.calculators || []).length > 0)
       const platforms = []
       if (gd.WORDPRESS_URL) platforms.push('WordPress')
       if (hasCalc) platforms.push('Calculator')
+      else if (calcLookupFailed) platforms.push('Calculator (확인 불가)')
       const features = [...BASE_FEATURES]
       if (gd.TELEGRAM_BOT_TOKEN?.configured && gd.TELEGRAM_CHAT_ID?.configured) features.push('Telegram')
       if (od.ENABLE_STRATEGY_ROOM) features.push('Strategy')

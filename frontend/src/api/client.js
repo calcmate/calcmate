@@ -689,6 +689,11 @@ export function postCalculatorPreviewSave(jobId, slug) {
   return sendJson(`/api/calculators/generate/preview/${encodeURIComponent(jobId)}/save`, 'POST', { slug })
 }
 
+// CQ-05 Mode A: 미리보기 formula 확정 — body 없음(서버가 job의 formula를 재검증해 확정 여부를 정한다).
+export function postCalculatorPreviewConfirmFormula(jobId) {
+  return sendJson(`/api/calculators/generate/preview/${encodeURIComponent(jobId)}/confirm-formula`, 'POST')
+}
+
 export function postCalculatorPreviewDiscard(jobId) {
   return sendJson(`/api/calculators/generate/preview/${encodeURIComponent(jobId)}/discard`, 'POST')
 }

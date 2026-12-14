@@ -26,8 +26,11 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+// CQ-05 Mode A: 패널의 기본 생성 방식은 "생성 후 검토·저장"(AP)이다(승인된 정책). 이 파일은 기존
+// Mode A 자동 생성 폼의 계약(STEP 4-H-6)을 그대로 검증하므로 initialMode="A"로 명시해 렌더한다.
+// AP 기본값 자체는 SmallGaps02.test.jsx에서 별도로 검증한다.
 function renderPanel(props = {}) {
-  return render(<GenerateCalculatorPanel pollIntervalMs={FAST_POLL_MS} pollMaxAttempts={5} {...props} />)
+  return render(<GenerateCalculatorPanel initialMode="A" pollIntervalMs={FAST_POLL_MS} pollMaxAttempts={5} {...props} />)
 }
 
 async function fillAndSubmit(name = '테스트계산기') {

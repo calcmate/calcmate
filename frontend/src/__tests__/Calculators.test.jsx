@@ -72,16 +72,16 @@ describe('Calculators list page', () => {
     )
     const toggleBtn = screen.getByRole('button', { name: /새 계산기/ })
     expect(toggleBtn).toBeEnabled()
-    expect(screen.queryByText('🏭 새 계산기 생성 (Mode A)')).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: '계산기 생성' })).not.toBeInTheDocument()
 
     fireEvent.click(toggleBtn)
     expect(screen.getByRole('button', { name: /닫기/ })).toBeInTheDocument()
     await waitFor(() =>
-      expect(screen.getByText('🏭 새 계산기 생성 (Mode A)')).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: '계산기 생성' })).toBeInTheDocument()  // CQ-05: 기본 생성 방식 AP 패널
     )
 
     fireEvent.click(screen.getByRole('button', { name: /닫기/ }))
-    expect(screen.queryByText('🏭 새 계산기 생성 (Mode A)')).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: '계산기 생성' })).not.toBeInTheDocument()
   })
 
   it('opens the generate panel automatically when navigated with ?new=1 (STEP V1-OPS-04)', async () => {
@@ -93,7 +93,7 @@ describe('Calculators list page', () => {
     )
     expect(screen.getByRole('button', { name: /닫기/ })).toBeInTheDocument()
     await waitFor(() =>
-      expect(screen.getByText('🏭 새 계산기 생성 (Mode A)')).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: '계산기 생성' })).toBeInTheDocument()  // CQ-05: 기본 생성 방식 AP 패널
     )
   })
 })

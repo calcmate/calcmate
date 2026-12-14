@@ -17,6 +17,7 @@ import {
   getContractInstance,
   postCalculatorPreviewGenerate,
   postCalculatorPreviewSave,
+  postCalculatorPreviewConfirmFormula,
   postCalculatorPreviewDiscard,
   postAiSuggestSpec,
   postAiSuggestFormula,
@@ -33,8 +34,10 @@ const GENERATE_POLL_MAX_ATTEMPTS = 40 // 약 60초
 // P0-5: 이 함수 본문(Mode A 폼/상태/제출 로직)은 전혀 변경하지 않았다 — 위에
 // genMode 선택 라디오만 추가하고, Mode B는 완전히 별도의 ContractModePanel로
 // 분리해 Mode A의 기존 동작/테스트에 영향을 주지 않는다.
-export function GenerateCalculatorPanel({ onGenerated, pollIntervalMs = GENERATE_POLL_INTERVAL_MS, pollMaxAttempts = GENERATE_POLL_MAX_ATTEMPTS }) {
-  const [genMode, setGenMode] = useState('A')
+// CQ-05 Mode A: 확정 없는 자동 저장(POST /generate)은 서버 저장 게이트가 항상 차단하므로 기본 생성
+// 방식은 "생성 후 검토·저장"(AP)이다. 자동 생성 폼은 삭제하지 않고 initialMode="A"로만 렌더된다.
+export function GenerateCalculatorPanel({ onGenerated, initialMode = 'AP', pollIntervalMs = GENERATE_POLL_INTERVAL_MS, pollMaxAttempts = GENERATE_POLL_MAX_ATTEMPTS }) {
+  const [genMode, setGenMode] = useState(initialMode)
   const [user, setUser] = useState(null)
   const [loadingUser, setLoadingUser] = useState(true)
   const [name, setName] = useState('')
@@ -78,8 +81,8 @@ export function GenerateCalculatorPanel({ onGenerated, pollIntervalMs = GENERATE
   const modeSelector = (
     <div className="form-row" role="radiogroup" aria-label="생성 방식">
       <label className="form-label">
-        <input type="radio" name="gen-mode" value="A" checked={genMode === 'A'}
-               onChange={() => switchMode('A')} /> Mode A — 🏭 자동 생성
+        <input type="radio" name="gen-mode" value="A" checked={genMode === 'A'} disabled
+               onChange={() => switchMode('A')} /> Mode A — 🏭 자동 생성 (사용 중지 — formula 확정이 필요하므로 아래 🔍 방식을 사용하세요)
       </label>
       <label className="form-label">
         <input type="radio" name="gen-mode" value="B" checked={genMode === 'B'}
@@ -266,6 +269,11 @@ export function GenerateCalculatorPanel({ onGenerated, pollIntervalMs = GENERATE
               <dd className="kv-list__value">{result.message}</dd>
             </div>
           </dl>
+          {result.build?.stage === 'storage_unavailable' && (
+            <p className="status-card__error" data-testid="build-storage-unavailable">
+              ⚠ 저장은 완료 · Build 확인 불가: {result.build.message}
+            </p>
+          )}
         </div>
       )}
     </div>
@@ -298,9 +306,30 @@ export function ModeAPreviewPanel({ isAdmin, onGenerated, shared, pollIntervalMs
   const [saving, setSaving] = useState(false)
   const [saveResult, setSaveResult] = useState(null) // {ok, message}
   const [confirmDiscard, setConfirmDiscard] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const [confirmResult, setConfirmResult] = useState(null) // {ok, message}
   const pollTimer = useRef(null)
 
   useEffect(() => () => { if (pollTimer.current) clearTimeout(pollTimer.current) }, [])
+
+  // CQ-05 Mode A: formula가 있으면 서버 확정(formula_status=operator_confirmed) 후에만 저장 버튼을 연다.
+  // 최종 저장 차단은 서버 save_app 게이트가 한다 — 이 상태는 화면 안내용이다.
+  async function handleConfirmFormula() {
+    if (!jobId || confirming) return
+    setConfirming(true)
+    setConfirmResult(null)
+    const res = await postCalculatorPreviewConfirmFormula(jobId)
+    setConfirming(false)
+    if (res?.success && res.data?.ok) {
+      setPreview((p) => ({ ...p, formula_status: res.data.formula_status, formula_confirmation: res.data.confirmation }))
+      setConfirmResult({ ok: true, message: res.data.message })
+    } else if (res?.success) {
+      const why = res.data?.validation?.message
+      setConfirmResult({ ok: false, message: `${res.data?.message || '확정할 수 없습니다.'}${why ? ` (${why})` : ''}` })
+    } else {
+      setConfirmResult({ ok: false, message: res?.error?.message || '확정 요청 실패' })
+    }
+  }
 
   async function checkSlug(value) {
     const s = (value || '').trim().toLowerCase()
@@ -319,6 +348,7 @@ export function ModeAPreviewPanel({ isAdmin, onGenerated, shared, pollIntervalMs
     setSlug('')
     setSlugCheck(null)
     setConfirmDiscard(false)
+    setConfirmResult(null)
     setError(null)
   }
 
@@ -383,7 +413,9 @@ export function ModeAPreviewPanel({ isAdmin, onGenerated, shared, pollIntervalMs
     const res = await postCalculatorPreviewSave(jobId, slug.trim().toLowerCase())
     setSaving(false)
     if (res?.success && res.data?.ok) {
-      setSaveResult({ ok: true, message: res.data.message })
+      // D3 P0: 저장 결과와 Build 결과를 분리 표시한다(저장 완료 + Build 저장소 장애).
+      const buildWarning = res.data.build?.stage === 'storage_unavailable' ? res.data.build.message : null
+      setSaveResult({ ok: true, message: res.data.message, buildWarning })
       resetAll()
       onGenerated?.()
     } else if (res?.success) {
@@ -407,8 +439,14 @@ export function ModeAPreviewPanel({ isAdmin, onGenerated, shared, pollIntervalMs
 
   const isBusy = status === 'queued' || status === 'running'
   const slugValid = SLUG_PATTERN.test(slug.trim().toLowerCase())
+  const hasFormula = preview != null && preview.formula != null && preview.formula !== ''
+    && !(typeof preview.formula === 'object' && Object.keys(preview.formula).length === 0)
+  const formulaConfirmed = preview?.formula_status === 'operator_confirmed'
+  const needsConfirm = hasFormula && !formulaConfirmed
   const saveDisabled = !isAdmin || saving || !slugValid || slugCheck?.conflict === true
-    || preview?.formula_valid === false || preview?.html_complete === false
+    || preview?.formula_valid === false || preview?.html_complete === false || needsConfirm
+  const confirmDisabled = !isAdmin || confirming || !hasFormula || formulaConfirmed
+    || preview?.formula_valid === false
 
   return (
     <div>
@@ -458,6 +496,11 @@ export function ModeAPreviewPanel({ isAdmin, onGenerated, shared, pollIntervalMs
           {saveResult.ok ? '✅' : '⚠'} {saveResult.message}
         </p>
       )}
+      {saveResult?.buildWarning && (
+        <p className="status-card__error" data-testid="preview-build-storage-unavailable">
+          ⚠ 저장은 완료 · Build 확인 불가: {saveResult.buildWarning}
+        </p>
+      )}
 
       {preview && (
         <div data-testid="mode-a-preview">
@@ -481,7 +524,32 @@ export function ModeAPreviewPanel({ isAdmin, onGenerated, shared, pollIntervalMs
                 <code>{typeof preview.formula === 'string' ? preview.formula : JSON.stringify(preview.formula)}</code>
               </dd>
             </div>
+            {hasFormula && (
+              <div className="kv-list__row">
+                <dt>formula 확정</dt>
+                <dd className="kv-list__value" data-testid="formula-confirm-status">
+                  {formulaConfirmed
+                    ? `🟢 운영자 확정됨${preview.formula_confirmation?.auth_mode === 'local_mode' ? ' (로컬 모드 — 개인 식별 불가)' : ''}`
+                    : '🟡 미확정 — 확정해야 저장할 수 있습니다'}
+                </dd>
+              </div>
+            )}
           </dl>
+          {hasFormula && (
+            <div className="form-actions">
+              <button type="button" className="refresh-btn" disabled={confirmDisabled} onClick={handleConfirmFormula}>
+                {confirming ? '확정 중...' : '✅ Formula 확정'}
+              </button>
+              <p className="status-card__hint">
+                서버가 formula를 다시 검증한 뒤 확정합니다. 확정은 수식을 확인했다는 기록이며 계산 결과의 정확성 검증은 아닙니다.
+              </p>
+            </div>
+          )}
+          {confirmResult && (
+            <p className={confirmResult.ok ? 'status-card__success' : 'status-card__error'}>
+              {confirmResult.ok ? '' : '⚠ '}{confirmResult.message}
+            </p>
+          )}
           <details>
             <summary>입력/출력 스키마</summary>
             <pre>{JSON.stringify({ input: preview.input_schema, output: preview.output_schema }, null, 2)}</pre>
@@ -1253,7 +1321,13 @@ export default function Calculators() {
       {showGenerate && <GenerateCalculatorPanel onGenerated={load} />}
 
       {loading && <p className="status-card__hint">불러오는 중...</p>}
-      {failed && <p className="status-card__error">⚠ API 연결 실패</p>}
+      {failed && (
+        <p className="status-card__error">
+          {result?.error?.code === 'STORAGE_UNAVAILABLE'
+            ? `⚠ 저장소를 읽을 수 없어 계산기 목록을 확인하지 못했습니다(계산기가 없다는 뜻이 아닙니다). ${result.error.message || ''}`
+            : '⚠ API 연결 실패'}
+        </p>
+      )}
 
       {!loading && !failed && (
         <>
