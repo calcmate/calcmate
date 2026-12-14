@@ -19,8 +19,8 @@ print(f"  under_50 rows    = {len(bdt.get('under_50', []))}개")
 print(f"  age_50_plus rows = {len(bdt.get('age_50_plus', []))}개")
 
 # 하드코딩 없이 yaml에서 로드됐는지 확인
-assert ba.get("daily_max") == 66000, "daily_max yaml 불일치"
-assert ba.get("min_wage_hourly") == 10030, "min_wage_hourly yaml 불일치"
+assert ba.get("daily_max") == 68100, "daily_max yaml 불일치"
+assert ba.get("min_wage_hourly") == 10320, "min_wage_hourly yaml 불일치"
 assert len(bdt.get("under_50", [])) == 5, "under_50 5행 기대"
 assert len(bdt.get("age_50_plus", [])) == 5, "age_50_plus 5행 기대"
 
