@@ -123,7 +123,7 @@ def test_preview_matches_generate_all_exactly(monkeypatch, tmp_path):
     monkeypatch.setattr(F, "get_blog_article_storage_adapter", lambda cfg: _EmptyDb())
     import repositories.blog_article_repository as B
     monkeypatch.setattr(B, "BlogArticleRepository", lambda adapter: _EmptyBlog())
-    cfg = {"_root": str(tmp_path), "SITE_URL": "https://example-site.kr", "SITE_NAME": "테스트사이트"}
+    cfg = {"_root": str(tmp_path), "SITE_URL": "https://example-site.kr", "SITE_NAME": "테스트사이트", "DB_ADAPTER": "sqlite"}
     monkeypatch.setattr(S, "load_config", lambda *a, **k: dict(cfg))
 
     expected = site_generator.generate_all(dict(cfg))
@@ -386,9 +386,9 @@ def test_deploy_validation_failure_writes_nothing(repo_env, monkeypatch):
 
 
 def test_deploy_uses_existing_blog_deploy_validators(monkeypatch, tmp_path):
-    """index/sitemap 검증은 wp_blog_deploy의 기존 validator를 현재 _site 파일 대비로 호출한다."""
+    """index/sitemap 검증은 site_deploy_common의 공통 validator를 현재 _site 파일 대비로 호출한다."""
     from api.services import site_pages_service as S
-    from modules import wp_blog_deploy as W
+    from modules import site_deploy_common as W
     site = tmp_path / SITE
     site.mkdir(parents=True)
     (site / "index.html").write_text(pages("old")["index.html"], encoding="utf-8")
@@ -402,7 +402,7 @@ def test_deploy_uses_existing_blog_deploy_validators(monkeypatch, tmp_path):
 
 
 def test_deploy_lock_busy_returns_lock_conflict(repo_env, svc_env):
-    from modules import wp_blog_deploy as W
+    from modules import site_deploy_common as W
     cfg = dict(svc_env["cfg"])
     assert W._acquire_lock(cfg) is True
     try:
