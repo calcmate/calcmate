@@ -1,0 +1,145 @@
+{
+  "suite_id": "gt-severance-pay-v1",
+  "calculator_id": "severance-pay",
+  "version": "v1",
+  "status": "DRAFT",
+  "created_at": "2026-12-14T00:00:00",
+  "updated_at": "2026-12-14T00:00:00",
+  "reference_module": "modules/statutory_reference.py",
+  "notes": "P1-6. 2026년 법정 기준값. 공식 예시(OFFICIAL_EXAMPLE) 미포함 — 추후 보강.",
+  "cases": [
+    {
+      "case_id": "SP-01 3년 근무",
+      "calculator_id": "severance-pay",
+      "inputs": {
+        "avg_monthly_wage": 3000000,
+        "start_date": "2021-03-01",
+        "end_date": "2024-03-01"
+      },
+      "expected_outputs": {
+        "severance_pay": 9008219.178082
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "근로자퇴직급여 보장법 제8조(30일분 평균임금 × 재직일수/365, 계속근로 1년 이상) — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 1.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "정상 3년"
+    },
+    {
+      "case_id": "SP-02 5년 근무",
+      "calculator_id": "severance-pay",
+      "inputs": {
+        "avg_monthly_wage": 4000000,
+        "start_date": "2020-01-01",
+        "end_date": "2024-12-31"
+      },
+      "expected_outputs": {
+        "severance_pay": 20010958.90411
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "근로자퇴직급여 보장법 제8조(30일분 평균임금 × 재직일수/365, 계속근로 1년 이상) — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 1.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "윤년 포함 장기"
+    },
+    {
+      "case_id": "SP-03 정확히 1년",
+      "calculator_id": "severance-pay",
+      "inputs": {
+        "avg_monthly_wage": 2500000,
+        "start_date": "2025-01-01",
+        "end_date": "2026-01-01"
+      },
+      "expected_outputs": {
+        "severance_pay": 2500000.0
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "근로자퇴직급여 보장법 제8조(30일분 평균임금 × 재직일수/365, 계속근로 1년 이상) — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 1.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "1년 경계(지급)"
+    },
+    {
+      "case_id": "SP-04 1년 하루 전",
+      "calculator_id": "severance-pay",
+      "inputs": {
+        "avg_monthly_wage": 2500000,
+        "start_date": "2025-01-02",
+        "end_date": "2026-01-01"
+      },
+      "expected_outputs": {
+        "severance_pay": 0
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "근로자퇴직급여 보장법 제8조(30일분 평균임금 × 재직일수/365, 계속근로 1년 이상) — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 1.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "1년 미만(미지급)"
+    },
+    {
+      "case_id": "SP-05 6개월",
+      "calculator_id": "severance-pay",
+      "inputs": {
+        "avg_monthly_wage": 3000000,
+        "start_date": "2026-01-01",
+        "end_date": "2026-07-01"
+      },
+      "expected_outputs": {
+        "severance_pay": 0
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "근로자퇴직급여 보장법 제8조(30일분 평균임금 × 재직일수/365, 계속근로 1년 이상) — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 1.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "1년 미만(미지급)"
+    },
+    {
+      "case_id": "SP-06 윤년 걸친 1년 미달",
+      "calculator_id": "severance-pay",
+      "inputs": {
+        "avg_monthly_wage": 3000000,
+        "start_date": "2023-03-01",
+        "end_date": "2024-02-29"
+      },
+      "expected_outputs": {
+        "severance_pay": 0
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "근로자퇴직급여 보장법 제8조(30일분 평균임금 × 재직일수/365, 계속근로 1년 이상) — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 1.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "365일이지만 달력상 1년 미달(2024-03-01 도래 전)"
+    },
+    {
+      "case_id": "SP-07 10년 근무",
+      "calculator_id": "severance-pay",
+      "inputs": {
+        "avg_monthly_wage": 5500000,
+        "start_date": "2016-07-01",
+        "end_date": "2026-07-01"
+      },
+      "expected_outputs": {
+        "severance_pay": 55030136.986301
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "근로자퇴직급여 보장법 제8조(30일분 평균임금 × 재직일수/365, 계속근로 1년 이상) — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 1.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "장기 근속"
+    }
+  ]
+}

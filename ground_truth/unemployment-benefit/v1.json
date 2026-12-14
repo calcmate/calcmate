@@ -1,0 +1,180 @@
+{
+  "suite_id": "gt-unemployment-benefit-v1",
+  "calculator_id": "unemployment-benefit",
+  "version": "v1",
+  "status": "DRAFT",
+  "created_at": "2026-12-14T00:00:00",
+  "updated_at": "2026-12-14T00:00:00",
+  "reference_module": "modules/statutory_reference.py",
+  "notes": "P1-6. 2026년 법정 기준값. 공식 예시(OFFICIAL_EXAMPLE) 미포함 — 추후 보강.",
+  "cases": [
+    {
+      "case_id": "UB-01 하한 적용",
+      "calculator_id": "unemployment-benefit",
+      "inputs": {
+        "avg_daily_wage": 80000,
+        "age": 30,
+        "employment_months": 24
+      },
+      "expected_outputs": {
+        "daily_benefit": 66048,
+        "benefit_days": 150,
+        "total_benefit": 9907200
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "고용보험법 제40·45·46·50조 및 별표1, 시행령 제68조(상한 68,100), 최저임금 고시 제2025-47호(10,320 × 80% × 8 = 66,048) — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 1.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "60%=48,000 < 하한"
+    },
+    {
+      "case_id": "UB-02 상한 적용",
+      "calculator_id": "unemployment-benefit",
+      "inputs": {
+        "avg_daily_wage": 150000,
+        "age": 40,
+        "employment_months": 48
+      },
+      "expected_outputs": {
+        "daily_benefit": 68100,
+        "benefit_days": 180,
+        "total_benefit": 12258000
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "고용보험법 제40·45·46·50조 및 별표1, 시행령 제68조(상한 68,100), 최저임금 고시 제2025-47호(10,320 × 80% × 8 = 66,048) — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 1.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "60%=90,000 > 상한"
+    },
+    {
+      "case_id": "UB-03 상하한 사이",
+      "calculator_id": "unemployment-benefit",
+      "inputs": {
+        "avg_daily_wage": 112000,
+        "age": 35,
+        "employment_months": 72
+      },
+      "expected_outputs": {
+        "daily_benefit": 67200.0,
+        "benefit_days": 210,
+        "total_benefit": 14112000.0
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "고용보험법 제40·45·46·50조 및 별표1, 시행령 제68조(상한 68,100), 최저임금 고시 제2025-47호(10,320 × 80% × 8 = 66,048) — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 1.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "60%=67,200"
+    },
+    {
+      "case_id": "UB-04 50세 이상 10년+",
+      "calculator_id": "unemployment-benefit",
+      "inputs": {
+        "avg_daily_wage": 150000,
+        "age": 55,
+        "employment_months": 130
+      },
+      "expected_outputs": {
+        "daily_benefit": 68100,
+        "benefit_days": 270,
+        "total_benefit": 18387000
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "고용보험법 제40·45·46·50조 및 별표1, 시행령 제68조(상한 68,100), 최저임금 고시 제2025-47호(10,320 × 80% × 8 = 66,048) — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 1.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "270일"
+    },
+    {
+      "case_id": "UB-05 50세 경계",
+      "calculator_id": "unemployment-benefit",
+      "inputs": {
+        "avg_daily_wage": 100000,
+        "age": 50,
+        "employment_months": 12
+      },
+      "expected_outputs": {
+        "daily_benefit": 66048,
+        "benefit_days": 180,
+        "total_benefit": 11888640
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "고용보험법 제40·45·46·50조 및 별표1, 시행령 제68조(상한 68,100), 최저임금 고시 제2025-47호(10,320 × 80% × 8 = 66,048) — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 1.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "50세=이상 열, 1년 경계 180일"
+    },
+    {
+      "case_id": "UB-06 1년 미만",
+      "calculator_id": "unemployment-benefit",
+      "inputs": {
+        "avg_daily_wage": 100000,
+        "age": 28,
+        "employment_months": 8
+      },
+      "expected_outputs": {
+        "daily_benefit": 66048,
+        "benefit_days": 120,
+        "total_benefit": 7925760
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "고용보험법 제40·45·46·50조 및 별표1, 시행령 제68조(상한 68,100), 최저임금 고시 제2025-47호(10,320 × 80% × 8 = 66,048) — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 1.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "120일"
+    },
+    {
+      "case_id": "UB-07 수급 불가",
+      "calculator_id": "unemployment-benefit",
+      "inputs": {
+        "avg_daily_wage": 100000,
+        "age": 28,
+        "employment_months": 5
+      },
+      "expected_outputs": {
+        "daily_benefit": 0,
+        "benefit_days": 0,
+        "total_benefit": 0
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "고용보험법 제40·45·46·50조 및 별표1, 시행령 제68조(상한 68,100), 최저임금 고시 제2025-47호(10,320 × 80% × 8 = 66,048) — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 1.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "6개월 미만"
+    },
+    {
+      "case_id": "UB-08 49세 5~10년",
+      "calculator_id": "unemployment-benefit",
+      "inputs": {
+        "avg_daily_wage": 113500,
+        "age": 49,
+        "employment_months": 60
+      },
+      "expected_outputs": {
+        "daily_benefit": 68100.0,
+        "benefit_days": 210,
+        "total_benefit": 14301000.0
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "고용보험법 제40·45·46·50조 및 별표1, 시행령 제68조(상한 68,100), 최저임금 고시 제2025-47호(10,320 × 80% × 8 = 66,048) — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 1.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "60개월 경계 210일, 60%=68,100(상한과 같음)"
+    }
+  ]
+}
