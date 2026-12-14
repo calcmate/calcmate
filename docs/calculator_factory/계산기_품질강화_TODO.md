@@ -35,7 +35,7 @@
 | CQ-09 | P1 | 필수 검증 실패·누락 시 차단 정책 | BLOCKED | CQ-05, CQ-06, CQ-07, CQ-08 | 예 |
 | CQ-10 | P1 | Loan GT 미해결 사례(GT6/GT7/GT8) 독립 검증 | BLOCKED (조사 대기) | CQ-04 | 예 |
 | CQ-11 | P1 | 콘텐츠 예제 ↔ Production Engine 결과 비교 | BLOCKED | CQ-04 | 예 |
-| CQ-12 | P1 | 반올림 및 허용오차 계약 (Python·JavaScript 반올림 정책·회귀 위험) | VERIFY (계약 문서 + 경계값 테스트 12 PASS, 출력 변경 없음 — 사용자 확인 대기) | CQ-04 | 예 |
+| CQ-12 | P1 | 반올림 및 허용오차 계약 (Python·JavaScript 반올림 정책·회귀 위험) | PASS (제한 범위 — 2026-12-14 사용자 확정. Loan GT 허용오차 재산정·D74 안내 문구는 후속) | CQ-04 | 승인됨 (2026-12-14) |
 | CQ-13 | P2 | 법령·요율 적용일과 버전 관리 | BLOCKED | CQ-09 | 예 |
 | CQ-14 | P2 | 변경 감지와 영향 계산기 식별 | BLOCKED | CQ-13 | 예 |
 | CQ-15 | P2 | 변경 계산기 회귀 테스트·새 버전 후보 | BLOCKED | CQ-07, CQ-14 | 예 |
@@ -419,7 +419,9 @@ CQ-18~CQ-23은 2026-10-11 로드맵 9절(Factory 최종 아키텍처 정렬 보�
 
 ### CQ-12 Python·JavaScript 반올림 정책·회귀 위험
 - **목적:** 검증용 Python 엔진과 운영 JS 엔진의 반올림·형변환 차이와 비교 허용오차를 계산기별 계약으로 정리한다.
-- **상태:** VERIFY (2026-12-14 — D71~D75 모두 A 승인 후 계약 문서·경계값 테스트 작성. PASS는 사용자 확인 후) · **선행:** CQ-04 · **승인 필요:** 예
+- **상태:** PASS — 제한 범위 (2026-12-14 사용자 확정: "CQ-12: PASS 확정 (제한 범위 — Python 반올림·GT 허용오차는 후속)". 근거: 계약 문서·경계값 테스트·출력 변화 목록, PR #18 CI 통과) · **선행:** CQ-04 · **승인 필요:** 예
+  - **한계:** 적용 범위는 GT 보유 5개 계산기. Loan GT 허용오차 재산정(DEFER, DEC-CQ13-10과 함께)·D74 안내 문구는 남음
+  - **후속 D78 (2026-12-14, 미커밋):** ① D75 실행 — `formula_engine.contract_round`(JS `Math.round`/`pyRound`와 동일)로 내장 `round()` 교체, 출력 소수 2자리와 수식 `round()` 모두. JS와 무작위 3,000여 값 × 0·1·2자리 일치 ② 4대보험 GT 허용오차 10원/합계 40원 → 1원(실측 최대 차이 3e-11원, `tolerance_total` 삭제). 테스트 15 passed
 - **계약 문서:** `docs/calculator_factory/CQ-12_반올림_허용오차_계약.md` — 범위 GT 보유 5개 계산기(D71-A), 원값 비교(D72-A), 절대오차 기본 1원·초과 시 근거(D73-A), 법정 절사 미구현+안내(D74-A), 반올림 기준 = JS 동작(정수 `Math.round`, 소수 `pyRound` 10진 HALF_UP, 음수 tie는 +∞ 쪽)(D75-A). 기존 DEC-CQ13-03(Loan 표시 HALF_UP)과 같은 원칙
 - **검증 결과 (2026-12-14):** `env -u CALCMATE_DASHBOARD_LOCAL_MODE python -m pytest tests/test_cq12_rounding_contract.py` → 12 passed (JS 5건은 실제 `templates/calculators/assets/components.js`를 Node로 실행). 출력 변화 목록: 이번 변경으로 바뀐 공개 출력 0. D75 실행 시 Python `round(x, 2)` → 10진 HALF_UP 교체 영향은 소수 둘째 자리 0.01, 무작위 입력 기준 계산기별 0~1.78%, 화면(정수 원) 영향 없음
 - **발견:** ① `formula_engine.execute_formula`의 `round(x, 2)`가 10진 tie에서 JS와 다름(GAP, 테스트로 고정) ② 4대보험 GT 허용오차 10원/40원 근거 미기록 ③ Loan GT v2.0.0 사례별 허용오차 0~5,000원 근거 미기록 — ②③은 근거 보강·재산정 대상
@@ -436,8 +438,8 @@ CQ-18~CQ-23은 2026-10-11 로드맵 9절(Factory 최종 아키텍처 정렬 보�
 - **완료 기준:** 계산기별 반올림 계약 + 기존 출력 변화 목록 + 사용자 승인
 - **검증 방법:** 경계값(.5, 음수, 소수 자릿수) 비교 테스트
 - **검증 결과와 증거 (정적 증거):** Python은 `round(x, 2)`(은행가 반올림, `formula_engine.py:105`), JS는 미반올림 값 + `Math.round`(0.5 올림, `app_generator.py:30`)
-- **변경 파일:** `docs/calculator_factory/CQ-12_반올림_허용오차_계약.md`(신규), `tests/test_cq12_rounding_contract.py`(신규). 계산기 코드·GT·템플릿 변경 없음
-- **미해결 위험:** D75 실행 시 Mode B 샘플 검증·Step 6·콘텐츠 예제 소수 표시 0.01 변화. 테스트 CI 미등록
+- **변경 파일:** `docs/calculator_factory/CQ-12_반올림_허용오차_계약.md`, `tests/test_cq12_rounding_contract.py`, `.github/workflows/ci.yml`(PR #18 `d3a7fe3`). D78: `modules/formula_engine.py`, `ground_truth/four-insurances/v1.json`(미커밋). JS 생성기·템플릿 변경 없음
+- **미해결 위험:** D78로 Mode B 샘플 검증·Step 6·콘텐츠 예제의 소수 둘째 자리가 10진 tie에서 0.01 바뀜(공개 화면 영향 없음)
 - **다음 작업 ID:** CQ-10
 
 ### CQ-18 Contract의 Spec 확장
@@ -586,6 +588,7 @@ CQ-18~CQ-23은 2026-10-11 로드맵 9절(Factory 최종 아키텍처 정렬 보�
 | 2026-12-14 | CQ-17 | BLOCKED 유지 (증거 추가) | 법정 계산기 4종 독립 기준 구현 + GT + 생성기·배포본 JS 대조 CI(PR #13~#16), 퇴직금 1년 판정 결함 생성기 수정(D52). |
 | 2026-12-14 | CQ-05 | PASS (제한 범위) 유지 — 범위 확장 | 사용자 "CQ-05 범위 확장: 승인": 계산기별 재빌드 QA(P0-1)·날짜형/Tier2-B 실제 검사(D42) 포함. Step 8 인라인 요율은 범위 밖 유지. |
 | 2026-12-14 | CQ-12 | READY → VERIFY | D71~D75=A 승인. 계약 문서·경계값 테스트 12 PASS·출력 변화 목록 작성, 계산기 출력 변경 없음. PASS는 사용자 확인 후. |
+| 2026-12-14 | CQ-12 | VERIFY → PASS (제한 범위) | 사용자 확정(Python 반올림·GT 허용오차는 후속). 같은 날 D78로 Python 반올림 교체·4대보험 허용오차 1원 축소(미커밋), Loan 재산정 DEFER. |
 
 ## 후속 작업 상태
 
@@ -595,7 +598,7 @@ CQ-18~CQ-23은 2026-10-11 로드맵 9절(Factory 최종 아키텍처 정렬 보�
 - **배포 동결 해제 후:** 재빌드·배포하면 P1-6 테스트의 배포본 불일치 목록(SP-06·SP-08)과 `DEPLOYED_RATE_DATE`를 갱신
 - **연말정산 2027 귀속 전환:** 2027 정산기 종료 + 2026 세법 개정 확정 후 `tax_year`·세율표를 수동 갱신(D65-A)
 - **콘텐츠:** 2026 표기(SEO 제목, content_ssot 값, 시급 입력 예시 10320), 금지 문구 초안 10건 법률 검토(D36)
-- **CQ-12:** VERIFY — PASS 확인, D75 실행(Python 반올림 교체), GT 허용오차 근거 보강·재산정, D74 안내 문구, CI 등록 여부
+- **CQ-12:** PASS(제한 범위). 남은 것: Loan GT 허용오차 재산정(DEFER), D74 안내 문구 위치
 
 (2026-10-25 갱신. 아래 이전 목록은 이력으로 보존한다.)
 

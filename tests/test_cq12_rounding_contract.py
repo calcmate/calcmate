@@ -2,14 +2,13 @@
 """CQ-12 반올림·허용오차 계약 — 경계값 테스트 (계약 문서:
 docs/calculator_factory/CQ-12_반올림_허용오차_계약.md).
 
-이 테스트는 계산기 출력을 바꾸지 않는다. 현재 동작을 계약으로 고정하고,
-계약과 다른 알려진 차이(D75 Python round)는 "차이가 있다"는 사실로 고정해
-누가 고치면 계약 문서도 함께 갱신하도록 신호를 준다.
+공개 계산기(JS) 출력은 바꾸지 않는다. JS 동작을 계약으로 고정하고,
+Python 검증 경로가 같은 값을 내는지 확인한다.
 
 - C1 표시: 정수 원 = JS Math.round (0.5는 +∞ 쪽). 음수 .5는 0 쪽(-2.5 → -2).
 - C2 소수 표시(BMI): pyRound(x, d) = 10진 표현 기준 HALF_UP(양수).
 - C3 -0 표시 금지.
-- C4 Python 검증 경로 round(x, 2)는 이진 표현 기준이라 10진 tie에서 JS와 다르다(D75 GAP).
+- C4 Python 검증 경로(formula_engine.contract_round)는 JS(Math.round·pyRound)와 같은 값을 낸다(D75 실행).
 - C5 GT 허용오차: 기본 1원, 1원 초과는 문서 표에 근거가 있어야 한다.
 """
 import json
@@ -42,7 +41,7 @@ def _run_js(body: str):
         + "\n"
         + body
     )
-    out = subprocess.run([NODE, "-e", script], capture_output=True, text=True, timeout=30, encoding="utf-8")
+    out = subprocess.run([NODE], input=script, capture_output=True, text=True, timeout=60, encoding="utf-8")
     assert out.returncode == 0, out.stderr
     return json.loads(out.stdout)
 
@@ -99,25 +98,54 @@ def test_c3_negative_zero_is_normalized_in_display():
     assert got == ["0", "0", "0", "0"]
 
 
-# ── C4 Python 검증 경로 차이 (D75 GAP, 코드 변경 없음) ──────────
-GAP_VALUES = [1373.145, 895.525, 25.125, 287.145, 0.105, 12.045, 271948.095]
+# ── C4 Python 검증 경로 = JS (D75 실행, 2026-12-14) ─────────────
+TIE_VALUES = [1373.145, 895.525, 25.125, 287.145, 0.105, 12.045, 271948.095, 1.005, 22.495, 99.995]
+NEG_VALUES = [-6.145, -2.5, -0.105, -1847.5, -1847.51, -0.5]
 
 
-def test_c4_python_round_differs_from_contract_on_decimal_ties():
-    """formula_engine.execute_formula의 round(x, 2)는 10진 tie에서 계약(HALF_UP)보다 작다.
+def _random_values(n=3000, seed=12):
+    import random
 
-    이 차이를 고치면(D75 실행) 이 테스트를 '일치' 단언으로 바꾸고 계약 문서의 GAP 표를 닫는다.
-    """
-    for v in GAP_VALUES:
-        assert round(v, 2) != _half_up_decimal(v, 2), v
-        assert round(v, 2) < _half_up_decimal(v, 2), v
+    rnd = random.Random(seed)
+    out = []
+    for _ in range(n):
+        base = rnd.choice([rnd.uniform(-1e6, 1e6), rnd.uniform(-100, 100), rnd.uniform(0, 1e12)])
+        # 10진 tie를 많이 만들기 위해 소수 3자리(…5)로 자른 값도 섞는다.
+        out.append(round(base, rnd.choice([3, 3, 4, 6, 10])))
+    return out
 
 
-def test_c4_execute_formula_still_uses_builtin_round():
+@needs_node
+@pytest.mark.parametrize("digits", [0, 1, 2])
+def test_c4_contract_round_matches_js(digits):
+    from modules.formula_engine import contract_round
+
+    vals = TIE_VALUES + NEG_VALUES + [0.49999999999999994, 1e15 + 0.5] + _random_values()
+    js_fn = "Math.round(v)" if digits == 0 else "pyRound(v, %d)" % digits
+    got = _run_js(
+        "console.log(JSON.stringify(%s.map(function(v){var r=%s; return r + 0;})));" % (json.dumps(vals), js_fn)
+    )
+    mism = [(v, contract_round(v, digits), g) for v, g in zip(vals, got) if contract_round(v, digits) != g]
+    assert mism == [], mism[:5]
+
+
+def test_c4_contract_round_ties_are_decimal_half_up():
+    from modules.formula_engine import contract_round
+
+    for v in TIE_VALUES:
+        assert contract_round(v, 2) == _half_up_decimal(v, 2), v
+    assert contract_round(-6.145, 2) == -6.14  # 음수 tie는 +∞ 쪽(JS 기준)
+    assert contract_round(-2.5) == -2 and contract_round(2.5) == 3
+
+
+def test_c4_execute_formula_uses_contract_round():
     from modules.formula_engine import execute_formula
 
-    out = execute_formula({"x": "a * 1"}, {"a": 1373.145})
-    assert out["x"] == 1373.14  # 계약값 1373.15와 다름 — GAP 고정
+    assert execute_formula({"x": "a * 1"}, {"a": 1373.145})["x"] == 1373.15
+    assert execute_formula("a * 1", {"a": 0.105})["result"] == 0.11
+    # 수식 안의 round()도 JS 변환(round(x)→Math.round, round(x, n)→pyRound)과 같다.
+    assert execute_formula({"y": "round(a)"}, {"a": 2.5})["y"] == 3
+    assert execute_formula({"y": "round(a, 2)"}, {"a": 1.005})["y"] == 1.01
 
 
 # ── C5 GT 허용오차 인벤토리 ───────────────────────────────────
@@ -125,7 +153,7 @@ def test_c4_execute_formula_still_uses_builtin_round():
 TOLERANCE_TABLE = {
     "severance-pay/v1.json": {("tolerance", 1.0)},
     "unemployment-benefit/v1.json": {("tolerance", 1.0)},
-    "four-insurances/v1.json": {("tolerance", 10.0), ("tolerance_total", 40.0)},
+    "four-insurances/v1.json": {("tolerance", 1.0)},  # D78: 실측 최대 차이 3e-11원 → 10/40원에서 축소
     "연말정산_환급액_계산기/v1.json": {("tolerance", 10.0)},
 }
 LOAN_RECALC_TARGET = "loan-repayment-calculator/v2.0.0.json"  # D73: 근거 없는 큰 허용오차 → 재산정 대상
