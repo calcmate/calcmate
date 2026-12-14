@@ -1,0 +1,164 @@
+{
+  "suite_id": "gt-year-end-tax-v1",
+  "calculator_id": "연말정산_환급액_계산기",
+  "version": "v1",
+  "status": "DRAFT",
+  "created_at": "2026-12-14T00:00:00",
+  "updated_at": "2026-12-14T00:00:00",
+  "reference_module": "modules/statutory_reference.py",
+  "notes": "D66-A. 2026 귀속 연말정산(계산기 모델: 총급여·인원수·기납부세액). 단계별 원단위 반올림 차이를 위해 허용오차 10원. 공식 예시(OFFICIAL_EXAMPLE) 미포함.",
+  "cases": [
+    {
+      "case_id": "YT-01 총급여 3천만·1명",
+      "calculator_id": "연말정산_환급액_계산기",
+      "inputs": {
+        "total_salary": 30000000,
+        "family_count": 1,
+        "paid_tax": 500000
+      },
+      "expected_outputs": {
+        "estimated_refund": -1847.99425
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "소득세법 [시행 2026. 7. 1.] [법률 제21221호] 제47조①·제50조①·제55조①·제59조①② + 2026 4대보험 근로자 요율(보험료 공제) — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 10.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "일반(세액공제 55% 구간)"
+    },
+    {
+      "case_id": "YT-02 5천만·3명",
+      "calculator_id": "연말정산_환급액_계산기",
+      "inputs": {
+        "total_salary": 50000000,
+        "family_count": 3,
+        "paid_tax": 2000000
+      },
+      "expected_outputs": {
+        "estimated_refund": -338696.275
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "소득세법 [시행 2026. 7. 1.] [법률 제21221호] 제47조①·제50조①·제55조①·제59조①② + 2026 4대보험 근로자 요율(보험료 공제) — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 10.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "부양가족·한도 3,300만~7,000만 구간"
+    },
+    {
+      "case_id": "YT-03 8천만·2명",
+      "calculator_id": "연말정산_환급액_계산기",
+      "inputs": {
+        "total_salary": 80000000,
+        "family_count": 2,
+        "paid_tax": 5000000
+      },
+      "expected_outputs": {
+        "estimated_refund": -2064750.464
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "소득세법 [시행 2026. 7. 1.] [법률 제21221호] 제47조①·제50조①·제55조①·제59조①② + 2026 4대보험 근로자 요율(보험료 공제) — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 10.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "세액공제 한도 7천만~1.2억 구간(최소 50만)"
+    },
+    {
+      "case_id": "YT-04 3,300만 경계·1명",
+      "calculator_id": "연말정산_환급액_계산기",
+      "inputs": {
+        "total_salary": 33000000,
+        "family_count": 1,
+        "paid_tax": 800000
+      },
+      "expected_outputs": {
+        "estimated_refund": 86010.4585
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "소득세법 [시행 2026. 7. 1.] [법률 제21221호] 제47조①·제50조①·제55조①·제59조①② + 2026 4대보험 근로자 요율(보험료 공제) — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 10.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "한도 경계 74만원, 환급"
+    },
+    {
+      "case_id": "YT-05 1,500만·1명·기납부 0",
+      "calculator_id": "연말정산_환급액_계산기",
+      "inputs": {
+        "total_salary": 15000000,
+        "family_count": 1,
+        "paid_tax": 0
+      },
+      "expected_outputs": {
+        "estimated_refund": -122644.59885
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "소득세법 [시행 2026. 7. 1.] [법률 제21221호] 제47조①·제50조①·제55조①·제59조①② + 2026 4대보험 근로자 요율(보험료 공제) — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 10.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "근로소득공제 구간 경계, 추가납부"
+    },
+    {
+      "case_id": "YT-06 1.5억·4명",
+      "calculator_id": "연말정산_환급액_계산기",
+      "inputs": {
+        "total_salary": 150000000,
+        "family_count": 4,
+        "paid_tax": 20000000
+      },
+      "expected_outputs": {
+        "estimated_refund": -5324918.925
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "소득세법 [시행 2026. 7. 1.] [법률 제21221호] 제47조①·제50조①·제55조①·제59조①② + 2026 4대보험 근로자 요율(보험료 공제) — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 10.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "고소득 35% 구간, 한도 최소 20만 근처"
+    },
+    {
+      "case_id": "YT-07 7,000만 경계·1명",
+      "calculator_id": "연말정산_환급액_계산기",
+      "inputs": {
+        "total_salary": 70000000,
+        "family_count": 1,
+        "paid_tax": 3000000
+      },
+      "expected_outputs": {
+        "estimated_refund": -2347174.785
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "소득세법 [시행 2026. 7. 1.] [법률 제21221호] 제47조①·제50조①·제55조①·제59조①② + 2026 4대보험 근로자 요율(보험료 공제) — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 10.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "한도 경계 66만원"
+    },
+    {
+      "case_id": "YT-08 2천만·6명",
+      "calculator_id": "연말정산_환급액_계산기",
+      "inputs": {
+        "total_salary": 20000000,
+        "family_count": 6,
+        "paid_tax": 300000
+      },
+      "expected_outputs": {
+        "estimated_refund": 278223.8682
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "소득세법 [시행 2026. 7. 1.] [법률 제21221호] 제47조①·제50조①·제55조①·제59조①② + 2026 4대보험 근로자 요율(보험료 공제) — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 10.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "인적공제로 과세표준 0 → 기납부 전액 환급"
+    }
+  ]
+}

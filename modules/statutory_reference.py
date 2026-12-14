@@ -110,13 +110,72 @@ def four_insurances(monthly_salary: float, year: int = 2026) -> dict:
             "employment_insurance": ei, "total": npv + hi + ltc + ei}
 
 
+# ── 연말정산 환급액 (소득세법, 2026 귀속 — D64/D66, 2026-12-14) ───────────────
+# 근거: 국가법령정보센터 소득세법 [시행 2026. 7. 1.] [법률 제21221호] 본문.
+# 계산기 모델(입력 총급여·인원수·기납부세액)을 그대로 따른다:
+#   근로소득금액 = 총급여 − 근로소득공제(제47조①, 한도 2천만원)
+#   인적공제 = 인원수 × 150만원(제50조①), 근로소득금액을 넘지 않음
+#   보험료 공제 = 4대보험 근로자분 연액(국민연금: 연금보험료공제 제51조의3, 건강·장기요양·고용: 제52조①)
+#     — 월 = 총급여/12, 요율은 귀속연도 값(four_insurances, year)
+#   산출세액 = 제55조① 세율표(누적식 "기본액 + 초과분 × 세율"로 직접 계산)
+#   근로소득세액공제 = 제59조① (130만원 이하 55%, 초과 71만5천원 + 30%), 한도 제59조②
+#   결정세액 = 산출세액 − 세액공제(0 미만이면 0), 환급액 = 기납부세액 − 결정세액(지방소득세 제외)
+_PIT_TABLE_2026 = [  # (과세표준 하한, 기본액, 세율) — 제55조① 표 그대로
+    (0, 0, 0.06),
+    (14_000_000, 840_000, 0.15),
+    (50_000_000, 6_240_000, 0.24),
+    (88_000_000, 15_360_000, 0.35),
+    (150_000_000, 37_060_000, 0.38),
+    (300_000_000, 94_060_000, 0.40),
+    (500_000_000, 174_060_000, 0.42),
+    (1_000_000_000, 384_060_000, 0.45),
+]
+_LABOR_DED_2026 = [  # (총급여 하한, 기본액, 초과분 공제율) — 제47조① 표
+    (0, 0, 0.70),
+    (5_000_000, 3_500_000, 0.40),
+    (15_000_000, 7_500_000, 0.15),
+    (45_000_000, 12_000_000, 0.05),
+    (100_000_000, 14_750_000, 0.02),
+]
+
+
+def _band(table, x):
+    lo, base, rate = [row for row in table if x > row[0] or row[0] == 0][-1]
+    return base + (x - lo) * rate
+
+
+def year_end_tax(total_salary: float, family_count: int, paid_tax: float, year: int = 2026) -> dict:
+    if year != 2026:
+        raise ValueError("연말정산 기준값은 2026 귀속만 있다")
+    labor_ded = min(_band(_LABOR_DED_2026, total_salary), 20_000_000, total_salary)
+    labor_income = total_salary - labor_ded
+    personal = min(max(1, round(family_count)) * 1_500_000, labor_income)
+    ins = four_insurances(total_salary / 12, year=year)
+    ins_ded = 12 * (ins["national_pension"] + ins["health_insurance"]
+                    + ins["long_term_care"] + ins["employment_insurance"])
+    taxable = max(0.0, labor_income - personal - ins_ded)
+    tax = _band(_PIT_TABLE_2026, taxable)
+    credit = tax * 0.55 if tax <= 1_300_000 else 715_000 + (tax - 1_300_000) * 0.30
+    if total_salary <= 33_000_000:
+        limit = 740_000
+    elif total_salary <= 70_000_000:
+        limit = max(740_000 - (total_salary - 33_000_000) * 8 / 1000, 660_000)
+    elif total_salary <= 120_000_000:
+        limit = max(660_000 - (total_salary - 70_000_000) / 2, 500_000)
+    else:
+        limit = max(500_000 - (total_salary - 120_000_000) / 2, 200_000)
+    determined = max(0.0, tax - min(credit, limit))
+    return {"estimated_refund": paid_tax - determined}
+
+
 REFERENCES = {
     "severance-pay": severance_pay,
     "unemployment-benefit": unemployment_benefit,
     "four-insurances": four_insurances,
+    "연말정산_환급액_계산기": year_end_tax,
 }
 
-YEAR_DEPENDENT = {"four-insurances"}   # 연도별 값이 있는 기준 구현(인자 year)
+YEAR_DEPENDENT = {"four-insurances", "연말정산_환급액_계산기"}   # 연도별 값이 있는 기준 구현(인자 year)
 
 
 def reference(slug: str, inputs: dict, year: int) -> dict:
