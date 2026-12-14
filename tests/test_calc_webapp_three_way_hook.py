@@ -177,10 +177,10 @@ def test_h3_calc_webapp_once_success_unaffected_by_three_way_crash(tmp_path, mon
     운영 작업(run_calc_webapp_once)의 정상 반환값은 절대 훼손되지 않는다
     — 호출부의 이중 방어(try/except)를 실제로 검증한다."""
     # 배포 동결 표식 상태와 무관하게 기존 동작을 검증한다.
-    monkeypatch.setenv("CALCMATE_DEPLOY_FREEZE_MARKER", str(tmp_path / "no-freeze"))
+    monkeypatch.setattr("modules.deploy_freeze.DEFAULT_MARKER", tmp_path / "no-freeze")
     from modules import calc_webapp_pipeline as pipeline
 
-    cfg = {"CALC_WEBAPP_SCHEDULE": {"mode": "qa_only", "targets": ["calc_1"]}}
+    cfg = {"CALC_WEBAPP_SCHEDULE": {"mode": "qa_only", "targets": ["calc_1"]}, "DB_ADAPTER": "sqlite"}
     fake_calc = {"id": "calc_1", "slug": "calc-1", "name": "테스트"}
 
     fake_repo = MagicMock()

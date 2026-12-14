@@ -6,6 +6,17 @@ from content_pipeline.publish_gate import PublishGate
 from content_pipeline.publisher_base import NullPublisher
 from unittest.mock import patch
 
+@pytest.fixture(autouse=True)
+def isolated_pipeline_logs(monkeypatch, tmp_path):
+    """save_log()가 저장소 logs/content_pipeline/ 대신 테스트 전용 tmp 디렉터리에 쓰게 한다
+    (CQ24-TEST-ISOLATION-FIX-01: 전체 실행 시 추적 로그 14개 덮어쓰기 재발 방지)."""
+    log_dir = tmp_path / "content_pipeline_logs"
+    log_dir.mkdir()
+    original = ContentPipelineOrchestrator.save_log
+    monkeypatch.setattr(ContentPipelineOrchestrator, "save_log",
+                        lambda self, state, _repo_dir: original(self, state, log_dir))
+    return log_dir
+
 @pytest.fixture
 def orchestrator(monkeypatch):
     # DI: 실제 WordPressPublisher 대신 NullPublisher를 명시적으로 주입한다.
