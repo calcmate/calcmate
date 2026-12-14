@@ -187,8 +187,9 @@ annual-leave-remaining:
     severity: critical
     label: 계산 공식 정확성
     display_value: '⚠️ DB formula 없음(formula={}) — 실제 계산 로직은 modules/app_generator.py의
-      slug 조건부 분기(자동차_취등록세_계산기)에 구현됨. 검증: tests/test_step28_193_car_tax_compute.py(33개),
-      tests/test_car_tax_input_validation.py(8개) 전체 PASS.'
+      slug 조건부 분기(자동차_취등록세_계산기)에 구현됨. 검증 테스트(정적 기준): tests/test_step28_193_car_tax_compute.py(33개
+      케이스, Git 미추적), tests/test_car_tax_input_validation.py(8개 케이스) — 실행 결과는 이 화면에 연결되지
+      않음, CI/Build 강제 아님.'
     auto_source: code_branch_field
     checked: true
     checked_by: operator
@@ -393,7 +394,8 @@ loan-repayment-calculator:
       loan-repayment-calculator 분기 — 원리금균등상환 월상환액 = P×r×(1+r)^n ÷ ((1+r)^n − 1), r
       = 연이율÷12÷100, n = 대출기간(년)×12(Math.pow 사용). 연이율 0%이면 월상환액 = P÷n, 총이자 0. 총상환액
       = 월상환액×n, 총이자 = 총상환액 − P. DB formula 값(principal)은 placeholder이며 계산에 쓰이지 않음(modules/formula_engine.py
-      CUSTOM_COMPUTE_SLUGS).'
+      CUSTOM_COMPUTE_SLUGS). ⚠️ 공식 산식 출처 미확인(CQ-17·18). 이 항목의 checked는 코드 구현과 설명의
+      일치에 관한 기존 검수 기록이며, 공식 출처 검증을 의미하지 않음. GT6–GT8은 UNRESOLVED.'
     auto_source: custom_compute_handler
     checked: true
     checked_by: operator
@@ -449,19 +451,3 @@ loan-repayment-calculator:
     checked: true
     checked_by: operator
     checked_at: '2026-10-06T03:50:00Z'
-  - id: description_text
-    severity: advisory
-    label: 화면 안내문 확인
-    display_value: 원리금균등상환 방식 대출 계산기
-    auto_source: description_field
-    checked: false
-    checked_by: null
-    checked_at: null
-  - id: seo_title
-    severity: advisory
-    label: SEO 제목 검토
-    display_value: 대출 상환 계산기 - 월별 납부액 확인
-    auto_source: seo_title_field
-    checked: false
-    checked_by: null
-    checked_at: null

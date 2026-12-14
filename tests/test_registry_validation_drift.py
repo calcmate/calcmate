@@ -236,17 +236,166 @@ def test_multiple_drifts_reported_together():
 # git status로 실제 registry 파일이 이번 STEP 동안 변경되지 않았음을 재확인한다.
 # ═══════════════════════════════════════════════════════════════════════════
 
-def test_real_registry_files_untouched():
-    import subprocess
+# ── D4-a(CALCMATE-CQ05-D4A-REGISTRY-TEST-INTEGRITY-IMPLEMENT-01): Registry 실행 전후 비교 ─────
+# git 작업 트리 청결 대신, 검사 동작 직전·직후의 Registry 경로 집합과 실제 바이트 SHA-256을 비교한다.
+# 기존 사용자 변경(미커밋)은 실행 전 상태를 기준으로 삼으므로 실패 원인이 되지 않는다.
+# 열거·해시를 끝까지 하지 못하면 예외가 나며, 그 경우 "변경 없음"으로 판정하지 않는다.
+_REGISTRY_TARGETS = ("docs/registry_auto.yaml", "docs/registry")   # 파일과 디렉터리를 각각 명시
 
+
+def _registry_snapshot(root: Path) -> dict:
+    """{정규화 상대 경로: (유형, 값)}. 일반 파일=실제 바이트 SHA-256, 심볼릭 링크·junction=링크 대상,
+    디렉터리=None, 그 밖의 유형=None, 대상 자체가 없으면 ("missing", None)."""
+    import hashlib
+    import os
+
+    snap = {}
+
+    def _add(p: Path) -> None:
+        rel = p.relative_to(root).as_posix()
+        if p.is_symlink() or os.path.isjunction(p):
+            snap[rel] = ("link", os.readlink(p))
+        elif p.is_file():
+            snap[rel] = ("file", hashlib.sha256(p.read_bytes()).hexdigest())
+        elif p.is_dir():
+            snap[rel] = ("dir", None)
+        else:
+            snap[rel] = ("other", None)
+
+    def _raise(err):            # os.walk 열거 오류를 삼키지 않는다
+        raise err
+
+    for target in _REGISTRY_TARGETS:
+        p = root / target
+        if not p.exists() and not p.is_symlink():
+            snap[target] = ("missing", None)
+            continue
+        _add(p)
+        if p.is_dir() and not p.is_symlink() and not os.path.isjunction(p):
+            for dirpath, dirnames, filenames in os.walk(p, onerror=_raise, followlinks=False):
+                for name in sorted(dirnames + filenames):
+                    _add(Path(dirpath) / name)
+    return snap
+
+
+def _registry_snapshot_diff(before: dict, after: dict) -> list[str]:
+    diffs = []
+    for rel in sorted(set(before) | set(after)):
+        if rel not in after:
+            diffs.append(f"삭제: {rel}")
+        elif rel not in before:
+            diffs.append(f"추가: {rel} {after[rel]}")
+        elif before[rel] != after[rel]:
+            diffs.append(f"변경: {rel} {before[rel]} -> {after[rel]}")
+    return diffs
+
+
+def _assert_registry_unchanged_by(action, root: Path) -> dict:
+    """action() 전후 Registry 스냅샷이 같아야 한다. 외부 무결성 모드(운영 파일 대신 deferred 표식)에서는
+    실제 해시 비교를 확정할 수 없으므로 성공으로 처리하지 않는다."""
+    import pytest
+    import conftest as C
+
+    if C.INTEGRITY_MODE == "external":
+        pytest.fail("외부 무결성 모드: Registry 실행 전후 실제 해시 비교를 확정할 수 없음(성공으로 처리하지 않음)")
+    before = _registry_snapshot(root)
+    action()
+    after = _registry_snapshot(root)
+    diffs = _registry_snapshot_diff(before, after)
+    assert not diffs, "검사 동작이 Registry를 변경함:\n  " + "\n  ".join(diffs)
+    assert before, "Registry 스냅샷이 비어 있음 — 비교가 완료되지 않았다"
+    return before
+
+
+def _make_tmp_registry(tmp_path: Path) -> Path:
+    (tmp_path / "docs" / "registry").mkdir(parents=True)
+    (tmp_path / "docs" / "registry_auto.yaml").write_bytes(b"a: 1\n")
+    (tmp_path / "docs" / "registry" / "x_af.yaml").write_bytes(b"x: 1\n")
+    (tmp_path / "docs" / "registry" / "y.yaml").write_bytes(b"y: 1\n")
+    return tmp_path
+
+
+def _detection_case(tmp_path: Path, case: str):
+    """임시 Registry 사본에서만 변경을 일으켜 탐지 여부를 확인한다(운영 Registry 무접근)."""
+    import pytest
+
+    root = _make_tmp_registry(tmp_path)
+    actions = {
+        "none": lambda: None,
+        "modify": lambda: (root / "docs" / "registry" / "x_af.yaml").write_bytes(b"x: 2\n"),
+        "modify_auto": lambda: (root / "docs" / "registry_auto.yaml").write_bytes(b"a: 2\n"),
+        "add": lambda: (root / "docs" / "registry" / "z.yaml").write_bytes(b"z: 1\n"),
+        "delete": lambda: (root / "docs" / "registry" / "y.yaml").unlink(),
+        "delete_auto": lambda: (root / "docs" / "registry_auto.yaml").unlink(),
+    }
+    if case == "none":
+        assert _assert_registry_unchanged_by(actions[case], root)
+    else:
+        with pytest.raises(AssertionError) as ei:
+            _assert_registry_unchanged_by(actions[case], root)
+        assert "검사 동작이 Registry를 변경함" in str(ei.value)
+
+
+def _unreadable_case(tmp_path: Path, monkeypatch):
+    """대상 파일을 읽을 수 없으면 스냅샷이 예외로 끝나고 '변경 없음'으로 판정되지 않는다."""
+    import pytest
+
+    root = _make_tmp_registry(tmp_path)
+    target = root / "docs" / "registry" / "x_af.yaml"
+    real_read_bytes = Path.read_bytes
+
+    def _read_bytes(self):
+        if self == target:
+            raise PermissionError(13, "unreadable (test)")
+        return real_read_bytes(self)
+
+    monkeypatch.setattr(Path, "read_bytes", _read_bytes)
+    with pytest.raises(PermissionError):
+        _assert_registry_unchanged_by(lambda: None, root)
+    monkeypatch.setattr(Path, "read_bytes", real_read_bytes)
+
+
+def _walk_error_case(tmp_path: Path, monkeypatch):
+    """디렉터리 열거 오류도 삼키지 않는다."""
+    import os
+    import pytest
+
+    root = _make_tmp_registry(tmp_path)
+    real_walk = os.walk
+
+    def _walk(top, onerror=None, followlinks=False):
+        if onerror:
+            onerror(PermissionError(13, "cannot list (test)"))
+        return real_walk(top, onerror=onerror, followlinks=followlinks)
+
+    monkeypatch.setattr(os, "walk", _walk)
+    with pytest.raises(PermissionError):
+        _registry_snapshot(root)
+    monkeypatch.setattr(os, "walk", real_walk)
+
+
+def test_real_registry_files_untouched():
+    """이 파일의 drift 탐지 동작(실제 Registry 읽기·비교)이 Registry를 바꾸지 않는지 실행 전후
+    경로 집합·바이트 SHA-256 비교로 확인한다(D4-a). 이전에는 git status 청결을 요구해 사용자의
+    기존 미커밋 변경(labor_af.yaml 등)과 테스트가 만든 변경을 구분하지 못했다."""
     root = Path(__file__).resolve().parent.parent
-    result = subprocess.run(
-        ["git", "status", "--short", "--", "docs/registry_auto.yaml", "docs/registry"],
-        cwd=root, capture_output=True, text=True, encoding="utf-8",
-    )
-    assert result.stdout.strip() == "", (
-        f"실제 registry 파일이 변경됨(이번 STEP은 탐지 테스트 코드만 추가해야 함): {result.stdout}"
-    )
+
+    def _action():
+        detect_registry_drift(_load_real_v2(), _load_real_v3())
+
+    _assert_registry_unchanged_by(_action, root)
+
+
+def test_registry_snapshot_detects_change_add_delete(tmp_path):
+    """D4-a 비교 로직 자체 검증 — 임시 사본에서만: 변경 없음 통과 / 바이트 변경·추가·삭제 실패."""
+    for case in ("none", "modify", "modify_auto", "add", "delete", "delete_auto"):
+        _detection_case(tmp_path / case, case)
+
+
+def test_registry_snapshot_fails_closed_when_unreadable(tmp_path, monkeypatch):
+    """대상 파일을 읽거나 디렉터리를 열거할 수 없으면 '변경 없음'으로 판정하지 않는다."""
+    _unreadable_case(tmp_path / "unreadable", monkeypatch)
+    _walk_error_case(tmp_path / "walk", monkeypatch)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
