@@ -128,7 +128,8 @@ def test_reference_constants_2026():
 def test_reference_constants_2027():
     """2027 확인값(보건복지부): 국민연금 근로자 5.0%, 건강 3.595% 동결, 장기요양 13.90%. 고용 0.9%는 HOLD(현행)."""
     r = R.four_insurances(3000000, year=2027)
-    want = {"national_pension": 150000, "health_insurance": 107850, "long_term_care": 14991.15,
+    # ARCH-X2(D181): 장기요양은 10원 미만 버림(107,850 × 13.90% = 14,991.15 → 14,990)
+    want = {"national_pension": 150000, "health_insurance": 107850, "long_term_care": 14990,
             "employment_insurance": 27000}
     for k, v in want.items():
         assert abs(r[k] - v) < 1e-6, (k, r[k])

@@ -21,6 +21,26 @@ HI_RATE  = 0.03595  # 2026년 건강보험 근로자 부담 3.595%
 LTC_RATE = 0.1314   # 2026년 장기요양 = 건강보험료 × 13.14% (보건복지부 2025-11-05)
 EI_RATE  = 0.009
 
+# ─── ARCH-X2(D181): 법정 끝수 처리 ──────────────────────────────────────────────
+# 국민연금 기준소득월액 천원 미만 버림(시행령 제5조), 기여금 10원 미만 버림(법 제117조),
+# 건강·장기요양 10원 미만 버림(4대사회보험 정보연계센터 공식 계산식). 고용보험은 미처리(D2).
+from fractions import Fraction
+
+def _f10(x) -> int:
+    return int(Fraction(x) // 10) * 10
+
+def _np_base(salary) -> int:
+    return min(max(int(salary) // 1000 * 1000, NP_MIN), NP_MAX)
+
+def _legal_np(salary) -> int:
+    return _f10(Fraction(_np_base(salary)) * Fraction(str(NP_RATE)))
+
+def _legal_hi(salary) -> int:
+    return _f10(Fraction(int(salary)) * Fraction(str(HI_RATE)))
+
+def _legal_ltc(health_insurance) -> int:
+    return _f10(Fraction(health_insurance) * Fraction(str(LTC_RATE)))
+
 
 def compute_fi(monthly_salary: float) -> dict | None:
     """JS computeResult 완전 미러."""
@@ -29,12 +49,12 @@ def compute_fi(monthly_salary: float) -> dict | None:
     out = {}
 
     # FI-2: 국민연금 기준소득월액 클램프
-    np_base = min(max(monthly_salary, NP_MIN), NP_MAX)
-    national_pension = np_base * NP_RATE
+    np_base = _np_base(monthly_salary)
+    national_pension = _legal_np(monthly_salary)
 
     # FI-1: 장기요양보험 = 건강보험료 × LTC_RATE (급여 직접 곱 금지)
-    health_insurance = monthly_salary * HI_RATE
-    long_term_care   = health_insurance * LTC_RATE
+    health_insurance = _legal_hi(monthly_salary)
+    long_term_care   = _legal_ltc(health_insurance)
     employment_insurance = monthly_salary * EI_RATE
 
     # FI-3: total = 4종 합산
@@ -70,13 +90,12 @@ def compute_fi(monthly_salary: float) -> dict | None:
     out["notices"] = _np_notices + _si_notices
 
     # FI-8: _formula — 5단계 순서 표시 (장기요양 단계에 건강보험료 금액 명시)
-    np_label_val = (NP_MIN if monthly_salary < NP_MIN
-                    else (NP_MAX if monthly_salary > NP_MAX else monthly_salary))
     out["_formula"] = (
-        f"국민연금 {np_label_val:,.0f}원 × {NP_RATE*100:g}% = {round(national_pension):,}원 | "
-        f"건강보험 {monthly_salary:,.0f}원 × {HI_RATE*100:g}% = {round(health_insurance):,}원 | "
-        f"장기요양 건강보험료 {round(health_insurance):,}원 × {LTC_RATE*100:g}% = {round(long_term_care):,}원 | "
+        f"국민연금 {np_base:,}원 × {NP_RATE*100:g}% = {national_pension:,}원 | "
+        f"건강보험 {monthly_salary:,.0f}원 × {HI_RATE*100:g}% = {health_insurance:,}원 | "
+        f"장기요양 건강보험료 {health_insurance:,}원 × {LTC_RATE*100:g}% = {long_term_care:,}원 | "
         f"고용보험 {monthly_salary:,.0f}원 × {EI_RATE*100:g}% = {round(employment_insurance):,}원"
+        " (국민연금 기준소득월액은 천원 미만, 국민연금·건강보험·장기요양보험료는 10원 미만을 버림)"
     )
 
     return out
@@ -123,9 +142,9 @@ def test_normal_300():
     assert out is not None
     assert _round(out["national_pension"])    == 142_500   # 3,000,000 × 4.75%
     assert _round(out["health_insurance"])    == 107_850   # 3,000,000 × 3.595%
-    assert _round(out["long_term_care"])      == 14_171    # 107,850 × 13.14%
+    assert _round(out["long_term_care"])      == 14_170    # 107,850 × 13.14% = 14,171.49 → 10원 미만 버림
     assert _round(out["employment_insurance"])== 27_000    # 3,000,000 × 0.9%
-    assert _round(out["total"])              == 291_521    # 합산
+    assert _round(out["total"])              == 291_520    # 합산
     _assert_total_equals_sum(out)
     # 정상 범위: NP notices 없음, 산재보험 notice만 1개
     assert len(out["notices"]) == 1
@@ -147,7 +166,7 @@ def test_ltc_order_must_use_health_insurance():
     assert out is not None
 
     wrong_ltc = salary * LTC_RATE            # 394,200원 (급여에 직접 곱)
-    correct_ltc = salary * HI_RATE * LTC_RATE  # 14,171원 (건강보험료에 곱, 2026 기준)
+    correct_ltc = _legal_ltc(_legal_hi(salary))  # 14,170원 (건강보험료에 곱, 10원 미만 버림, 2026 기준)
 
     # 두 값의 차이가 충분히 커서 혼동 불가능
     assert abs(wrong_ltc - correct_ltc) > 370_000, "테스트 설계 오류: 두 값이 너무 가까움"
@@ -166,8 +185,8 @@ def test_ltc_order_extreme():
     out = compute_fi(salary)
     assert out is not None
 
-    hi = salary * HI_RATE
-    correct_ltc = hi * LTC_RATE    # 47,238원 (2026: 10,000,000 × 3.595% × 13.14%)
+    hi = _legal_hi(salary)
+    correct_ltc = _legal_ltc(hi)    # 47,230원 (2026: 359,500 × 13.14% = 47,238.3 → 10원 미만 버림)
     wrong_ltc   = salary * LTC_RATE  # 1,314,000원
 
     assert abs(out["long_term_care"] - correct_ltc) < 1, (
@@ -206,7 +225,7 @@ def test_legal_basis_sync_300():
     # 정부 기준 fixture (2026년 요율 기준)
     assert _round(out["national_pension"])     == 142_500   # 3,000,000 × 4.75%
     assert _round(out["health_insurance"])     == 107_850   # 3,000,000 × 3.595%
-    assert _round(out["long_term_care"])       == 14_171    # 107,850 × 13.14%
+    assert _round(out["long_term_care"])       == 14_170    # 107,850 × 13.14% → 10원 미만 버림
     assert _round(out["employment_insurance"]) == 27_000    # 3,000,000 × 0.9%
     _assert_total_equals_sum(out)
 
@@ -224,8 +243,8 @@ def test_legal_basis_sync_ltc_rate():
     """장기요양 13.14% 적용 확인."""
     salary = 5_000_000
     out = compute_fi(salary)
-    expected_hi  = 5_000_000 * HI_RATE
-    expected_ltc = expected_hi * LTC_RATE
+    expected_hi  = _legal_hi(5_000_000)
+    expected_ltc = _legal_ltc(expected_hi)
     assert abs(out["long_term_care"] - expected_ltc) < 0.01
     _assert_total_equals_sum(out)
 
@@ -240,7 +259,7 @@ def test_np_boundary_below_min():
     """하한 미만(200,000원): NP는 하한 기준으로 계산, notices [NP하한, 산재] 순서."""
     out = compute_fi(200_000)
     assert out is not None
-    expected_np = NP_MIN * NP_RATE  # 390,000 × 4.5% = 17,550
+    expected_np = _legal_np(NP_MIN)  # 390,000 × 4.5% = 17,550
     assert abs(out["national_pension"] - expected_np) < 0.01
     assert len(out["notices"]) == 2
     assert "하한" in out["notices"][0]
@@ -251,7 +270,7 @@ def test_np_boundary_at_min():
     """하한 정확히(390,000원): NP 클램프 미발동, notices [산재] 1개."""
     out = compute_fi(NP_MIN)
     assert out is not None
-    expected_np = NP_MIN * NP_RATE  # 17,550
+    expected_np = _legal_np(NP_MIN)  # 17,550
     assert abs(out["national_pension"] - expected_np) < 0.01
     assert len(out["notices"]) == 1
     assert "산재보험" in out["notices"][0]
@@ -262,7 +281,7 @@ def test_np_boundary_just_above_min():
     salary = NP_MIN + 1
     out = compute_fi(salary)
     assert out is not None
-    expected_np = salary * NP_RATE
+    expected_np = _legal_np(salary)
     assert abs(out["national_pension"] - expected_np) < 0.01
     assert len(out["notices"]) == 1
     assert "산재보험" in out["notices"][0]
@@ -275,7 +294,7 @@ def test_np_boundary_just_below_max():
     salary = NP_MAX - 1
     out = compute_fi(salary)
     assert out is not None
-    expected_np = salary * NP_RATE
+    expected_np = _legal_np(salary)
     assert abs(out["national_pension"] - expected_np) < 0.01
     assert len(out["notices"]) == 1
     assert "산재보험" in out["notices"][0]
@@ -285,7 +304,7 @@ def test_np_boundary_at_max():
     """상한 정확히(6,170,000원): NP 클램프 미발동, notices [산재] 1개."""
     out = compute_fi(NP_MAX)
     assert out is not None
-    expected_np = NP_MAX * NP_RATE  # 277,650
+    expected_np = _legal_np(NP_MAX)  # 277,650
     assert abs(out["national_pension"] - expected_np) < 0.01
     assert len(out["notices"]) == 1
     assert "산재보험" in out["notices"][0]
@@ -296,7 +315,7 @@ def test_np_boundary_above_max():
     salary = 10_000_000
     out = compute_fi(salary)
     assert out is not None
-    expected_np = NP_MAX * NP_RATE  # 277,650 (상한 기준)
+    expected_np = _legal_np(NP_MAX)  # 277,650 (상한 기준)
     assert abs(out["national_pension"] - expected_np) < 0.01, (
         f"NP 상한 미적용 의심: {out['national_pension']:.0f}원 (올바른 {expected_np:.0f}원)"
     )
@@ -313,7 +332,7 @@ def test_extreme_below_min_large_error():
     경계 3점 테스트만으로는 이 오차를 발견할 수 없었음.
     """
     out = compute_fi(200_000)
-    expected_np = NP_MIN * NP_RATE  # 18,525 (2026: 390,000 × 4.75%)
+    expected_np = _legal_np(NP_MIN)  # 18,525 (2026: 390,000 × 4.75%)
     assert abs(out["national_pension"] - expected_np) < 0.01, (
         f"하한 미적용: {out['national_pension']:.0f}원 (올바른 {expected_np:.0f}원)"
     )
@@ -325,7 +344,7 @@ def test_extreme_above_max_large_error():
     경계 3점 테스트만으로는 이 오차를 발견할 수 없었음.
     """
     out = compute_fi(10_000_000)
-    expected_np = NP_MAX * NP_RATE  # 293,075 (2026: 6,170,000 × 4.75%)
+    expected_np = _legal_np(NP_MAX)  # 293,075 (2026: 6,170,000 × 4.75%)
     assert abs(out["national_pension"] - expected_np) < 0.01, (
         f"상한 미적용: {out['national_pension']:.0f}원 (올바른 {expected_np:.0f}원)"
     )
@@ -383,17 +402,17 @@ def test_yaml_driven_300():
     ei_rate  = float(ir.get("ei_rate",  EI_RATE))
 
     salary = 3_000_000
-    np_base = min(max(salary, np_min), np_max)
-    np_val  = np_base * np_rate
-    hi_val  = salary * hi_rate
-    ltc_val = hi_val * ltc_rate
+    np_base = min(max(salary // 1000 * 1000, np_min), np_max)
+    np_val  = _f10(Fraction(np_base) * Fraction(str(np_rate)))
+    hi_val  = _f10(Fraction(salary) * Fraction(str(hi_rate)))
+    ltc_val = _f10(Fraction(hi_val) * Fraction(str(ltc_rate)))
     ei_val  = salary * ei_rate
     total   = np_val + hi_val + ltc_val + ei_val
 
     # 정부 기준 fixture (2026년 기준)
     assert _round(np_val)  == 142_500
     assert _round(hi_val)  == 107_850
-    assert _round(ltc_val) == 14_171
+    assert _round(ltc_val) == 14_170
     assert _round(ei_val)  == 27_000
     assert abs(total - (np_val + hi_val + ltc_val + ei_val)) < 0.01
 
@@ -461,7 +480,7 @@ def test_formula_ltc_shows_health_insurance_amount():
         f"장기요양 비율 표시 없음: {ltc_seg!r}"
     )
     # 건강보험료 실제 금액(106,350)이 포함되어 있어야 함
-    expected_hi_str = f"{round(3_000_000 * HI_RATE):,}"  # "106,350"
+    expected_hi_str = f"{_legal_hi(3_000_000):,}"  # "106,350"
     assert expected_hi_str in ltc_seg, (
         f"건강보험료 금액({expected_hi_str}) 미포함: {ltc_seg!r}"
     )

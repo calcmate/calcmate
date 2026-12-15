@@ -13,6 +13,7 @@ JSON과 같은지도 확인한다(JSON만 손으로 바뀌는 것 방지).
 from __future__ import annotations
 
 import calendar
+from fractions import Fraction
 from datetime import date
 
 EFFECTIVE_FROM = "2026-01-01"
@@ -78,8 +79,12 @@ def unemployment_benefit(avg_daily_wage: float, age: int, employment_months: int
 # 건강보험: 7.19% → 근로자 3.595% (국민건강보험법 시행령 제44조, 2026).
 # 장기요양: 건강보험료 × 13.14% (소득 대비 0.9448%, 2026).
 # 고용보험(실업급여): 1.8% → 근로자 0.9% (고용보험 및 산재보험 보험료징수법 시행령 제12조).
-# 법정 고지액은 10원 미만 절사되지만 계산기는 절사하지 않은 값을 반환하므로,
-# 기대값은 절사 전 금액으로 두고 허용오차를 10원으로 둔다(표시·고지 차이 ≤ 10원).
+# 끝수 처리(ARCH-X2, D181 2026-12-16): 국민연금 기준소득월액 천원 미만 버림(국민연금법 시행령 제5조),
+#   국민연금 기여금 10원 미만 버림(국민연금법 제117조 → 국고금 관리법 제47조),
+#   건강보험료·장기요양보험료 10원 미만 버림(4대사회보험 정보연계센터 공식 계산식 "원 단위 절사",
+#   예시 71,900원 → 장기요양 9,440원). 장기요양은 끝수 처리한 건강보험료에 곱한다.
+#   고용보험은 끝수 규칙의 공식 근거를 확인하지 못해 버리지 않는다(D2 HOLD).
+#   분수(Fraction)로 계산해 부동소수점 오차 없이 버린다 — 생성기 JS(100만분율 정수 연산)와 독립 구현.
 NP_RATE_EMP = 0.0475
 NP_BASE_MIN, NP_BASE_MAX = 410000, 6590000
 HI_RATE_EMP = 0.03595
@@ -99,12 +104,25 @@ FOUR_INS_RATES = {
 }
 
 
-def four_insurances(monthly_salary: float, year: int = 2026) -> dict:
+def _floor10(x: Fraction) -> int:
+    return int(x // 10) * 10
+
+
+def four_insurances(monthly_salary: float, year: int = 2026, legal_rounding: bool = True) -> dict:
+    """4대보험 근로자 부담분. legal_rounding=False는 끝수 처리 전 금액(연말정산 기준 구현이 사용 — 변경 없음)."""
     r = FOUR_INS_RATES[year]
-    np_base = min(max(monthly_salary, r["np_min"]), r["np_max"])
-    npv = np_base * r["np"]
-    hi = monthly_salary * r["hi"]
-    ltc = hi * r["ltc"]
+    if not legal_rounding:
+        np_base = min(max(monthly_salary, r["np_min"]), r["np_max"])
+        npv = np_base * r["np"]
+        hi = monthly_salary * r["hi"]
+        ltc = hi * r["ltc"]
+        ei = monthly_salary * r["ei"]
+        return {"national_pension": npv, "health_insurance": hi, "long_term_care": ltc,
+                "employment_insurance": ei, "total": npv + hi + ltc + ei}
+    np_base = min(max(int(monthly_salary) // 1000 * 1000, r["np_min"]), r["np_max"])
+    npv = _floor10(Fraction(np_base) * Fraction(str(r["np"])))
+    hi = _floor10(Fraction(int(monthly_salary)) * Fraction(str(r["hi"])))
+    ltc = _floor10(Fraction(hi) * Fraction(str(r["ltc"])))
     ei = monthly_salary * r["ei"]
     return {"national_pension": npv, "health_insurance": hi, "long_term_care": ltc,
             "employment_insurance": ei, "total": npv + hi + ltc + ei}
@@ -150,7 +168,7 @@ def year_end_tax(total_salary: float, family_count: int, paid_tax: float, year: 
     labor_ded = min(_band(_LABOR_DED_2026, total_salary), 20_000_000, total_salary)
     labor_income = total_salary - labor_ded
     personal = min(max(1, round(family_count)) * 1_500_000, labor_income)
-    ins = four_insurances(total_salary / 12, year=year)
+    ins = four_insurances(total_salary / 12, year=year, legal_rounding=False)
     ins_ded = 12 * (ins["national_pension"] + ins["health_insurance"]
                     + ins["long_term_care"] + ins["employment_insurance"])
     taxable = max(0.0, labor_income - personal - ins_ded)
