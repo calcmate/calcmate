@@ -804,8 +804,32 @@ window.computeResult = function(inputs){
   }
   var DAILY_MAX = 68100;
   var DAILY_MIN = 66048;
+  var PERIODS = [{from:"2026-01-01",max:68100,min:66048}];
+  var PENDING_FROM = "2027-01-01";
+  var separation_date = inputs["separation_date"] || "";
+  var period = PERIODS[PERIODS.length - 1];
+  if (separation_date) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(separation_date)) { return null; }
+    if (PENDING_FROM && separation_date >= PENDING_FROM) {
+      out["daily_benefit"] = 0; out["benefit_days"] = 0; out["total_benefit"] = 0;
+      out.notices.push(PENDING_FROM + " 이후 이직자 기준은 " + PENDING_FROM + "에 반영될 예정입니다. 지금은 계산하지 않습니다.");
+      out._formula = "이직일 " + separation_date + " — " + PENDING_FROM + " 이후 이직자 기준 반영 전";
+      return out;
+    }
+    if (PERIODS[0].from && separation_date < PERIODS[0].from) {
+      out["daily_benefit"] = 0; out["benefit_days"] = 0; out["total_benefit"] = 0;
+      out.notices.push("이 계산기는 " + PERIODS[0].from + " 이후 이직자 기준만 제공합니다.");
+      out._formula = "이직일 " + separation_date + " — 지원 기간 이전";
+      return out;
+    }
+    for (var pi = 0; pi < PERIODS.length; pi++) {
+      if (!PERIODS[pi].from || separation_date >= PERIODS[pi].from) { period = PERIODS[pi]; }
+    }
+    DAILY_MAX = period.max;
+    DAILY_MIN = period.min;
+  }
   var raw_daily = avg_daily_wage * 0.6;
-  var daily_benefit = Math.min(Math.max(raw_daily, DAILY_MIN), DAILY_MAX);
+  var daily_benefit = Math.max(Math.min(raw_daily, DAILY_MAX), DAILY_MIN);
   var under50 = [{lo:0,hi:12,d:120},{lo:12,hi:36,d:150},{lo:36,hi:60,d:180},{lo:60,hi:120,d:210},{lo:120,hi:Infinity,d:240}];
   var age50p = [{lo:0,hi:12,d:120},{lo:12,hi:36,d:180},{lo:36,hi:60,d:210},{lo:60,hi:120,d:240},{lo:120,hi:Infinity,d:270}];
   var table = (age >= 50) ? age50p : under50;
@@ -821,11 +845,13 @@ window.computeResult = function(inputs){
   out["total_benefit"] = total_benefit;
   if (raw_daily < DAILY_MIN) {
     out.notices.push("기초일액(" + Math.round(raw_daily).toLocaleString() + "원)이 하한액보다 낮아 하한액(" + DAILY_MIN.toLocaleString() + "원)이 적용됩니다 (고용보험법 제46조 제2항).");
+  } else if (raw_daily > DAILY_MAX && DAILY_MIN > DAILY_MAX) {
+    out.notices.push("하한액(" + DAILY_MIN.toLocaleString() + "원)이 상한액(" + DAILY_MAX.toLocaleString() + "원)보다 높아 하한액이 적용됩니다 (고용보험법 제46조 제2항).");
   } else if (raw_daily > DAILY_MAX) {
     out.notices.push("기초일액(" + Math.round(raw_daily).toLocaleString() + "원)이 상한액을 초과하여 상한액(" + DAILY_MAX.toLocaleString() + "원)이 적용됩니다 (고용노동부 고시).");
   }
   var _ub_formula;
-  if (raw_daily < DAILY_MIN) {
+  if (raw_daily < DAILY_MIN || (raw_daily > DAILY_MAX && DAILY_MIN > DAILY_MAX)) {
     _ub_formula = "기초일액 " + Math.round(raw_daily).toLocaleString() + "원 → 하한액 적용(" + DAILY_MIN.toLocaleString() + "원) → " + Math.round(daily_benefit).toLocaleString() + "원/일 × " + benefit_days + "일 = " + Math.round(total_benefit).toLocaleString() + "원";
   } else if (raw_daily > DAILY_MAX) {
     _ub_formula = "기초일액 " + Math.round(raw_daily).toLocaleString() + "원 → 상한액 적용(" + DAILY_MAX.toLocaleString() + "원) → " + Math.round(daily_benefit).toLocaleString() + "원/일 × " + benefit_days + "일 = " + Math.round(total_benefit).toLocaleString() + "원";
@@ -833,8 +859,9 @@ window.computeResult = function(inputs){
     _ub_formula = "기초일액 " + Math.round(raw_daily).toLocaleString() + "원/일 × " + benefit_days + "일 = " + Math.round(total_benefit).toLocaleString() + "원";
   }
   out._formula = _ub_formula;
+  out.notices.push((period.from ? period.from + " 이후 이직자 기준" + (separation_date ? "" : "(이직일 미입력 시 최신 기준)") + "으로 계산했습니다. " : "") + "하한액은 1일 소정근로시간 8시간 기준이며, 단시간 근로자는 소정근로시간에 비례해 낮아집니다.");
   return out;
 };
 
-window.SM_CTA_RULES = {"default": {"text": "실업급여 더 알아보기", "links": [{"label": "신청 가이드 보기", "href": "/blog/unemployment-benefit-guide/"}, {"label": "전체 계산기", "href": "/"}], "analytics": "cta_ub_default"}, "rules": [{"condition": "outputs.total_benefit > 0", "text": "실업급여를 받을 수 있습니다", "links": [{"label": "신청 절차 안내", "href": "/blog/unemployment-benefit-guide/"}, {"label": "퇴직금도 확인하기", "href": "../severance-pay/"}], "analytics": "cta_ub_eligible"}, {"condition": "outputs.total_benefit === 0", "text": "피보험단위기간 6개월 이상이어야 합니다", "links": [{"label": "수급 조건 자세히 보기", "href": "/blog/unemployment-benefit-guide/"}, {"label": "전체 계산기", "href": "/"}], "analytics": "cta_ub_ineligible"}]};
-window.SM_DYNAMIC_FAQ = [{"priority": 1, "condition": "outputs.total_benefit === 0 && (outputs.notices||[]).length > 0", "q": "피보험단위기간 6개월 미만이라 실업급여를 받을 수 없나요?", "a": "고용보험법 제40조에 따라 이직 전 18개월 이내에 피보험단위기간이 합산 180일(약 6개월) 이상이어야 구직급여를 수급할 수 있습니다. 복수의 직장에서 근무한 기간을 합산할 수 있습니다."}, {"priority": 2, "condition": "(outputs.notices||[]).some(function(n){return n.indexOf('상한')>=0 || n.indexOf('하한')>=0;})", "q": "구직급여 상한액/하한액이 적용됐는데 왜 그런가요?", "a": "구직급여는 1일 상한액(68,100원)과 하한액(최저임금의 80%)이 법으로 정해져 있습니다(고용보험법 제46조). 실제 임금과 무관하게 이 범위 내에서 지급됩니다."}, {"priority": 3, "condition": "outputs.total_benefit > 0", "q": "실업급여는 언제부터 받을 수 있나요?", "a": "퇴직 후 고용센터에 수급자격 신청(워크넷 구직 등록 후)을 하면 약 7~14일의 처리 기간 이후 지급이 시작됩니다. 자발적 퇴사는 원칙적으로 실업급여 수급이 불가합니다."}];
+window.SM_CTA_RULES = {"default": {"text": "실업급여 더 알아보기", "links": [{"label": "신청 가이드 보기", "href": "/blog/unemployment-benefit-guide/"}, {"label": "전체 계산기", "href": "/"}], "analytics": "cta_ub_default"}, "rules": [{"condition": "outputs.total_benefit > 0", "text": "실업급여를 받을 수 있습니다", "links": [{"label": "신청 절차 안내", "href": "/blog/unemployment-benefit-guide/"}, {"label": "퇴직금도 확인하기", "href": "../severance-pay/"}], "analytics": "cta_ub_eligible"}, {"condition": "outputs.total_benefit === 0 && inputs.employment_months < 6", "text": "피보험단위기간 6개월 이상이어야 합니다", "links": [{"label": "수급 조건 자세히 보기", "href": "/blog/unemployment-benefit-guide/"}, {"label": "전체 계산기", "href": "/"}], "analytics": "cta_ub_ineligible"}, {"condition": "outputs.total_benefit === 0 && !!inputs.separation_date", "text": "입력한 이직일의 적용 기준이 아직 계산기에 반영되지 않았습니다. 위 안내를 확인해 주세요", "links": [{"label": "신청 가이드 보기", "href": "/blog/unemployment-benefit-guide/"}, {"label": "전체 계산기", "href": "/"}], "analytics": "cta_ub_period_pending"}]};
+window.SM_DYNAMIC_FAQ = [{"priority": 1, "condition": "outputs.total_benefit === 0 && inputs.employment_months < 6", "q": "피보험단위기간 6개월 미만이라 실업급여를 받을 수 없나요?", "a": "고용보험법 제40조에 따라 이직 전 18개월 이내에 피보험단위기간이 합산 180일(약 6개월) 이상이어야 구직급여를 수급할 수 있습니다. 복수의 직장에서 근무한 기간을 합산할 수 있습니다."}, {"priority": 1, "condition": "outputs.total_benefit === 0 && !!inputs.separation_date && !(inputs.employment_months < 6)", "q": "입력한 이직일로는 왜 금액이 계산되지 않나요?", "a": "이 계산기는 법령·고시로 확정되어 계산기에 반영된 기준 구간만 계산합니다. 입력한 이직일에 적용할 기준(최저임금·구직급여 상한액 등)이 아직 반영되지 않았으면 금액을 계산하지 않고 반영 예정 안내만 표시합니다. 기준이 반영된 뒤 다시 계산해 주세요."}, {"priority": 2, "condition": "(outputs.notices||[]).some(function(n){return (n.indexOf('상한')>=0 || n.indexOf('하한')>=0) && n.indexOf('적용됩니다')>=0;})", "q": "구직급여 상한액/하한액이 적용됐는데 왜 그런가요?", "a": "구직급여는 1일 상한액(68,100원)과 하한액(최저임금의 80%)이 법으로 정해져 있습니다(고용보험법 제46조). 실제 임금과 무관하게 이 범위 내에서 지급됩니다."}, {"priority": 3, "condition": "outputs.total_benefit > 0", "q": "실업급여는 언제부터 받을 수 있나요?", "a": "퇴직 후 고용센터에 수급자격 신청(워크넷 구직 등록 후)을 하면 약 7~14일의 처리 기간 이후 지급이 시작됩니다. 자발적 퇴사는 원칙적으로 실업급여 수급이 불가합니다."}];
