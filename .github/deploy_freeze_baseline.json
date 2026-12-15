@@ -29,7 +29,7 @@
   "severance-pay/script.js": "2d5fabf2db6b0bf6a04927d663b209f189ed537c",
   "severance-pay/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
   "unemployment-benefit/index.html": "4d8b666e010c1dc89313b12243ee2d7475a9c3ab",
-  "unemployment-benefit/script.js": "237c0f1c38558f52887183eb81e6ed25fc70437c",
+  "unemployment-benefit/script.js": "654df1bddc2facae93ed0ce7fbf36d50b06d9809",
   "unemployment-benefit/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
   "weekly-holiday-allowance/index.html": "1527e82045087120aaef8197e0608dde2ec56702",
   "weekly-holiday-allowance/script.js": "a5229f55e69d5902a8f128d896937099581c55cc",
@@ -44,6 +44,6 @@
   "자동차_취등록세_계산기/script.js": "6bdcf51a4644f68543a88b60511a296263bee5b3",
   "자동차_취등록세_계산기/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a"
  },
- "commit": "cbf7f568523391d4fe28e965fc98c75dcce1b50f",
+ "commit": "81caeb5305b70bc89630049c4abd9d96cc043120",
  "schema": 1
 }
