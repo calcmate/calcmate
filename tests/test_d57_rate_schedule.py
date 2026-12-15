@@ -243,3 +243,101 @@ def test_draft_yaml_marked_unused():
     from pathlib import Path
     t = (Path(RL.__file__).resolve().parent.parent / "docs" / "legal_basis.draft.yaml").read_text(encoding="utf-8")
     assert "미사용" in t and "계산과 연결되지 않는다" in t and "STALE" in t
+
+
+# ── D168: 실업급여 CTA 상태 구분(반영 예정 ≠ 수급요건 미충족) ─────────────
+
+def _cta_pick(rules_data, inputs, outputs):
+    """components.js renderCta와 같은 규칙: rules를 순서대로 평가해 첫 매칭, 없으면 default."""
+    import json, subprocess
+    src = ("const d=JSON.parse(require('fs').readFileSync(0,'utf8'));let m=null;"
+           "for(const r of (d.rules.rules||[])){try{if((new Function('inputs','outputs','return !!('+r.condition+');'))(d.i,d.o)){m=r;break;}}catch(e){}}"
+           "process.stdout.write(JSON.stringify((m||d.rules.default).analytics||null));")
+    r = subprocess.run(["node", "-e", src], input=json.dumps({"rules": rules_data, "i": inputs, "o": outputs}),
+                       capture_output=True, text=True, encoding="utf-8", check=True)
+    return json.loads(r.stdout)
+
+
+def _ub_cta(monkeypatch, as_of, inputs):
+    from modules.app_generator import _cta_rules
+    st, out = _node_compute(_ub_js(monkeypatch, as_of), inputs)
+    assert st == "ok" and isinstance(out, dict), out
+    return _cta_pick(_cta_rules("unemployment-benefit"), inputs, out), out
+
+
+@needs_node
+@pytest.mark.parametrize("sep", ["2027-01-01", "2027-03-15"])
+def test_ub_cta_future_period_pending(monkeypatch, sep):
+    """FUTURE_PERIOD_PENDING: 2026 빌드 + 2027 이직일 → 0원이어도 수급요건 미충족 CTA를 내지 않는다."""
+    cta, out = _ub_cta(monkeypatch, "2026-12-15",
+                       {"avg_daily_wage": 150000, "age": 40, "employment_months": 48, "separation_date": sep})
+    assert out["total_benefit"] == 0
+    assert cta == "cta_ub_period_pending"
+    assert all("반영될 예정" in n for n in out["notices"])          # 반영 예정 안내만
+    assert not any("피보험단위기간" in n for n in out["notices"])
+
+
+@needs_node
+@pytest.mark.parametrize("sep", [None, "2026-06-30", "2027-01-01"])
+def test_ub_cta_eligibility_not_met(monkeypatch, sep):
+    """ELIGIBILITY_NOT_MET: 6개월 미만은 이직일과 무관하게 기존 수급요건 CTA 유지."""
+    inp = {"avg_daily_wage": 100000, "age": 28, "employment_months": 5}
+    if sep:
+        inp["separation_date"] = sep
+    cta, out = _ub_cta(monkeypatch, "2026-12-15", inp)
+    assert out["total_benefit"] == 0 and cta == "cta_ub_ineligible"
+
+
+@needs_node
+@pytest.mark.parametrize("sep", [None, "2026-12-31"])
+def test_ub_cta_calculated(monkeypatch, sep):
+    inp = {"avg_daily_wage": 150000, "age": 40, "employment_months": 48}
+    if sep:
+        inp["separation_date"] = sep
+    cta, out = _ub_cta(monkeypatch, "2026-12-15", inp)
+    assert out["total_benefit"] == 68100 * 180 and cta == "cta_ub_eligible"
+
+
+@needs_node
+def test_ub_cta_2027_build_calculates(monkeypatch):
+    cta, out = _ub_cta(monkeypatch, "2027-01-01",
+                       {"avg_daily_wage": 150000, "age": 40, "employment_months": 48, "separation_date": "2027-01-01"})
+    assert out["daily_benefit"] == 68480 and cta == "cta_ub_eligible"
+
+
+def test_cta_rules_other_calculators_unchanged():
+    """D168은 unemployment-benefit 규칙만 바꾼다 — 다른 계산기 공용 CTA는 origin/master와 동일."""
+    import subprocess, yaml
+    from pathlib import Path
+    root = Path(RL.__file__).resolve().parent.parent
+    r = subprocess.run(["git", "show", "origin/master:docs/cta_rules.yaml"], cwd=root,
+                       capture_output=True, text=True, encoding="utf-8")
+    if r.returncode != 0:
+        pytest.skip("origin/master 없음")
+    base = yaml.safe_load(r.stdout)
+    cur = yaml.safe_load((root / "docs" / "cta_rules.yaml").read_text(encoding="utf-8"))
+    assert set(base) == set(cur)
+    for slug in base:
+        if slug != "unemployment-benefit":
+            assert cur[slug] == base[slug], slug
+    assert cur["unemployment-benefit"]["default"] == base["unemployment-benefit"]["default"]
+
+
+@needs_node
+def test_cta_other_calculator_zero_result_unchanged():
+    """다른 계산기 결과 0원: 공용 CTA 선택이 기존 규칙과 같다(주휴수당 15시간 미만 0원)."""
+    import subprocess, yaml
+    from pathlib import Path
+    from modules.app_generator import _cta_rules
+    root = Path(RL.__file__).resolve().parent.parent
+    r = subprocess.run(["git", "show", "origin/master:docs/cta_rules.yaml"], cwd=root,
+                       capture_output=True, text=True, encoding="utf-8")
+    if r.returncode != 0:
+        pytest.skip("origin/master 없음")
+    slug = "weekly-holiday-allowance"
+    old = yaml.safe_load(r.stdout)[slug]
+    st, out = _node_compute((root / "data" / "workspace" / "_site" / slug / "script.js").read_text(encoding="utf-8"),
+                            {"hourly_wage": 10320, "weekly_hours": 10})
+    assert st == "ok" and out.get("weekly_holiday_pay") == 0, out
+    inp = {"hourly_wage": 10320, "weekly_hours": 10}
+    assert _cta_pick(_cta_rules(slug), inp, out) == _cta_pick(old, inp, out)

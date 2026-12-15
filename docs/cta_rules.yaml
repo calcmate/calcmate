@@ -96,7 +96,11 @@ unemployment-benefit:
         - label: "퇴직금도 확인하기"
           href: "../severance-pay/"
       analytics: "cta_ub_eligible"
-    - condition: "outputs.total_benefit === 0"
+    # D168: 0원만으로 상태를 추론하지 않는다.
+    #   ELIGIBILITY_NOT_MET   = 수급요건(피보험단위기간 6개월) 미충족 — computeResult와 같은 입력 조건(employment_months < 6)
+    #   FUTURE_PERIOD_PENDING = 이직일이 빌드에 반영된 기준 구간 밖(빌드 기준일 이후 등) — 계산하지 않고 반영 예정 안내만
+    #   computeResult는 6개월 미만 판정을 이직일 구간 판정보다 먼저 하므로 두 상태는 겹치지 않는다.
+    - condition: "outputs.total_benefit === 0 && inputs.employment_months < 6"
       text: "피보험단위기간 6개월 이상이어야 합니다"
       links:
         - label: "수급 조건 자세히 보기"
@@ -104,6 +108,14 @@ unemployment-benefit:
         - label: "전체 계산기"
           href: "/"
       analytics: "cta_ub_ineligible"
+    - condition: "outputs.total_benefit === 0 && !!inputs.separation_date"
+      text: "입력한 이직일의 적용 기준이 아직 계산기에 반영되지 않았습니다. 위 안내를 확인해 주세요"
+      links:
+        - label: "신청 가이드 보기"
+          href: "/blog/unemployment-benefit-guide/"
+        - label: "전체 계산기"
+          href: "/"
+      analytics: "cta_ub_period_pending"
 
 four-insurances:
   default:
