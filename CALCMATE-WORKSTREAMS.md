@@ -179,7 +179,7 @@ FOUND → CLASSIFY → REPORT → OWNER DECISION
 
 | 파일 | 이유 |
 |---|---|
-| `data/workspace/_site/index.html`, `data/workspace/_site/sitemap.xml` | writer가 두 영역에 있다: `modules/site_generator.py`(사이트 빌드)와 `modules/wp_blog_deploy.py`(`ALLOWED_DEPLOY_FILES`, git commit/push, Windows 작업 `\블로그배포`에서 실행) |
+| `data/workspace/_site/index.html`, `data/workspace/_site/sitemap.xml` | writer: `modules/site_generator.py`(사이트 페이지 저장·배포, 전체 사이트 재빌드). 두 번째 writer였던 `modules/wp_blog_deploy.py`(git commit/push, Windows 작업 `\블로그배포`)는 2026-11-23 폐기·제거됨. OWNER 확정은 여전히 미결정. 사용자 확정(2026-11-23 사용자 결정(POSTCHECK-01 채팅)): 블로그 카드·sitemap 블로그 URL 유지, blog_articles 동기화와 site_generator 생성 경로 유지 |
 
 ---
 

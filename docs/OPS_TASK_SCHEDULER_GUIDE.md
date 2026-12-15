@@ -11,7 +11,7 @@
 | 구성 | 상태 | 비고 |
 |------|------|------|
 | Task Scheduler `\CalcMate-FastAPI` | **Running** | FastAPI + Worker 단일 자동 owner |
-| Task Scheduler `\블로그배포` | **Running** | `run_wp_blog_deploy_live.bat` (wp_blog_deploy 루프) |
+| Task Scheduler `\블로그배포` | **Disabled** (기능 폐기) | 정적 블로그 배포 폐기(2026-11-23): `run_wp_blog_deploy_live.bat`·`modules/wp_blog_deploy.py` 제거됨. Task 등록은 남아 있음(삭제는 사용자 작업). 다시 사용하지 않는다 |
 | Task Scheduler `\블로그1회예약` | **REMOVED** | 삭제됨(2026-10-04, Action BAT 부재 legacy Task) |
 | Streamlit Content Sync owner | **REMOVED** | `dashboard.py` 삭제됨 |
 | Root launcher (`run_sync.py/bat`) | **REMOVED** | 삭제됨 |
