@@ -29,3 +29,5 @@ data/workspace/*
 *token*
 *api_key*
 /frontend/node_modules/
+# 외부 페이지 캡처·미검토 검토 패키지 — 공개 저장소에 올리지 않고 로컬 보존 (D149/D150)
+evidence/sources/
