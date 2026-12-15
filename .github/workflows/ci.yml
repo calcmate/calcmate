@@ -81,6 +81,10 @@ jobs:
       env:
         PYTHONPATH: .
       run: "python -m pytest \\\n  tests/test_p1_6_statutory_ground_truth.py \\\n  tests/test_d57_rate_schedule.py \\\n  tests/test_cq12_rounding_contract.py \\\n  -q --tb=short -rs -rx"
+    - name: Run Rates Engine tests (national pension, migrated from law-rate-engine)
+      env:
+        PYTHONPATH: .
+      run: "python -m pytest \\\n  tests/test_e2_np_contribution_calc.py \\\n  tests/test_e2_np_manual_gazette_record.py \\\n  tests/test_e2_np_rate_lookup.py \\\n  tests/test_e2_np_snapshot.py \\\n  -q --tb=short -rs"
     - name: Upload Parity Report
       if: always()
       uses: actions/upload-artifact@v4
