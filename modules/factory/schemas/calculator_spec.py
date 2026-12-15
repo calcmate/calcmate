@@ -80,6 +80,11 @@ class RiskComplexityMatrix:
         """Human Approval 필수 여부."""
         return tier == CalculatorTier.R or risk in (RiskLevel.HIGH, RiskLevel.CRITICAL)
 
+    @staticmethod
+    def requires_evidence(tier: CalculatorTier, risk: RiskLevel) -> bool:
+        """Evidence 필수 여부 — Tier C 이상이거나 Risk HIGH/CRITICAL인 경우 필수."""
+        return tier in (CalculatorTier.C, CalculatorTier.R) or risk in (RiskLevel.HIGH, RiskLevel.CRITICAL)
+
 
 @dataclass
 class InputField:
@@ -215,6 +220,116 @@ class LegalConfig:
 
 
 @dataclass
+class ToleranceConfig:
+    """필드별 허용오차 설정 — CQ-03 계약과 연결.
+    
+    허용오차는 Ground Truth 및 Parity 검증용 계약으로 유지.
+    반올림 정책과 별도 계약으로 유지.
+    """
+    monthly_payment: float = 1.0
+    total_interest: float = 500.0
+    total_payment: float = 500.0
+    
+    def get_tolerance(self, field_name: str) -> float:
+        """필드명으로 허용오차 조회. 미지정 필드는 monthly_payment 기본값."""
+        return getattr(self, field_name, self.monthly_payment)
+    
+    def to_dict(self) -> dict:
+        return {
+            "monthly_payment": self.monthly_payment,
+            "total_interest": self.total_interest,
+            "total_payment": self.total_payment,
+        }
+    
+    @classmethod
+    def from_dict(cls, data: dict) -> "ToleranceConfig":
+        return cls(
+            monthly_payment=data.get("monthly_payment", 1.0),
+            total_interest=data.get("total_interest", 500.0),
+            total_payment=data.get("total_payment", 500.0),
+        )
+
+
+@dataclass
+class RoundingPolicyRef:
+    """RoundingPolicy 참조 — CQ-12 계약과 연결.
+    
+    Spec에서 직접 반올림 규칙을 정의하지 않고 Semantics의 RoundingPolicy를 참조.
+    단일 권위 위치는 Semantics.RoundingPolicy.
+    """
+    mode: str = "HALF_UP"        # HALF_UP | HALF_EVEN | HALF_DOWN | UP | DOWN | CEILING | FLOOR
+    precision: int = 0           # 소수점 자리수 (0 = 정수 원 단위, -1 = 반올림 안 함)
+    apply_to: list[str] = field(default_factory=list)  # 적용 대상 필드 (빈 리스트 = 전체)
+    
+    def to_dict(self) -> dict:
+        return {
+            "mode": self.mode,
+            "precision": self.precision,
+            "apply_to": self.apply_to,
+        }
+    
+    @classmethod
+    def from_dict(cls, data: dict) -> "RoundingPolicyRef":
+        return cls(
+            mode=data.get("mode", "HALF_UP"),
+            precision=data.get("precision", 0),
+            apply_to=data.get("apply_to", []),
+        )
+
+
+@dataclass
+class ResultContract:
+    """계산 결과 계약 — Engine이 반환해야 하는 표준 구조.
+    
+    modules.factory.engine.CalculationResult와 정합.
+    Spec에서 결과 계약의 필수/선택 필드를 명시.
+    """
+    # 필수 필드
+    required_outputs: list[str] = field(default_factory=list)  # 반드시 반환되어야 하는 출력 필드
+    optional_outputs: list[str] = field(default_factory=list)  # 선택적 출력 필드
+    
+    # 상태 및 오류
+    include_status: bool = True
+    include_errors: bool = True
+    include_diagnostics: bool = True
+    
+    # 메타데이터
+    include_parameters_used: bool = True
+    include_evidence_used: bool = True
+    include_execution_time: bool = True
+    
+    # 스케줄 (대출 등)
+    include_schedule: bool = False
+    
+    def to_dict(self) -> dict:
+        return {
+            "required_outputs": self.required_outputs,
+            "optional_outputs": self.optional_outputs,
+            "include_status": self.include_status,
+            "include_errors": self.include_errors,
+            "include_diagnostics": self.include_diagnostics,
+            "include_parameters_used": self.include_parameters_used,
+            "include_evidence_used": self.include_evidence_used,
+            "include_execution_time": self.include_execution_time,
+            "include_schedule": self.include_schedule,
+        }
+    
+    @classmethod
+    def from_dict(cls, data: dict) -> "ResultContract":
+        return cls(
+            required_outputs=data.get("required_outputs", []),
+            optional_outputs=data.get("optional_outputs", []),
+            include_status=data.get("include_status", True),
+            include_errors=data.get("include_errors", True),
+            include_diagnostics=data.get("include_diagnostics", True),
+            include_parameters_used=data.get("include_parameters_used", True),
+            include_evidence_used=data.get("include_evidence_used", True),
+            include_execution_time=data.get("include_execution_time", True),
+            include_schedule=data.get("include_schedule", False),
+        )
+
+
+@dataclass
 class VersionConfig:
     """8개 하위 버전 + 상위 release_version."""
     spec: str = "0.1.0"
@@ -270,6 +385,11 @@ class CalculatorSpec:
     # References
     semantics: SemanticsRef | None = None
     ground_truth: GroundTruthRef | None = None
+
+    # Contract Extensions (CQ-18)
+    tolerance: ToleranceConfig = field(default_factory=ToleranceConfig)
+    rounding: RoundingPolicyRef = field(default_factory=RoundingPolicyRef)
+    result_contract: ResultContract = field(default_factory=ResultContract)
 
     # Engine / UI / Content / Validation / Legal
     engine: EngineConfig = field(default_factory=EngineConfig)
@@ -331,6 +451,9 @@ class CalculatorSpec:
             "legal": self.legal.__dict__,
             "version": self.version.__dict__,
             "release": self.release.__dict__ if self.release else None,
+            "tolerance": self.tolerance.to_dict() if self.tolerance else None,
+            "rounding": self.rounding.to_dict() if self.rounding else None,
+            "result_contract": self.result_contract.to_dict() if self.result_contract else None,
         }
 
     @classmethod
@@ -367,6 +490,14 @@ class CalculatorSpec:
             legal=LegalConfig(**data.get("legal", {})),
             version=VersionConfig(**data.get("version", {})),
         )
+
+        # Contract Extensions 복원
+        if data.get("tolerance"):
+            spec.tolerance = ToleranceConfig.from_dict(data["tolerance"])
+        if data.get("rounding"):
+            spec.rounding = RoundingPolicyRef.from_dict(data["rounding"])
+        if data.get("result_contract"):
+            spec.result_contract = ResultContract.from_dict(data["result_contract"])
 
         # References 복원
         if data.get("semantics"):
@@ -431,6 +562,48 @@ def validate_spec(spec: CalculatorSpec) -> tuple[bool, list[str]]:
         for pref in e.parameter_refs:
             if pref not in param_ids:
                 errors.append(f"evidence '{e.evidence_id}' references unknown parameter '{pref}'")
+
+    # Evidence 참조 검증
+    evidence_ids = {e.evidence_id for e in spec.evidence}
+    for e in spec.evidence:
+        for pref in e.parameter_refs:
+            if pref not in param_ids:
+                errors.append(f"evidence '{e.evidence_id}' references unknown parameter '{pref}'")
+
+    # Contract Extensions 검증
+    # Tolerance 검증
+    if spec.tolerance:
+        for field_name, tol in spec.tolerance.to_dict().items():
+            if tol < 0:
+                errors.append(f"tolerance.{field_name} must be >= 0")
+            if field_name not in output_names and field_name not in ("monthly_payment", "total_interest", "total_payment"):
+                # 경고만 출력 (CQ-03 표준 필드가 아닌 경우)
+                pass
+    
+    # RoundingPolicyRef 검증
+    if spec.rounding:
+        valid_modes = {"HALF_UP", "HALF_EVEN", "HALF_DOWN", "UP", "DOWN", "CEILING", "FLOOR"}
+        if spec.rounding.mode not in valid_modes:
+            errors.append(f"rounding.mode must be one of: {valid_modes}")
+        if spec.rounding.precision < -1:
+            errors.append("rounding.precision must be >= -1")
+        if spec.rounding.apply_to:
+            for field in spec.rounding.apply_to:
+                if field not in output_names:
+                    errors.append(f"rounding.apply_to field '{field}' not found in outputs")
+
+    # ResultContract 검증
+    if spec.result_contract:
+        req_outputs = set(spec.result_contract.required_outputs)
+        opt_outputs = set(spec.result_contract.optional_outputs)
+        if req_outputs & opt_outputs:
+            errors.append("result_contract: required_outputs and optional_outputs must be disjoint")
+        missing_req = req_outputs - output_names
+        if missing_req:
+            errors.append(f"result_contract.required_outputs contains unknown fields: {missing_req}")
+        missing_opt = opt_outputs - output_names
+        if missing_opt:
+            errors.append(f"result_contract.optional_outputs contains unknown fields: {missing_opt}")
 
     return len(errors) == 0, errors
 

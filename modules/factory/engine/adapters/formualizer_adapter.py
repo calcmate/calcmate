@@ -66,27 +66,17 @@ class FormualizerAdapter(CalculationEngine):
             col //= 26
         return result
 
-    def _apply_rounding_float(self, value: float, policy: RoundingPolicy) -> float:
-        """단일 float 값에 RoundingPolicy 적용"""
+    def _apply_rounding(self, outputs: dict[str, Any], policy: RoundingPolicy) -> dict[str, Any]:
+        """RoundingPolicy apply - delegate to semantics round_value"""
         if policy.precision < 0:
-            return value
-        factor = 10 ** policy.precision
-        mode = policy.mode
-        if mode == RoundingMode.HALF_UP:
-            return math.floor(value * factor + 0.5) / factor
-        elif mode == RoundingMode.HALF_EVEN:
-            return round(value, policy.precision)
-        elif mode == RoundingMode.HALF_DOWN:
-            return math.floor(value * factor + 0.499999999999) / factor
-        elif mode == RoundingMode.UP:
-            return math.ceil(value * factor) / factor
-        elif mode == RoundingMode.DOWN:
-            return math.floor(value * factor) / factor
-        elif mode == RoundingMode.CEILING:
-            return math.ceil(value * factor) / factor if value >= 0 else math.floor(value * factor) / factor
-        elif mode == RoundingMode.FLOOR:
-            return math.floor(value * factor) / factor if value >= 0 else math.ceil(value * factor) / factor
-        return value
+            return outputs
+        result = {}
+        for key, value in outputs.items():
+            if isinstance(value, (int, float)):
+                result[key] = policy.round_value(float(value), key)
+            else:
+                result[key] = value
+        return result
 
     def _evaluate_preconditions(self, semantics: CalculationSemantics, inputs: dict[str, Any]) -> list[CalculationError]:
         """Precondition 평가"""
@@ -153,18 +143,6 @@ class FormualizerAdapter(CalculationEngine):
             except Exception:
                 pass  # Exception processing failed, ignore
         return outputs, warnings
-
-    def _apply_rounding(self, outputs: dict[str, Any], policy: RoundingPolicy) -> dict[str, Any]:
-        """RoundingPolicy 적용"""
-        if policy.precision < 0:
-            return outputs
-        result = {}
-        for key, value in outputs.items():
-            if isinstance(value, (int, float)):
-                result[key] = self._apply_rounding_float(value, policy)
-            else:
-                result[key] = value
-        return result
 
     def validate_inputs(
         self,
