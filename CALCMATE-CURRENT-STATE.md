@@ -136,7 +136,7 @@ WordPress Origin:     https://blog.genon.app         (blog_articles.wp_permalink
 | `api/services/blog_scheduler_service._blog_cfg()` — React 수동 run-once / Golden10 1회 실행 | **기본값 = salarymate.test** |
 | `api/services/publish_service` (WP 수정/휴지통/복원), `cost_service` (retry 발행), `health_service` (외부 점검) | **기본값 = salarymate.test** |
 | `scripts/run_blog_oneoff_scheduler_loop.py` | `_wp_target` 미설정 → one-off 루프가 예약을 소비하지 않음 |
-| `modules/wp_blog_deploy.py` (Windows 작업 `\블로그배포`) | `load_config()` 기본값. 실제 조회 대상 **미검증** |
+| ~~`modules/wp_blog_deploy.py`~~ (Windows 작업 `\블로그배포`) | **폐기·제거됨(2026-11-23)**. Task는 Disabled 상태로 등록만 남음 |
 
 → 위 "기본값 = salarymate.test" 경로는 **FOUND → OWNER DECISION** 대상이다. 신규 BLOG 작업에 사용하지 않는다.
 
@@ -153,7 +153,7 @@ WordPress Origin:     https://blog.genon.app         (blog_articles.wp_permalink
 | Recurring scheduler | `BLOG_SCHEDULE.enabled=false` | HOLD |
 
 현재 플래그: `BLOG_SCHEDULE.enabled=false`(mode draft), `AUTO_PUBLISHING.enabled=false`.
-Windows 작업: `\블로그1회예약` 삭제됨(2026-10-04). 프로젝트 Task는 `\CalcMate-FastAPI`, `\블로그배포`만 남아 있다.
+Windows 작업: `\블로그1회예약` 삭제됨(2026-10-04). 프로젝트 Task는 `\CalcMate-FastAPI`, `\블로그배포`(기능 폐기(2026-11-23) 후 Disabled — Task 등록만 남음)만 남아 있다.
 
 데이터 현황:
 
@@ -208,4 +208,5 @@ Windows 작업: `\블로그1회예약` 삭제됨(2026-10-04). 프로젝트 Task�
 3. 계산기 배포 대상 (`calcmate.github.io/calcmate` vs `calcmate.kr`)
    - 사실(2026-12-15): 공개 사이트 `calcmate.kr`은 master `_site`를 **Cloudflare Pages**가 배포한다(동결 가드·감시 경로 적용). `deploy.yml`(GitHub Pages)은 www용 보조. 단일 Deploy API(`github_deployer`)의 대상 결정은 여전히 미결. 상세: `docs/calculator_factory/배포경로_이력과_Cloudflare_Pages_설정.md`
 4. salarymate.test를 기본 대상으로 쓰는 FastAPI 경로(§4 표) 처리
-5. `data/workspace/_site/index.html`, `sitemap.xml`의 OWNER (`site_generator` vs `wp_blog_deploy`)
+5. `data/workspace/_site/index.html`, `sitemap.xml`의 OWNER — **미결정** (`wp_blog_deploy`는 2026-11-23 폐기·제거 — 남은 writer는 `site_generator` 경로: 사이트 페이지 저장·배포, 전체 사이트 재빌드)
+   - 사용자 확정(2026-11-23 사용자 결정(POSTCHECK-01 채팅)): 홈페이지 블로그 카드 유지 / 루트 sitemap의 블로그 URL 유지 / `blog_articles` 동기화(`wp_blog_sync`) 유지 / `site_generator` 생성 경로 유지. 이 콘텐츠 유지 결정은 OWNER 지정이나 책임 영역 확정을 의미하지 않음
