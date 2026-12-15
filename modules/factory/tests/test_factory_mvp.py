@@ -438,29 +438,30 @@ class TestQualityGates:
         assert "GroundTruthGate" in gates
         assert "ReferenceParityGate" in gates
 
-    def test_release_gate_passes_valid_manifest(self):
+    # ReleaseGate는 Spec 식별자 일치와 산출물 해시 일치(M3)도 요구한다. 두 테스트는 그 조건을
+    # 충족시킨 상태에서 버전 검사만 본다. 해시·Spec 조건 자체는 test_release_artifact_binding.py가 검증한다.
+    _ARTIFACT_HASH = "a" * 64
+
+    def _release_context(self, spec, versions):
         manifest = ReleaseManifest(
-            calculator_id="test-calc",
-            slug="test-calc",
+            calculator_id=spec.id,
+            slug=spec.slug,
             release_version="1.0.0",
-            versions=VersionBundle(),
+            versions=versions,
             approved_by="tester",
             approval_role="admin",
+            artifact_hash=self._ARTIFACT_HASH,
         )
-        result = ReleaseGate().execute(QualityGateContext(release_manifest=manifest))
+        return QualityGateContext(calculator_spec=spec, release_manifest=manifest,
+                                  release_artifact_hash=self._ARTIFACT_HASH)
+
+    def test_release_gate_passes_valid_manifest(self, sample_spec):
+        result = ReleaseGate().execute(self._release_context(sample_spec, VersionBundle()))
         assert result.status == GateStatus.PASS
         assert not any(d.startswith("Missing version") for d in result.diagnostics)
 
-    def test_release_gate_fails_missing_version(self):
-        manifest = ReleaseManifest(
-            calculator_id="test-calc",
-            slug="test-calc",
-            release_version="1.0.0",
-            versions=VersionBundle(engine_version=""),
-            approved_by="tester",
-            approval_role="admin",
-        )
-        result = ReleaseGate().execute(QualityGateContext(release_manifest=manifest))
+    def test_release_gate_fails_missing_version(self, sample_spec):
+        result = ReleaseGate().execute(self._release_context(sample_spec, VersionBundle(engine_version="")))
         assert result.status == GateStatus.FAIL
         assert result.diagnostics == ["Missing version: engine_version"]
 

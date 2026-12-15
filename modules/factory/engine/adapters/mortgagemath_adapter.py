@@ -24,6 +24,39 @@ from modules.factory.engine import (
 from modules.factory.semantics import CalculationSemantics
 
 
+class _TermInputError(ValueError):
+    """대출 기간 입력이 유효한 상환 개월 수가 아님 (INVALID_INPUT)."""
+
+    def __init__(self, field_name: str, user_message: str, diagnostic: str):
+        super().__init__(diagnostic)
+        self.field_name = field_name
+        self.user_message = user_message
+        self.diagnostic = diagnostic
+
+
+def _term_months(inputs: dict[str, Any]) -> int:
+    """기간 입력 → 상환 개월 수. term_months가 있으면 그것을, 없으면 term_years × 12를 쓴다.
+
+    판단 기준은 연수의 정수 여부가 아니라 월 환산 결과가 유한한 양의 정수인지다(BD-05: 1/12년·0.5년·
+    1.5년은 1·6·18개월로 유효, 1.1년(13.2개월)은 거부). int() 절삭으로 다른 기간으로 바꾸지 않는다.
+    곱셈은 운영 생성기 JS(n = term_years * 12, Number.isInteger)와 같은 float 산술을 쓴다.
+    기간 상한은 두지 않는다(미결정). 호출자가 term_months/term_years 존재를 먼저 확인한다."""
+    field, factor = ("term_months", 1) if "term_months" in inputs else ("term_years", 12)
+    unit_floor = "1개월" if field == "term_months" else "1년"
+    try:
+        months = float(inputs.get(field)) * factor
+    except (TypeError, ValueError, OverflowError):
+        raise _TermInputError(field, "대출 기간은 정수여야 합니다", f"{field} must be an integer") from None
+    if months != months or months in (float("inf"), float("-inf")):        # NaN·Infinity
+        raise _TermInputError(field, "대출 기간은 정수여야 합니다", f"{field} must be an integer")
+    if months <= 0:
+        raise _TermInputError(field, f"대출 기간은 {unit_floor} 이상이어야 합니다", f"{field} must be positive")
+    if not months.is_integer():
+        raise _TermInputError(field, "대출 기간은 정수 개월 수가 되어야 합니다(예: 1.1년 = 13.2개월은 불가)",
+                              f"{field} must convert to a whole number of months (got {months!r} months)")
+    return int(months)
+
+
 class MortgageMathAdapter(CalculationEngine):
     """mortgagemath를 CalcMate Engine Contract에 맞게 래핑."""
 
@@ -114,40 +147,16 @@ class MortgageMathAdapter(CalculationEngine):
                 field_name="annual_rate",
             ))
 
-        # term_months 또는 term_years 검증
-        if has_term_months:
+        # term_months 또는 term_years 검증 — 월 환산 결과가 양의 정수인지(int() 절삭 없음, _term_months 참고)
+        if has_term_months or has_term_years:
             try:
-                term = int(inputs.get("term_months", 0))
-                if term <= 0:
-                    errors.append(CalculationError(
-                        code=FailureCode.INVALID_INPUT,
-                        user_message="대출 기간은 1개월 이상이어야 합니다",
-                        diagnostic="term_months must be positive",
-                        field_name="term_months",
-                    ))
-            except Exception:
+                _term_months(inputs)
+            except _TermInputError as e:
                 errors.append(CalculationError(
                     code=FailureCode.INVALID_INPUT,
-                    user_message="대출 기간은 정수여야 합니다",
-                    diagnostic="term_months must be an integer",
-                    field_name="term_months",
-                ))
-        elif has_term_years:
-            try:
-                term = int(inputs.get("term_years", 0))
-                if term <= 0:
-                    errors.append(CalculationError(
-                        code=FailureCode.INVALID_INPUT,
-                        user_message="대출 기간은 1년 이상이어야 합니다",
-                        diagnostic="term_years must be positive",
-                        field_name="term_years",
-                    ))
-            except Exception:
-                errors.append(CalculationError(
-                    code=FailureCode.INVALID_INPUT,
-                    user_message="대출 기간은 정수여야 합니다",
-                    diagnostic="term_years must be an integer",
-                    field_name="term_years",
+                    user_message=e.user_message,
+                    diagnostic=e.diagnostic,
+                    field_name=e.field_name,
                 ))
 
         return len(errors) == 0, errors
@@ -170,12 +179,9 @@ class MortgageMathAdapter(CalculationEngine):
             annual_rate = Decimal(str(inputs["annual_rate"]))
             
             # term_months 또는 term_years 처리
-            if "term_months" in inputs:
-                term_months = int(inputs["term_months"])
-            elif "term_years" in inputs:
-                term_months = int(inputs["term_years"]) * 12
-            else:
+            if "term_months" not in inputs and "term_years" not in inputs:
                 raise ValueError("term_months 또는 term_years 필요")
+            term_months = _term_months(inputs)   # 비정수 개월은 _TermInputError → INVALID_INPUT(아래)
 
             # annual_rate를 percentage(5 for 5%)로 받음 - mortgagemath도 percentage 사용
             annual_rate_decimal = annual_rate
@@ -269,6 +275,26 @@ class MortgageMathAdapter(CalculationEngine):
                 errors=[],
             )
 
+        except _TermInputError as e:
+            execution_time_ms = (time.perf_counter() - start_time) * 1000
+            return CalculationResult(
+                status=CalculationStatus.FAILURE,
+                outputs={},
+                schedule=[],
+                diagnostics=[f"invalid term: {e.diagnostic}"],
+                parameters_used={},
+                evidence_used=[],
+                engine_version=self.engine_version,
+                semantics_version=semantics.version,
+                execution_time_ms=execution_time_ms,
+                errors=[CalculationError(
+                    code=FailureCode.INVALID_INPUT,
+                    user_message=e.user_message,
+                    diagnostic=e.diagnostic,
+                    field_name=e.field_name,
+                )],
+            )
+
         except Exception as e:
             execution_time_ms = (time.perf_counter() - start_time) * 1000
             return CalculationResult(
@@ -316,11 +342,14 @@ class MortgageMathAdapter(CalculationEngine):
         return mapping.get(value, mm.DayCount.THIRTY_360)
 
     def _map_payment_rounding(self, value: str) -> mm.PaymentRounding:
+        # 키를 mortgagemath enum 이름(대문자)과 같게 두고 입력을 대문자로 맞춘다(대소문자 무관).
+        # 이전에는 소문자 키를 대문자 입력으로 찾아 지정한 모드가 항상 무시됐다.
+        # 알 수 없는 값은 기존 계약대로 ROUND_HALF_UP(기본값)으로 처리한다.
         mapping = {
-            "round_up": mm.PaymentRounding.ROUND_UP,
-            "round_down": mm.PaymentRounding.ROUND_DOWN,
-            "round_half_up": mm.PaymentRounding.ROUND_HALF_UP,
-            "round_half_even": mm.PaymentRounding.ROUND_HALF_EVEN,
+            "ROUND_UP": mm.PaymentRounding.ROUND_UP,
+            "ROUND_DOWN": mm.PaymentRounding.ROUND_DOWN,
+            "ROUND_HALF_UP": mm.PaymentRounding.ROUND_HALF_UP,
+            "ROUND_HALF_EVEN": mm.PaymentRounding.ROUND_HALF_EVEN,
         }
         return mapping.get(value.upper(), mm.PaymentRounding.ROUND_HALF_UP)
 

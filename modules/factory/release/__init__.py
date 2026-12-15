@@ -86,10 +86,49 @@ class ReleaseManifest:
     ui_ref: str | None = None
     content_ref: str | None = None
 
+    # 산출물 식별 해시 (M3). 이 Manifest 가 가리키는 Release 대상 산출물의 해시를
+    # 외부에서 받아 기록만 한다 — 여기서 계산하지 않는다 (계산은 M4).
+    # 형식(^[0-9a-f]{64}$)·실제 대상 해시와의 일치는 ReleaseGate 가 검증한다.
+    # 승인 증명이 아니다.
+    artifact_hash: str = ""
+
     # 메타데이터
     changelog: str = ""
     breaking_changes: bool = False
     migration_notes: str = ""
+
+    # VersionBundle 필드에 대한 편의 속성 (ReleaseGate 호환용)
+    @property
+    def spec_version(self) -> str:
+        return self.versions.spec_version
+
+    @property
+    def semantics_version(self) -> str:
+        return self.versions.semantics_version
+
+    @property
+    def evidence_version(self) -> str:
+        return self.versions.evidence_version
+
+    @property
+    def parameter_version(self) -> str:
+        return self.versions.parameter_version
+
+    @property
+    def engine_version(self) -> str:
+        return self.versions.engine_version
+
+    @property
+    def ui_version(self) -> str:
+        return self.versions.ui_version
+
+    @property
+    def content_version(self) -> str:
+        return self.versions.content_version
+
+    @property
+    def validation_version(self) -> str:
+        return self.versions.validation_version
 
     def to_dict(self) -> dict:
         return {
@@ -108,6 +147,7 @@ class ReleaseManifest:
             "engine_ref": self.engine_ref,
             "ui_ref": self.ui_ref,
             "content_ref": self.content_ref,
+            "artifact_hash": self.artifact_hash,
             "changelog": self.changelog,
             "breaking_changes": self.breaking_changes,
             "migration_notes": self.migration_notes,
@@ -133,6 +173,7 @@ class ReleaseManifest:
             engine_ref=data.get("engine_ref"),
             ui_ref=data.get("ui_ref"),
             content_ref=data.get("content_ref"),
+            artifact_hash=data.get("artifact_hash", "") or "",
             changelog=data.get("changelog", ""),
             breaking_changes=data.get("breaking_changes", False),
             migration_notes=data.get("migration_notes", ""),

@@ -194,8 +194,11 @@ class EngineFactory:
         """설정에 따라 엔진 인스턴스 생성."""
         adapter_class = cls._adapters.get(config.adapter_name)
         if not adapter_class:
-            raise ValueError(f"Unknown adapter: {config.adapter_name}")
-        return adapter_class(config.config)
+            raise ValueError("Unknown adapter: {}".format(config.adapter_name))
+        # 어댑터가 config를 받는지 확인 (custom __init__이 있는 경우만)
+        if hasattr(adapter_class, '__init__') and adapter_class.__init__ is not object.__init__:
+            return adapter_class(config.config)
+        return adapter_class()
 
     @classmethod
     def list_adapters(cls) -> list[str]:

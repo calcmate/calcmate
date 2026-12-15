@@ -13,6 +13,7 @@ from datetime import date
 from enum import Enum
 from typing import Any
 from uuid import UUID, uuid4
+import math
 
 from modules.factory.engine import CalculationEngine, CalculationResult, CalculationContext, CalculationStatus
 from modules.factory.ground_truth import GroundTruthCase, GroundTruthSuite, get_ground_truth_registry
@@ -153,6 +154,53 @@ def compare_values(
         return ParityComparison(field_name, ref_val, prod_val, tolerance, passed)
 
 
+def _get_field_tolerance(case: GroundTruthCase, field_name: str, default_tolerance: float) -> float:
+    """필드별 허용오차 조회 — 명시적 매핑과 검증 정책 적용.
+
+    매핑:
+        monthly_payment -> case.tolerance
+        total_interest  -> case.tolerance_interest
+        total_payment   -> case.tolerance_total_payment
+
+    정책:
+        - 0.0 허용 (정확 일치)
+        - 양수 유한값 그대로 사용
+        - 음수, NaN, Infinity -> ValueError
+        - 필드별 값이 None -> case.tolerance 폴백 (검증 후)
+        - case.tolerance가 유효하지 않으면 ValueError
+        - 매핑되지 않은 필드 -> case.tolerance 폴백 (검증 후)
+    """
+    # 명시적 필드 매핑
+    field_tolerance_map = {
+        "monthly_payment": "tolerance",
+        "total_interest": "tolerance_interest",
+        "total_payment": "tolerance_total_payment",
+    }
+
+    attr_name = field_tolerance_map.get(field_name)
+    if attr_name is not None:
+        field_tol = getattr(case, attr_name, None)
+        if field_tol is not None:
+            _validate_tolerance(field_tol, f"{field_name} ({attr_name})")
+            return field_tol
+        # 필드별 값이 None -> 기본 tolerance로 폴백 (아래에서 검증)
+
+    # 폴백: case.tolerance (0.0 허용, 검증 포함)
+    base_tol = case.tolerance
+    _validate_tolerance(base_tol, f"base tolerance ({field_name})")
+    return base_tol
+
+
+def _validate_tolerance(value: float, context: str) -> None:
+    """허용오차 값 검증 — 유한한 비음수 숫자여야 함."""
+    if not isinstance(value, (int, float)):
+        raise ValueError(f"Invalid tolerance type for {context}: {type(value).__name__}")
+    if not math.isfinite(value):
+        raise ValueError(f"Non-finite tolerance for {context}: {value}")
+    if value < 0:
+        raise ValueError(f"Negative tolerance for {context}: {value}")
+
+
 def run_parity_test(
     suite: GroundTruthSuite,
     reference_engine: CalculationEngine,
@@ -191,7 +239,6 @@ def run_parity_test(
     )
 
     for case in suite.cases:
-        case_tolerance = case.tolerance if case.tolerance > 0 else default_tolerance
         case_result = CaseParityResult(case_id=case.id, status=ParityStatus.PASS)
 
         try:
@@ -228,18 +275,21 @@ def run_parity_test(
                 expected_val = case.expected_outputs.get(field_name)
 
                 # Ground Truth 기대값이 있으면 그걸 기준으로, 없으면 Reference를 기준으로
+                # 필드별 허용오차 적용
+                field_tolerance = _get_field_tolerance(case, field_name, default_tolerance)
+
                 if expected_val is not None:
-                    comparison = compare_values(expected_val, prod_val, case_tolerance, field_name)
+                    comparison = compare_values(expected_val, prod_val, field_tolerance, field_name)
                     if not comparison.passed:
                         all_passed = False
                 else:
-                    comparison = compare_values(ref_val, prod_val, case_tolerance, field_name)
+                    comparison = compare_values(ref_val, prod_val, field_tolerance, field_name)
                     if not comparison.passed:
                         all_passed = False
 
                 case_result.comparisons.append(comparison)
 
-            # Schedule 비교 (있는 경우)
+            # Schedule 비교 (있는 경우) — 동일 필드별 허용오차 정책 적용
             if ref_result.schedule and prod_result.schedule:
                 if len(ref_result.schedule) != len(prod_result.schedule):
                     all_passed = False
@@ -252,8 +302,10 @@ def run_parity_test(
                 else:
                     for i, (ref_row, prod_row) in enumerate(zip(ref_result.schedule, prod_result.schedule)):
                         for key in set(ref_row.keys()) | set(prod_row.keys()):
+                            schedule_field = f"schedule[{i}].{key}"
+                            schedule_tolerance = _get_field_tolerance(case, key, default_tolerance)
                             comparison = compare_values(
-                                ref_row.get(key), prod_row.get(key), case_tolerance, f"schedule[{i}].{key}"
+                                ref_row.get(key), prod_row.get(key), schedule_tolerance, schedule_field
                             )
                             if not comparison.passed:
                                 all_passed = False

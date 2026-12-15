@@ -13,6 +13,7 @@ from datetime import date
 from enum import Enum
 from typing import Any
 from uuid import UUID, uuid4
+import math
 
 
 class RoundingMode(str, Enum):
@@ -110,10 +111,99 @@ class TemporalRule:
 
 @dataclass
 class RoundingPolicy:
-    """반올림 정책."""
+    """반올림 정책.
+
+    계약 (CQ-12 확정):
+    - monthly_payment: HALF_UP으로 정수 원 단위 반올림 (표시용 최종값)
+    - total_payment: rounded_monthly_payment * term_months (실제 납부 총액, 누적 반올림 오차 없음)
+    - total_interest: total_payment - principal (유도값, 별도 반올림 안 함)
+    - zero_rate: 정확한 나눗셈, 반올림 없음
+    - 중간 계산: 반올림 없이 전체 정밀도 유지 (currency_unit=0.01로 센트 단위 계산 후 최종만 반올림)
+
+    적용 범위: policy.apply_to가 비어있으면 모든 수치 출력에 적용, 지정되면 해당 필드만.
+    """
     mode: RoundingMode = RoundingMode.HALF_UP
-    precision: int = 2  # 소수점 자리수
+    precision: int = 0  # 소수점 자리수 (0 = 정수 원 단위, -1 = 반올림 안 함)
     apply_to: list[str] = field(default_factory=list)  # 적용 대상 변수명 (빈 리스트 = 전체)
+
+    def __post_init__(self):
+        if isinstance(self.mode, str):
+            self.mode = RoundingMode(self.mode)
+
+    def should_apply(self, field_name: str) -> bool:
+        """필드에 반올림 적용 여부 확인."""
+        if not self.apply_to:
+            return True
+        return field_name in self.apply_to
+
+    def round_value(self, value: float, field_name: str = "") -> float:
+        """단일 값에 반올림 정책 적용.
+
+        CALCMATE-RD08-ROUNDING-POLICY-IMPLEMENTATION-01 (승인된 결함만 수정):
+        - HALF_UP(0 이상)·HALF_DOWN(0 이상)·CEILING·FLOOR는 float의 가장 짧은 10진 표현(repr)을 Decimal로
+          반올림한다 — 0.49999999999999994→0, 1.005(2자리)→1.01, HALF_DOWN 1e15+0.5→1e15, CEILING(-1.4)→-1,
+          FLOOR(-1.4)→-2.
+        - UP(0 이상)·DOWN(0 이상)도 같은 방식으로 처리한다(CALCMATE-RD08-UP-DOWN-POSITIVE-IMPLEMENTATION-01).
+          float↔Decimal 변환이 단조이므로 UP 결과는 입력보다 작아지지 않고 DOWN 결과는 입력보다 커지지
+          않는다. 다만 결과는 float이므로 float로 표현할 수 없는 10진 값(예: 1e15+0.2)은 가장 가까운 float로
+          돌아온다 — 표현 범위를 넘는 10진 정밀도는 보장하지 않는다.
+        - HALF_EVEN(양수·음수)도 Decimal(repr) 10진 표현 기준으로 처리한다(CALCMATE-RD08-HALF-EVEN-POLICY-
+          IMPLEMENTATION-01, 정책 B). 이전 Python round()는 실제 2진 값으로 판정해 0.05(1자리)→0.1,
+          2.675(2자리)→2.67이 됐다. HALF_EVEN은 부호에 대칭이라 음수 계약 결정과 무관하다.
+        - 음수 HALF_UP·HALF_DOWN·UP·DOWN은 기존 식을 그대로 쓴다(음수 반올림 계약 미결정 —
+          정책 결정 전 현행 유지).
+        - NaN·Infinity는 기존 식을 그대로 탄다(기존 예외·반환 동작 유지).
+        - 결과 0은 +0.0으로 정규화한다(-0.0 표시 방지). 반환형은 float.
+        """
+        if self.precision < 0 or not self.should_apply(field_name):
+            return value
+        mode = self.mode
+        decimal_rounding = None
+        if math.isfinite(value):
+            from decimal import (Decimal, localcontext, ROUND_CEILING, ROUND_DOWN, ROUND_FLOOR,
+                                 ROUND_HALF_DOWN, ROUND_HALF_EVEN, ROUND_HALF_UP, ROUND_UP)
+            if mode == RoundingMode.CEILING:
+                decimal_rounding = ROUND_CEILING
+            elif mode == RoundingMode.FLOOR:
+                decimal_rounding = ROUND_FLOOR
+            elif mode == RoundingMode.HALF_UP and value >= 0:
+                decimal_rounding = ROUND_HALF_UP
+            elif mode == RoundingMode.HALF_DOWN and value >= 0:
+                decimal_rounding = ROUND_HALF_DOWN
+            elif mode == RoundingMode.UP and value >= 0:      # RD-08 UP/DOWN 양수: 1.1(2자리)→1.1, 0.07→0.07
+                decimal_rounding = ROUND_UP
+            elif mode == RoundingMode.DOWN and value >= 0:    # 0.29(2자리)→0.29, 1.13→1.13 (이전: float 곱셈 오차)
+                decimal_rounding = ROUND_DOWN
+            elif mode == RoundingMode.HALF_EVEN:              # 10진 동률 기준(부호 대칭): 0.05(1자리)→0.0, 2.675(2자리)→2.68
+                decimal_rounding = ROUND_HALF_EVEN
+        if decimal_rounding is not None:
+            d = Decimal(repr(value))
+            with localcontext() as ctx:   # 큰 값에서도 quantize가 실패하지 않도록 자릿수 확보
+                ctx.prec = max(28, d.adjusted() + self.precision + 3)
+                result = float(d.quantize(Decimal(1).scaleb(-self.precision), rounding=decimal_rounding))
+        elif mode == RoundingMode.HALF_UP:
+            factor = 10 ** self.precision
+            result = math.floor(value * factor + 0.5) / factor
+        elif mode == RoundingMode.HALF_EVEN:   # 비유한 값만 여기로 온다(기존 식)
+            result = round(value, self.precision)
+        elif mode == RoundingMode.HALF_DOWN:
+            factor = 10 ** self.precision
+            result = math.floor(value * factor + 0.499999999999) / factor
+        elif mode == RoundingMode.UP:
+            factor = 10 ** self.precision
+            result = math.ceil(value * factor) / factor
+        elif mode == RoundingMode.DOWN:
+            factor = 10 ** self.precision
+            result = math.floor(value * factor) / factor
+        elif mode == RoundingMode.CEILING:     # 비유한 값만 여기로 온다(기존 식)
+            factor = 10 ** self.precision
+            result = math.ceil(value * factor) / factor if value >= 0 else math.floor(value * factor) / factor
+        elif mode == RoundingMode.FLOOR:       # 비유한 값만 여기로 온다(기존 식)
+            factor = 10 ** self.precision
+            result = math.floor(value * factor) / factor if value >= 0 else math.ceil(value * factor) / factor
+        else:
+            return value
+        return result + 0.0 if result == 0 else result
 
 
 @dataclass
@@ -123,6 +213,10 @@ class ReconciliationRule:
     target_variable: str
     description: str | None = None
     config: dict[str, Any] = field(default_factory=dict)  # 규칙별 추가 설정
+
+    def __post_init__(self):
+        if isinstance(self.rule_type, str):
+            self.rule_type = ReconciliationRuleType(self.rule_type)
 
 
 @dataclass
@@ -262,8 +356,37 @@ def validate_semantics(semantics: CalculationSemantics) -> tuple[bool, list[str]
             if dep not in def_names:
                 errors.append(f"definition '{d.name}' references unknown definition '{dep}'")
 
+    # Definition 순환 의존성 검사 (Topological sort)
+    if semantics.definitions:
+        # Build adjacency list from formula dependencies
+        graph = {d.name: [] for d in semantics.definitions}
+        for d in semantics.definitions:
+            for dep in d.formula.dependencies:
+                if dep in graph:
+                    graph[dep].append(d.name)
+        
+        # Kahn's algorithm for cycle detection
+        in_degree = {name: 0 for name in graph}
+        for name in graph:
+            for neighbor in graph[name]:
+                in_degree[neighbor] += 1
+        
+        queue = [name for name in graph if in_degree[name] == 0]
+        sorted_count = 0
+        while queue:
+            node = queue.pop(0)
+            sorted_count += 1
+            for neighbor in graph[node]:
+                in_degree[neighbor] -= 1
+                if in_degree[neighbor] == 0:
+                    queue.append(neighbor)
+        
+        if sorted_count != len(graph):
+            errors.append("definitions contain circular dependency")
+
     # Parameter 바인딩 검증
     param_ids = {p.parameter_id for p in semantics.parameters}
+    def_names = {d.name for d in semantics.definitions}
     for p in semantics.parameters:
         if p.semantics_var in def_names:
             pass  # 정의된 변수에 바인딩됨
