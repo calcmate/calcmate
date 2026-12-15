@@ -341,3 +341,128 @@ def test_cta_other_calculator_zero_result_unchanged():
     assert st == "ok" and out.get("weekly_holiday_pay") == 0, out
     inp = {"hourly_wage": 10320, "weekly_hours": 10}
     assert _cta_pick(_cta_rules(slug), inp, out) == _cta_pick(old, inp, out)
+
+
+# ── D169: 실업급여 동적 FAQ 상태 구분(CTA와 같은 판정) ─────────────────────
+
+_Q_INELIGIBLE = "피보험단위기간 6개월 미만이라 실업급여를 받을 수 없나요?"
+_Q_PENDING = "입력한 이직일로는 왜 금액이 계산되지 않나요?"
+_Q_CLAMP = "구직급여 상한액/하한액이 적용됐는데 왜 그런가요?"
+_Q_WHEN = "실업급여는 언제부터 받을 수 있나요?"
+
+
+def _faq_pick(items, inputs, outputs):
+    """components.js renderDynamicFaq와 같은 규칙: priority 오름차순, 조건이 참인 항목 전부."""
+    import json, subprocess
+    src = ("const d=JSON.parse(require('fs').readFileSync(0,'utf8'));"
+           "const ev=c=>{try{return (new Function('inputs','outputs','return !!('+c+');'))(d.i,d.o);}catch(e){return false;}};"
+           "process.stdout.write(JSON.stringify((d.f||[]).slice().sort((a,b)=>(a.priority||4)-(b.priority||4))"
+           ".filter(x=>ev(x.condition)).map(x=>x.q)));")
+    r = subprocess.run(["node", "-e", src], input=json.dumps({"f": items, "i": inputs, "o": outputs}),
+                       capture_output=True, text=True, encoding="utf-8", check=True)
+    return json.loads(r.stdout)
+
+
+def _faq_items(slug):
+    import json, re
+    from modules.app_generator import _dynamic_faq_js
+    js = _dynamic_faq_js({"slug": slug})
+    m = re.match(r"window\.SM_DYNAMIC_FAQ = (.*);\n$", js, re.S)
+    return json.loads(m.group(1)) if m else None
+
+
+def _ub_state(monkeypatch, as_of, inputs):
+    from modules.app_generator import _cta_rules
+    st, out = _node_compute(_ub_js(monkeypatch, as_of), inputs)
+    assert st == "ok" and isinstance(out, dict), out
+    return (_cta_pick(_cta_rules("unemployment-benefit"), inputs, out),
+            _faq_pick(_faq_items("unemployment-benefit"), inputs, out), out)
+
+
+def _inp(wage, months, sep=None):
+    d = {"avg_daily_wage": wage, "age": 40, "employment_months": months}
+    if sep is not None:
+        d["separation_date"] = sep
+    return d
+
+
+@needs_node
+def test_ub_faq_future_pending_only(monkeypatch):
+    cta, faq, out = _ub_state(monkeypatch, "2026-12-15", _inp(150000, 48, "2027-01-01"))
+    assert out["total_benefit"] == 0
+    assert faq == [_Q_PENDING] and cta == "cta_ub_period_pending"
+
+
+@needs_node
+def test_ub_faq_ineligible_precedes_future_pending(monkeypatch):
+    """판정 순서 고정: computeResult는 6개월 미만을 이직일 구간보다 먼저 판정 → 수급요건 미충족이 우선."""
+    cta, faq, out = _ub_state(monkeypatch, "2026-12-15", _inp(100000, 5, "2027-01-01"))
+    assert out["total_benefit"] == 0 and any("180일" in n for n in out["notices"])
+    assert not any("반영될 예정" in n for n in out["notices"])
+    assert faq == [_Q_INELIGIBLE] and cta == "cta_ub_ineligible"
+
+
+@needs_node
+@pytest.mark.parametrize("sep", [None, "2026-06-30"])
+def test_ub_faq_ineligible(monkeypatch, sep):
+    cta, faq, _ = _ub_state(monkeypatch, "2026-12-15", _inp(100000, 5, sep))
+    assert faq == [_Q_INELIGIBLE] and cta == "cta_ub_ineligible"
+
+
+@needs_node
+@pytest.mark.parametrize("wage,want", [
+    (150000, [_Q_CLAMP, _Q_WHEN]),   # 상한 적용
+    (80000, [_Q_CLAMP, _Q_WHEN]),    # 하한 적용
+    (112000, [_Q_WHEN]),             # 상·하한 미적용: 8시간 기준 안내만으로 상·하한 FAQ를 띄우지 않는다(D167 이전 동작)
+])
+@pytest.mark.parametrize("sep", [None, "2026-12-31"])
+def test_ub_faq_calculated_keeps_existing(monkeypatch, wage, want, sep):
+    cta, faq, out = _ub_state(monkeypatch, "2026-12-15", _inp(wage, 48, sep))
+    assert out["total_benefit"] > 0 and faq == want and cta == "cta_ub_eligible"
+
+
+@needs_node
+def test_ub_faq_floor_over_cap_2027_build(monkeypatch):
+    cta, faq, out = _ub_state(monkeypatch, "2027-01-01", _inp(150000, 48, "2027-01-01"))
+    assert out["daily_benefit"] == 68480 and faq == [_Q_CLAMP, _Q_WHEN] and cta == "cta_ub_eligible"
+
+
+@needs_node
+@pytest.mark.parametrize("as_of", ["2026-12-15", "2027-01-01"])
+def test_ub_cta_faq_consistent(monkeypatch, as_of):
+    """CTA와 동적 FAQ가 같은 상태를 같은 방식으로 해석한다."""
+    for wage in (80000, 150000):
+        for months in (3, 5, 6, 48):
+            for sep in (None, "2025-12-31", "2026-12-31", "2027-01-01"):
+                cta, faq, out = _ub_state(monkeypatch, as_of, _inp(wage, months, sep))
+                key = (as_of, wage, months, sep)
+                assert (cta == "cta_ub_ineligible") == (_Q_INELIGIBLE in faq), key
+                assert (cta == "cta_ub_period_pending") == (_Q_PENDING in faq), key
+                assert (cta == "cta_ub_eligible") == (out["total_benefit"] > 0), key
+                assert not (_Q_INELIGIBLE in faq and _Q_PENDING in faq), key
+
+
+@pytest.mark.parametrize("slug", ["weekly-holiday-allowance", "severance-pay", "annual-leave-allowance",
+                                  "four-insurances", "연말정산_환급액_계산기", "육아휴직_급여_계산기"])
+def test_dynamic_faq_other_calculators_unchanged(slug):
+    """다른 계산기 동적 FAQ = 배포 스냅샷(master 빌드)과 동일."""
+    import json, re
+    from pathlib import Path
+    src = (Path(RL.__file__).resolve().parent.parent / "data" / "workspace" / "_site" / slug / "script.js").read_text(encoding="utf-8")
+    m = re.search(r"window\.SM_DYNAMIC_FAQ = (.*?);\r?\n", src)
+    assert m, slug
+    assert _faq_items(slug) == json.loads(m.group(1))
+
+
+
+@pytest.mark.parametrize("slug", ["weekly-holiday-allowance", "severance-pay", "annual-leave-allowance",
+                                  "four-insurances", "연말정산_환급액_계산기", "육아휴직_급여_계산기"])
+def test_cta_rules_other_calculators_match_deployed(slug):
+    """D169: CI(얕은 체크아웃, origin/master 없음)에서도 돈다 — 다른 계산기 CTA 규칙 = 배포 스냅샷과 동일."""
+    import json, re
+    from pathlib import Path
+    from modules.app_generator import _cta_rules
+    src = (Path(RL.__file__).resolve().parent.parent / "data" / "workspace" / "_site" / slug / "script.js").read_text(encoding="utf-8")
+    m = re.search(r"window\.SM_CTA_RULES = (.*?);\r?\n", src)
+    assert m, slug
+    assert _cta_rules(slug) == json.loads(m.group(1))
