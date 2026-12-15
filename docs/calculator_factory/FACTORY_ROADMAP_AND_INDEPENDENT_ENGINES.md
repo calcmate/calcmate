@@ -159,6 +159,12 @@ v3 Registry `status: READY` 7개: `military-discharge-date`(defense_af), `annual
 | E4 | 법령·요율 스냅샷·승격 엔진 | `D:\law-rate-engine`(snapshot) | `P2_IMPLEMENTATION_HOLD` | 스냅샷 계약, `legal_basis.draft`·RMS 전달 계약, 승격·롤백 조건 |
 | E5 | 외부 계산 라이브러리 어댑터 | `modules/factory/engine/adapters`(격리 유지) | 비교 검토 대상, 필수 아님 | 기능·라이선스·정밀도·추가 가치 검토 |
 
+> **[2026-12-16 정정, D175]** 아래 E2·E3·E4의 "현재 사실"은 2026-10-26 기준이며 지금과 다르다.
+> - `D:\law-rate-engine`은 현재 **git 저장소**다 (커밋 9개, 원격 없음, HEAD `648a19c`). `sources.yaml`, `src/law_rate_engine/`, `docs/P2_CONTRACT_DECISIONS.md`는 존재하지 않는다.
+> - 내용은 E2 코어(`src/e2/`, 설계 미채택·구현 미승인)와 E2-NP(국민연금 요율·상하한·끝수·스냅샷, 관보 대조 기록)다.
+> - 2026-12-16 원본 전체를 로컬 압축 보관하고, E2-NP를 v12 `engines/rates/np/`로 이관한다 (D177). E2 코어는 이관하지 않는다.
+> - 이후 E2(데이터)·E3(수집)·E4(스냅샷·승격)는 v12 안의 독립 요율 엔진으로 진행한다: [통합 아키텍처 v1](계산기_통합아키텍처_v1.md) 6·7절.
+
 ### E1. 독립 기준 계산 엔진
 
 - **목적:** 운영 엔진과 독립적인 방식으로 계산 결과를 검증한다.
