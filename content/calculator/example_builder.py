@@ -172,11 +172,11 @@ def _provide_four_insurances(calc: dict) -> dict:
     # 참조할 수 없으므로 건강보험료 식을 인라인한다.
     # ARCH-X2(D181): 생성기 JS와 같은 법정 끝수 처리 — 국민연금 기준소득월액 천원 미만 버림,
     # 국민연금·건강·장기요양 10원 미만 버림(round(x,6)으로 부동소수점 잡음을 지운 뒤 int로 버림),
-    # 고용보험은 미처리(D2).
+    # 고용보험도 10원 미만 버림(D184, 국고금 관리법 제47조①).
     np_e = (f"int(round(min(max(int(monthly_salary/1000)*1000,{np_min}),{np_max})*{np_rate},6)/10)*10")
     hi_e = f"int(round(monthly_salary*{hi_rate},6)/10)*10"
     ltc_e = f"int(round(({hi_e})*{ltc_rate},6)/10)*10"
-    ei_e = f"monthly_salary*{ei_rate}"
+    ei_e = f"int(round(monthly_salary*{ei_rate},6)/10)*10"
     formula = {
         "national_pension": np_e,
         "health_insurance": hi_e,

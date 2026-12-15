@@ -23,7 +23,8 @@ EI_RATE  = 0.009
 
 # ─── ARCH-X2(D181): 법정 끝수 처리 ──────────────────────────────────────────────
 # 국민연금 기준소득월액 천원 미만 버림(시행령 제5조), 기여금 10원 미만 버림(법 제117조),
-# 건강·장기요양 10원 미만 버림(4대사회보험 정보연계센터 공식 계산식). 고용보험은 미처리(D2).
+# 건강·장기요양 10원 미만 버림(국민건강보험법 제107조, 노인장기요양보험법 제64조),
+# 고용보험 10원 미만 버림(D184, 국고금 관리법 제47조①).
 from fractions import Fraction
 
 def _f10(x) -> int:
@@ -41,6 +42,9 @@ def _legal_hi(salary) -> int:
 def _legal_ltc(health_insurance) -> int:
     return _f10(Fraction(health_insurance) * Fraction(str(LTC_RATE)))
 
+def _legal_ei(salary) -> int:
+    return _f10(Fraction(int(salary)) * Fraction(str(EI_RATE)))
+
 
 def compute_fi(monthly_salary: float) -> dict | None:
     """JS computeResult 완전 미러."""
@@ -55,7 +59,7 @@ def compute_fi(monthly_salary: float) -> dict | None:
     # FI-1: 장기요양보험 = 건강보험료 × LTC_RATE (급여 직접 곱 금지)
     health_insurance = _legal_hi(monthly_salary)
     long_term_care   = _legal_ltc(health_insurance)
-    employment_insurance = monthly_salary * EI_RATE
+    employment_insurance = _legal_ei(monthly_salary)
 
     # FI-3: total = 4종 합산
     total = national_pension + health_insurance + long_term_care + employment_insurance
@@ -94,8 +98,8 @@ def compute_fi(monthly_salary: float) -> dict | None:
         f"국민연금 {np_base:,}원 × {NP_RATE*100:g}% = {national_pension:,}원 | "
         f"건강보험 {monthly_salary:,.0f}원 × {HI_RATE*100:g}% = {health_insurance:,}원 | "
         f"장기요양 건강보험료 {health_insurance:,}원 × {LTC_RATE*100:g}% = {long_term_care:,}원 | "
-        f"고용보험 {monthly_salary:,.0f}원 × {EI_RATE*100:g}% = {round(employment_insurance):,}원"
-        " (국민연금 기준소득월액은 천원 미만, 국민연금·건강보험·장기요양보험료는 10원 미만을 버림)"
+        f"고용보험 {monthly_salary:,.0f}원 × {EI_RATE*100:g}% = {employment_insurance:,}원"
+        " (국민연금 기준소득월액은 천원 미만, 4대보험료는 각각 10원 미만을 버림)"
     )
 
     return out
@@ -406,7 +410,7 @@ def test_yaml_driven_300():
     np_val  = _f10(Fraction(np_base) * Fraction(str(np_rate)))
     hi_val  = _f10(Fraction(salary) * Fraction(str(hi_rate)))
     ltc_val = _f10(Fraction(hi_val) * Fraction(str(ltc_rate)))
-    ei_val  = salary * ei_rate
+    ei_val  = _f10(Fraction(salary) * Fraction(str(ei_rate)))
     total   = np_val + hi_val + ltc_val + ei_val
 
     # 정부 기준 fixture (2026년 기준)

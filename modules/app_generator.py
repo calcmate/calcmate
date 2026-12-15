@@ -742,13 +742,14 @@ def _compute_js(calc) -> str:
         ltc_pct  = f"{LTC_RATE * 100:g}"
         ei_pct   = f"{EI_RATE  * 100:g}"
         # ARCH-X2(D181): 법정 끝수 처리. 요율을 100만분율 정수로 바꿔 정수 연산으로 10원 미만을 버린다
-        # (부동소수점 오차로 경계에서 10원이 틀어지는 것을 막음). 고용보험은 근거 확인 전이라 변경 없음(D2).
+        # (부동소수점 오차로 경계에서 10원이 틀어지는 것을 막음). 고용보험(D184): 고용보험기금은 국고금이므로
+        # 국고금 관리법 제47조①(제2조·제3조, 고용보험법 제79조)에 따라 10원 미만을 버린다.
         def _ppm(rate: float) -> int:
             n = int(round(rate * 1_000_000))
             if abs(n / 1_000_000 - rate) > 1e-12:
                 raise ValueError(f"four-insurances 요율 {rate}는 100만분율 정수로 표현되지 않음")
             return n
-        NP_PPM, HI_PPM, LTC_PPM = _ppm(NP_RATE), _ppm(HI_RATE), _ppm(LTC_RATE)
+        NP_PPM, HI_PPM, LTC_PPM, EI_PPM = _ppm(NP_RATE), _ppm(HI_RATE), _ppm(LTC_RATE), _ppm(EI_RATE)
         return (
             _js_open()
             + _js_read("monthly_salary")
@@ -767,7 +768,7 @@ def _compute_js(calc) -> str:
             '  var hi_base = Math.floor(monthly_salary);\n'
             f'  var health_insurance = Math.floor(hi_base * {HI_PPM} / 10000000) * 10;\n'
             f'  var long_term_care = Math.floor(health_insurance * {LTC_PPM} / 10000000) * 10;\n'
-            f'  var employment_insurance = monthly_salary * {EI_RATE};\n'
+            f'  var employment_insurance = Math.floor(hi_base * {EI_PPM} / 10000000) * 10;\n'
             # FI-3: total에 4종 모두 합산
             '  var total = national_pension + health_insurance + long_term_care + employment_insurance;\n'
             '  out["national_pension"] = national_pension;\n'
@@ -788,7 +789,7 @@ def _compute_js(calc) -> str:
             '  out.notices = [].concat(_np_notices, _si_notices);\n'
             # FI-8: _formula — 5단계 순서 표시 (장기요양 단계에 건강보험료 금액 명시)
             # ARCH-X2: 국민연금은 끝수 처리한 기준소득월액을 표시하고, 끝수 처리 기준을 안내한다
-            f'  out._formula = "국민연금 " + np_base.toLocaleString() + "원 × {np_pct}% = " + national_pension.toLocaleString() + "원 | 건강보험 " + monthly_salary.toLocaleString() + "원 × {hi_pct}% = " + health_insurance.toLocaleString() + "원 | 장기요양 건강보험료 " + health_insurance.toLocaleString() + "원 × {ltc_pct}% = " + long_term_care.toLocaleString() + "원 | 고용보험 " + monthly_salary.toLocaleString() + "원 × {ei_pct}% = " + Math.round(employment_insurance).toLocaleString() + "원 (국민연금 기준소득월액은 천원 미만, 국민연금·건강보험·장기요양보험료는 10원 미만을 버림)";\n'
+            f'  out._formula = "국민연금 " + np_base.toLocaleString() + "원 × {np_pct}% = " + national_pension.toLocaleString() + "원 | 건강보험 " + monthly_salary.toLocaleString() + "원 × {hi_pct}% = " + health_insurance.toLocaleString() + "원 | 장기요양 건강보험료 " + health_insurance.toLocaleString() + "원 × {ltc_pct}% = " + long_term_care.toLocaleString() + "원 | 고용보험 " + monthly_salary.toLocaleString() + "원 × {ei_pct}% = " + employment_insurance.toLocaleString() + "원 (국민연금 기준소득월액은 천원 미만, 4대보험료는 각각 10원 미만을 버림)";\n'
             '  return out;\n};\n'
         )
     if str(calc.get("slug", "")) == "real-estate-brokerage-fee":

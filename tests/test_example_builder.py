@@ -150,13 +150,13 @@ def test_four_insurances_uses_live_registry_rates(active_calcs):
     ltc_rate = float(ir.get("ltc_rate", 0.1296))
     ei_rate = float(ir.get("ei_rate", 0.009))
     salary = ex["inputs"]["monthly_salary"]
-    # ARCH-X2(D181): 법정 끝수 처리 — 기준소득월액 천원 미만, 국민연금·건강·장기요양 10원 미만 버림
+    # ARCH-X2(D181/D184): 법정 끝수 처리 — 기준소득월액 천원 미만, 4대보험료 각각 10원 미만 버림
     from fractions import Fraction
     f10 = lambda x: int(x // 10) * 10
     expected_np = f10(Fraction(min(max(salary // 1000 * 1000, np_min), np_max)) * Fraction(str(np_rate)))
     expected_hi = f10(Fraction(salary) * Fraction(str(hi_rate)))
     expected_ltc = f10(Fraction(expected_hi) * Fraction(str(ltc_rate)))
-    expected_ei = salary * ei_rate
+    expected_ei = f10(Fraction(salary) * Fraction(str(ei_rate)))  # D184: 고용보험도 10원 미만 버림
     assert ex["result"]["national_pension"] == pytest.approx(expected_np)
     assert ex["result"]["health_insurance"] == pytest.approx(expected_hi)
     assert ex["result"]["long_term_care"] == pytest.approx(expected_ltc)

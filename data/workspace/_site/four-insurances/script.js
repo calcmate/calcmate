@@ -799,7 +799,7 @@ window.computeResult = function(inputs){
   var hi_base = Math.floor(monthly_salary);
   var health_insurance = Math.floor(hi_base * 35950 / 10000000) * 10;
   var long_term_care = Math.floor(health_insurance * 131400 / 10000000) * 10;
-  var employment_insurance = monthly_salary * 0.009;
+  var employment_insurance = Math.floor(hi_base * 9000 / 10000000) * 10;
   var total = national_pension + health_insurance + long_term_care + employment_insurance;
   out["national_pension"] = national_pension;
   out["health_insurance"] = health_insurance;
@@ -815,7 +815,7 @@ window.computeResult = function(inputs){
   }
   _si_notices.push("산재보험은 사업주가 전액 부담합니다 — 근로자 급여에서 공제되지 않습니다 (산업재해보상보험법 제13조).");
   out.notices = [].concat(_np_notices, _si_notices);
-  out._formula = "국민연금 " + np_base.toLocaleString() + "원 × 4.75% = " + national_pension.toLocaleString() + "원 | 건강보험 " + monthly_salary.toLocaleString() + "원 × 3.595% = " + health_insurance.toLocaleString() + "원 | 장기요양 건강보험료 " + health_insurance.toLocaleString() + "원 × 13.14% = " + long_term_care.toLocaleString() + "원 | 고용보험 " + monthly_salary.toLocaleString() + "원 × 0.9% = " + Math.round(employment_insurance).toLocaleString() + "원 (국민연금 기준소득월액은 천원 미만, 국민연금·건강보험·장기요양보험료는 10원 미만을 버림)";
+  out._formula = "국민연금 " + np_base.toLocaleString() + "원 × 4.75% = " + national_pension.toLocaleString() + "원 | 건강보험 " + monthly_salary.toLocaleString() + "원 × 3.595% = " + health_insurance.toLocaleString() + "원 | 장기요양 건강보험료 " + health_insurance.toLocaleString() + "원 × 13.14% = " + long_term_care.toLocaleString() + "원 | 고용보험 " + monthly_salary.toLocaleString() + "원 × 0.9% = " + employment_insurance.toLocaleString() + "원 (국민연금 기준소득월액은 천원 미만, 4대보험료는 각각 10원 미만을 버림)";
   return out;
 };
 

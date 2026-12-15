@@ -81,9 +81,11 @@ def unemployment_benefit(avg_daily_wage: float, age: int, employment_months: int
 # 고용보험(실업급여): 1.8% → 근로자 0.9% (고용보험 및 산재보험 보험료징수법 시행령 제12조).
 # 끝수 처리(ARCH-X2, D181 2026-12-16): 국민연금 기준소득월액 천원 미만 버림(국민연금법 시행령 제5조),
 #   국민연금 기여금 10원 미만 버림(국민연금법 제117조 → 국고금 관리법 제47조),
-#   건강보험료·장기요양보험료 10원 미만 버림(4대사회보험 정보연계센터 공식 계산식 "원 단위 절사",
-#   예시 71,900원 → 장기요양 9,440원). 장기요양은 끝수 처리한 건강보험료에 곱한다.
-#   고용보험은 끝수 규칙의 공식 근거를 확인하지 못해 버리지 않는다(D2 HOLD).
+#   건강보험료·장기요양보험료 10원 미만 버림(국민건강보험법 제107조, 노인장기요양보험법 제64조 준용;
+#   예시 71,900원 → 장기요양 9,440원). 장기요양은 끝수 처리한 건강보험료에 비율 0.1314(노인장기요양보험법
+#   제9조①, 소수점 이하 다섯째자리 반올림)를 곱한다 — 건보공단 직장보험료 모의계산과 일치(D184).
+#   고용보험(D184): 고용보험기금(고용보험법 제79조, 국가재정법 기금)에 납입되는 보험료는 국고금이므로
+#   국고금 관리법 제2조·제3조·제47조①에 따라 10원 미만을 버린다.
 #   분수(Fraction)로 계산해 부동소수점 오차 없이 버린다 — 생성기 JS(100만분율 정수 연산)와 독립 구현.
 NP_RATE_EMP = 0.0475
 NP_BASE_MIN, NP_BASE_MAX = 410000, 6590000
@@ -123,7 +125,8 @@ def four_insurances(monthly_salary: float, year: int = 2026, legal_rounding: boo
     npv = _floor10(Fraction(np_base) * Fraction(str(r["np"])))
     hi = _floor10(Fraction(int(monthly_salary)) * Fraction(str(r["hi"])))
     ltc = _floor10(Fraction(hi) * Fraction(str(r["ltc"])))
-    ei = monthly_salary * r["ei"]
+    # D184: 고용보험기금 납입액은 국고금 → 국고금 관리법 제47조① 10원 미만 버림
+    ei = _floor10(Fraction(int(monthly_salary)) * Fraction(str(r["ei"])))
     return {"national_pension": npv, "health_insurance": hi, "long_term_care": ltc,
             "employment_insurance": ei, "total": npv + hi + ltc + ei}
 
