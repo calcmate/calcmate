@@ -540,6 +540,31 @@ CQ-18~CQ-23은 2026-10-11 로드맵 9절(Factory 최종 아키텍처 정렬 보�
 
 **유지되는 미결정(자동 확정 금지):** DEC-06 게이트 필수성·ERROR/SKIPPED/NOT_APPLICABLE 매핑 · READY 승격 완전 조건과 승인 버전 연결 · 기존 READY 7개 재검증 · 3체계 Tier 대응표와 Risk/Complexity 원천 · Evidence D-01~D-08 원본 승인 근거와 R1–R13 원문 · CQ-22 설계서·CQ-23 REUSE/ADAPT 승인 상태 · 게이트 수 12/13/14 불일치 · 독립 GT와 Loan 공식 출처 미확보(OD-01 NOT SECURED, GT6~GT8 기존 상태 보존, 반올림 확정 전 mortgagemath 적용 보류) · CQ-18 진입 조건 C18-1~C18-6 UNRESOLVED.
 
+## 통합 아키텍처 v1 (ARCH, 2026-12-16 신설)
+
+- 근거: [통합 아키텍처 v1](계산기_통합아키텍처_v1.md) (D173 아키텍처 조사, D174 간소화 인벤토리, law-rate-engine 조사). 사용자 승인 D175(문서 등록), D177(요율 엔진 1단계).
+- 상태는 위 [상태 정의](#상태-정의)의 6종을 쓴다. 각 항목의 착수는 별도 승인이 필요하다. 이 등록은 구현 승인이 아니다.
+- **기존 CQ와의 관계:** ARCH-S1은 CQ-11·CQ-20(엔진 기반 예시·콘텐츠)의 실행 경로, ARCH-S4는 CQ-21·CQ-13(Release Manifest·적용일 버전)과 CQ-18(Spec 확장)의 실행 경로다. CQ-11·20·21·13·18의 상태는 바꾸지 않는다(BLOCKED 유지). 기존 선행 조건(CQ-04/07/09)을 ARCH 기준으로 조정할지는 사용자 결정 사항이다.
+- 공통 원칙: 2027-01-01 전환(P3) 배포 전에는 계산 코드 리팩터링을 시작하지 않는다. 구조 이동(S3·S5)의 완료 조건은 생성 산출물 바이트 동일 + 기존 테스트 통과다.
+
+| ID | 작업명 | 상태 | 선행 | 관련 | 완료 기준 |
+|---|---|---|---|---|---|
+| ARCH-S0 | 아키텍처·계약·간소화 인벤토리 문서화, TODO 등록, 주석 정정 | IN_PROGRESS (D175 PR) | — | — | 문서 PR 병합 |
+| ARCH-S0.5 | 미사용 경로 제거: `calculator_wp_publish`+테스트, DB 직접 수정 스크립트 11개, `scripts/` 참조 0 파일 묶음별 검토 | READY (승인 필요) | — | — | 테스트 통과, `_site` 불변, 묶음별 사용 여부 근거 기록 |
+| ARCH-R1 | 요율 엔진 1단계: law-rate-engine E2-NP → `engines/rates/np/` 이관 | IN_PROGRESS (D177 PR) | — | 로드맵 E2 | 원본·이관본 테스트 결과 동일, PR 병합 |
+| ARCH-R1b | law-rate-engine 원본 저장소 삭제 | BLOCKED | ARCH-R1 병합 | — | 압축 보관본 복원 확인 후 사용자 승인 |
+| ARCH-S1 | `example_builder` 계산부를 운영 JS node 실행으로 교체 (대표 입력값 유지) | BLOCKED | P3 전환 완료 | CQ-11, CQ-20 | 실업급여 예시 불일치 해소, 기존 테스트 통과, `_site` 불변 |
+| ARCH-S2 | status 계약 + FAQ/CTA 단일 데이터 파일 | BLOCKED | ARCH-S1 | — | 계산기별 재빌드·화면 검증, CTA/FAQ 일관성 테스트 |
+| ARCH-S3 | 하드코딩 표 데이터화, 레지스트리 중복 키 정리(충돌 11건), `calculator_pipeline` 위젯 조립 제거 | BLOCKED | ARCH-S2 | — | 산출물 바이트 동일 |
+| ARCH-S4 | CalculationSpec·ExplanationPackage·ReleaseManifest 생성, 조립 단계 호환성 검사(불일치 시 게시 보류) | BLOCKED | ARCH-S1, ARCH-S3 | CQ-21, CQ-13, CQ-18 | 게이트 테스트, 보류 동작 확인 |
+| ARCH-S5 | `_compute_js` 계산기별 엔진 모듈 분리 (한 번에 하나) | BLOCKED | ARCH-S3 | — | 계산기마다 산출물 바이트 동일 |
+| ARCH-S6 | 설명 엔진 독립 실행 (AI 작성이 Spec을 입력으로) | BLOCKED | ARCH-S4 | — | 콘텐츠 게이트 통과 |
+| ARCH-R2 | 요율 엔진 확장: 공통 기록 형식 + 구직급여·장기요양·최저임금 → 건강·고용·세금 | BLOCKED | ARCH-R1 | — | 항목별 관보·법령 대조 기록과 테스트 |
+| ARCH-R3 | 요율 수집 자동화 L1·L2 (감지·추출, 알림만) | BLOCKED | ARCH-R1, D178 사전 조사 | 로드맵 E3 | 감지 결과가 기존 기록과 일치, 운영 값 변경 0 |
+| ARCH-R4 | 요율 수집 자동화 L3·L4 (교차 대조, 후보 PR 생성, 사람 채택) | BLOCKED | ARCH-R3 | 로드맵 E4 | 불일치 시 정지 확인, PR만 생성 |
+| ARCH-X1 | `deploy.yml`(GitHub Pages 보조 배포) 제거 또는 수동 실행 전환 | HOLD (사용자 결정) | — | — | 결정 기록, GitHub Pages 설정 확인 |
+| ARCH-X2 | 4대보험 끝수 처리 정합 (국민연금 기준소득월액 천원 미만·보험료 10원 미만 버림 누락 확인) | BLOCKED | D176 조사 | — | 법정 근거 확인, GT 추가, P3 전 별도 PR |
+
 ## 변경 이력
 
 | 일시 (UTC) | Todo | 이전 → 이후 | 근거 |
@@ -592,6 +617,8 @@ CQ-18~CQ-23은 2026-10-11 로드맵 9절(Factory 최종 아키텍처 정렬 보�
 | 2026-12-14 | CQ-12 | VERIFY → PASS (제한 범위) | 사용자 확정(Python 반올림·GT 허용오차는 후속). 같은 날 D78로 Python 반올림 교체·4대보험 허용오차 1원 축소(`bc51a06`·PR #19로 커밋), Loan 재산정 DEFER. |
 | 2026-12-15 | CQ-11 | BLOCKED 유지 (실사례 등록) | 실사례 CQ24-D2 등록: 대출 계산기 본문 "계산 예시"·FAQ 1곳의 수치가 엔진 결과와 불일치, calcmate.kr 공개 페이지 노출 확인(D138). 정정·배포는 별도 승인. |
 | 2026-12-15 | CQ-11 | BLOCKED 유지 (실사례 정정 완료) | CQ24-D2 정정·배포 완료(D142~D144): PR #36 병합 `d265d0f`, Cloudflare Pages 운영 배포, 공개 응답 해시 3개 커밋과 일치. 저장 전 검출 게이트(완료 기준)는 미구현으로 상태 변경 없음. |
+| 2026-12-16 | ARCH-S0~S6, R1~R4, X1·X2 | (신규) | D175: 통합 아키텍처 v1 등록. S0·R1 IN_PROGRESS(각 PR), S0.5 READY, X1 HOLD, 나머지 BLOCKED. CQ-11·13·18·20·21 상태 변경 없음 |
+| 2026-12-16 | ARCH-X2 | (신규, BLOCKED) | law-rate-engine 조사 중 발견: 4대보험 계산기 국민연금이 끝수 처리 없이 계산됨(월급 2,345,678원 → 111,419.705원, 법정 규칙 적용 시 111,380원). 근거 확인은 D176 |
 
 ## 후속 작업 상태
 
