@@ -31,3 +31,5 @@ data/workspace/*
 /frontend/node_modules/
 # 외부 페이지 캡처·미검토 검토 패키지 — 공개 저장소에 올리지 않고 로컬 보존 (D149/D150)
 evidence/sources/
+# Hypothesis 테스트 로컬 캐시 (D153)
+.hypothesis/
