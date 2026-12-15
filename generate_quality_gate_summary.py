@@ -12,6 +12,9 @@ from modules.factory.engine import CalculationEngine, CalculationContext, Calcul
 from modules.factory.parity import ParityRunner, ParityStatus, run_parity_test
 from modules.factory.gates import QualityGateRunner, QualityGateContext, get_required_gates_for_spec, GateStatus, GateSeverity
 from modules.factory.release import ReleaseManifest, VersionBundle
+from modules.artifact_hash import compute_artifact_hash
+from pathlib import Path
+from datetime import date
 from modules.factory.engine.adapters import MortgageMathAdapter, FormualizerAdapter
 import dataclasses
 
@@ -100,7 +103,7 @@ def main():
         source_title='Amortization - Wikipedia',
         publisher='Wikipedia',
         retrieved_at=None,
-        effective_from=None,
+        effective_from=date(2026, 1, 1),
         effective_to=None,
         version='1.0.0',
         content_hash='a' * 64,
@@ -274,6 +277,17 @@ def main():
     print("[2] Quality Gates 실행 중...")
     
     # 최소한의 ReleaseManifest 생성 (ReleaseGate 통과용)
+    # CI 시연용 artifact_hash 결속: 추적 중인 대출 계산기 배포 파일(_site)로 해시를 계산해
+    # manifest와 실제 해시 양쪽에 넣는다. 승인·배포 증명이 아니라 ReleaseGate의 해시 결속
+    # 경로가 CI에서 매번 실제로 동작하는지 확인하기 위한 것이다.
+    site_dir = Path(__file__).resolve().parent / "data" / "workspace" / "_site" / spec.slug
+    site_files = {}
+    for name in ("index.html", "script.js", "style.css"):
+        fp = site_dir / name
+        if fp.exists():
+            site_files[name] = fp.read_bytes().decode("utf-8")
+    release_artifact_hash = compute_artifact_hash(site_files)
+    print(f"    artifact_hash (CI 시연, {spec.slug}): {release_artifact_hash[:12]}…")
     version_bundle = VersionBundle(
         spec_version="1.0.0",
         semantics_version="1.0.0",
@@ -291,6 +305,7 @@ def main():
         versions=version_bundle,
         approved_by="CI",
         approval_role="automated",
+        artifact_hash=release_artifact_hash,
     )
     
     gate_context = QualityGateContext(
@@ -304,6 +319,7 @@ def main():
         ui_schema=None,
         content_package=None,
         release_manifest=release_manifest,
+        release_artifact_hash=release_artifact_hash,
         existing_calculators=[],
     )
 
