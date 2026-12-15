@@ -186,7 +186,57 @@ def _effective_labels(calc: dict) -> dict:
     slug = str(calc.get("slug", ""))
     reg_fl = (load_registry_v3().get(slug) or {}).get("field_labels") or {}
     db_labels = _pj(calc.get("labels"), {})
-    return {**reg_fl, **db_labels}  # DB가 registry보다 우선
+    extra_fl = {k: str(v.get("label")) for k, v in _extra_inputs(calc).items()
+                if isinstance(v, dict) and v.get("label")}
+    return {**extra_fl, **reg_fl, **db_labels}  # DB가 registry보다 우선
+
+
+def _extra_inputs(calc: dict) -> dict:
+    """D167: 레지스트리(master) extra_inputs — DB input_schema를 바꾸지 않고 해당 계산기에만
+    덧붙이는 입력 필드. {key: {type, label}}. 정의가 없는 계산기는 {} (기존과 동일)."""
+    ex = (_registry().get(str(calc.get("slug", ""))) or {}).get("extra_inputs") or {}
+    return ex if isinstance(ex, dict) else {}
+
+
+def _input_schema(calc: dict) -> dict:
+    """DB input_schema + 레지스트리 extra_inputs(D167). DB에 같은 키가 있으면 DB가 우선."""
+    ins = _pj(calc.get("input_schema"), {})
+    ins = dict(ins) if isinstance(ins, dict) else {}
+    for k, v in _extra_inputs(calc).items():
+        if k not in ins:
+            ins[k] = str((v or {}).get("type", "number")) if isinstance(v, dict) else str(v)
+    return ins
+
+
+def _ub_periods(ub_reg: dict):
+    """D167: 실업급여 이직일 구간. 빌드 기준일(rate_as_of) 이후 구간은 제외해 미래 값이 빌드 산출물에
+    들어가지 않게 한다. 반환: (활성 구간 [{from,max,min}] 오름차순, 제외된 가장 이른 구간 시작일 또는 None).
+    benefit_periods가 없으면 benefit_amounts 단일 구간(from=None)으로 기존 동작을 유지한다."""
+    from datetime import date as _date
+    from .registry_loader import rate_as_of
+    periods = ub_reg.get("benefit_periods")
+    if not periods:
+        ba = ub_reg.get("benefit_amounts")
+        if not isinstance(ba, dict) or not ba:
+            raise ValueError("unemployment-benefit: benefit_amounts가 레지스트리에 없습니다")
+        mw = _require_positive_int(ba.get("min_wage_hourly"), "unemployment-benefit benefit_amounts.min_wage_hourly")
+        return ([{"from": None,
+                  "max": _require_positive_int(ba.get("daily_max"), "unemployment-benefit benefit_amounts.daily_max"),
+                  "min": round(mw * 8 * 0.8)}], None)
+    if not isinstance(periods, list):
+        raise ValueError("unemployment-benefit: benefit_periods는 list여야 합니다")
+    today = rate_as_of()
+    active, pending = [], []
+    for p in periods:
+        start = _date.fromisoformat(str(p["separation_from"]))
+        mw = _require_positive_int(p.get("min_wage_hourly"), f"benefit_periods[{start}].min_wage_hourly")
+        mx = _require_positive_int(p.get("daily_max"), f"benefit_periods[{start}].daily_max")
+        (active if start <= today else pending).append(
+            {"from": start.isoformat(), "max": mx, "min": round(mw * 8 * 0.8)})
+    if not active:
+        raise ValueError(f"unemployment-benefit: 빌드 기준일 {today}에 유효한 benefit_periods 구간이 없습니다")
+    active.sort(key=lambda x: x["from"])
+    return active, (min(x["from"] for x in pending) if pending else None)
 
 
 def _rewrite_two_arg_round(expr: str) -> str:
@@ -411,7 +461,7 @@ def _show_flags(cfg) -> dict:
 
 
 def _sm_config(calc, cfg) -> dict:
-    ins = _pj(calc.get("input_schema"), {})
+    ins = _input_schema(calc)
     outs = _pj(calc.get("output_schema"), {})
     labels = _effective_labels(calc)  # registry v3 field_labels primary, _LABELS fallback
     inputs = []
@@ -530,12 +580,9 @@ def _compute_js(calc) -> str:
     registry의 compute_rules가 있으면 입력 검증(양수/최솟값/최저임금) 코드를 자동 주입한다."""
     if str(calc.get("slug", "")) == "unemployment-benefit":
         ub_reg = (_registry().get("unemployment-benefit") or {})
-        ba = ub_reg.get("benefit_amounts")
-        if not isinstance(ba, dict) or not ba:
-            raise ValueError("unemployment-benefit: benefit_amounts가 레지스트리에 없습니다")
-        daily_max = _require_positive_int(ba.get("daily_max"), "unemployment-benefit benefit_amounts.daily_max")
-        min_wage = _require_positive_int(ba.get("min_wage_hourly"), "unemployment-benefit benefit_amounts.min_wage_hourly")
-        daily_min = round(min_wage * 8 * 0.8)
+        ub_periods, ub_pending = _ub_periods(ub_reg)
+        periods_js = "[" + ",".join(
+            '{from:%s,max:%d,min:%d}' % (json.dumps(p["from"]), p["max"], p["min"]) for p in ub_periods) + "]"
         bdt = ub_reg.get("benefit_days_table") or {}
         u50_js = _ub_days_table_js(bdt.get("under_50") or [])
         a50_js = _ub_days_table_js(bdt.get("age_50_plus") or [])
@@ -556,10 +603,39 @@ def _compute_js(calc) -> str:
             '    out._formula = employment_months + "개월 — 6개월 미만으로 수급 불가";\n'
             '    return out;\n'
             '  }\n'
-            f'  var DAILY_MAX = {daily_max};\n'
-            f'  var DAILY_MIN = {daily_min};\n'
+            # D167: 이직일 기준 구간 선택(고용보험법 제45조제4항 — 이직일 당시 최저임금). 빌드 기준일 이후 구간은
+            # PERIODS에 없고 PENDING_FROM(시작일)만 남긴다 → 그 이후 이직일은 계산하지 않고 반영 예정 안내.
+            # 요율 변경 감지(pre_build_qa 8단계)가 읽을 수 있게 최신 유효 구간 값을 리터럴 상수로 둔다.
+            f'  var DAILY_MAX = {ub_periods[-1]["max"]};\n'
+            f'  var DAILY_MIN = {ub_periods[-1]["min"]};\n'
+            f'  var PERIODS = {periods_js};\n'
+            f'  var PENDING_FROM = {json.dumps(ub_pending)};\n'
+            '  var separation_date = inputs["separation_date"] || "";\n'
+            '  var period = PERIODS[PERIODS.length - 1];\n'
+            '  if (separation_date) {\n'
+            '    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(separation_date)) { return null; }\n'
+            '    if (PENDING_FROM && separation_date >= PENDING_FROM) {\n'
+            '      out["daily_benefit"] = 0; out["benefit_days"] = 0; out["total_benefit"] = 0;\n'
+            '      out.notices.push(PENDING_FROM + " 이후 이직자 기준은 " + PENDING_FROM + "에 반영될 예정입니다. 지금은 계산하지 않습니다.");\n'
+            '      out._formula = "이직일 " + separation_date + " — " + PENDING_FROM + " 이후 이직자 기준 반영 전";\n'
+            '      return out;\n'
+            '    }\n'
+            '    if (PERIODS[0].from && separation_date < PERIODS[0].from) {\n'
+            '      out["daily_benefit"] = 0; out["benefit_days"] = 0; out["total_benefit"] = 0;\n'
+            '      out.notices.push("이 계산기는 " + PERIODS[0].from + " 이후 이직자 기준만 제공합니다.");\n'
+            '      out._formula = "이직일 " + separation_date + " — 지원 기간 이전";\n'
+            '      return out;\n'
+            '    }\n'
+            '    for (var pi = 0; pi < PERIODS.length; pi++) {\n'
+            '      if (!PERIODS[pi].from || separation_date >= PERIODS[pi].from) { period = PERIODS[pi]; }\n'
+            '    }\n'
+            '    DAILY_MAX = period.max;\n'
+            '    DAILY_MIN = period.min;\n'
+            '  }\n'
             '  var raw_daily = avg_daily_wage * 0.6;\n'
-            '  var daily_benefit = Math.min(Math.max(raw_daily, DAILY_MIN), DAILY_MAX);\n'
+            # D167: 하한 우선(고용보험법 제46조 제2항) — 60% 산정액에 상한을 먼저 적용한 뒤 하한과 비교한다.
+            # 하한 <= 상한이면 기존 Math.min(Math.max(...)) 결과와 같고, 하한 > 상한이면 하한이 적용된다.
+            '  var daily_benefit = Math.max(Math.min(raw_daily, DAILY_MAX), DAILY_MIN);\n'
             f'  var under50 = {u50_js};\n'
             f'  var age50p = {a50_js};\n'
             '  var table = (age >= 50) ? age50p : under50;\n'
@@ -576,12 +652,14 @@ def _compute_js(calc) -> str:
             # UB-7: notices — 수급 가능 케이스에서만 상한/하한 안내 (180일 미만은 이미 return됨)
             '  if (raw_daily < DAILY_MIN) {\n'
             '    out.notices.push("기초일액(" + Math.round(raw_daily).toLocaleString() + "원)이 하한액보다 낮아 하한액(" + DAILY_MIN.toLocaleString() + "원)이 적용됩니다 (고용보험법 제46조 제2항).");\n'
+            '  } else if (raw_daily > DAILY_MAX && DAILY_MIN > DAILY_MAX) {\n'
+            '    out.notices.push("하한액(" + DAILY_MIN.toLocaleString() + "원)이 상한액(" + DAILY_MAX.toLocaleString() + "원)보다 높아 하한액이 적용됩니다 (고용보험법 제46조 제2항).");\n'
             '  } else if (raw_daily > DAILY_MAX) {\n'
             '    out.notices.push("기초일액(" + Math.round(raw_daily).toLocaleString() + "원)이 상한액을 초과하여 상한액(" + DAILY_MAX.toLocaleString() + "원)이 적용됩니다 (고용노동부 고시).");\n'
             '  }\n'
             # UB-6: _formula — 케이스별(하한/상한/정상) 단계 표시
             '  var _ub_formula;\n'
-            '  if (raw_daily < DAILY_MIN) {\n'
+            '  if (raw_daily < DAILY_MIN || (raw_daily > DAILY_MAX && DAILY_MIN > DAILY_MAX)) {\n'
             '    _ub_formula = "기초일액 " + Math.round(raw_daily).toLocaleString() + "원 → 하한액 적용(" + DAILY_MIN.toLocaleString() + "원) → " + Math.round(daily_benefit).toLocaleString() + "원/일 × " + benefit_days + "일 = " + Math.round(total_benefit).toLocaleString() + "원";\n'
             '  } else if (raw_daily > DAILY_MAX) {\n'
             '    _ub_formula = "기초일액 " + Math.round(raw_daily).toLocaleString() + "원 → 상한액 적용(" + DAILY_MAX.toLocaleString() + "원) → " + Math.round(daily_benefit).toLocaleString() + "원/일 × " + benefit_days + "일 = " + Math.round(total_benefit).toLocaleString() + "원";\n'
@@ -589,6 +667,9 @@ def _compute_js(calc) -> str:
             '    _ub_formula = "기초일액 " + Math.round(raw_daily).toLocaleString() + "원/일 × " + benefit_days + "일 = " + Math.round(total_benefit).toLocaleString() + "원";\n'
             '  }\n'
             '  out._formula = _ub_formula;\n'
+            # D167: 적용 기준 안내(이직일 기준 구간, 1일 8시간 하한 전제)
+            '  out.notices.push((period.from ? period.from + " 이후 이직자 기준" + (separation_date ? "" : "(이직일 미입력 시 최신 기준)") + "으로 계산했습니다. " : "")'
+            ' + "하한액은 1일 소정근로시간 8시간 기준이며, 단시간 근로자는 소정근로시간에 비례해 낮아집니다.");\n'
             '  return out;\n};\n'
             )
         )
@@ -1258,7 +1339,7 @@ def _compute_js(calc) -> str:
             )
             + _js_close()
         )
-    ins = _pj(calc.get("input_schema"), {})
+    ins = _input_schema(calc)
     outs = _pj(calc.get("output_schema"), {})
     formula = _pj(calc.get("formula"), calc.get("formula", ""))
     fmap = _formula_map(formula, outs)
@@ -2119,7 +2200,7 @@ def generate_html(calc: dict, cfg: dict = None) -> str:
     name = calc.get("name", "계산기")
     title = calc.get("seo_title") or name
     desc = calc.get("seo_description") or calc.get("seo_desc") or f"{name} 자동 계산"
-    ins = _pj(calc.get("input_schema"), {})
+    ins = _input_schema(calc)
     outs = _pj(calc.get("output_schema"), {})
     labels = _effective_labels(calc)  # registry v3 field_labels primary, _LABELS fallback
     primary = list(outs.keys())[0] if outs else "result"
@@ -2224,7 +2305,7 @@ def generate_calculator(calc: dict, cfg: dict = None) -> dict:
     if (load_registry_v3().get(_slug) or {}).get("tier_subtype") == "B":
         return _generate_tier2b(calc, cfg)
 
-    ins = _pj(calc.get("input_schema"), {})
+    ins = _input_schema(calc)
     formula = _pj(calc.get("formula"), calc.get("formula", ""))
     if _validation_mode(calc) == "skip":
         # 날짜기반: _compute_js가 start_date/end_date로 계산(formula 필드 미사용) →

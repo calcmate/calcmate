@@ -320,6 +320,32 @@ unemployment-benefit:
     # 2027: HOLD(D56, 2026-12-14). 최저임금 10,700원이면 하한 68,480원 > 현행 상한 68,100원이 되는데,
     #   2027 상한액(하한 연동 시행령 개정안, 입법예고 2026-09~11)은 확정·공포를 확인하지 못했다.
     #   상한·하한을 함께 바꿔야 하므로 둘 다 2026 값을 유지한다. 확정 후 rate_schedule로 추가.
+    # D167(2026-12-15): 계산기 computeResult는 아래 benefit_periods(이직일 기준)를 쓴다. benefit_amounts는
+    #   FAQ·콘텐츠 게이트 등 기존 참조용으로 2026 값 그대로 둔다.
+  extra_inputs:
+    # D167: DB input_schema를 바꾸지 않고 생성기가 이 계산기에만 덧붙이는 입력(선택 입력).
+    #   비워 두면 빌드 기준일에 유효한 가장 최근 구간을 적용하고, 결과에 적용 기준을 안내한다.
+    separation_date: {type: date, label: "이직일 — 선택, 비우면 최신 기준"}
+  benefit_periods:
+    # D167: 이직일(separation_from 이상) 기준 구간. 고용보험법 제45조제4항 — 이직일 당시 최저임금 적용.
+    #   separation_from이 빌드 기준일(registry_loader.rate_as_of)보다 뒤인 구간은 빌드에서 제외한다(2026년 중 2027 값 비노출).
+    #   하한 = min_wage_hourly × 8 × 0.8 (1일 소정근로시간 8시간 기준). 하한이 상한보다 크면 하한 우선(고용보험법 제46조 제2항).
+    - separation_from: "2026-01-01"
+      min_wage_hourly: 10320
+      min_wage_status: VERIFIED
+      min_wage_source: "고용노동부 고시 제2025-47호 (2026년 적용 최저임금)"
+      daily_max: 68100
+      daily_max_status: CURRENT_LAW_AS_OF_2026-12-15
+      daily_max_source: "고용보험법 시행령 제68조제1항(대통령령 제36588호, 시행 2026-09-18) 기초일액 상한 113,500원 × 60%"
+    - separation_from: "2027-01-01"
+      min_wage_hourly: 10700
+      min_wage_status: VERIFIED
+      min_wage_source: "고용노동부 고시 제2026-60호 (2026-08-05 고시, 최저임금법 제10조제1항)"
+      min_wage_url: https://www.moel.go.kr/info/lawinfo/instruction/view.do?bbs_seq=20260800150
+      daily_max: 68100
+      daily_max_status: CURRENT_LAW_AS_OF_2026-12-15
+      daily_max_source: "고용보험법 시행령 제68조제1항 현행(2026-12-15 확인) — 개정 공포 없음"
+      daily_max_recheck: "2027-01-01 적용(재빌드) 전 시행령 제68조 개정 공포 여부를 재확인한다. 입법예고안(하한 103% 연동)은 반영하지 않는다."
   benefit_days_table:
     # 고용보험법 별표1 소정급여일수 (2019년 개정 이후 현행)
     # months_lo 이상 ~ months_hi 미만. months_hi: null = 상한 없음(Infinity)
@@ -429,7 +455,9 @@ four-insurances:
   # 2027 요율(D56/D57, 2026-12-14 공식 출처 확인). 기준일 2027-01-01 이후 빌드부터 insurance_rates에 덮어쓴다.
   #   국민연금 10.0%(근로자 5.0%) — 보건복지부 연금개혁 Q&A: (’26) 9.5% → (’27) 10.0% (2025년 개정 국민연금법)
   #   건강보험 7.19% 동결(근로자 3.595%, 바뀌지 않으므로 덮어쓰지 않음) — 보건복지부 2026-09-11, 제15차 건정심
-  #   장기요양 건강보험료 대비 13.90%(소득 대비 0.9994%) — 보건복지부 2026-11-02, 장기요양위원회
+  #   장기요양 건강보험료 대비 13.90%(소득 대비 0.9994%) — 보건복지부 2026-11-02, 장기요양위원회 의결(발표값).
+  #     D166/D167(2026-12-15): 노인장기요양보험법 시행령 제4조가 아직 100만분의 9,448(0.9448%)이라 계산 적용 보류.
+  #     → rate_schedule에서 ltc_rate 덮어쓰기를 빼고 announced_not_applied에 발표값만 기록한다(시행령 개정 확인 후 별도 승인으로 적용).
   #   고용보험 근로자 0.9%: HOLD — 2.0%(근로자 1.0%) 인상안은 정부안이며 법 개정 확인 전(덮어쓰지 않음)
   #   기준소득월액 하한·상한: 410,000 / 6,590,000원이 2027-06까지 적용(7월 고시 후 갱신)
   rate_schedule:
@@ -440,9 +468,18 @@ four-insurances:
         - https://m.korea.kr/news/policyNewsView.do?newsId=148974757
       overrides:
         insurance_rates:
-          np_rate:  0.05
-          ltc_rate: 0.139
+          np_rate:  0.05          # VERIFIED: 국민연금법(법률 제20903호, 2025-04-02 공포, 2026-01-01 시행) 부칙 제4조①2호 1만분의 500
           reference_year: 2027
+  announced_not_applied:
+    # 발표됐으나 법령(시행령) 근거 미확인 → 계산에 쓰지 않는 값. 로더·생성기는 이 키를 읽지 않는다.
+    - key: insurance_rates.ltc_rate
+      announced_value: 0.139            # 건강보험료 대비 13.90% (소득 대비 0.9994%)
+      announced_effective_from: "2027-01-01"
+      announced_by: "보건복지부 (장기요양위원회 2026-10-30 의결, 정책브리핑 2026-11-02)"
+      source_url: https://www.korea.kr/news/policyNewsView.do?newsId=148974757
+      legal_basis_pending: "노인장기요양보험법 시행령 제4조 — 2026-12-15 확인 시 100만분의 9,448(0.9448%), 개정 미공포"
+      status: ANNOUNCED_NOT_APPLIED
+      decided: "D166 (2026-12-15)"
   content_ssot:
     # G-LEGAL-CURRENT Gate가 읽는 콘텐츠 수치 SSOT
     # forbidden_in_content: 이 값이 게시물 본문/FAQ에 등장하면 CRITICAL fail

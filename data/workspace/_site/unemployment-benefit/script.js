@@ -804,8 +804,32 @@ window.computeResult = function(inputs){
   }
   var DAILY_MAX = 68100;
   var DAILY_MIN = 66048;
+  var PERIODS = [{from:"2026-01-01",max:68100,min:66048}];
+  var PENDING_FROM = "2027-01-01";
+  var separation_date = inputs["separation_date"] || "";
+  var period = PERIODS[PERIODS.length - 1];
+  if (separation_date) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(separation_date)) { return null; }
+    if (PENDING_FROM && separation_date >= PENDING_FROM) {
+      out["daily_benefit"] = 0; out["benefit_days"] = 0; out["total_benefit"] = 0;
+      out.notices.push(PENDING_FROM + " 이후 이직자 기준은 " + PENDING_FROM + "에 반영될 예정입니다. 지금은 계산하지 않습니다.");
+      out._formula = "이직일 " + separation_date + " — " + PENDING_FROM + " 이후 이직자 기준 반영 전";
+      return out;
+    }
+    if (PERIODS[0].from && separation_date < PERIODS[0].from) {
+      out["daily_benefit"] = 0; out["benefit_days"] = 0; out["total_benefit"] = 0;
+      out.notices.push("이 계산기는 " + PERIODS[0].from + " 이후 이직자 기준만 제공합니다.");
+      out._formula = "이직일 " + separation_date + " — 지원 기간 이전";
+      return out;
+    }
+    for (var pi = 0; pi < PERIODS.length; pi++) {
+      if (!PERIODS[pi].from || separation_date >= PERIODS[pi].from) { period = PERIODS[pi]; }
+    }
+    DAILY_MAX = period.max;
+    DAILY_MIN = period.min;
+  }
   var raw_daily = avg_daily_wage * 0.6;
-  var daily_benefit = Math.min(Math.max(raw_daily, DAILY_MIN), DAILY_MAX);
+  var daily_benefit = Math.max(Math.min(raw_daily, DAILY_MAX), DAILY_MIN);
   var under50 = [{lo:0,hi:12,d:120},{lo:12,hi:36,d:150},{lo:36,hi:60,d:180},{lo:60,hi:120,d:210},{lo:120,hi:Infinity,d:240}];
   var age50p = [{lo:0,hi:12,d:120},{lo:12,hi:36,d:180},{lo:36,hi:60,d:210},{lo:60,hi:120,d:240},{lo:120,hi:Infinity,d:270}];
   var table = (age >= 50) ? age50p : under50;
@@ -821,11 +845,13 @@ window.computeResult = function(inputs){
   out["total_benefit"] = total_benefit;
   if (raw_daily < DAILY_MIN) {
     out.notices.push("기초일액(" + Math.round(raw_daily).toLocaleString() + "원)이 하한액보다 낮아 하한액(" + DAILY_MIN.toLocaleString() + "원)이 적용됩니다 (고용보험법 제46조 제2항).");
+  } else if (raw_daily > DAILY_MAX && DAILY_MIN > DAILY_MAX) {
+    out.notices.push("하한액(" + DAILY_MIN.toLocaleString() + "원)이 상한액(" + DAILY_MAX.toLocaleString() + "원)보다 높아 하한액이 적용됩니다 (고용보험법 제46조 제2항).");
   } else if (raw_daily > DAILY_MAX) {
     out.notices.push("기초일액(" + Math.round(raw_daily).toLocaleString() + "원)이 상한액을 초과하여 상한액(" + DAILY_MAX.toLocaleString() + "원)이 적용됩니다 (고용노동부 고시).");
   }
   var _ub_formula;
-  if (raw_daily < DAILY_MIN) {
+  if (raw_daily < DAILY_MIN || (raw_daily > DAILY_MAX && DAILY_MIN > DAILY_MAX)) {
     _ub_formula = "기초일액 " + Math.round(raw_daily).toLocaleString() + "원 → 하한액 적용(" + DAILY_MIN.toLocaleString() + "원) → " + Math.round(daily_benefit).toLocaleString() + "원/일 × " + benefit_days + "일 = " + Math.round(total_benefit).toLocaleString() + "원";
   } else if (raw_daily > DAILY_MAX) {
     _ub_formula = "기초일액 " + Math.round(raw_daily).toLocaleString() + "원 → 상한액 적용(" + DAILY_MAX.toLocaleString() + "원) → " + Math.round(daily_benefit).toLocaleString() + "원/일 × " + benefit_days + "일 = " + Math.round(total_benefit).toLocaleString() + "원";
@@ -833,6 +859,7 @@ window.computeResult = function(inputs){
     _ub_formula = "기초일액 " + Math.round(raw_daily).toLocaleString() + "원/일 × " + benefit_days + "일 = " + Math.round(total_benefit).toLocaleString() + "원";
   }
   out._formula = _ub_formula;
+  out.notices.push((period.from ? period.from + " 이후 이직자 기준" + (separation_date ? "" : "(이직일 미입력 시 최신 기준)") + "으로 계산했습니다. " : "") + "하한액은 1일 소정근로시간 8시간 기준이며, 단시간 근로자는 소정근로시간에 비례해 낮아집니다.");
   return out;
 };
 

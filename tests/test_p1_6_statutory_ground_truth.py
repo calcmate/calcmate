@@ -51,8 +51,12 @@ def _ids():
 # 계산기 불일치 목록(target별). strict xfail: 계산기가 고쳐지면 XPASS로 실패하므로 목록에서 지운다.
 # D52-a(2026-12-14): 생성기는 달력 기준 1년 판정으로 수정됨 → 생성기 목록은 비어 있다.
 # 2026-12-14 동결 해제 후 재빌드(_site 커밋 2ee916c)로 배포본도 수정됨 → SP-06·SP-08을 목록에서 지웠다.
+# D167(2026-12-15): 2027 장기요양 13.90%는 발표값(시행령 제4조 미개정)이라 계산 적용 보류 → 생성기는 2027 빌드에서도
+# 13.14%를 쓴다. GT(FI27-*)는 발표값 기준이므로 시행령 개정 확인·적용 승인 전까지 strict xfail로 둔다.
+_LTC_HOLD = "D167: 장기요양 2027 13.90% 발표값 계산 보류(시행령 제4조 미개정) — 적용 승인 시 목록에서 삭제"
 KNOWN_DISCREPANCIES = {
-    "generator": {},
+    "generator": {("four-insurances", c["case_id"]): _LTC_HOLD
+                  for c in _suite("four-insurances")["cases"] if c["case_id"].startswith("FI27-")},
     "deployed": {},
 }
 

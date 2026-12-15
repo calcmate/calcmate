@@ -1,3 +1,6 @@
+# [D167, 2026-12-15] 이 파일은 미사용이며 계산과 연결되지 않는다.
+#   계산기는 docs/legal_basis.master.yaml(+ registry_auto.yaml)만 읽는다 (modules/registry_loader.py 모듈 설명 참고).
+#   아래 값은 정합성 정리 대상이다 — 삭제하지 않고 표시만 한다(D166 결정).
 unemployment-benefit:
   benefit_amounts:
-    min_wage_hourly: 10500
+    min_wage_hourly: 10500   # STALE: 2026=10,320 / 2027=10,700(고시 제2026-60호)과 불일치 — 정합성 정리 대상, 계산 미사용
