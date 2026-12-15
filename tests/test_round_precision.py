@@ -252,7 +252,9 @@ def test_round_unused_calculators_unaffected():
         js = _compute_js(calc)
         assert "pyRound" not in js, f"{slug}의 생성 JS에 예상치 못한 pyRound 등장: {js[:200]}"
         checked += 1
-    assert checked >= 15, f"검사 대상 계산기가 예상보다 적음: {checked}건"
+    # 하한 13: DB 계산기 15개 − 제외 2개(bmi·자동차_취등록세). 2026-10-05 정리 커밋
+    # 5cb8800(IRP 2개 제거)·cc4fd81(단리 계산기 제거) 이후 기준 — 이전 하한 15는 그 전 상태.
+    assert checked >= 13, f"검사 대상 계산기가 예상보다 적음: {checked}건"
 
 
 # ═══════════════════════════════════════════════════════════════════════════
