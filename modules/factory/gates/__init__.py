@@ -76,6 +76,18 @@ class QualityGateContext:
     content_package: Any = None     # ContentPackage
     release_manifest: Any = None    # ReleaseManifest
     existing_calculators: list = field(default_factory=list)  # 회귀 테스트용
+    # 현재 Release 대상 산출물의 실제 해시 (M3). 외부에서 전달받는다 — 게이트는 계산하지 않는다.
+    # 없으면 ReleaseGate FAIL -> HOLD.
+    release_artifact_hash: str | None = None
+
+
+# M3: Manifest·실제 대상 해시 형식 (64자리 소문자 SHA-256 hex, 정규화 없이 정확 일치 비교)
+import re as _re
+_ARTIFACT_HASH_RE = _re.compile(r"[0-9a-f]{64}")
+
+
+def _is_valid_artifact_hash(value: Any) -> bool:
+    return isinstance(value, str) and _ARTIFACT_HASH_RE.fullmatch(value) is not None
 
 
 class QualityGate(ABC):
@@ -117,35 +129,51 @@ class SpecGate(QualityGate):
 
 
 class EvidenceGate(QualityGate):
-    """Evidence Gate — 증거 자료 존재/유효성/만료 검증."""
+    """Evidence Gate — 증거 자료 구조/참조 무결성 검증.
+    
+    verification_status는 검증하지 않음 (ApprovalGate 담당).
+    필수 Evidence 누락만 차단 (Tier/Risk 정책 기반).
+    """
+    
     def __init__(self):
         super().__init__("EvidenceGate", "Evidence Validation", GateSeverity.CRITICAL)
-
+    
     def execute(self, context: QualityGateContext) -> GateResult:
         from modules.factory.evidence import validate_evidence, VerificationStatus
+        from modules.factory.schemas import RiskComplexityMatrix
         evidence_registry = context.evidence_registry
         spec = context.calculator_spec
-
+        
         if not evidence_registry or not spec:
             return GateResult(self.gate_id, self.name, self.severity, GateStatus.FAIL,
                               diagnostics=["EvidenceRegistry or CalculatorSpec not provided"])
-
+        
+        # Evidence 필수 여부 판정 (Tier/Risk 정책)
+        evidence_required = RiskComplexityMatrix.requires_evidence(spec.tier, spec.risk_level)
+        
         errors = []
+        
+        # evidence_required인데 evidence 리스트가 비어 있는 경우
+        if spec.evidence is not None and len(spec.evidence) == 0:
+            if RiskComplexityMatrix.requires_evidence(spec.tier, spec.risk_level):
+                errors.append("Evidence required but spec.evidence is empty")
+        
         for ev_ref in spec.evidence:
             evidence = evidence_registry.get(ev_ref.evidence_id)
             if not evidence:
                 errors.append(f"Evidence not found: {ev_ref.evidence_id}")
                 continue
-
+            
             valid, ev_errors = validate_evidence(evidence)
             if not valid:
                 errors.extend([f"{evidence.evidence_id}: {e}" for e in ev_errors])
-
+            
+            # STALE/CONFLICT만 차단 (UNVERIFIED/VERIFIED는 통과)
             if evidence.verification_status == VerificationStatus.STALE:
                 errors.append(f"Evidence stale: {evidence.evidence_id}")
             elif evidence.verification_status == VerificationStatus.CONFLICT:
                 errors.append(f"Evidence conflict: {evidence.evidence_id}")
-
+        
         return GateResult(
             self.gate_id, self.name, self.severity,
             GateStatus.PASS if not errors else GateStatus.FAIL,
@@ -356,10 +384,13 @@ class LegalGate(QualityGate):
         if spec.tier != CalculatorTier.R and spec.risk_level not in (RiskLevel.HIGH, RiskLevel.CRITICAL):
             return GateResult(self.gate_id, self.name, self.severity, GateStatus.NOT_APPLICABLE)
 
+        # 승인 정보는 ReleaseManifest 만 기준으로 본다 (M3). spec.release 는 판정에 쓰지 않는다.
+        # approved_by 존재는 필수 메타데이터 검사일 뿐 승인 증명이 아니다 (HumanReviewGate 참조).
         errors = []
-        if spec.legal.approval_required and not spec.release:
-            errors.append("Legal approval required but no ReleaseManifest")
-        if spec.legal.approval_required and spec.release and not spec.release.approved_by:
+        manifest = context.release_manifest
+        if spec.legal.approval_required and not manifest:
+            errors.append("Legal approval required but ReleaseManifest not provided")
+        if spec.legal.approval_required and manifest and not manifest.approved_by:
             errors.append("ReleaseManifest missing approved_by")
 
         return GateResult(
@@ -425,10 +456,44 @@ class ReleaseGate(QualityGate):
         if not manifest.approved_by:
             errors.append("Missing approved_by")
 
+        # M3 — 대상 식별: Manifest 가 지금 판정 중인 Spec 의 것인지 확인
+        spec = context.calculator_spec
+        if not spec:
+            errors.append("CalculatorSpec not provided: release target identity cannot be verified")
+        else:
+            if not manifest.slug:
+                errors.append("Missing slug")
+            if manifest.calculator_id and manifest.calculator_id != spec.id:
+                errors.append(f"Calculator ID mismatch: manifest='{manifest.calculator_id}' spec='{spec.id}'")
+            if manifest.slug and manifest.slug != spec.slug:
+                errors.append(f"Slug mismatch: manifest='{manifest.slug}' spec='{spec.slug}'")
+
+        # M3 — 산출물 해시 결속: 계산하지 않고, 받은 두 값의 형식과 정확 일치만 본다
+        manifest_hash = getattr(manifest, "artifact_hash", "")
+        actual_hash = context.release_artifact_hash
+        hash_ok = True
+        if not manifest_hash:
+            errors.append("Manifest hash missing: ReleaseManifest.artifact_hash is empty")
+            hash_ok = False
+        elif not _is_valid_artifact_hash(manifest_hash):
+            errors.append("Hash format invalid: ReleaseManifest.artifact_hash must match ^[0-9a-f]{64}$")
+            hash_ok = False
+        if actual_hash is None or actual_hash == "":
+            errors.append("Actual artifact hash missing: release_artifact_hash not provided")
+            hash_ok = False
+        elif not _is_valid_artifact_hash(actual_hash):
+            errors.append("Hash format invalid: release_artifact_hash must match ^[0-9a-f]{64}$")
+            hash_ok = False
+        if hash_ok and manifest_hash != actual_hash:
+            errors.append("Artifact hash mismatch: ReleaseManifest.artifact_hash != release_artifact_hash")
+            hash_ok = False
+
         return GateResult(
             self.gate_id, self.name, self.severity,
             GateStatus.PASS if not errors else GateStatus.FAIL,
             diagnostics=errors,
+            # 해시 일치는 승인 증명이 아니다 — 승인 증명은 별도이며 현재 검증되지 않는다.
+            metadata={"artifact_hash_match": hash_ok, "approval_proof": "NOT_VERIFIED"},
         )
 
 
@@ -466,18 +531,22 @@ class HumanReviewGate(QualityGate):
         elif manifest.approval_role not in {"legal_reviewer", "product_owner", "admin"}:
             errors.append(f"Human Review not valid: invalid approval_role='{manifest.approval_role}'")
 
-        # 승인 정보가 해당 Release에 귀속되어 있는지 확인 (version 연결)
         if not manifest.released_at:
             errors.append("Human Review not valid: missing released_at for this Release")
 
-        # 다른 Release의 승인 정보 재사용 방지를 위해 release_version과 승인 시각 연관성 확인
-        # (간단 체크: released_at이 release_version 생성 시기와 합리적으로 근접한지)
-        # MVP에서는 구조만 검증
+        # 위 검사는 Manifest 메타데이터(문자열) 검사일 뿐이다. 이름 블랙리스트·역할 화이트리스트는
+        # 승인자 인증이나 권한 확인이 아니며, 특정 Manifest 에 대한 실제 승인 행위를 증명하지 못한다.
+        # Factory 에는 승인 증명 수단이 없으므로, 승인 증명 방식이 결정될 때까지 이 게이트는
+        # 적용 대상에서 항상 FAIL 한다 (M3 사용자 결정, CRITICAL FAIL -> M1 HOLD).
+        errors.append(
+            "APPROVAL_PROOF_UNAVAILABLE: no verifiable approval proof exists for this ReleaseManifest "
+            "(approved_by/approval_role strings are metadata, not proof)")
 
         return GateResult(
             self.gate_id, self.name, self.severity,
             GateStatus.PASS if not errors else GateStatus.FAIL,
             diagnostics=errors,
+            metadata={"approval_proof": "UNAVAILABLE"},
         )
 
 
@@ -499,16 +568,65 @@ GATE_REGISTRY: dict[str, type[QualityGate]] = {
 }
 
 
+def _register_approval_gate():
+    """Lazy register ApprovalGate to avoid circular import."""
+    from .approval_gate import ApprovalGate
+    GATE_REGISTRY["ApprovalGate"] = ApprovalGate
+
+
+# Register ApprovalGate lazily
+_register_approval_gate()
+
+
 class QualityGateRunner:
-    """품질 게이트 실행기 — 순차 실행, Critical FAIL 시 중단."""
+    """품질 게이트 실행기 — 순차 실행, fail-closed 판정.
+
+    HOLD 조건 (CALCMATE-FACTORY-M1-GATE-RUNNER-FAIL-CLOSED-01):
+      - CRITICAL 게이트의 FAIL / ERROR / SKIPPED (SKIPPED 예외 없음)
+      - 미등록 게이트 ID (CRITICAL ERROR)
+      - Spec의 필수 게이트 중 실행되지 않은 게이트
+      - 필수 게이트를 확인할 수 없는 상태 (Spec 없음, 필수 목록 산출 실패, 미실행)
+    CRITICAL FAIL / ERROR 는 즉시 중단한다. HIGH 이하의 SKIPPED 는 HOLD 가 아니다.
+    """
+
+    # CRITICAL 게이트에서 HOLD 를 일으키는 상태
+    _CRITICAL_BLOCKING_STATUSES = (GateStatus.FAIL, GateStatus.ERROR, GateStatus.SKIPPED)
 
     def __init__(self, gate_ids: list[str] | None = None):
         self.gate_ids = gate_ids or list(GATE_REGISTRY.keys())
         self._results: list[GateResult] = []
+        self._executed: bool = False
+        self._missing_required: list[str] = []
+        self._required_check_error: str | None = None
+
+    @classmethod
+    def _is_critical_blocking(cls, result: GateResult) -> bool:
+        return (result.severity == GateSeverity.CRITICAL
+                and result.status in cls._CRITICAL_BLOCKING_STATUSES)
+
+    def _check_required_gates(self, context: QualityGateContext) -> None:
+        """Spec의 필수 게이트가 모두 실행됐는지 확인. 확인 불가도 기록한다 (PASS 아님)."""
+        self._missing_required = []
+        self._required_check_error = None
+        spec = getattr(context, "calculator_spec", None)
+        if not spec:
+            self._required_check_error = (
+                "CalculatorSpec not provided: required gates cannot be verified")
+            return
+        try:
+            required = list(get_required_gates_for_spec(spec))
+        except Exception as e:
+            self._required_check_error = f"Required gates could not be determined: {e}"
+            return
+        executed_ids = {r.gate_id for r in self._results}
+        self._missing_required = [g for g in required if g not in executed_ids]
 
     def run(self, context: QualityGateContext) -> list[GateResult]:
-        """모든 게이트 순차 실행. Critical FAIL 시 즉시 중단 (HOLD)."""
+        """모든 게이트 순차 실행. Critical FAIL / ERROR 시 즉시 중단 (HOLD)."""
         self._results = []
+        self._executed = False
+        self._missing_required = []
+        self._required_check_error = None
 
         for gate_id in self.gate_ids:
             gate_class = GATE_REGISTRY.get(gate_id)
@@ -533,19 +651,43 @@ class QualityGateRunner:
 
             self._results.append(result)
 
-            # Critical FAIL 시 즉시 중단
-            if result.is_critical_fail():
+            # Critical FAIL / ERROR 시 즉시 중단 (Critical SKIPPED 는 HOLD 이지만 계속 실행)
+            if result.severity == GateSeverity.CRITICAL and result.status in (
+                    GateStatus.FAIL, GateStatus.ERROR):
                 break
 
+        self._executed = True
+        self._check_required_gates(context)
         return self._results
 
     def has_critical_fail(self) -> bool:
-        return any(r.is_critical_fail() for r in self._results)
+        """CRITICAL 게이트가 FAIL / ERROR / SKIPPED 인 결과가 하나라도 있으면 True."""
+        return any(self._is_critical_blocking(r) for r in self._results)
+
+    def get_missing_required_gates(self) -> list[str]:
+        return list(self._missing_required)
+
+    def get_hold_reasons(self) -> list[str]:
+        """HOLD 사유 목록. 비어 있을 때만 READY/PASS 로 진행할 수 있다."""
+        if not self._executed:
+            return ["Gates not executed"]
+        reasons = [
+            f"CRITICAL gate {r.gate_id}: {r.status.value}"
+            for r in self._results if self._is_critical_blocking(r)
+        ]
+        reasons.extend(f"Required gate not executed: {g}" for g in self._missing_required)
+        if self._required_check_error:
+            reasons.append(self._required_check_error)
+        return reasons
+
+    def is_hold_required(self) -> bool:
+        return bool(self.get_hold_reasons())
 
     def get_results(self) -> list[GateResult]:
         return self._results
 
     def to_dict(self) -> dict:
+        hold_reasons = self.get_hold_reasons()
         return {
             "total_gates": len(self._results),
             "passed": sum(1 for r in self._results if r.status == GateStatus.PASS),
@@ -554,19 +696,23 @@ class QualityGateRunner:
             "not_applicable": sum(1 for r in self._results if r.status == GateStatus.NOT_APPLICABLE),
             "errors": sum(1 for r in self._results if r.status == GateStatus.ERROR),
             "critical_failures": sum(1 for r in self._results if r.is_critical_fail()),
-            "hold_required": self.has_critical_fail(),
+            "critical_blocking": sum(1 for r in self._results if self._is_critical_blocking(r)),
+            "missing_required_gates": list(self._missing_required),
+            "hold_reasons": hold_reasons,
+            "hold_required": bool(hold_reasons),
             "results": [r.to_dict() for r in self._results],
         }
 
     def to_summary_json(self) -> dict:
-        """CI artifact용 요약 JSON 생성."""
+        """CI artifact용 요약 JSON 생성. HOLD 조건이 있으면 PASS 가 될 수 없다."""
         overall_status = "PASS"
-        if self.has_critical_fail():
-            overall_status = "FAIL"
-        elif any(r.status == GateStatus.FAIL for r in self._results):
+        if any(r.status == GateStatus.FAIL for r in self._results):
             overall_status = "FAIL"
         elif any(r.status == GateStatus.ERROR for r in self._results):
             overall_status = "ERROR"
+        elif self.is_hold_required():
+            # FAIL/ERROR 결과는 없지만 HOLD: CRITICAL SKIPPED, 필수 게이트 누락, 확인 불가
+            overall_status = "HOLD"
 
         return {
             "status": overall_status,
@@ -576,6 +722,17 @@ class QualityGateRunner:
 
 
 def get_required_gates_for_spec(spec: Any) -> list[str]:
-    """CalculatorSpec의 tier/risk/complexity에 따른 필수 게이트 목록 반환."""
+    """CalculatorSpec의 tier/risk/complexity에 따른 필수 게이트 목록 반환.
+
+    Evidence가 필수인 Spec(RiskComplexityMatrix.requires_evidence)에는 Evidence 검증 상태를
+    확인하는 ApprovalGate를 EvidenceGate 바로 뒤에 한 번만 추가한다 (M2). Evidence가 필수가
+    아니면 매트릭스 결과를 그대로 반환한다. RiskComplexityMatrix 정책 자체는 바꾸지 않는다.
+    """
     from modules.factory.schemas import RiskComplexityMatrix, CalculatorTier, RiskLevel, ComplexityLevel
-    return RiskComplexityMatrix.get_required_gates(spec.tier, spec.risk_level, spec.complexity_level)
+    gates = list(RiskComplexityMatrix.get_required_gates(spec.tier, spec.risk_level, spec.complexity_level))
+    if RiskComplexityMatrix.requires_evidence(spec.tier, spec.risk_level) and "ApprovalGate" not in gates:
+        if "EvidenceGate" in gates:
+            gates.insert(gates.index("EvidenceGate") + 1, "ApprovalGate")
+        else:
+            gates.append("ApprovalGate")
+    return gates
