@@ -70,6 +70,13 @@ def test_github_io_url_builder_removed():
 
 
 # TEST-07 — deploy_app() 반환값(= repo.publish()에 저장되는 값) 계약
+@pytest.fixture(autouse=True)
+def _unfrozen(tmp_path, monkeypatch):
+    # M4-c: deploy_app이 진입 시 배포 동결을 직접 확인하므로, URL 계약만 보는 이 파일은
+    # 실제 저장소 표식과 무관하게 tmp 경로의 '표식 없음'으로 고정한다.
+    monkeypatch.setattr("modules.deploy_freeze.DEFAULT_MARKER", tmp_path / "no-freeze")
+
+
 @pytest.fixture
 def fake_git(monkeypatch):
     calls = []

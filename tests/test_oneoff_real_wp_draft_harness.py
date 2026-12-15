@@ -118,7 +118,9 @@ def make_test_resolve_fn(test_cfg: dict, identifier: dict):
     않는다 — modules.publisher.publish()만 직접 사용한다. mode="publish"는
     이 harness에서 명시적으로 거부한다(draft 전용 harness)."""
 
-    def _resolve(mode: str):
+    def _resolve(mode: str, topic_id=None):
+        # production execute_due_oneoff()는 resolve_fn(mode, topic_id)로 호출한다(d7949d5).
+        # 이 harness는 topic 선택을 쓰지 않으므로 topic_id는 받기만 하고 사용하지 않는다.
         if mode not in ("draft", "publish"):
             raise ValueError(f"허용되지 않는 mode: {mode!r}")
         if mode != "draft":

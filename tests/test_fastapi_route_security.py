@@ -154,6 +154,23 @@ EXPECTED_WRITE_ROUTES = frozenset({
     ("/api/calculators/{slug}/delete/confirm", "POST"),
     ("/api/calculators/{slug}/delete/prepare", "POST"),
     ("/api/calculators/{slug}/status", "POST"),
+    # CALCMATE-CQ05(2026-10-17 사용자 승인): 계산기 품질강화 쓰기 route 5개 — 전부 require_admin()
+    # 뒤에 있고 HARDEN-01(localhost Host/Origin guard)을 거친다(이제 97개). 관리자 권한은 이 파일이 아니라
+    # 각 기능 테스트(401/403)가 검증한다.
+    # - Mode A 미리보기 formula 확정: body 없음, 서버가 Job의 formula를 재검증해 in-memory Job 결과에만
+    #   확정 이력을 남긴다(DB·Registry 쓰기 없음, 저장된 Job 거부). tests/test_mode_a_formula_confirm.py
+    ("/api/calculators/generate/preview/{job_id}/confirm-formula", "POST"),
+    # - 고아 복구 prepare: 쓰기 없는 진단, 판정을 모두 통과할 때만 1회용 토큰(120초). tests/test_orphan_recovery.py
+    ("/api/calculators/orphan-recovery/prepare/{slug}", "POST"),
+    # - 고아 복구 confirm: 토큰·confirm_slug·관리자 지정 tier 확인 → 잠금 안 재진단·fingerprint 비교 →
+    #   v3에 HOLD 엔트리 1개만 기록(DB·템플릿·registry_auto 무변경). tests/test_orphan_recovery.py
+    ("/api/calculators/orphan-recovery/confirm/{slug}", "POST"),
+    # - 저장된 Mode A formula 재확정: body formula_sha256이 현재 formula 해시와 일치해야 하고 HOLD 엔트리에만
+    #   확정 이력을 기록(status 무변경). 해시 일치는 사람 검토의 증명이 아니다. tests/test_cq05_safe_batch.py
+    ("/api/calculators/{slug}/formula/confirm", "POST"),
+    # - 빈 체크리스트 재생성: 체크리스트가 빈 HOLD 엔트리에만 미체크 항목을 생성, 기존 항목은 덮어쓰지
+    #   않고 거부. tests/test_cq05_safe_batch.py
+    ("/api/calculators/{slug}/checklist/regenerate", "POST"),
     # Scheduler (oneoff / webapp / content-sync 복구 / run-one / planner / topic reconciliation)
     ("/api/scheduler/blog/oneoff", "POST"),
     ("/api/scheduler/blog/run-once/oneoff", "POST"),
@@ -242,7 +259,7 @@ def test_actual_write_surface_matches_expected_exactly():
 
 
 def test_exactly_ten_write_routes_exist():
-    assert len(write_routes(_app())) == 92
+    assert len(write_routes(_app())) == 97  # CQ05 쓰기 route 5개 추가(92 → 97)
 
 
 # ── §4: PUT/DELETE는 전체 API에 단 하나도 없어야 한다 ───────────────────────
@@ -319,10 +336,14 @@ def test_calculator_has_only_the_formula_promote_checklist_and_generate_write_ro
         ("/api/calculators/generate/contract/{job_id}/save", "POST"),
         # SMALL-GAPS-02: Mode A 생성 → 검토 → 저장/폐기(require_admin)
         ("/api/calculators/generate/preview", "POST"),
+        ("/api/calculators/generate/preview/{job_id}/confirm-formula", "POST"),  # CQ05
         ("/api/calculators/generate/preview/{job_id}/discard", "POST"),
         ("/api/calculators/generate/preview/{job_id}/save", "POST"),
+        ("/api/calculators/orphan-recovery/confirm/{slug}", "POST"),  # CQ05
+        ("/api/calculators/orphan-recovery/prepare/{slug}", "POST"),  # CQ05
         ("/api/calculators/{slug}/build", "POST"),
         ("/api/calculators/{slug}/checklist", "PATCH"),
+        ("/api/calculators/{slug}/checklist/regenerate", "POST"),  # CQ05
         ("/api/calculators/{slug}/content/body", "POST"),
         ("/api/calculators/{slug}/content/faq", "POST"),
         ("/api/calculators/{slug}/content/generate", "POST"),
@@ -332,6 +353,7 @@ def test_calculator_has_only_the_formula_promote_checklist_and_generate_write_ro
         ("/api/calculators/{slug}/delete/prepare", "POST"),  # GAP-02
         ("/api/calculators/{slug}/deploy", "POST"),
         ("/api/calculators/{slug}/formula", "PATCH"),
+        ("/api/calculators/{slug}/formula/confirm", "POST"),  # CQ05
         ("/api/calculators/{slug}/promote", "POST"),
         ("/api/calculators/{slug}/review/approve", "POST"),
         ("/api/calculators/{slug}/review/unapprove", "POST"),

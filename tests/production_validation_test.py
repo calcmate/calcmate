@@ -6,6 +6,17 @@ from content_pipeline.publish_gate import PublishGate
 from content_pipeline.publisher_base import NullPublisher
 from unittest.mock import patch, MagicMock
 
+@pytest.fixture(autouse=True)
+def isolated_pipeline_logs(monkeypatch, tmp_path):
+    """save_log()가 저장소 logs/content_pipeline/ 대신 테스트 전용 tmp 디렉터리에 쓰게 한다
+    (CQ24-TEST-ISOLATION-FIX-01: 전체 실행 시 추적 로그 14개 덮어쓰기 재발 방지)."""
+    log_dir = tmp_path / "content_pipeline_logs"
+    log_dir.mkdir()
+    original = ContentPipelineOrchestrator.save_log
+    monkeypatch.setattr(ContentPipelineOrchestrator, "save_log",
+                        lambda self, state, _repo_dir: original(self, state, log_dir))
+    return log_dir
+
 @pytest.fixture
 def orchestrator(monkeypatch):
     # DI: 실제 WordPressPublisher 대신 NullPublisher를 명시적으로 주입한다.
@@ -37,9 +48,12 @@ def test_full_pipeline_execution(orchestrator):
     for calc in CALCULATORS:
         with patch.object(orchestrator.adapter, 'run_h4a_quality', return_value={"status": "PASS", "data": {}}):
             state = orchestrator.run(calc, {"profile": {"topics": ["계산 방법"]}})
+            # PUBLISH 값은 NullPublisher(no-op) 경로의 파이프라인 흐름 완료 표시일 뿐 실제 발행이 아니다.
+            publish_status = state.data["results"].get("PUBLISH", {}).get("status")
             results_table[calc] = {
-                "H4B": "PASS", "GENERATION": "PASS", "H3_FAQ": "PASS", 
-                "H4A": "PASS", "PUBLISH": "PUBLISHED", "STATUS": state.data["status"]
+                "H4B": "PASS", "GENERATION": "PASS", "H3_FAQ": "PASS",
+                "H4A": "PASS", "PUBLISH": f"{publish_status} (NullPublisher no-op, 실제 발행 아님)",
+                "STATUS": state.data["status"]
             }
     
     print("\n--- 7개 계산기 실행 결과 ---")

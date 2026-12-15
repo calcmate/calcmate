@@ -4,11 +4,16 @@ tests/test_topic_generation_request.py
 CALCMATE-AUTO-CONTENT-TOPIC-IMPLEMENT-02 — TopicGenerationRequest
 validation/adapter 계약 검증.
 
-전부 production config(load_config())의 실제 DB를 READ-ONLY로만 조회한다
-(calculator_id 존재 확인/slug 충돌 확인). 어떤 테스트도 calculators/
-blog_articles/Golden10을 수정하지 않으며, WordPress를 호출하지 않는다
+R30: 운영 config(load_config())·운영 DB를 쓰지 않는다. 모듈 전용 임시 디렉터리의
+테스트 SQLite DB(DB_ADAPTER=dual → calculators는 CalculatorSQLiteFirstAdapter,
+blog_articles는 SQLiteFirstAdapter 경로)에 테스트 코드가 직접 만든 최소 행만 넣고
+조회한다. 시드는 SQLiteAdapter로 테스트 DB에만 쓰므로 Sheets 백업·큐 기록이 없다.
+조회는 SQLite만 읽는다(Sheets 생성자는 지연 연결이며 conftest가 실제 연결을 차단).
+실제 data/sync/pending_sync.json은 autouse fixture로 임시 파일로 격리한다.
+어떤 테스트도 Golden10을 수정하지 않으며, WordPress를 호출하지 않는다
 (modules.publisher는 이 파일에서 import하지 않는다).
 """
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -17,7 +22,8 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from modules.config_loader import load_config
+import adapters.db.dual_adapter as dual_adapter_module
+from adapters.db.sqlite_adapter import SQLiteAdapter
 from modules.topic_generation_request import (
     TopicGenerationRequest,
     build_generation_post,
@@ -27,14 +33,43 @@ from content.blog import GOLDEN_10
 from modules.blog_scheduler_adapter import BlogScheduleRequest
 
 
+# 테스트 전용 계산기 행(운영 데이터 복사 아님). generic slug는 example_builder
+# PROVIDERS에 없는 값, severance-pay는 등록된 provider 검증용이다.
+_TEST_CALCULATORS = (
+    {"id": "calc_r30_generic_001", "slug": "r30-test-generic-calculator",
+     "name": "R30 테스트 계산기", "category": "테스트", "status": "active", "faq": "[]"},
+    {"id": "calc_r30_severance_001", "slug": "severance-pay",
+     "name": "퇴직금 계산기(테스트)", "category": "테스트", "status": "active", "faq": "[]"},
+)
+
+
+@pytest.fixture(autouse=True)
+def _isolate_sync_queue_file(tmp_path, monkeypatch):
+    """enqueue_sync/retry 경로가 실제 data/sync/pending_sync.json에 닿지 않도록 격리한다."""
+    monkeypatch.setattr(dual_adapter_module, "_SYNC_QUEUE_PATH", tmp_path / "pending_sync.json")
+
+
 @pytest.fixture(scope="module")
-def cfg():
-    return load_config()
+def cfg(tmp_path_factory):
+    root = tmp_path_factory.mktemp("topic_generation_request")
+    test_cfg = {"_root": str(root), "SQLITE_PATH": "test_topic_generation_request.db",
+                "DB_ADAPTER": "dual"}
+    sqlite = SQLiteAdapter(test_cfg)
+    for row in _TEST_CALCULATORS:
+        sqlite.insert("calculators", dict(row))
+    conn = sqlite3.connect(str(root / test_cfg["SQLITE_PATH"]))
+    try:
+        # 비어 있는 blog_articles(slug 충돌 없음) — 테이블 부재 은폐 동작에 기대지 않는다.
+        conn.execute('CREATE TABLE IF NOT EXISTS "blog_articles" ("article_id" TEXT, "slug" TEXT)')
+        conn.commit()
+    finally:
+        conn.close()
+    return test_cfg
 
 
 @pytest.fixture(scope="module")
 def real_calculator_id(cfg):
-    """DB에 실제로 존재하는 calculator_id 1개(READ-ONLY 조회만)."""
+    """테스트 DB에 존재하는 calculator_id 1개(READ-ONLY 조회만)."""
     from adapters.db.factory import get_calculator_storage_adapter
     rows = get_calculator_storage_adapter(cfg).get_all("calculators")
     assert rows, "테스트 전제 조건: calculators 테이블에 최소 1건이 있어야 한다"

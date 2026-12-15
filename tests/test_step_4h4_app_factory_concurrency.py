@@ -89,7 +89,10 @@ class _FakeTplRepo:
 def _gen_app(name):
     """generate_app()을 실제로 호출하되 _chat만 mock — AI 호출 없음."""
     from modules.app_factory import generate_app
-    return generate_app(CFG, name, category="세금/세법", desc="설명", tier=2)
+    app = generate_app(CFG, name, category="세금/세법", desc="설명", tier=2)
+    # CQ-05 Mode A Hard-Gate 통과용 fixture — 이 파일은 락·동시성만 검증한다.
+    app["formula_status"] = "operator_confirmed"
+    return app
 
 
 def _setup(monkeypatch, tmp_path, chat_mock=True):
@@ -123,7 +126,7 @@ def _setup(monkeypatch, tmp_path, chat_mock=True):
     return reg_dir, shared_rows, fake_db
 
 
-def _barrier_wrapped_yaml_dump(n: int = 2, timeout: float = 5):
+def _barrier_wrapped_yaml_dump(n: int = 2, timeout: float = 5, broken: list = None):
     """_write_registry_v3()는 "읽기(load_registry_v3) → dict 병합 → yaml.dump →
     write_text"를 한 번의 함수 호출 안에서 순서대로 수행한다. yaml.dump() 직전에
     barrier로 두 스레드를 동기화하면, "둘 다 상대의 아직 반영되지 않은 상태를
@@ -145,10 +148,46 @@ def _barrier_wrapped_yaml_dump(n: int = 2, timeout: float = 5):
             first_time = tid not in arrived
             arrived.add(tid)
         if first_time:
-            barrier.wait()
+            try:
+                barrier.wait()
+            except threading.BrokenBarrierError:
+                # CQ05-D3: broken 목록을 넘긴 테스트는 동기화 실패를 기록만 하고 판정을 따로 한다
+                # (예외가 _write_registry_v3 안에서 "v3 기록 실패"로 삼켜져 저장 실패로 위장되지 않게).
+                if broken is None:
+                    raise
+                broken.append("yaml.dump")
         return orig_dump(data, *a, **k)
 
     return wrapper
+
+
+def _sync_first_get_all(monkeypatch, n: int = 2, timeout: float = 5, broken: list = None):
+    """CQ05-D3(R1): 각 스레드의 첫 calc_repo.get_all()(= _save_app_locked의 중복 확인 읽기) 직후에
+    barrier로 맞춘다. 두 요청이 모두 "빈 DB"를 확인한 뒤에야 DB 쓰기로 진행하게 강제하는 것이다.
+    이 지점을 맞추지 않으면 한쪽이 상대의 DB 저장 뒤에 중복 확인을 하는 순서가 생기고, 그때는
+    CQ-05 C안(고아 의심 레코드 저장 거부)이 정상적으로 동작해 TOCTOU 재현 자체가 성립하지 않는다.
+    barrier 실패는 예외로 올리지 않고 broken에 기록한다 — get_all 예외는 _save_app_locked가
+    "기존 계산기 조회 실패"로 바꿔 돌려주므로, 올리면 저장 실패로 위장된다."""
+    barrier = threading.Barrier(n, timeout=timeout)
+    lock = threading.Lock()
+    arrived = set()
+    base = af.CalculatorRepository
+
+    class _SyncedRepo(base):
+        def get_all(self):
+            rows = super().get_all()
+            tid = threading.get_ident()
+            with lock:
+                first_time = tid not in arrived
+                arrived.add(tid)
+            if first_time:
+                try:
+                    barrier.wait()
+                except threading.BrokenBarrierError:
+                    broken.append("get_all")
+            return rows
+
+    monkeypatch.setattr(af, "CalculatorRepository", _SyncedRepo)
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -156,14 +195,21 @@ def _barrier_wrapped_yaml_dump(n: int = 2, timeout: float = 5):
 # ══════════════════════════════════════════════════════════════════════════
 
 def test_race_without_lock_causes_duplicate_db_rows_and_lost_registry_entry(tmp_path, monkeypatch):
+    """목적: 락이 없는 _save_app_locked()의 TOCTOU 시연(제품 불변 조건은 아래 lock 테스트가 검증).
+    재현 조건: 두 요청이 모두 중복 확인에서 빈 DB를 본 뒤 쓰기로 진행한다(get_all 직후 barrier).
+    이 순서에서는 고아 차단(C안) 경로에 들어가지 않으므로 C안 동작은 그대로다.
+    동기화가 깨지면 저장 결과로 판정하지 않고 동기화 실패로 테스트를 실패시킨다."""
     reg_dir, shared_rows, fake_db = _setup(monkeypatch, tmp_path)
+    broken = []
     # Step A(registry_auto.yaml 스테이징)는 이 테스트의 관심사가 아니므로 no-op 처리해,
     # yaml.dump barrier가 오직 Step B(_write_registry_v3)의 쓰기 직전에서만 동기화되게 한다.
     monkeypatch.setattr(registry_loader, "add_auto_entry", lambda *a, **k: None)
-    monkeypatch.setattr(yaml, "dump", _barrier_wrapped_yaml_dump())
+    monkeypatch.setattr(yaml, "dump", _barrier_wrapped_yaml_dump(broken=broken))
 
     appA = _gen_app("동시생성 계산기A")
     appB = _gen_app("동시생성 계산기B")
+    # generate_app()도 메인 스레드에서 get_all()을 부르므로, 동기화는 앱 생성이 끝난 뒤에 건다.
+    _sync_first_get_all(monkeypatch, broken=broken)
 
     results = {}
 
@@ -176,6 +222,8 @@ def test_race_without_lock_causes_duplicate_db_rows_and_lost_registry_entry(tmp_
     tB.start()
     tA.join(timeout=10)
     tB.join(timeout=10)
+    assert not tA.is_alive() and not tB.is_alive(), "스레드가 끝나지 않음"
+    assert broken == [], f"동기화(barrier) 실패 — 재현 조건이 성립하지 않아 저장 결과로 판정하지 않음: {broken}"
 
     ok_a, msg_a = results["A"]
     ok_b, msg_b = results["B"]
@@ -307,11 +355,10 @@ def test_lock_serializes_concurrent_different_slugs_both_succeed_independently(t
     assert slugs_in_db == ["indep-a", "indep-b"]
 
 
-def test_lock_does_not_break_step4h3_orphan_self_heal_on_retry(tmp_path, monkeypatch):
-    """Test C(§4): 첫 저장이 Registry 기록 단계에서 실패해 고아(DB만 존재)가
-    생겨도, 락이 추가된 뒤에도 STEP 4-H-3의 자동 정리가 그대로 동작해 동일
-    slug로 재시도하면 정상 복구되어야 한다(순차 호출 — 락이 재진입 문제를
-    일으키지 않는지도 함께 확인)."""
+def test_lock_retry_after_registry_failure_is_blocked_without_cleanup(tmp_path, monkeypatch):
+    """Test C(§4), CQ-05 C안 반영: 첫 저장이 Registry 기록 단계에서 실패해 고아(DB만
+    존재)가 생기면, 동일 slug 재시도는 자동 정리 없이 거부되고 행은 1개 그대로 남는다
+    (중복 생성 없음). 순차 호출로 락 재진입 문제가 없는지도 함께 확인."""
     reg_dir, shared_rows, fake_db = _setup(monkeypatch, tmp_path)
 
     call_count = {"n": 0}
@@ -335,12 +382,12 @@ def test_lock_does_not_break_step4h3_orphan_self_heal_on_retry(tmp_path, monkeyp
 
     app2 = _gen_app("재시도계산기 재생성")
     ok2, msg2 = save_app(CFG, app2, slug="retry-after-fail-calc")
-    assert ok2 is True, msg2
+    assert ok2 is False and "고아 의심" in msg2
 
     rows_after = [r for r in shared_rows.values() if r.get("slug") == "retry-after-fail-calc"]
-    assert len(rows_after) == 1, "고아가 정리되고 새로 하나만 남아야 한다(중복 아님)"
-    assert rows_after[0]["name"] == "재시도계산기 재생성"
+    assert len(rows_after) == 1, "원본 고아 1개만 남아야 한다(삭제·중복 없음)"
+    assert rows_after[0]["name"] == "재시도계산기"
 
-    yaml_files = list(reg_dir.glob("*_af.yaml"))
-    data = yaml.safe_load(yaml_files[0].read_text(encoding="utf-8"))
-    assert "retry-after-fail-calc" in data
+    for f in reg_dir.glob("*_af.yaml"):
+        data = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+        assert "retry-after-fail-calc" not in data

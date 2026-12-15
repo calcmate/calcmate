@@ -106,17 +106,21 @@ def _patch_common(monkeypatch, fake_db, shared_rows, v3_slugs, write_v3_ok=True,
 
 def _gen_app(monkeypatch, name):
     monkeypatch.setattr(af, "_chat", _capture_chat([]))
-    return generate_app(CFG, name, category="세금/세법", desc="설명", tier=2)
+    app = generate_app(CFG, name, category="세금/세법", desc="설명", tier=2)
+    # CQ-05 Mode A Hard-Gate(formula 있으면 operator_confirmed 필요) 통과용 fixture.
+    # 이 파일은 저장 이후 단계(고아·중복·체크리스트)를 검증하므로 확정 상태를 흉내만 낸다.
+    app["formula_status"] = "operator_confirmed"
+    return app
 
 
 # ══════════════════════════════════════════════════════════════════════════
 # P0-1: 고아 레코드(DB에만 존재) 자동 정리
 # ══════════════════════════════════════════════════════════════════════════
 
-def test_orphan_db_only_record_is_auto_cleaned_and_retry_succeeds(monkeypatch):
-    """재현: 이전 시도가 DB(calculators+app_templates)에는 저장됐지만 v3
-    Registry에는 없는 상태(고아). 수정 후: 동일 slug 재시도 시 고아를 자동
-    정리하고 정상적으로 새로 저장되어야 한다(기존엔 '이미 등록됨(DB)'로 영구 차단)."""
+def test_orphan_db_only_record_is_blocked_without_auto_cleanup(monkeypatch):
+    """CQ-05 C안(2026-10-17): DB(calculators+app_templates)에는 있지만 v3 Registry에
+    없는 고아 의심 레코드는 더 이상 자동 삭제하지 않는다. 동일 slug 재시도는 거부되고
+    원본은 그대로 보존된다 — 복구는 관리자 orphan-recovery 경로(tests/test_orphan_recovery.py)."""
     fake_db = _FakeDb()
     shared_rows = {
         "calc_orphan": {
@@ -133,14 +137,12 @@ def test_orphan_db_only_record_is_auto_cleaned_and_retry_succeeds(monkeypatch):
 
     ok, msg = save_app(CFG, app, slug="orphan-calc")
 
-    assert ok, msg
-    assert ("app_templates", "tpl_orphan") in fake_db.deleted
-    assert "calc_orphan" not in shared_rows
-    assert any(
-        r["slug"] == "orphan-calc" and r["name"] == "새 이름 계산기"
-        for r in shared_rows.values()
-    )
-    assert saved_checklists, "고아 정리 후에도 정상적으로 checklist 단계까지 도달해야 한다"
+    assert not ok
+    assert "고아 의심" in msg and "자동 삭제하지 않습니다" in msg
+    assert fake_db.deleted == []
+    assert shared_rows["calc_orphan"]["name"] == "이전 시도(고아)"
+    assert [r for r in shared_rows.values() if r["slug"] == "orphan-calc"] == [shared_rows["calc_orphan"]]
+    assert saved_checklists == []
 
 
 def test_genuine_duplicate_slug_still_rejected_without_cleanup(monkeypatch):
@@ -191,9 +193,9 @@ def test_registry_load_failure_skips_orphan_cleanup_conservatively(monkeypatch):
     assert "calc_x" in shared_rows
 
 
-def test_orphan_cleanup_failure_returns_clear_error_and_does_not_proceed(monkeypatch):
-    """고아 정리 자체가 실패하면(예: DB 삭제 권한 오류) 저장을 계속 진행하지
-    않고 명확한 에러로 중단해야 한다(부분 상태가 더 꼬이는 것을 방지)."""
+def test_orphan_block_never_attempts_delete(monkeypatch):
+    """CQ-05 C안: 삭제를 아예 시도하지 않으므로, 삭제가 실패하는 DB에서도 같은
+    고아 차단 메시지로 중단되고 원본은 그대로 보존된다."""
     class _BoomDb(_FakeDb):
         def delete(self, table, id_):
             raise RuntimeError("delete denied")
@@ -211,8 +213,9 @@ def test_orphan_cleanup_failure_returns_clear_error_and_does_not_proceed(monkeyp
     ok, msg = save_app(CFG, app, slug="orphan-calc-2")
 
     assert not ok
-    assert "정리" in msg or "자동 정리" in msg
-    assert "calc_orphan2" in shared_rows  # 정리 실패 시 원본은 그대로 보존
+    assert "고아 의심" in msg and "자동 삭제하지 않습니다" in msg
+    assert fake_db.deleted == []
+    assert "calc_orphan2" in shared_rows
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -352,11 +355,10 @@ def test_promote_to_ready_is_blocked_after_checklist_fallback(tmp_path, monkeypa
     assert checklist[0]["checked"] is False
 
 
-def test_promote_to_ready_empty_checklist_bypass_still_exists_by_design(tmp_path, monkeypatch):
-    """대조군: promote_to_ready() 자체는 이번 STEP에서 변경하지 않았으므로,
-    review_checklist가 정말로 빈 배열([])이면 여전히(기존 동작 그대로) 검사
-    없이 승격된다 — 바로 이 취약점을 save_app() 쪽 폴백으로 막았다는 것을
-    보여주는 대조 테스트(회귀 방지: promote_to_ready()를 몰래 바꾸지 않았음을 증명)."""
+def test_promote_to_ready_rejects_empty_checklist(tmp_path, monkeypatch):
+    """CQ05-B1(2026-10-17 승인): 예전에는 review_checklist가 빈 배열([])이면 검사 없이
+    승격됐다(이 테스트가 그 우회를 대조군으로 기록했음). 이제 빈 체크리스트는 READY 승격을
+    거부하고 파일도 바꾸지 않는다. 이미 READY인 엔트리는 별도 테스트에서 그대로 둔다."""
     import modules.registry_loader as registry_loader
 
     reg_dir = tmp_path / "registry"
@@ -374,6 +376,8 @@ def test_promote_to_ready_empty_checklist_bypass_still_exists_by_design(tmp_path
     monkeypatch.setattr(af, "_REG_DIR", reg_dir)
     registry_loader.invalidate()
 
+    before = (reg_dir / "labor_af.yaml").read_bytes()
     ok, msg = promote_to_ready("empty-checklist-calc")
 
-    assert ok is True  # promote_to_ready() 자체의 기존 동작은 의도적으로 그대로 둠(지시서 §4/§9)
+    assert ok is False and "체크리스트가 비어" in msg
+    assert (reg_dir / "labor_af.yaml").read_bytes() == before
