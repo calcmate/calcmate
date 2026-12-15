@@ -10,7 +10,7 @@
   "bmi-calculator/script.js": "279f72308820a54d61652519cef72e33188d8fba",
   "bmi-calculator/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
   "four-insurances/index.html": "c7e9144faa39e8f30c95755afaa878d03fd60f04",
-  "four-insurances/script.js": "7d644e01ba3656296efe972b604e3359f221593a",
+  "four-insurances/script.js": "89f95bfbd052efdf992acb247621c79f8bb4a461",
   "four-insurances/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
   "freelancer-tax-3p3/index.html": "2823fb25da86a73d1fea35609c4160c453150275",
   "freelancer-tax-3p3/script.js": "ec43186408e51ea6a31529c536cb391bf804fce9",
@@ -44,6 +44,6 @@
   "자동차_취등록세_계산기/script.js": "6bdcf51a4644f68543a88b60511a296263bee5b3",
   "자동차_취등록세_계산기/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a"
  },
- "commit": "2174927cb624450ab45aef126e82226cb6646d58",
+ "commit": "aec1ffcbc0cb2de4a6a4ce5faf7b40d0c959ed47",
  "schema": 1
 }
