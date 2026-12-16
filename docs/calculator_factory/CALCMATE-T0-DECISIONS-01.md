@@ -276,6 +276,8 @@ T1을 T1-A와 T1-B로 나눈다. 두 단계 모두 별도 구현 승인이 필�
 | 2026-12-16 | 사전 기존 실패 `test_production_registry_files_unchanged` 수정: 레지스트리 파일 수 10개에 맞춰 기대값 11→10. 테스트 32 passed. 다음 T1-A 슬라이스 범위 결정: Slice 5 엔진 간 데이터 계약 정리(8-7). 구현은 별도 승인 대기 | ADOPTED — T1-A 진행 |
 | 2026-12-16 | T1-A Slice 5 착수(승인): READ_ONLY 데이터 계약 대조 보고서 `CALCMATE-T1A-SLICE5-DATA-CONTRACT-COMPARISON-01.md` 작성(M1~M9), `_check_js_syntax`를 `js_node_runner.run_node_harness(check=True)` 경로로 통합(8-8) | ADOPTED — T1-A 진행 |
 | 2026-12-16 | T1-A Slice 5 M5 shim 적용(승인): `CODE_BASED_SMOKE_INPUTS`에 3개 대표 입력 추가, 5개 코드 기반 계산기 모두 pre-build QA Step 6 실제 JS PASS 확인(8-10) | ADOPTED — T1-A 진행 |
+| 2026-12-16 | T1-A Slice 5 커밋·PR(승인): `78c4e00` 커밋, 브랜치 `t1a/slice5-data-contract`, PR #48 생성(8-11) | ADOPTED — T1-A 진행 |
+| 2026-12-16 | T1-A Slice 6 READ_ONLY 조사: 콘텐츠 엔진 ↔ 검증 계산 결과 연결 구조 보고서 작성(S6-1~S6-7), 구현은 미승인(8-12) | ADOPTED — T1-A 진행 |
 
 ---
 
@@ -360,4 +362,20 @@ T1-A 슬라이스 진행 상황을 기록한다. 각 슬라이스는 별도 승�
 - 확인: 배포 `_site` 산출물과 v3 `input_labels`/`output_labels`로 `pre_build_qa()`를 실행한 결과, 5개 코드 기반 계산기(`unemployment-benefit`, `real-estate-brokerage-fee`, `annual-leave-allowance`, `annual-leave-remaining`, `freelancer-tax-3p3`) 모두 Step 6 `passed=True, skipped=False`, 실제 JS 계산(예: brokerage_fee=180000, total_days=15/remaining_days=10, withholding_tax=33000/net_income=967000)으로 PASS했다. Step 7도 5개 모두 PASS.
 - 기존 테스트: `test_pre_build_qa_step06_bool.py`, `test_pre_build_qa_same_artifact.py`, `test_step28_208_code_based_checklist.py`, `test_t1a_actual_js_qa_five_code_based.py` → 73 passed, 1 warning.
 - 계산 공식·요율·Registry·DB·Contract 파일·운영 JS 변경 없음. 커밋·PR은 별도 승인 사항이다.
+
+### 8-11. Slice 5 커밋·PR (2026-12-16)
+
+- 승인: 사용자 승인("제안대로 진행")으로 Slice 5 변경 커밋·PR 생성.
+- 커밋: `78c4e00` — `modules/js_node_runner.py`, `modules/review_center.py`, `docs/calculator_factory/CALCMATE-T0-DECISIONS-01.md`, `docs/calculator_factory/CALCMATE-T1A-SLICE5-DATA-CONTRACT-COMPARISON-01.md` (4 files, 192 insertions, 38 deletions).
+- 브랜치: `t1a/slice5-data-contract` (master의 T1-A Slice 1~4 로컬 커밋 4개 포함).
+- PR: #48 `feat(t1a): align T1-A slice 5 engine data contracts` (base `master`).
+- 기존 dirty·untracked 파일은 stage하지 않았다.
+
+### 8-12. Slice 6 READ_ONLY 조사 — 콘텐츠 엔진 ↔ 검증 계산 결과 연결 구조 (2026-12-16)
+
+- 승인: 사용자 승인("제안대로 진행")으로 Slice 6 READ_ONLY 조사 수행. 구현은 미승인.
+- 보고서: `docs/calculator_factory/CALCMATE-T1A-SLICE6-CONTENT-ENGINE-CONNECTION-READONLY-01.md`.
+- 확인: 생산자 `content/calculator/example_builder.py::build_example_context`(provider 15개: Node 러너 11개, Python formula 4개), 소비자 `writer.py`·`prompt.py`·`content_integrity.check_g_calc`·`build_content_observation`·`content/blog/writer.py`·`calculator_wp_publish.py`·`calculator_service.py`·`topic_generation_request.py`.
+- 공백 S6-1~S6-7 기록: `content_pipeline` 레거시 스키마 이중화, formula 기반 4개 provider(운영 JS 미사용), `_provide_freelancer_tax_3p3` docstring 불일치, FAQ 단독 생성 경로 `example_context` 미전달, `engine.hash`/`input_fingerprint` 미연결, 결과 키 부분 선택·반올림 혼용, 요율표 이중화.
+- 코드·데이터·Registry·DB·Contract·운영 JS 변경 없음. 후속 구현은 별도 승인 사항이다.
 
