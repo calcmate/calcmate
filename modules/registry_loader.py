@@ -12,6 +12,7 @@
 app_generator / calculator_pipeline / publish_quality 세 로더가 이 함수에 위임(단일 소스).
 """
 from pathlib import Path
+import copy
 
 _BASE = Path(__file__).resolve().parent.parent
 _CURATED_PATH = _BASE / "docs" / "legal_basis.master.yaml"
@@ -207,16 +208,12 @@ def resolve(slug: str, force: bool = False) -> dict | None:
       채우는 데만 사용한다. v2에 이미 값이 있는 필드는 덮어쓰지 않는다.
     - 원본 캐시를 변경하지 않도록 복사본을 반환한다. 신구조와 구구조 모두에 slug가 없으면 None.
     """
-    import copy
-
     v2_entry = load_registry(force=force).get(slug)
     v3_entry = load_registry_v3(force=force).get(slug)
     if v2_entry is None and v3_entry is None:
         return None
 
     out: dict = copy.deepcopy(v2_entry) if isinstance(v2_entry, dict) else {}
-    if not isinstance(out, dict):
-        out = {}
 
     # 법령 마스터 필드는 v2에 비어 있는 항목만 채운다(v2 우선).
     if isinstance(v3_entry, dict):
@@ -233,10 +230,6 @@ def resolve(slug: str, force: bool = False) -> dict | None:
             if key not in out or _is_empty_value(out.get(key)):
                 out[key] = copy.deepcopy(value)
 
-    if "slug" not in out and isinstance(v3_entry, dict) and "slug" in v3_entry:
-        out["slug"] = copy.deepcopy(v3_entry["slug"])
-    if "slug" not in out and isinstance(v2_entry, dict) and "slug" in v2_entry:
-        out["slug"] = copy.deepcopy(v2_entry["slug"])
     return out
 
 
