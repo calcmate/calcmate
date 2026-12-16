@@ -48,6 +48,12 @@ CODE_BASED_SLUGS = frozenset({
     "four-insurances",
     "연말정산_환급액_계산기",
     "육아휴직_급여_계산기",
+    # T1-A: custom JS 계산기 5종 — 실제 계산은 _compute_js() slug 조건부 분기.
+    "unemployment-benefit",
+    "real-estate-brokerage-fee",
+    "annual-leave-allowance",
+    "annual-leave-remaining",
+    "freelancer-tax-3p3",
 })
 
 # STEP 28-208: 위 계산기들의 formula_accuracy/rate_constant display_value.
@@ -174,6 +180,62 @@ CODE_BASED_EVIDENCE = {
             "⚠️ 지급률·상한·하한·특례 월 상한(GEN_RATE·GEN_CEIL·GEN_FLOOR·SP_RATE·SP_CEILS 등)은 "
             "registry 육아휴직_급여_계산기.parental_leave_benefit에서 읽음(modules/app_generator.py). "
             "registry 값이 없으면 코드 내 기본값으로 대체됨 — registry 값 확인 필요."
+        ),
+    },
+    # T1-A: custom JS 계산기 5종 — 실제 계산은 modules/app_generator.py slug 조건부 분기.
+    "unemployment-benefit": {
+        "formula_accuracy": (
+            "⚠️ DB formula 없음 — 실제 계산 로직은 modules/app_generator.py의 "
+            "slug 조건부 분기(unemployment-benefit)에 구현됨. 검증 테스트: "
+            "tests/test_unemployment_benefit_compute.py, tests/test_t1a_actual_js_qa_five_code_based.py."
+        ),
+        "rate_constant": (
+            "⚠️ DAILY_MAX·DAILY_MIN·MIN_WAGE_HOURLY는 registry unemployment-benefit.benefit_amounts에서 "
+            "읽음(modules/app_generator.py). registry 값이 없으면 코드 내 기본값으로 대체됨 — registry 값 확인 필요."
+        ),
+    },
+    "real-estate-brokerage-fee": {
+        "formula_accuracy": (
+            "⚠️ DB formula 없음 — 실제 계산 로직은 modules/app_generator.py의 "
+            "slug 조건부 분기(real-estate-brokerage-fee)에 구현됨. 검증 테스트: "
+            "tests/test_t1a_actual_js_qa_five_code_based.py."
+        ),
+        "rate_constant": (
+            "⚠️ 상한요율·한도액은 코드 내 상수(RATE_MAP 구간)로 구현됨(modules/app_generator.py) — "
+            "법정 상한요율(공인중개사법 시행규칙 제20조 별표1)."
+        ),
+    },
+    "annual-leave-allowance": {
+        "formula_accuracy": (
+            "⚠️ DB formula 없음 — 실제 계산 로직은 modules/app_generator.py의 "
+            "slug 조건부 분기(annual-leave-allowance)에 구현됨. 검증 테스트: "
+            "tests/test_annual_leave_compute.py, tests/test_t1a_actual_js_qa_five_code_based.py."
+        ),
+        "rate_constant": (
+            "⚠️ 법정 요율 상수 없음 — 통상임금(일급)과 미사용 일수는 사용자 입력값 "
+            "(modules/app_generator.py)."
+        ),
+    },
+    "annual-leave-remaining": {
+        "formula_accuracy": (
+            "⚠️ DB formula 없음 — 실제 계산 로직은 modules/app_generator.py의 "
+            "slug 조건부 분기(annual-leave-remaining)에 구현됨. 검증 테스트: "
+            "tests/test_annual_leave_remaining_compute.py, tests/test_t1a_actual_js_qa_five_code_based.py."
+        ),
+        "rate_constant": (
+            "⚠️ 법정 요율 상수 없음 — 근속개월수·사용일수는 사용자 입력값, 연차일수는 "
+            "근로기준법 제60조 기준 코드 상수(modules/app_generator.py)."
+        ),
+    },
+    "freelancer-tax-3p3": {
+        "formula_accuracy": (
+            "⚠️ DB formula 없음 — 실제 계산 로직은 modules/app_generator.py의 "
+            "slug 조건부 분기(freelancer-tax-3p3)에 구현됨. 검증 테스트: "
+            "tests/test_t1a_actual_js_qa_five_code_based.py."
+        ),
+        "rate_constant": (
+            "⚠️ 원천징수세율 3.3%(소득세 3% + 지방소득세 0.3%)는 코드 내 상수 "
+            "(modules/app_generator.py)."
         ),
     },
 }
