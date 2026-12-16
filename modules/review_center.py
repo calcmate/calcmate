@@ -736,6 +736,11 @@ CODE_BASED_SMOKE_INPUTS = {
                                   "irp_contribution": 3000000},
     "irp-tax-credit-v2": {"annual_income": 50000000, "pension_contribution": 4000000,
                           "irp_contribution": 3000000},
+    # T1-A Slice 5 (M5): CODE_BASED_SLUGS 5개 중 _PLACEHOLDERS에 없던 3개 대표 입력.
+    # 공식·요율이 아닌 일반 예시값이다. Step 6이 SKIP 대신 실제 JS를 검증한다.
+    "real-estate-brokerage-fee": {"deal_type": 1, "deal_amount": 30000000},
+    "annual-leave-remaining": {"months_of_service": 24, "used_days": 5},
+    "freelancer-tax-3p3": {"gross_income": 1000000},
 }
 
 
@@ -1615,44 +1620,29 @@ def _extract_script_blocks(html: str) -> tuple[list[str], bool]:
 def _check_js_syntax(js: str) -> tuple[bool, bool, str]:
     """node --check로 JS 문법 검증. 반환: (passed, skipped, detail).
     Node 미존재 환경에서는 skip 처리(무거운 신규 의존성 추가 대신 기존
-    환경의 node를 그대로 사용 — 프로젝트 .venv/frontend가 이미 Node 필요)."""
-    import shutil
-    import subprocess
-    import tempfile
-
-    node_path = shutil.which("node")
-    if not node_path:
-        return True, True, "Node.js 미발견 — JS 문법 검증 건너뜀(구조 검사만 적용)"
+    환경의 node를 그대로 사용 — 프로젝트 .venv/frontend가 이미 Node 필요).
+    T1-A: Node 실행은 js_node_runner.run_node_harness(check=True)를 경유한다."""
     try:
-        with tempfile.NamedTemporaryFile(
-            mode="w", suffix=".js", delete=False, encoding="utf-8"
-        ) as f:
-            f.write(js)
-            tmp_path = f.name
-        result = subprocess.run(
-            [node_path, "--check", tmp_path],
-            capture_output=True, text=True, timeout=10,
-            encoding="utf-8", errors="replace",
+        returncode, _stdout, stderr, timed_out, node_missing = run_node_harness(
+            js, timeout=10, check=True
         )
-        if result.returncode == 0:
-            return True, False, "✅ JS 문법 검증 통과(node --check)"
-        err_lines = (result.stderr or "").strip().splitlines()
-        # node --check의 실제 오류 원인은 "SyntaxError:"/"...Error:" 줄에 있고,
-        # stderr 마지막 줄은 버전 배너("Node.js vX.Y.Z")일 뿐이라 마지막 줄을
-        # 그대로 쓰면 안 된다 — Error 줄을 찾아 우선 사용한다.
-        reason = next((l.strip() for l in err_lines if "Error" in l), None)
-        if not reason:
-            reason = err_lines[-1] if err_lines else "알 수 없는 문법 오류"
-        # unterminated template literal은 대개 "Unexpected end of input"으로 표면화됨
-        return False, False, f"❌ JS 문법 오류(node --check): {reason}"
     except Exception as e:
         return True, True, f"JS 문법 검증 실행 실패(구조 검사만 적용): {e}"
-    finally:
-        try:
-            import os
-            os.unlink(tmp_path)
-        except Exception:
-            pass
+    if node_missing:
+        return True, True, "Node.js 미발견 — JS 문법 검증 건너뜀(구조 검사만 적용)"
+    if timed_out:
+        return True, True, "JS 문법 검증 실행 실패(구조 검사만 적용): timeout"
+    if returncode == 0:
+        return True, False, "✅ JS 문법 검증 통과(node --check)"
+    err_lines = (stderr or "").strip().splitlines()
+    # node --check의 실제 오류 원인은 "SyntaxError:"/"...Error:" 줄에 있고,
+    # stderr 마지막 줄은 버전 배너("Node.js vX.Y.Z")일 뿐이라 마지막 줄을
+    # 그대로 쓰면 안 된다 — Error 줄을 찾아 우선 사용한다.
+    reason = next((l.strip() for l in err_lines if "Error" in l), None)
+    if not reason:
+        reason = err_lines[-1] if err_lines else "알 수 없는 문법 오류"
+    # unterminated template literal은 대개 "Unexpected end of input"으로 표면화됨
+    return False, False, f"❌ JS 문법 오류(node --check): {reason}"
 
 
 def validate_html_js_completeness(html: str) -> tuple[bool, str, list[dict]]:

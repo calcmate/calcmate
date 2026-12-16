@@ -132,7 +132,7 @@
 - **근거:** 2027 전환 우선 원칙과 기존 테스트 약화 금지 원칙. 현 QA는 커스텀 계산기 5개를 Step 6에서 DB formula로 재현해 실제 운영 JS 실행과 다르다.
 - **적용 범위:**
   - GT 보유 현황: 15개 중 8개 보유, 7개 미보유(`NO_GT`). `NO_GT`와 `PASS`를 구분한다. GT 미보유를 PASS로 기록하지 않는다.
-  - 커스텀 JS 5개 계산기(`unemployment-benefit`, `real-estate-brokerage-fee`, `annual-leave-allowance`, `annual-leave-remaining`, `freelancer-tax-3p3`)가 `CODE_BASED_SLUGS`에 없어 Step 6이 DB formula를 재현하는 문제.
+  - 커스텀 JS 5개 계산기(`unemployment-benefit`, `real-estate-brokerage-fee`, `annual-leave-allowance`, `annual-leave-remaining`, `freelancer-tax-3p3`)는 `CODE_BASED_SLUGS`에 등록 완료(`e02babd`). Step 6이 실제 운영 JS 실행을 사용한다.
   - `engine_parity`는 BMI·부동산 2개만 ADVISORY 대상.
 - **정책 경계:** GT가 없다는 이유만으로 모든 빌드를 일괄 차단하지 않는다. 법률·요율 검증 HOLD는 별도의 필수 게이트로 유지한다.
 - **T1-A 허용 방향:** 실제 운영 JS 실행을 통한 QA 검증 체계 개선은 T1-A 선행 작업으로 별도 승인 범위 내에서 진행할 수 있다.
@@ -259,7 +259,7 @@ T1을 T1-A와 T1-B로 나눈다. 두 단계 모두 별도 구현 승인이 필�
 | CI | PR #47 원격 검증 PASS(run `49806168419`, commit `355a26c`): Fast Unit·Full Regression·Ground Truth & Parity·Quality Gates·CI Summary 모두 통과. 1차 run `49804926121`에서 Summary fail-closed 동작 확인 |
 | 성능 기준선 | `perf_baseline_20261216.json` 존재(15개, 5회). 군인 `script.js` 스냅숏 누락, 실업급여 p95 4,045ms 이상치 |
 | 계약 불일치 | `real-estate-brokerage-fee`, `unemployment-benefit`, `bmi-calculator`, `military-discharge-date` 4건 |
-| QA·GT | `CODE_BASED_SLUGS` 누락 5개, GT 보유 8/15·미보유 7/15, `engine_parity` BMI·부동산 2개 ADVISORY |
+| QA·GT | `CODE_BASED_SLUGS` 5개 등록 완료(`e02babd`), GT 보유 8/15·미보유 7/15, `engine_parity` BMI·부동산 2개 ADVISORY |
 | Registry | v3 `docs/registry/*.yaml`, v2 `docs/registry_auto.yaml`·`docs/legal_basis.master.yaml` |
 
 ---
@@ -272,3 +272,92 @@ T1을 T1-A와 T1-B로 나눈다. 두 단계 모두 별도 구현 승인이 필�
 | 2026-12-16 | 보완 및 `docs/calculator_factory/CALCMATE-T0-DECISIONS-01.md` 저장. D-T0-01~08, 결정 상태 구분, T1-A/T1-B 분리, P0~P8 순서, 공통 승인 경계, 미확정 항목 반영 | DRAFT — DOCUMENT_ADOPTION: NOT_GRANTED |
 | 2026-12-16 | 사용자 승인("승인한다")으로 결정 기록 문서 채택 및 P1 CI 검증 커밋·PR 범위 승인. T1-A·D-T0-08 구현 범위는 미지정 | ADOPTED — DOCUMENT_ADOPTION: GRANTED |
 | 2026-12-16 | D-T0-02 원격 CI 검증 결과 기록: PR #47 1차 run FAIL(four-insurances 리터럴 검사 2건, Summary fail-closed 확인) → 테스트 ppm 표기 수정(`355a26c`) → 2차 run PASS(4개 잡+Summary) | ADOPTED |
+| 2026-12-16 | T1-A 슬라이스 진행 기록: Registry v2/v3 읽기 호환 계층(`6a0b139`, `5156ce5`, 테스트 9 passed), Node 실행 경로 통합(`5d3a3f9`, `run_node_harness`, 237 passed·6 xfail), 5개 코드 기반 계산기 실제 JS QA 테스트 14 passed(`5156ce5`), CODE_BASED_SLUGS·EVIDENCE 등록(`e02babd`, 72 passed). review_center + pre-build QA 전수 실행 146 passed, 1 warning | ADOPTED — T1-A 진행 |
+| 2026-12-16 | 사전 기존 실패 `test_production_registry_files_unchanged` 수정: 레지스트리 파일 수 10개에 맞춰 기대값 11→10. 테스트 32 passed. 다음 T1-A 슬라이스 범위 결정: Slice 5 엔진 간 데이터 계약 정리(8-7). 구현은 별도 승인 대기 | ADOPTED — T1-A 진행 |
+| 2026-12-16 | T1-A Slice 5 착수(승인): READ_ONLY 데이터 계약 대조 보고서 `CALCMATE-T1A-SLICE5-DATA-CONTRACT-COMPARISON-01.md` 작성(M1~M9), `_check_js_syntax`를 `js_node_runner.run_node_harness(check=True)` 경로로 통합(8-8) | ADOPTED — T1-A 진행 |
+| 2026-12-16 | T1-A Slice 5 M5 shim 적용(승인): `CODE_BASED_SMOKE_INPUTS`에 3개 대표 입력 추가, 5개 코드 기반 계산기 모두 pre-build QA Step 6 실제 JS PASS 확인(8-10) | ADOPTED — T1-A 진행 |
+
+---
+
+## 8. T1-A 진행 기록 (2026-12-16)
+
+T1-A 슬라이스 진행 상황을 기록한다. 각 슬라이스는 별도 승인 범위 내에서 수행되었으며, 기존 운영 계산기·산출물·dirty/untracked 파일은 보존되었다.
+
+### 8-1. Registry v2/v3 읽기 호환 계층
+
+- 커밋: `6a0b139` (feat), `5156ce5` (refactor).
+- 파일: `modules/registry_loader.py` (`resolve()`), `tests/test_registry_resolve_compat.py`.
+- 동작: `resolve()`는 v2 운영 엔트리를 보존하고, 비어 있는 필드만 v3/법령 마스터 값으로 채운다.
+- 테스트: 9 passed.
+
+### 8-2. Node 실행 경로 통합
+
+- 커밋: `5d3a3f9`.
+- 파일: `modules/js_node_runner.py` (`run_node_harness()`, `_DOM_STUB`), `modules/review_center.py`.
+- 동작: `review_center`의 `_js_smoke_test`, `_node_compute`, `_node_run_inline`을 `run_node_harness()`로 통합했다. `_check_js_syntax`는 별도 `node --check` 경로로 유지했다.
+- 테스트: 관련 스모크/QA/ground truth 237 passed, 6 xfail.
+
+### 8-3. 5개 코드 기반 계산기 실제 JS QA 테스트
+
+- 커밋: `5156ce5`.
+- 파일: `tests/test_t1a_actual_js_qa_five_code_based.py`.
+- 대상: `unemployment-benefit`, `real-estate-brokerage-fee`, `annual-leave-allowance`, `annual-leave-remaining`, `freelancer-tax-3p3`.
+- 테스트: 14 passed.
+
+### 8-4. CODE_BASED_SLUGS·EVIDENCE 등록
+
+- 커밋: `e02babd`.
+- 파일: `modules/review_center.py` (`CODE_BASED_SLUGS`, `CODE_BASED_EVIDENCE`), `tests/test_step28_208_code_based_checklist.py`.
+- 동작: 5개 계산기를 코드 기반으로 등록해 사전 빌드 QA Step 6이 DB formula 재현 대신 실제 운영 JS 실행을 사용하도록 했다.
+- 테스트: 사전 빌드 QA Step 6 관련 72 passed.
+
+### 8-5. 전수 QA 실행 (2026-12-16)
+
+- 명령: `pytest tests/test_review_center.py tests/test_pre_build_qa_same_artifact.py tests/test_pre_build_qa_step06_bool.py tests/test_pre_build_qa_step07_08_10_d5.py -q`
+- 결과: 146 passed, 1 warning (StarletteDeprecationWarning).
+- `test_pre_build_qa_step07_08_10_d5.py`: 45 passed.
+
+### 8-6. 미완료·후속
+
+- 다음 T1-A 슬라이스 범위가 확정되었다(8-7 참조). 구현은 별도 승인 범위 내에서만 진행한다.
+- `_check_js_syntax`는 아직 `js_node_runner` 경로로 통합되지 않았다(8-7 슬라이스의 부속 작업으로 포함).
+
+### 8-7. 다음 T1-A 슬라이스 결정 (2026-12-16)
+
+- **슬라이스 이름:** T1-A Slice 5 — 엔진 간 데이터 계약 정리 (Engine Data Contract Alignment).
+- **선택 근거:** T1-A 대상 목록(3절)의 5번 항목. 이전 슬라이스(1~4)가 Registry 읽기 호환·Node 실행 경로·QA JS 실행·CODE_BASED 등록을 끝낸 상태에서, 다음 자연스러운 단계는 계산기 JS 출력 계약과 review/pre-build QA·콘텐츠 쪽 소비자 사이의 필드 계약을 정리하는 것이다.
+- **범위 (READ_ONLY 우선):**
+  1. `app_generator`가 내보내는 `window.computeResult` 반환 형태와 `review_center`/pre-build QA/CODE_BASED_EVIDENCE가 기대하는 필드·타입·반올림을 대조해 계약 불일치 목록을 만든다.
+  2. 계산 결과를 바꾸지 않고, 필드명·타입·반올림 규칙만 문서화하고 필요 시 호환 shim을 추가한다.
+  3. `_check_js_syntax`를 `js_node_runner` 경로로 통합해 Node 실행 경로를 단일화한다(부속 작업).
+- **포함하지 않음:** 계산 공식·요율·Registry·DB·배포 설정 변경, 콘텐츠 엔진 연결(6번 항목), App Generator 통합 설계(7번 항목).
+- **승인 상태:** `IMPLEMENTATION: GRANTED`(2026-12-16, 사용자 승인 — READ_ONLY 계약 대조와 `_check_js_syntax` 통합 착수. 커밋·PR은 별도 승인).
+- **후속 슬라이스(예정, 미확정):** 6번 콘텐츠 엔진 연결 → 7번 App Generator 중복 책임 분석.
+- `test_production_registry_files_unchanged` 1건은 저장소 레지스트리 파일 수(10개)와 테스트 기대값(11개) 불일치로 사전 기존 실패다.
+- 2027 미확정 요율은 2026-12-31 이전 READ_ONLY 재확인이 필요하다.
+
+### 8-8. T1-A Slice 5 착수: READ_ONLY 계약 대조 + `_check_js_syntax` 통합 (2026-12-16)
+
+- 승인: 사용자 승인으로 Slice 5 구현 착수(레벨 1~3).
+- 계약 대조 보고서: `docs/calculator_factory/CALCMATE-T1A-SLICE5-DATA-CONTRACT-COMPARISON-01.md`.
+  - 생산자(`computeResult`)·소비자(pre-build QA Step 3~7, `engine_parity`, `CODE_BASED_EVIDENCE`, `example_builder`) 계약과 T1-A 5개 계산기 반환 키·타입·반올림을 READ_ONLY로 대조했다.
+  - 불일치 M1~M9 기록. 신규 발견 M5: `real-estate-brokerage-fee`, `annual-leave-remaining`, `freelancer-tax-3p3`는 `CODE_BASED_SLUGS`에 있으나 `CODE_BASED_SMOKE_INPUTS`·`_PLACEHOLDERS`에 대표 입력이 없어 pre-build QA Step 6이 `smoke_inputs_missing`으로 SKIP된다.
+  - 계산 공식·요율·Registry·DB·Contract 파일·운영 JS는 변경하지 않았다. 호환 shim(M5 대표 입력 추가 등)은 제안만 기록하고 미적용.
+- `_check_js_syntax` 통합: `modules/js_node_runner.run_node_harness()`에 `check: bool = False` 옵션을 추가하고, `modules/review_center._check_js_syntax`가 `run_node_harness(js, timeout=10, check=True)`를 호출하도록 변경했다. 반환 계약(통과/실패/skip 문구)은 유지했다.
+- 이제 `review_center`의 Node 호출 4곳이 모두 `js_node_runner`를 경유한다.
+
+### 8-9. Slice 5 착수 검증 결과 (2026-12-16)
+
+- 명령: `python -m pytest tests/test_html_js_completeness_guard.py tests/test_pre_build_qa_step07_08_10_d5.py tests/test_js_node_runner.py tests/test_t1a_actual_js_qa_five_code_based.py -q`
+- 결과: 75 passed, 1 warning(StarletteDeprecationWarning).
+- 커밋·PR은 별도 승인 사항이다.
+
+### 8-10. M5 shim 적용 — CODE_BASED_SMOKE_INPUTS 3개 추가 (2026-12-16)
+
+- 승인: 사용자 승인으로 M5 호환 shim 적용.
+- 파일: `modules/review_center.py` (`CODE_BASED_SMOKE_INPUTS`).
+- 추가 입력: `real-estate-brokerage-fee` `{deal_type: 1, deal_amount: 30000000}`, `annual-leave-remaining` `{months_of_service: 24, used_days: 5}`, `freelancer-tax-3p3` `{gross_income: 1000000}`.
+- 확인: 배포 `_site` 산출물과 v3 `input_labels`/`output_labels`로 `pre_build_qa()`를 실행한 결과, 5개 코드 기반 계산기(`unemployment-benefit`, `real-estate-brokerage-fee`, `annual-leave-allowance`, `annual-leave-remaining`, `freelancer-tax-3p3`) 모두 Step 6 `passed=True, skipped=False`, 실제 JS 계산(예: brokerage_fee=180000, total_days=15/remaining_days=10, withholding_tax=33000/net_income=967000)으로 PASS했다. Step 7도 5개 모두 PASS.
+- 기존 테스트: `test_pre_build_qa_step06_bool.py`, `test_pre_build_qa_same_artifact.py`, `test_step28_208_code_based_checklist.py`, `test_t1a_actual_js_qa_five_code_based.py` → 73 passed, 1 warning.
+- 계산 공식·요율·Registry·DB·Contract 파일·운영 JS 변경 없음. 커밋·PR은 별도 승인 사항이다.
+

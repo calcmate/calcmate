@@ -83,11 +83,12 @@ process.stdout.write("__D1_BEGIN__" + JSON.stringify(__results) + "__D1_END__");
 _DEFAULT_TIMEOUT = 30
 
 
-def run_node_harness(harness: str, timeout: int = 10):
+def run_node_harness(harness: str, timeout: int = 10, check: bool = False):
     """임의의 JS 하네스를 Node.js에서 실행한다.
 
     review_center 등에서 DOM 스텁과 생성된 JS를 조합한 하네스를 실행할 때
     subprocess/tempfile 보일러플레이트를 중복하지 않도록 공통 실행 경로를 제공한다.
+    check=True면 실행 대신 `node --check`로 문법만 검사한다.
     반환: (returncode_or_None, stdout, stderr, timed_out, node_missing).
     """
     fd, tmp_path = tempfile.mkstemp(suffix=".js", prefix="js_harness_")
@@ -95,9 +96,10 @@ def run_node_harness(harness: str, timeout: int = 10):
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(harness)
         node = shutil.which("node") or "node"
+        cmd = [node, "--check", tmp_path] if check else [node, tmp_path]
         try:
             r = subprocess.run(
-                [node, tmp_path],
+                cmd,
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
