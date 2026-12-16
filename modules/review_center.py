@@ -13,6 +13,8 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
+from modules.js_node_runner import _DOM_STUB as _NODE_DOM_STUB, run_node_harness
+
 # D-2: 법령 검토가 🔴 필수인 카테고리 목록
 CRITICAL_CATEGORIES = frozenset({
     "세금/세법", "노동/고용법", "복지/사회보험", "병역/공무",
@@ -619,10 +621,6 @@ def _js_smoke_test(js_content: str, ins: dict, date_fields: list) -> tuple:
     DOM/window 스텁으로 전체 번들(js_content)을 그대로 실행한다 — pyRound를 이
     함수 안에 별도로 재구현하거나 stub으로 대체하지 않고, 실제 components.js가
     그대로 로드되어 진짜 구현이 실행되게 한다."""
-    import subprocess
-    import tempfile
-    import os as _os
-
     dom_stub = _NODE_DOM_STUB
 
     dummy = {}
@@ -649,49 +647,20 @@ def _js_smoke_test(js_content: str, ins: dict, date_fields: list) -> tuple:
         + f"var out = window.computeResult({json.dumps(dummy, ensure_ascii=False)});\n"
         + "process.stdout.write(JSON.stringify(out));\n"
     )
-    fd, path = tempfile.mkstemp(suffix=".js")
-    try:
-        with _os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(harness)
-        # encoding 명시 필수: 생성된 JS에 한글 notice 문자열이 포함될 수 있어
-        # Windows 기본 로케일(cp949)로 stdout/stderr를 디코딩하면 깨짐/예외 발생.
-        r = subprocess.run(["node", path], capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", timeout=10)
-        if r.returncode != 0:
-            return False, f"JS 실행 오류(더미 입력 {dummy}): {r.stderr.strip()[:200]}"
-        try:
-            parsed = json.loads(r.stdout.strip() or "null")
-        except Exception:
-            return False, f"JS 반환값 파싱 실패: {r.stdout.strip()[:200]}"
-        return True, f"더미 입력 {dummy} → computeResult() 정상 실행, 반환: {str(parsed)[:150]}"
-    except FileNotFoundError:
+    returncode, stdout, stderr, timed_out, node_missing = run_node_harness(harness, timeout=10)
+    if node_missing:
         return None, "Node.js 미설치 — 스모크 테스트 건너뜀(환경 제약)"
-    except subprocess.TimeoutExpired:
+    if timed_out:
         return False, "JS 실행 타임아웃(10초 초과) — 무한루프 가능성"
-    finally:
-        try:
-            _os.unlink(path)
-        except Exception:
-            pass
+    if returncode != 0:
+        return False, f"JS 실행 오류(더미 입력 {dummy}): {stderr.strip()[:200]}"
+    try:
+        parsed = json.loads(stdout.strip() or "null")
+    except Exception:
+        return False, f"JS 반환값 파싱 실패: {stdout.strip()[:200]}"
+    return True, f"더미 입력 {dummy} → computeResult() 정상 실행, 반환: {str(parsed)[:150]}"
 
 
-# Node 실행용 DOM/window 스텁(tests/test_nan_infinity_guard.py에서 검증된 것).
-_NODE_DOM_STUB = (
-    "globalThis.window = globalThis;\n"
-    "globalThis.document = {\n"
-    "  getElementById: function () { return null; },\n"
-    "  querySelector: function () { return null; },\n"
-    "  querySelectorAll: function () { return []; },\n"
-    "  createElement: function () { return { classList: { add: function () {}, remove: function () {} }, style: {} }; },\n"
-    "  addEventListener: function () {},\n"
-    "  readyState: 'complete',\n"
-    "};\n"
-    "globalThis.addEventListener = function () {};\n"
-    "globalThis.requestAnimationFrame = function () {};\n"
-    "globalThis.localStorage = { getItem: function () { return null; }, setItem: function () {}, removeItem: function () {} };\n"
-    "globalThis.navigator = { userAgent: 'node-test' };\n"
-    "globalThis.location = { pathname: '/test', href: 'http://localhost/test' };\n"
-)
 
 
 # D35(2026-12-13): Step 6 실제 JS 계산 검증용 대표 입력.
@@ -731,35 +700,22 @@ def _smoke_inputs(slug: str, ins: dict) -> tuple[dict, list]:
 def _node_compute(js_content: str, inputs: dict):
     """생성된 script.js 전체를 Node로 실행해 computeResult(inputs) 반환값을 얻는다.
     반환: ("ok", parsed) | ("error", 메시지) | ("no_node", 메시지)."""
-    import subprocess
-    import tempfile
-    import os as _os
     harness = (
         _NODE_DOM_STUB + "\n" + js_content + "\n"
         + f"var out = window.computeResult({json.dumps(inputs, ensure_ascii=False)});\n"
         + "process.stdout.write(JSON.stringify(out === undefined ? null : out));\n"
     )
-    fd, path = tempfile.mkstemp(suffix=".js")
-    try:
-        with _os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(harness)
-        r = subprocess.run(["node", path], capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", timeout=10)
-        if r.returncode != 0:
-            return "error", f"JS 실행 오류: {r.stderr.strip()[:200]}"
-        try:
-            return "ok", json.loads(r.stdout.strip() or "null")
-        except Exception:
-            return "error", f"JS 반환값 파싱 실패: {r.stdout.strip()[:200]}"
-    except FileNotFoundError:
+    returncode, stdout, stderr, timed_out, node_missing = run_node_harness(harness, timeout=10)
+    if node_missing:
         return "no_node", "Node.js 미설치 — 실제 JS 계산 검증 불가"
-    except subprocess.TimeoutExpired:
+    if timed_out:
         return "error", "JS 실행 타임아웃(10초 초과)"
-    finally:
-        try:
-            _os.unlink(path)
-        except Exception:
-            pass
+    if returncode != 0:
+        return "error", f"JS 실행 오류: {stderr.strip()[:200]}"
+    try:
+        return "ok", json.loads(stdout.strip() or "null")
+    except Exception:
+        return "error", f"JS 반환값 파싱 실패: {stdout.strip()[:200]}"
 
 
 # ── D42-b(2026-12-14): Tier2-B(자체완결형 HTML) 실제 실행 검증 ─────────────────
@@ -788,9 +744,6 @@ def _node_run_inline(html: str, inputs: dict, out_ids: list):
     """Tier2-B HTML의 인라인 스크립트를 Node로 실행하고 계산 함수를 호출한다.
     반환: ("ok", {"out": {id: textContent}, "alert": str|None, "shown": bool}) |
           ("error", 메시지) | ("no_node", 메시지)."""
-    import subprocess
-    import tempfile
-    import os as _os
     entry = _tier2b_entry(html)
     if not entry:
         return "error", "계산 버튼(onclick) 함수를 찾지 못함"
@@ -810,27 +763,17 @@ def _node_run_inline(html: str, inputs: dict, out_ids: list):
                + "var __o = {}; " + json.dumps(list(out_ids)) + ".forEach(function(k){ __o[k] = __el(k).textContent; });\n"
                + "process.stdout.write(JSON.stringify({out:__o, alert:__alert,"
                + " shown: __el('result').style.display === 'block'}));\n")
-    fd, path = tempfile.mkstemp(suffix=".js")
-    try:
-        with _os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(harness)
-        r = subprocess.run(["node", path], capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", timeout=10)
-        if r.returncode != 0:
-            return "error", f"JS 실행 오류: {r.stderr.strip()[:200]}"
-        try:
-            return "ok", json.loads(r.stdout.strip())
-        except Exception:
-            return "error", f"JS 결과 파싱 실패: {r.stdout.strip()[:200]}"
-    except FileNotFoundError:
+    returncode, stdout, stderr, timed_out, node_missing = run_node_harness(harness, timeout=10)
+    if node_missing:
         return "no_node", "Node.js 미설치 — 실제 JS 계산 검증 불가"
-    except subprocess.TimeoutExpired:
+    if timed_out:
         return "error", "JS 실행 타임아웃(10초 초과)"
-    finally:
-        try:
-            _os.unlink(path)
-        except Exception:
-            pass
+    if returncode != 0:
+        return "error", f"JS 실행 오류: {stderr.strip()[:200]}"
+    try:
+        return "ok", json.loads(stdout.strip())
+    except Exception:
+        return "error", f"JS 결과 파싱 실패: {stdout.strip()[:200]}"
 
 
 def _tier2b_steps(slug: str, html: str, ins: dict, outs: dict) -> list:
