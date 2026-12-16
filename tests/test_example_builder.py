@@ -395,6 +395,92 @@ def test_military_provider_facts_and_reference_date(active_calcs):
     assert with_reference["result"]["total_days"] == total
 
 
+# ─── 4b. S6-6: 표시 반올림 규칙 (원값 유지 + 표시 버림) ─────────────────────
+
+def test_s6_6_jeonse_provider_preserves_node_raw_values(active_calcs):
+    """S6-6: jeonse-vs-monthly는 Node 원값을 반올림·버림 없이 그대로 담는다."""
+    from modules.js_node_runner import run_calculator
+    ctx = EB.build_example_context(active_calcs["jeonse-vs-monthly"])
+    ex = ctx["verified_examples"][0]
+    result = ex["result"]
+    node_results, meta = run_calculator("jeonse-vs-monthly", [ex["inputs"]])
+    assert meta.get("ok") is True
+    for key, value in result.items():
+        assert value == node_results[0][key]
+    assert result["jeonse_opp_cost"] == 708333.3333333334
+    assert result["monthly_savings"] == 91666.66666666663
+    # 원값이므로 소수 2자리 반올림 값과 다르다(provider 반올림 금지).
+    assert result["monthly_savings"] != round(result["monthly_savings"], 2)
+    assert int(result["jeonse_opp_cost"]) == 708333
+    assert int(result["monthly_savings"]) == 91666
+
+
+def test_s6_6_display_truncation_matches_g_calc(active_calcs):
+    """S6-6: 프롬프트의 '소수점 이하 버림 + 천 단위 쉼표' 표기와 check_g_calc가 일치한다.
+    provider에서 소수 2자리로 반올림하면 G-CALC이 찾지 못하는 표기가 되는지도 고정한다."""
+    from modules.content_integrity import check_g_calc
+    ctx = EB.build_example_context(active_calcs["jeonse-vs-monthly"])
+    result = ctx["verified_examples"][0]["result"]
+    body = (
+        f"<p>전세 월 기회비용은 {int(result['jeonse_opp_cost']):,}원, "
+        f"월세→전세 환산금액은 {int(result['wolse_to_jeonse_equiv']):,}원, "
+        f"월 비용 우위는 {int(result['monthly_savings']):,}원입니다.</p>"
+    )
+    assert "91,666원" in body
+    assert check_g_calc(body, ctx) == []
+
+    # G-CALC은 버림(int)으로 기대값을 만든다. 반올림 표기(91,667원)는 실패한다.
+    wrong_amount = round(result["monthly_savings"])
+    assert wrong_amount == 91667 and f"{wrong_amount:,}원" == "91,667원"
+    wrong_body = (
+        f"<p>전세 월 기회비용은 {int(result['jeonse_opp_cost']):,}원, "
+        f"월세→전세 환산금액은 {int(result['wolse_to_jeonse_equiv']):,}원, "
+        f"월 비용 우위는 {wrong_amount:,}원입니다.</p>"
+    )
+    fails = check_g_calc(wrong_body, ctx)
+    assert any(f["gate"] == "G-CALC" and "monthly_savings" in f["detail"] for f in fails)
+
+
+def test_s6_6_all_providers_truncation_format_guard(active_calcs):
+    """S6-6: 모든 provider의 1만원 이상 숫자 결과는 int() 버림 표기가 _format_krw로
+    검색 가능하고, 그 표기로 만든 본문이 check_g_calc를 통과한다."""
+    from modules.content_integrity import check_g_calc, _format_krw, _pick_check_amounts
+    checked = 0
+    for slug, calc in active_calcs.items():
+        ctx = EB.build_example_context(calc)
+        amounts_text = []
+        for ex in ctx["verified_examples"]:
+            result = ex["result"]
+            for field, amount in _pick_check_amounts(result):
+                checked += 1
+                raw = result[field]
+                assert amount == int(raw), f"{slug}.{field}: 표시 규칙은 버림이어야 함"
+                variants = _format_krw(amount)
+                assert variants, f"{slug}.{field}: 버림 표기 변형이 비어 있음"
+                amounts_text.append(variants[0])
+        if amounts_text:
+            body = "<p>" + ", ".join(amounts_text) + "</p>"
+            assert check_g_calc(body, ctx) == [], f"{slug}: 버림 표기 본문이 G-CALC 실패"
+    assert checked > 0
+
+
+def test_s6_6_already_rounded_outputs_preserved(active_calcs):
+    """S6-6: JS가 이미 반올림해 반환하는 값(bmi 2자리, brokerage_fee·withholding_tax 정수)을
+    provider가 다시 반올림하거나 되돌리지 않고 Node 출력 그대로 소비한다."""
+    from modules.js_node_runner import run_calculator
+    for slug in ("bmi-calculator", "real-estate-brokerage-fee", "freelancer-tax-3p3"):
+        ctx = EB.build_example_context(active_calcs[slug])
+        for ex in ctx["verified_examples"]:
+            node_results, meta = run_calculator(slug, [ex["inputs"]])
+            assert meta.get("ok") is True
+            for key, value in ex["result"].items():
+                assert value == node_results[0][key], f"{slug}.{key}"
+                if key == "bmi":
+                    assert round(value, 2) == value
+                elif key in ("brokerage_fee", "withholding_tax"):
+                    assert value == int(value)
+
+
 # ─── 5. Safety ────────────────────────────────────────────────────────────────
 
 def _module_ast():

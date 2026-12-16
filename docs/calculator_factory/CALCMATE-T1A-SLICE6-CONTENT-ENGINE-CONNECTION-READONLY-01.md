@@ -75,7 +75,14 @@ content/calculator/writer.py::auto_generate_all(example_context=...)
 5. **S6-5 설계**: `verified_examples`에 운영 JS 출처(스크립트 해시·입력 지문)를 기록하는 계약을 설계한다. 기존 `examples_hash`·`input_hash`와의 관계를 먼저 정한다.
 6. **S6-6·S6-7**: 표시 반올림 규칙을 문서화하고, 요율표 이중화는 Registry 단일 출처화(T1-B) 범위와 함께 검토한다.
 
-## 6. 변경 없음 확인
+## 6. S6-6 표시 반올림 규칙 결정 (2026-12-16)
+
+- **결정:** `example_context.verified_examples[].result`에는 운영 JS `computeResult` 원값을 그대로 담는다. provider는 반올림·버림을 하지 않는다.
+- **이유:** `content/calculator/prompt.py`는 금액을 소수점 이하 버리고 정수 원 단위로 쓰라고 지시하고, `modules/content_integrity.py::_pick_check_amounts`는 `int()` 버림으로 검사한다. 반올림 표기(예: `91,666.66666666663`을 반올림한 `91,667원`)는 G-CALC 실패가 된다. provider에서 소수 2자리로 반올림하면 경계값(예: `x.999`)에서 `int()` 결과가 원값과 달라질 수 있고, CQ-12 계약(GT는 표시 반올림 전 값으로 비교)과 S6-5 입력 지문 추적도 깨진다.
+- **표시 규칙:** 금액(원) 필드는 본문·FAQ에서 소수점 이하를 버리고 정수 원 단위 + 천 단위 쉼표로 쓴다(예: `708,333원`, `91,666원`). JS가 이미 정수로 반환하는 값(`brokerage_fee`, `withholding_tax`)과 JS가 자체 반올림한 값(`bmi`, 소수 2자리)은 그대로 소비하고 다시 반올림하거나 되돌리지 않는다. 일수·나이·비율·점수 같은 비금액 값은 버리지 않는다.
+- **검증 테스트(`tests/test_example_builder.py`):** jeonse-vs-monthly 원값 유지, 표시 버림과 `check_g_calc` 일치(반올림 표기 실패 포함), 전체 provider 1만원 이상 숫자의 버림 표기 가드, 이미 반올림된 출력 보존.
+
+## 7. 변경 없음 확인
 
 - 이 조사는 READ_ONLY다. 코드·테스트·Registry·DB·Contract·운영 JS·배포 설정을 변경하지 않았다.
 - 구현은 별도 승인 범위 내에서만 진행한다.
