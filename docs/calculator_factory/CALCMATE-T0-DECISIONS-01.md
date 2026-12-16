@@ -49,7 +49,7 @@
 | ID | 항목 | 방향 | 결정 상태 | 결정 주체 |
 |---|---|---|---|---|
 | D-T0-01 | 2027 요율 전환 일정 | 2027-01-02(KST) 이후 승인된 요율 전환·전체 재빌드 | `AGREED_DIRECTION` / 실행 `NOT_GRANTED` / 법령 재확인 `PENDING` | 사용자(프로젝트 책임자) |
-| D-T0-02 | CI 검증 | 원격 PR로 `full-regression`·fail-closed 확인 | `AGREED_DIRECTION` / 원격 검증 `PENDING` / P1 커밋·push·PR 승인(2026-12-16 한정) | 사용자(승인), 구현 담당(준비) |
+| D-T0-02 | CI 검증 | 원격 PR로 `full-regression`·fail-closed 확인 | `AGREED_DIRECTION` / 원격 검증 PASS(PR #47, 2026-12-16) / P1 커밋·push·PR 승인 범위 | 사용자(승인), 구현 담당(준비) |
 | D-T0-03 | 배포 동결 | 동결 유지, 표식 복원·해제는 별도 승인 | `AGREED_DIRECTION` / `DEPLOY_FREEZE: HOLD` / 복원·해제 `NOT_GRANTED` | 사용자(배포 책임자) |
 | D-T0-04 | 성능 기준선 | 현 JSON은 전환 전 초안, 전환·재빌드 후 5회 재측정 | `AGREED_DIRECTION` / 재측정·최종 확정 `NOT_GRANTED` | 사용자(확정), 측정 담당(실행) |
 | D-T0-05 | 계약 불일치 4건 | 구현·DB 실제 의미 기준 Contract 정합화 제안 | `AGREED_DIRECTION` / READ_ONLY 조사 가능 / 파일·DB·JS 수정 `NOT_GRANTED` / BMI 동등성 확인 `PENDING` | 사용자(기준 승인), 검증 담당(근거) |
@@ -75,12 +75,17 @@
 ### D-T0-02 CI 검증
 
 - **진행 방향:** 원격 PR을 통해 `full-regression`과 fail-closed 동작을 검증한다.
-- **결정 상태:** `AGREED_DIRECTION`. 커밋, push, PR 생성은 별도 승인 사항이다. 2026-12-16 사용자 승인으로 P1 CI 검증 범위(1단계 산출물·`ci.yml`)만 승인됐다. 원격 검증은 `PENDING`(미완료)이다. 원격 검증 전에는 검증 완료로 기록하지 않는다.
+- **결정 상태:** `AGREED_DIRECTION`. 2026-12-16 사용자 승인으로 P1 CI 검증 범위(1단계 산출물·`ci.yml`·관련 테스트)의 커밋·push·PR을 진행했다. 원격 검증 결과는 **PASS**다(PR #47, run `49806168419`, commit `355a26c`). 원격 검증 PASS는 구현·병합 승인이 아니다.
 - **결정 주체:** 사용자(승인), 구현 담당(커밋 전 로컬 확인 준비).
 - **근거:** 수정된 `.github/workflows/ci.yml`의 `needs: full-regression`과 실패 시 Summary 실패 처리는 원격 PR에서만 확인된다.
-- **적용 범위:** `.github/workflows/ci.yml`, `tests/test_tier2b_template_drift_check.py`, 1단계 산출물.
-- **현재 상태(READ_ONLY 확인):** `ci.yml`은 working tree modified 상태다. 작업 트리에 `full-regression` 작업, `needs` 연결, Summary fail-closed 처리, Tier2-B 드리프트 테스트 단계가 있다. 원격 CI 검증 기록은 없다.
-- **별도 승인 필요 작업:** Git add, commit, push, PR 생성.
+- **적용 범위:** `.github/workflows/ci.yml`, `tests/test_tier2b_template_drift_check.py`, 1단계 산출물, `tests/test_step28_20_ssot_wiring.py`, `tests/test_step28_24_content_ssot_prompt_wiring.py`.
+- **원격 검증 기록 (2026-12-16):**
+  - PR #47: https://github.com/calcmate/calcmate/pull/47 (base `master`, head `ci/2026-12-16-tier2b-full-regression`). 커밋 `d94066b`(1단계 산출물·`ci.yml`), `58d8e84`(결정 기록 채택), `355a26c`(테스트 ppm 표기 수정).
+  - 1차 run `49804926121` (commit `58d8e84`): Fast Unit Tests PASS, Quality Gates PASS, Ground Truth & Parity PASS, Full Regression FAIL. 실패 2건은 `four-insurances` 생성기가 D181(커밋 `dc7d478`)부터 요율을 100만분율 정수(`47500`)로 내보내는데 테스트가 리터럴 `0.0475`를 검사하던 master 기존 실패다. CI Summary는 `full-regression` 실패를 받아 종료 코드 1로 닫혔다(fail-closed 확인).
+  - 수정(사용자 승인): PR #46과 같은 방식으로 두 테스트를 레지스트리 기반 ppm 표기 검사로 고쳤다(commit `355a26c`). 로컬 두 파일 재실행 18 passed, 1 warning.
+  - 2차 run `49806168419` (commit `355a26c`): Fast Unit Tests PASS, Full Regression PASS, Ground Truth & Parity PASS, Quality Gates PASS, CI Summary PASS.
+- **현재 상태:** PR #47은 열린 상태다. 병합은 별도 승인 사항이다.
+- **별도 승인 필요 작업:** PR 병합, 추가 구현, 배포.
 
 ### D-T0-03 배포 동결
 
@@ -251,7 +256,7 @@ T1을 T1-A와 T1-B로 나눈다. 두 단계 모두 별도 구현 승인이 필�
 | 보호 대상 | `data/workspace/_site/military-discharge-date/index.html` modified, `script.js` untracked |
 | 2027 전환 대상(예정) | `four-insurances` 2027 np_rate 0.05, `weekly-holiday-allowance` 최저임금 10,700원. 구직급여 상·하한·장기요양·고용보험은 HOLD·미적용 |
 | 연말정산 | `tax_year: 2026` |
-| CI | `ci.yml` modified(작업 트리에 `full-regression`, `needs`, Summary fail-closed, 드리프트 테스트 단계). 원격 검증 기록 없음 |
+| CI | PR #47 원격 검증 PASS(run `49806168419`, commit `355a26c`): Fast Unit·Full Regression·Ground Truth & Parity·Quality Gates·CI Summary 모두 통과. 1차 run `49804926121`에서 Summary fail-closed 동작 확인 |
 | 성능 기준선 | `perf_baseline_20261216.json` 존재(15개, 5회). 군인 `script.js` 스냅숏 누락, 실업급여 p95 4,045ms 이상치 |
 | 계약 불일치 | `real-estate-brokerage-fee`, `unemployment-benefit`, `bmi-calculator`, `military-discharge-date` 4건 |
 | QA·GT | `CODE_BASED_SLUGS` 누락 5개, GT 보유 8/15·미보유 7/15, `engine_parity` BMI·부동산 2개 ADVISORY |
@@ -266,3 +271,4 @@ T1을 T1-A와 T1-B로 나눈다. 두 단계 모두 별도 구현 승인이 필�
 | 2026-12-16 | T0 미결정 항목 결정 기록 초안 작성(대화 내 초안) | DRAFT |
 | 2026-12-16 | 보완 및 `docs/calculator_factory/CALCMATE-T0-DECISIONS-01.md` 저장. D-T0-01~08, 결정 상태 구분, T1-A/T1-B 분리, P0~P8 순서, 공통 승인 경계, 미확정 항목 반영 | DRAFT — DOCUMENT_ADOPTION: NOT_GRANTED |
 | 2026-12-16 | 사용자 승인("승인한다")으로 결정 기록 문서 채택 및 P1 CI 검증 커밋·PR 범위 승인. T1-A·D-T0-08 구현 범위는 미지정 | ADOPTED — DOCUMENT_ADOPTION: GRANTED |
+| 2026-12-16 | D-T0-02 원격 CI 검증 결과 기록: PR #47 1차 run FAIL(four-insurances 리터럴 검사 2건, Summary fail-closed 확인) → 테스트 ppm 표기 수정(`355a26c`) → 2차 run PASS(4개 잡+Summary) | ADOPTED |
