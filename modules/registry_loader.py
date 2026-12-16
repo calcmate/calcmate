@@ -186,18 +186,58 @@ def load_registry_v3(force: bool = False) -> dict:
     return _reg_cache
 
 
+def _is_empty_value(value) -> bool:
+    """읽기 호환 계층의 '비어 있음' 판정. False/0/빈 문자열은 값이 있는 것으로 본다."""
+    if value is None:
+        return True
+    if isinstance(value, str):
+        return value.strip() == ""
+    if isinstance(value, (list, tuple, set)):
+        return len(value) == 0
+    if isinstance(value, dict):
+        return all(_is_empty_value(v) for v in value.values())
+    return False
+
+
 def resolve(slug: str, force: bool = False) -> dict | None:
-    """slug → (참조 법령 필드 + 계산기 필드) 병합 dict. 기존 load_registry().get(slug)와 동등.
-    법령 필드 먼저, 계산기 필드 나중(겹침 없음). 신구조 미존재 시 None."""
-    reg = load_registry_v3(force)
-    r = reg.get(slug)
-    if r is None:
+    """slug → v2 운영 엔트리에 v3 상태·표시 메타데이터와 법령 참조를 덧붙인 읽기 호환 뷰.
+
+    - v2(`load_registry`)가 운영 소스다: 요율·`rate_schedule`·법령 텍스트·운영 필드는 v2 값을 우선한다.
+    - v3(`load_registry_v3`)와 법령 마스터(`load_legal_master`)는 v2에 없는 상태·표시·법령 참조 필드를
+      채우는 데만 사용한다. v2에 이미 값이 있는 필드는 덮어쓰지 않는다.
+    - 원본 캐시를 변경하지 않도록 복사본을 반환한다. 신구조와 구구조 모두에 slug가 없으면 None.
+    """
+    import copy
+
+    v2_entry = load_registry(force=force).get(slug)
+    v3_entry = load_registry_v3(force=force).get(slug)
+    if v2_entry is None and v3_entry is None:
         return None
-    merged: dict = {}
-    for ref in r.get("legal_refs", []) or []:
-        merged.update(load_legal_master(force).get(ref, {}))
-    merged.update(r)   # 계산기 필드(legal_refs 포함)
-    return merged
+
+    out: dict = copy.deepcopy(v2_entry) if isinstance(v2_entry, dict) else {}
+    if not isinstance(out, dict):
+        out = {}
+
+    # 법령 마스터 필드는 v2에 비어 있는 항목만 채운다(v2 우선).
+    if isinstance(v3_entry, dict):
+        for ref in v3_entry.get("legal_refs", []) or []:
+            lm_entry = load_legal_master(force=force).get(ref)
+            if isinstance(lm_entry, dict):
+                for key, value in lm_entry.items():
+                    if key not in out or _is_empty_value(out.get(key)):
+                        out[key] = copy.deepcopy(value)
+
+    # v3 상태·표시 메타데이터는 v2에 없는 항목, 또는 v2에서 비어 있는 항목만 채운다.
+    if isinstance(v3_entry, dict):
+        for key, value in v3_entry.items():
+            if key not in out or _is_empty_value(out.get(key)):
+                out[key] = copy.deepcopy(value)
+
+    if "slug" not in out and isinstance(v3_entry, dict) and "slug" in v3_entry:
+        out["slug"] = copy.deepcopy(v3_entry["slug"])
+    if "slug" not in out and isinstance(v2_entry, dict) and "slug" in v2_entry:
+        out["slug"] = copy.deepcopy(v2_entry["slug"])
+    return out
 
 
 def find_impacted(entity_id: str, force: bool = False) -> list[str]:
