@@ -8,7 +8,6 @@ from .metadata_builder import MetadataBuilder
 from .image_builder import ImageBuilder
 from .wordpress_media_uploader import WordPressMediaUploader
 from .publisher_base import NullMediaUploader
-from tests.test_weekly_holiday_compute import compute_weekly_allowance
 
 class EngineAdapter:
     def __init__(self, media_uploader=None):
@@ -34,13 +33,10 @@ class EngineAdapter:
         gap = self.gap_analyzer.analyze(profile, {"common_topics": ["FAQ", "계산 방법", "지급 조건", "법적 기준", "예시"]})
         tasks = self.improvement_gen.generate(gap)
         
-        # 주휴수당인 경우 예시 데이터 빌드
-        context = {}
-        if calculator_id == "weekly-holiday-allowance":
-            inputs = {"hourly_wage": 10320, "weekly_hours": 20}
-            result = compute_weekly_allowance(inputs["hourly_wage"], inputs["weekly_hours"])
-            context = self.context_builder.build(calculator_id, inputs, result)
-            
+        # S6-1: 운영 example_builder로 계산 예시를 만든다(하드코딩 계산 없음).
+        # provider가 없는 계산기는 빈 dict를 반환한다.
+        context = self.context_builder.build(calculator_id)
+
         return {"status": "PASS", "data": {"tasks": tasks, "example_context": context}}
 
     def run_content_generation(self, data):

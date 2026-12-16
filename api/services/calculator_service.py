@@ -1068,9 +1068,20 @@ def generate_calculator_content_faq(slug: str) -> dict:
         return {"ok": False, "slug": slug, "saved": False, "blocked_reason": blocked,
                 "qa": {"ok": False, "failed": []}, "content": None}
 
-    from modules.calculator_faq_generator import generate_faq
+    # S6-4: FAQ 단독 생성에도 검증 예시를 전달한다. 예시 생성 실패는 생성 실패로 처리한다.
+    from content.calculator.example_builder import build_example_context
     try:
-        faq = generate_faq(cfg, calc)
+        example_context = build_example_context(calc)
+    except Exception as e:
+        return {"ok": False, "slug": slug, "saved": False,
+                "blocked_reason": f"예시 데이터 생성 실패: {e}",
+                "qa": {"ok": False, "failed": []}, "content": None}
+
+    from modules.calculator_faq_generator import generate_faq
+    # provider 미등록 slug(None)는 기존 호출과 똑같이 인자를 넘기지 않는다(기본값도 None).
+    context_kw = {"example_context": example_context} if example_context is not None else {}
+    try:
+        faq = generate_faq(cfg, calc, **context_kw)
     except Exception as e:
         return {"ok": False, "slug": slug, "saved": False,
                 "blocked_reason": f"FAQ 생성 실패: {e}",
