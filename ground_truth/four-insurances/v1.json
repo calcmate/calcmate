@@ -4,9 +4,9 @@
   "version": "v1",
   "status": "DRAFT",
   "created_at": "2026-12-14T00:00:00",
-  "updated_at": "2026-12-14T00:00:00",
+  "updated_at": "2026-12-16T00:00:00",
   "reference_module": "modules/statutory_reference.py",
-  "notes": "P1-6. 2026년 법정 기준값 + 2027년 상반기 기준값(FI27-, D58-A; 기준소득월액 상·하한이 7월 조정되므로 2027-06-30까지). 공식 예시(OFFICIAL_EXAMPLE) 미포함 — 추후 보강. 허용오차 1원(CQ-12 D78: 기준 구현·생성기·배포본 JS 실측 최대 차이 3e-11원, 2026-12-14).",
+  "notes": "P1-6. 2026년 법정 기준값 + 2027년 상반기 기준값(FI27-, D58-A; 기준소득월액 상·하한이 7월 조정되므로 2027-06-30까지). ARCH-X2(D181, 2026-12-16): 법정 끝수 처리 반영(국민연금 기준소득월액 천원 미만·기여금 10원 미만, 건강·장기요양·고용보험 10원 미만 버림 — 고용보험은 D184 추가), 장기요양 비율은 노인장기요양보험법 제9조①에 따라 소수점 이하 다섯째자리 반올림(0.1314). FI-07 장기요양 11,070원은 국민건강보험공단 직장보험료 모의계산과 일치(4대사회보험 정보연계센터 모의계산은 11,080원 — D184 확인, 2026-12-16), 끝수 사례 FI-07~09와 공식 예시 FI-10 추가. 허용오차 1원(CQ-12 D78: 기준 구현·생성기·배포본 JS 실측 최대 차이 3e-11원, 2026-12-14).",
   "cases": [
     {
       "case_id": "FI-01 월 300만원",
@@ -15,14 +15,14 @@
         "monthly_salary": 3000000
       },
       "expected_outputs": {
-        "national_pension": 142500.0,
-        "health_insurance": 107850.0,
-        "long_term_care": 14171.49,
-        "employment_insurance": 27000.0,
-        "total": 291521.49
+        "national_pension": 142500,
+        "health_insurance": 107850,
+        "long_term_care": 14170,
+        "employment_insurance": 27000,
+        "total": 291520
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000), 건강보험 7.19%, 장기요양 13.14%, 고용보험 1.8% 근로자분 — modules/statutory_reference.py 독립 산식",
+      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000)·시행령 제5조(천원 미만 버림)·제117조(10원 미만 버림), 건강보험 7.19%, 장기요양 13.14%(건강·장기요양 10원 미만 버림, 국민건강보험법 제107조·노인장기요양보험법 제9조·제64조), 고용보험 1.8% 근로자분(10원 미만 버림, 국고금 관리법 제47조①) — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2026-01-01",
@@ -36,14 +36,14 @@
         "monthly_salary": 2500000
       },
       "expected_outputs": {
-        "national_pension": 118750.0,
-        "health_insurance": 89875.0,
-        "long_term_care": 11809.575,
-        "employment_insurance": 22500.0,
-        "total": 242934.575
+        "national_pension": 118750,
+        "health_insurance": 89870,
+        "long_term_care": 11800,
+        "employment_insurance": 22500,
+        "total": 242920
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000), 건강보험 7.19%, 장기요양 13.14%, 고용보험 1.8% 근로자분 — modules/statutory_reference.py 독립 산식",
+      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000)·시행령 제5조(천원 미만 버림)·제117조(10원 미만 버림), 건강보험 7.19%, 장기요양 13.14%(건강·장기요양 10원 미만 버림, 국민건강보험법 제107조·노인장기요양보험법 제9조·제64조), 고용보험 1.8% 근로자분(10원 미만 버림, 국고금 관리법 제47조①) — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2026-01-01",
@@ -57,14 +57,14 @@
         "monthly_salary": 350000
       },
       "expected_outputs": {
-        "national_pension": 19475.0,
-        "health_insurance": 12582.5,
-        "long_term_care": 1653.3405,
-        "employment_insurance": 3150.0,
-        "total": 36860.8405
+        "national_pension": 19470,
+        "health_insurance": 12580,
+        "long_term_care": 1650,
+        "employment_insurance": 3150,
+        "total": 36850
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000), 건강보험 7.19%, 장기요양 13.14%, 고용보험 1.8% 근로자분 — modules/statutory_reference.py 독립 산식",
+      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000)·시행령 제5조(천원 미만 버림)·제117조(10원 미만 버림), 건강보험 7.19%, 장기요양 13.14%(건강·장기요양 10원 미만 버림, 국민건강보험법 제107조·노인장기요양보험법 제9조·제64조), 고용보험 1.8% 근로자분(10원 미만 버림, 국고금 관리법 제47조①) — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2026-01-01",
@@ -78,14 +78,14 @@
         "monthly_salary": 8000000
       },
       "expected_outputs": {
-        "national_pension": 313025.0,
-        "health_insurance": 287600.0,
-        "long_term_care": 37790.64,
-        "employment_insurance": 72000.0,
-        "total": 710415.64
+        "national_pension": 313020,
+        "health_insurance": 287600,
+        "long_term_care": 37790,
+        "employment_insurance": 72000,
+        "total": 710410
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000), 건강보험 7.19%, 장기요양 13.14%, 고용보험 1.8% 근로자분 — modules/statutory_reference.py 독립 산식",
+      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000)·시행령 제5조(천원 미만 버림)·제117조(10원 미만 버림), 건강보험 7.19%, 장기요양 13.14%(건강·장기요양 10원 미만 버림, 국민건강보험법 제107조·노인장기요양보험법 제9조·제64조), 고용보험 1.8% 근로자분(10원 미만 버림, 국고금 관리법 제47조①) — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2026-01-01",
@@ -99,14 +99,14 @@
         "monthly_salary": 6590000
       },
       "expected_outputs": {
-        "national_pension": 313025.0,
-        "health_insurance": 236910.5,
-        "long_term_care": 31130.0397,
-        "employment_insurance": 59310.0,
-        "total": 640375.5397
+        "national_pension": 313020,
+        "health_insurance": 236910,
+        "long_term_care": 31120,
+        "employment_insurance": 59310,
+        "total": 640360
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000), 건강보험 7.19%, 장기요양 13.14%, 고용보험 1.8% 근로자분 — modules/statutory_reference.py 독립 산식",
+      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000)·시행령 제5조(천원 미만 버림)·제117조(10원 미만 버림), 건강보험 7.19%, 장기요양 13.14%(건강·장기요양 10원 미만 버림, 국민건강보험법 제107조·노인장기요양보험법 제9조·제64조), 고용보험 1.8% 근로자분(10원 미만 버림, 국고금 관리법 제47조①) — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2026-01-01",
@@ -120,19 +120,103 @@
         "monthly_salary": 410000
       },
       "expected_outputs": {
-        "national_pension": 19475.0,
-        "health_insurance": 14739.5,
-        "long_term_care": 1936.7703,
-        "employment_insurance": 3690.0,
-        "total": 39841.2703
+        "national_pension": 19470,
+        "health_insurance": 14730,
+        "long_term_care": 1930,
+        "employment_insurance": 3690,
+        "total": 39820
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000), 건강보험 7.19%, 장기요양 13.14%, 고용보험 1.8% 근로자분 — modules/statutory_reference.py 독립 산식",
+      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000)·시행령 제5조(천원 미만 버림)·제117조(10원 미만 버림), 건강보험 7.19%, 장기요양 13.14%(건강·장기요양 10원 미만 버림, 국민건강보험법 제107조·노인장기요양보험법 제9조·제64조), 고용보험 1.8% 근로자분(10원 미만 버림, 국고금 관리법 제47조①) — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2026-01-01",
       "effective_to": "2026-12-31",
       "note": "하한과 같음"
+    },
+    {
+      "case_id": "FI-07 월 2,345,678원 (끝수 발생)",
+      "calculator_id": "four-insurances",
+      "inputs": {
+        "monthly_salary": 2345678
+      },
+      "expected_outputs": {
+        "national_pension": 111380,
+        "health_insurance": 84320,
+        "long_term_care": 11070,
+        "employment_insurance": 21110,
+        "total": 227880
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000)·시행령 제5조(천원 미만 버림)·제117조(10원 미만 버림), 건강보험 7.19%, 장기요양 13.14%(건강·장기요양 10원 미만 버림, 국민건강보험법 제107조·노인장기요양보험법 제9조·제64조), 고용보험 1.8% 근로자분(10원 미만 버림, 국고금 관리법 제47조①) — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 1.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "끝수 처리 검증"
+    },
+    {
+      "case_id": "FI-08 월 3,333,999원 (천원 미만 버림)",
+      "calculator_id": "four-insurances",
+      "inputs": {
+        "monthly_salary": 3333999
+      },
+      "expected_outputs": {
+        "national_pension": 158310,
+        "health_insurance": 119850,
+        "long_term_care": 15740,
+        "employment_insurance": 30000,
+        "total": 323900
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000)·시행령 제5조(천원 미만 버림)·제117조(10원 미만 버림), 건강보험 7.19%, 장기요양 13.14%(건강·장기요양 10원 미만 버림, 국민건강보험법 제107조·노인장기요양보험법 제9조·제64조), 고용보험 1.8% 근로자분(10원 미만 버림, 국고금 관리법 제47조①) — modules/statutory_reference.py 독립 산식. 국민연금 158,310원은 4대사회보험 모의계산(2026-12-13)과 일치(engines/rates/np 기록)",
+      "evidence_ref": null,
+      "tolerance": 1.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "끝수 처리 검증"
+    },
+    {
+      "case_id": "FI-09 월 1,234,567원 (끝수 발생)",
+      "calculator_id": "four-insurances",
+      "inputs": {
+        "monthly_salary": 1234567
+      },
+      "expected_outputs": {
+        "national_pension": 58610,
+        "health_insurance": 44380,
+        "long_term_care": 5830,
+        "employment_insurance": 11110,
+        "total": 119930
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000)·시행령 제5조(천원 미만 버림)·제117조(10원 미만 버림), 건강보험 7.19%, 장기요양 13.14%(건강·장기요양 10원 미만 버림, 국민건강보험법 제107조·노인장기요양보험법 제9조·제64조), 고용보험 1.8% 근로자분(10원 미만 버림, 국고금 관리법 제47조①) — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 1.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "끝수 처리 검증"
+    },
+    {
+      "case_id": "FI-10 월 200만원 (공식 예시)",
+      "calculator_id": "four-insurances",
+      "inputs": {
+        "monthly_salary": 2000000
+      },
+      "expected_outputs": {
+        "national_pension": 95000,
+        "health_insurance": 71900,
+        "long_term_care": 9440,
+        "employment_insurance": 18000,
+        "total": 194340
+      },
+      "source": "OFFICIAL_EXAMPLE",
+      "source_reference": "4대사회보험 정보연계센터 보험료 모의계산 안내(2026년 기준) 예시: 보수월액 2,000,000원 → 건강보험료 71,900원, 장기요양보험료 9,440원. 국민연금·고용보험 값은 국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000)·시행령 제5조(천원 미만 버림)·제117조(10원 미만 버림), 건강보험 7.19%, 장기요양 13.14%(건강·장기요양 10원 미만 버림, 국민건강보험법 제107조·노인장기요양보험법 제9조·제64조), 고용보험 1.8% 근로자분(10원 미만 버림, 국고금 관리법 제47조①) — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 1.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "공식 예시(건강·장기요양)"
     },
     {
       "case_id": "FI27-01 월 300만원",
@@ -141,14 +225,14 @@
         "monthly_salary": 3000000
       },
       "expected_outputs": {
-        "national_pension": 150000.0,
-        "health_insurance": 107850.0,
-        "long_term_care": 14991.15,
-        "employment_insurance": 27000.0,
-        "total": 299841.15
+        "national_pension": 150000,
+        "health_insurance": 107850,
+        "long_term_care": 14990,
+        "employment_insurance": 27000,
+        "total": 299840
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "2027: 국민연금 10.0%(근로자 5.0%, 보건복지부 연금개혁 Q&A), 기준소득월액 410,000~6,590,000(2027-06까지), 건강보험 7.19% 동결(보건복지부 2026-09-11), 장기요양 13.90%(보건복지부 2026-11-02), 고용보험 근로자 0.9%(현행 — 인상안 HOLD) — modules/statutory_reference.py 독립 산식",
+      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000)·시행령 제5조(천원 미만 버림)·제117조(10원 미만 버림), 건강보험 7.19%, 장기요양 13.14%(건강·장기요양 10원 미만 버림, 국민건강보험법 제107조·노인장기요양보험법 제9조·제64조), 고용보험 1.8% 근로자분(10원 미만 버림, 국고금 관리법 제47조①) — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2027-01-01",
@@ -162,14 +246,14 @@
         "monthly_salary": 2500000
       },
       "expected_outputs": {
-        "national_pension": 125000.0,
-        "health_insurance": 89875.0,
-        "long_term_care": 12492.625,
-        "employment_insurance": 22500.0,
-        "total": 249867.625
+        "national_pension": 125000,
+        "health_insurance": 89870,
+        "long_term_care": 12490,
+        "employment_insurance": 22500,
+        "total": 249860
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "2027: 국민연금 10.0%(근로자 5.0%, 보건복지부 연금개혁 Q&A), 기준소득월액 410,000~6,590,000(2027-06까지), 건강보험 7.19% 동결(보건복지부 2026-09-11), 장기요양 13.90%(보건복지부 2026-11-02), 고용보험 근로자 0.9%(현행 — 인상안 HOLD) — modules/statutory_reference.py 독립 산식",
+      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000)·시행령 제5조(천원 미만 버림)·제117조(10원 미만 버림), 건강보험 7.19%, 장기요양 13.14%(건강·장기요양 10원 미만 버림, 국민건강보험법 제107조·노인장기요양보험법 제9조·제64조), 고용보험 1.8% 근로자분(10원 미만 버림, 국고금 관리법 제47조①) — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2027-01-01",
@@ -183,14 +267,14 @@
         "monthly_salary": 350000
       },
       "expected_outputs": {
-        "national_pension": 20500.0,
-        "health_insurance": 12582.5,
-        "long_term_care": 1748.9675,
-        "employment_insurance": 3150.0,
-        "total": 37981.4675
+        "national_pension": 20500,
+        "health_insurance": 12580,
+        "long_term_care": 1740,
+        "employment_insurance": 3150,
+        "total": 37970
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "2027: 국민연금 10.0%(근로자 5.0%, 보건복지부 연금개혁 Q&A), 기준소득월액 410,000~6,590,000(2027-06까지), 건강보험 7.19% 동결(보건복지부 2026-09-11), 장기요양 13.90%(보건복지부 2026-11-02), 고용보험 근로자 0.9%(현행 — 인상안 HOLD) — modules/statutory_reference.py 독립 산식",
+      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000)·시행령 제5조(천원 미만 버림)·제117조(10원 미만 버림), 건강보험 7.19%, 장기요양 13.14%(건강·장기요양 10원 미만 버림, 국민건강보험법 제107조·노인장기요양보험법 제9조·제64조), 고용보험 1.8% 근로자분(10원 미만 버림, 국고금 관리법 제47조①) — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2027-01-01",
@@ -204,14 +288,14 @@
         "monthly_salary": 8000000
       },
       "expected_outputs": {
-        "national_pension": 329500.0,
-        "health_insurance": 287600.0,
-        "long_term_care": 39976.4,
-        "employment_insurance": 72000.0,
-        "total": 729076.4
+        "national_pension": 329500,
+        "health_insurance": 287600,
+        "long_term_care": 39970,
+        "employment_insurance": 72000,
+        "total": 729070
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "2027: 국민연금 10.0%(근로자 5.0%, 보건복지부 연금개혁 Q&A), 기준소득월액 410,000~6,590,000(2027-06까지), 건강보험 7.19% 동결(보건복지부 2026-09-11), 장기요양 13.90%(보건복지부 2026-11-02), 고용보험 근로자 0.9%(현행 — 인상안 HOLD) — modules/statutory_reference.py 독립 산식",
+      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000)·시행령 제5조(천원 미만 버림)·제117조(10원 미만 버림), 건강보험 7.19%, 장기요양 13.14%(건강·장기요양 10원 미만 버림, 국민건강보험법 제107조·노인장기요양보험법 제9조·제64조), 고용보험 1.8% 근로자분(10원 미만 버림, 국고금 관리법 제47조①) — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2027-01-01",
@@ -225,14 +309,14 @@
         "monthly_salary": 6590000
       },
       "expected_outputs": {
-        "national_pension": 329500.0,
-        "health_insurance": 236910.5,
-        "long_term_care": 32930.5595,
-        "employment_insurance": 59310.0,
-        "total": 658651.0595
+        "national_pension": 329500,
+        "health_insurance": 236910,
+        "long_term_care": 32930,
+        "employment_insurance": 59310,
+        "total": 658650
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "2027: 국민연금 10.0%(근로자 5.0%, 보건복지부 연금개혁 Q&A), 기준소득월액 410,000~6,590,000(2027-06까지), 건강보험 7.19% 동결(보건복지부 2026-09-11), 장기요양 13.90%(보건복지부 2026-11-02), 고용보험 근로자 0.9%(현행 — 인상안 HOLD) — modules/statutory_reference.py 독립 산식",
+      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000)·시행령 제5조(천원 미만 버림)·제117조(10원 미만 버림), 건강보험 7.19%, 장기요양 13.14%(건강·장기요양 10원 미만 버림, 국민건강보험법 제107조·노인장기요양보험법 제9조·제64조), 고용보험 1.8% 근로자분(10원 미만 버림, 국고금 관리법 제47조①) — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2027-01-01",
@@ -246,14 +330,14 @@
         "monthly_salary": 410000
       },
       "expected_outputs": {
-        "national_pension": 20500.0,
-        "health_insurance": 14739.5,
-        "long_term_care": 2048.7905,
-        "employment_insurance": 3690.0,
-        "total": 40978.2905
+        "national_pension": 20500,
+        "health_insurance": 14730,
+        "long_term_care": 2040,
+        "employment_insurance": 3690,
+        "total": 40960
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "2027: 국민연금 10.0%(근로자 5.0%, 보건복지부 연금개혁 Q&A), 기준소득월액 410,000~6,590,000(2027-06까지), 건강보험 7.19% 동결(보건복지부 2026-09-11), 장기요양 13.90%(보건복지부 2026-11-02), 고용보험 근로자 0.9%(현행 — 인상안 HOLD) — modules/statutory_reference.py 독립 산식",
+      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000)·시행령 제5조(천원 미만 버림)·제117조(10원 미만 버림), 건강보험 7.19%, 장기요양 13.14%(건강·장기요양 10원 미만 버림, 국민건강보험법 제107조·노인장기요양보험법 제9조·제64조), 고용보험 1.8% 근로자분(10원 미만 버림, 국고금 관리법 제47조①) — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2027-01-01",

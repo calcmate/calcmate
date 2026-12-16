@@ -168,20 +168,21 @@ def _provide_four_insurances(calc: dict) -> dict:
     ei_rate = float(ir.get("ei_rate", 0.009))
 
     inputs = {"monthly_salary": 3_000_000}
-    # long_term_care = health_insurance * LTC_RATE = (monthly_salary*HI_RATE)*LTC_RATE
-    # → execute_formula는 다른 출력 키를 변수로 참조할 수 없으므로 대수적으로 동일한
-    # monthly_salary*HI_RATE*LTC_RATE로 인라인한다(좌결합 곱셈이라 부동소수점 결과도 동일).
+    # long_term_care = health_insurance * LTC_RATE → execute_formula는 다른 출력 키를 변수로
+    # 참조할 수 없으므로 건강보험료 식을 인라인한다.
+    # ARCH-X2(D181): 생성기 JS와 같은 법정 끝수 처리 — 국민연금 기준소득월액 천원 미만 버림,
+    # 국민연금·건강·장기요양 10원 미만 버림(round(x,6)으로 부동소수점 잡음을 지운 뒤 int로 버림),
+    # 고용보험도 10원 미만 버림(D184, 국고금 관리법 제47조①).
+    np_e = (f"int(round(min(max(int(monthly_salary/1000)*1000,{np_min}),{np_max})*{np_rate},6)/10)*10")
+    hi_e = f"int(round(monthly_salary*{hi_rate},6)/10)*10"
+    ltc_e = f"int(round(({hi_e})*{ltc_rate},6)/10)*10"
+    ei_e = f"int(round(monthly_salary*{ei_rate},6)/10)*10"
     formula = {
-        "national_pension": f"min(max(monthly_salary,{np_min}),{np_max})*{np_rate}",
-        "health_insurance": f"monthly_salary*{hi_rate}",
-        "long_term_care": f"monthly_salary*{hi_rate}*{ltc_rate}",
-        "employment_insurance": f"monthly_salary*{ei_rate}",
-        "total": (
-            f"min(max(monthly_salary,{np_min}),{np_max})*{np_rate}"
-            f"+monthly_salary*{hi_rate}"
-            f"+monthly_salary*{hi_rate}*{ltc_rate}"
-            f"+monthly_salary*{ei_rate}"
-        ),
+        "national_pension": np_e,
+        "health_insurance": hi_e,
+        "long_term_care": ltc_e,
+        "employment_insurance": ei_e,
+        "total": f"{np_e}+{hi_e}+{ltc_e}+{ei_e}",
     }
     result = execute_formula(formula, inputs, None)
     return _context([_example(inputs, result, formula=json.dumps(formula, ensure_ascii=False))])
