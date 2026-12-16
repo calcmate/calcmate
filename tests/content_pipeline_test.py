@@ -45,6 +45,60 @@ def test_pipeline_failure(orchestrator):
     assert "Stage H3_FAQ failed" in state.data["errors"]
     assert "H3_FAQ" not in state.data["results"]
 
+def test_example_context_builder_uses_verified_examples_schema():
+    """S6-1: ExampleContextBuilder가 운영 example_builder와 같은 스키마를 반환한다."""
+    from content_pipeline.example_context_builder import ExampleContextBuilder
+    from content.calculator.example_builder import build_example_context
+
+    built = ExampleContextBuilder().build("weekly-holiday-allowance")
+    assert built == build_example_context({"slug": "weekly-holiday-allowance"})
+    assert set(built.keys()) == {"verified_examples", "facts"}
+    assert built["verified_examples"][0]["result"]["weekly_holiday_pay"] == 10320 * (40 / 40) * 8
+    # 기존 레거시 스키마 키는 남지 않는다.
+    for legacy_key in ("calculator", "calculation_result", "example_type", "source"):
+        assert legacy_key not in built
+
+
+def test_example_context_builder_wraps_given_inputs_and_result():
+    """S6-1: inputs/result를 직접 주면 verified_examples 구조로 감싼다."""
+    from content_pipeline.example_context_builder import ExampleContextBuilder
+
+    built = ExampleContextBuilder().build("calc1", {"a": 1}, {"b": 2})
+    assert built == {"verified_examples": [{"inputs": {"a": 1}, "result": {"b": 2}}], "facts": []}
+
+
+def test_example_context_builder_unregistered_calculator_returns_empty():
+    """S6-1: provider가 없는 계산기는 빈 dict를 반환한다."""
+    from content_pipeline.example_context_builder import ExampleContextBuilder
+
+    assert ExampleContextBuilder().build("no-such-calculator") == {}
+
+
+def test_engine_adapter_uses_example_builder_not_test_module(monkeypatch):
+    """S6-1: EngineAdapter가 테스트 모듈 import와 하드코딩 계산을 쓰지 않고
+    운영 example_builder 호출 결과를 example_context로 반환한다."""
+    from pathlib import Path
+    from content_pipeline.engine_adapter import EngineAdapter
+
+    src = Path("content_pipeline/engine_adapter.py").read_text(encoding="utf-8")
+    assert "tests.test_weekly_holiday_compute" not in src
+    assert "compute_weekly_allowance" not in src
+
+    ctx = {"verified_examples": [{"inputs": {"x": 1}, "result": {"y": 2}}], "facts": []}
+    called = {}
+
+    def _fake_build(calc):
+        called["slug"] = calc.get("slug")
+        return ctx
+
+    monkeypatch.setattr("content.calculator.example_builder.build_example_context", _fake_build)
+    adapter = EngineAdapter()
+    res = adapter.run_h4b("weekly-holiday-allowance", {})
+    assert res["status"] == "PASS"
+    assert called["slug"] == "weekly-holiday-allowance"
+    assert res["data"]["example_context"] == ctx
+
+
 def test_pipeline_log_saved(orchestrator, isolated_pipeline_logs):
     """Test 3: state 저장 확인 (저장 위치는 테스트 전용 tmp 디렉터리)"""
     calc_id = "calc2"

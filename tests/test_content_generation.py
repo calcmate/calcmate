@@ -163,6 +163,58 @@ class TestGenerateContentFaq:
         assert any(f["gate"] == "EMPTY" for f in result["qa"]["failed"])
         assert fake_repo.update_generated_calls == []
 
+    def test_passes_example_context_to_generate_faq(self, monkeypatch):
+        """S6-4: FAQ 단독 생성 경로가 build_example_context 결과를 generate_faq로 전달한다."""
+        import api.services.calculator_service as svc
+        _patch_common(monkeypatch)
+        ctx = {"verified_examples": [{"inputs": {"a": 1}, "result": {"b": 2}}], "facts": []}
+        monkeypatch.setattr("content.calculator.example_builder.build_example_context", lambda calc: ctx)
+        seen = {}
+
+        def _fake_faq(cfg, calc, example_context=None):
+            seen["example_context"] = example_context
+            return GOOD_FAQ
+
+        monkeypatch.setattr("modules.calculator_faq_generator.generate_faq", _fake_faq)
+        result = svc.generate_calculator_content_faq(FAKE_CALC["slug"])
+        assert result["saved"] is True
+        assert seen["example_context"] == ctx
+
+    def test_example_context_failure_blocks_without_calling_generate_faq(self, monkeypatch):
+        """S6-4 fail-closed: 예시 생성 실패 시 generate_faq를 호출하지 않고 저장하지 않는다."""
+        import api.services.calculator_service as svc
+        fake_repo = _patch_common(monkeypatch)
+
+        def _boom(calc):
+            raise RuntimeError("기준값 누락")
+
+        monkeypatch.setattr("content.calculator.example_builder.build_example_context", _boom)
+        called = []
+        monkeypatch.setattr("modules.calculator_faq_generator.generate_faq",
+                            lambda *a, **kw: called.append(1) or GOOD_FAQ)
+
+        result = svc.generate_calculator_content_faq(FAKE_CALC["slug"])
+        assert result["ok"] is False
+        assert result["saved"] is False
+        assert "예시 데이터 생성 실패" in result["blocked_reason"]
+        assert called == []
+        assert fake_repo.update_generated_calls == []
+
+    def test_unregistered_provider_calls_generate_faq_without_example_context(self, monkeypatch):
+        """S6-4: provider 미등록 slug(None)는 기존처럼 example_context 인자 없이 호출한다."""
+        import api.services.calculator_service as svc
+        _patch_common(monkeypatch)
+        seen = {}
+
+        def _fake_faq(cfg, calc, **kwargs):
+            seen.update(kwargs)
+            return GOOD_FAQ
+
+        monkeypatch.setattr("modules.calculator_faq_generator.generate_faq", _fake_faq)
+        result = svc.generate_calculator_content_faq(FAKE_CALC["slug"])
+        assert result["saved"] is True
+        assert "example_context" not in seen
+
 
 # ══════════════════════════════════════════════════════════════════════════
 # 본문(Body)

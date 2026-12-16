@@ -109,18 +109,38 @@ def test_all_active_calculators_produce_non_empty_verified_examples(active_calcs
 
 # ─── 2. Type A: 공통 formula provider ────────────────────────────────────────
 
-@pytest.mark.parametrize("slug", [
-    "jeonse-vs-monthly", "weekly-holiday-allowance",
-    "annual-leave-allowance", "bmi-calculator",
+@pytest.mark.parametrize("slug, inputs, result_keys", [
+    ("jeonse-vs-monthly",
+     {"jeonse_deposit": 200_000_000, "wolse_deposit": 30_000_000,
+      "wolse_amount": 800_000, "rate": 5},
+     {"jeonse_opp_cost", "wolse_to_jeonse_equiv", "monthly_savings"}),
+    ("weekly-holiday-allowance", {"weekly_hours": 40, "hourly_wage": 10_320},
+     {"weekly_holiday_pay"}),
+    ("annual-leave-allowance", {"daily_wage": 100_000, "unused_days": 5},
+     {"annual_leave_allowance"}),
+    ("bmi-calculator", {"height_cm": 170, "weight_kg": 65}, {"bmi"}),
 ])
-def test_type_a_result_matches_independent_execute_formula(active_calcs, slug):
+def test_type_a_switched_providers_match_node_runner(active_calcs, slug, inputs, result_keys):
+    """S6-2: Node 러너로 전환한 4개 provider — result가 운영 JS 결과와 일치하고,
+    output_schema 키만 노출하며, formula 독립 계산과도 일치한다."""
+    from modules.js_node_runner import run_calculator
     calc = active_calcs[slug]
     ctx = EB.build_example_context(calc)
     ex = ctx["verified_examples"][0]
+    assert ex["inputs"] == inputs
+    assert set(ex["result"].keys()) == result_keys
+    node_results, meta = run_calculator(slug, [inputs])
+    assert meta.get("ok") is True
+    for key in result_keys:
+        assert ex["result"][key] == node_results[0][key]
+    # 운영 JS 원값(반올림 전)을 그대로 소비한다(S6-6). formula 엔진은 소수 2자리로
+    # 반올림하므로, 반올림한 Node 값과 formula 결과가 일치하는지 확인한다.
     formula = EB._parse_formula(calc.get("formula"))
     output_schema = EB._parse_formula(calc.get("output_schema"))
-    independent_result = execute_formula(formula, ex["inputs"], output_schema)
-    assert ex["result"] == independent_result
+    formula_result = execute_formula(formula, inputs, output_schema)
+    assert set(formula_result.keys()) == result_keys
+    for key in result_keys:
+        assert round(ex["result"][key], 2) == formula_result[key]
 
 
 def test_freelancer_tax_matches_production_formula_plus_net_derivation(active_calcs):
@@ -182,12 +202,14 @@ def test_annual_leave_remaining_both_branches(active_calcs):
         assert e["result"]["total_days"] == expected
 
 
-def test_yearend_tax_refund_matches_python_module(active_calcs):
-    from modules.income_tax_calculator import compute_year_end_settlement
+def test_yearend_tax_refund_matches_node_runner(active_calcs):
+    from modules.income_tax_calculator import compute_year_end_settlement_node
     calc = active_calcs["연말정산_환급액_계산기"]
     ctx = EB.build_example_context(calc)
     ex = ctx["verified_examples"][0]
-    settlement = compute_year_end_settlement(**ex["inputs"])
+    settlement, meta = compute_year_end_settlement_node(**ex["inputs"])
+    assert meta.get("ok") is True
+    assert isinstance(settlement, dict)
     assert ex["result"]["estimated_refund"] == settlement["estimated_refund"]
     # 내부 11단계 breakdown 키가 result에 그대로 노출되지 않아야 한다.
     assert set(ex["result"].keys()) == {"estimated_refund"}

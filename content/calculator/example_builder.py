@@ -10,13 +10,16 @@ LLM 호출 없이 순수 결정론적으로 생성해 example_context(dict)로 �
   - LLM을 호출하지 않는다.
   - WordPress API를 호출하지 않는다.
   - DB에 쓰지 않는다(레지스트리/설정 값은 READ만).
-  - eval()/exec()를 쓰지 않는다 — 수식 평가는 modules.formula_engine.execute_formula()
-    (ast 화이트리스트 기반 안전 평가기)만 사용한다.
+  - eval()/exec()를 쓰지 않는다 — 계산 예시는 운영 JS(script.js)를
+    modules.js_node_runner로 실행한 결과를 사용한다(S6-2).
   - 네트워크 호출(requests/urllib 등)을 하지 않는다.
 
-이 모듈은 아직 어떤 production 호출 경로(calculator_wp_publish.py, writer.py,
-calculator_faq_generator.py 등)에도 연결되지 않는다 — Phase A는 독립 모듈+테스트로만
-끝난다(CALCMATE-BLOG-QUALITY-STEP129/132 지시).
+호출 경로(Slice 6 조사 기준): modules/calculator_wp_publish.py::publish_calculator_post(),
+modules/topic_generation_request.py::build_generation_post(),
+api/services/calculator_service.py::generate_calculator_content_body()/
+generate_calculator_content_full(). 반환값은 content/calculator/writer.py의
+FAQ·본문·검토 프롬프트와 modules/content_integrity.py::check_g_calc()로 전달된다.
+calculator_service.py::generate_calculator_content_faq()는 아직 이 모듈을 호출하지 않는다(S6-4).
 
 반환 구조(example_context):
   {
@@ -38,9 +41,8 @@ import json
 import math
 from datetime import date
 
-from dateutil.relativedelta import relativedelta
 
-from modules.formula_engine import execute_formula
+from modules.js_node_runner import run_calculator
 from modules.registry_loader import load_registry
 
 
@@ -93,59 +95,81 @@ def _context(examples: list, facts: list | None = None) -> dict:
     return {"verified_examples": examples, "facts": facts or []}
 
 
+def _node_results(slug: str, inputs_list: list) -> list:
+    """D1-B: 운영 JS(script.js)를 Node 러너로 실행해 결과 목록을 반환한다.
+    Node 실패·개별 오류 시 RuntimeError — Python으로 조용히 대체하지 않는다."""
+    results, meta = run_calculator(slug, inputs_list)
+    if not meta.get("ok"):
+        raise RuntimeError(f"{slug} Node 러너 실행 실패: {meta.get('error') or 'unknown'}")
+    out = []
+    for r in results:
+        if not isinstance(r, dict):
+            raise RuntimeError(f"{slug} Node 러너 결과가 dict가 아님: {r!r}")
+        if "_error" in r:
+            raise RuntimeError(f"{slug} Node 러너 계산 오류: {r.get('_error')}")
+        out.append(r)
+    return out
+
+
 # ---------------------------------------------------------------------------
-# Type A — 공통 formula 기반 provider (modules.formula_engine.execute_formula 재사용)
+# Type A — 운영 JS 결과 소비 provider (S6-2: Node 러너 경유)
 # ---------------------------------------------------------------------------
 
-def _formula_provider(representative_inputs: dict):
-    """calc['formula']를 그대로 execute_formula()에 넘겨 계산하는 공통 provider 팩토리.
-    production formula 문자열을 복사/변형하지 않고 calc 자체에서 읽는다."""
+def _provide_jeonse_vs_monthly(calc: dict) -> dict:
+    """jeonse-vs-monthly: S6-2 — 운영 JS(script.js computeResult) 결과를 소비한다.
+    Node 실패 시 Python으로 대체하지 않는다."""
+    inputs = {
+        "jeonse_deposit": 200_000_000, "wolse_deposit": 30_000_000,
+        "wolse_amount": 800_000, "rate": 5,
+    }
+    results = _node_results("jeonse-vs-monthly", [inputs])
+    r = results[0]
+    result = {
+        "jeonse_opp_cost": r["jeonse_opp_cost"],
+        "wolse_to_jeonse_equiv": r["wolse_to_jeonse_equiv"],
+        "monthly_savings": r["monthly_savings"],
+    }
+    return _context([_example(inputs, result, formula=calc.get("formula"))])
 
-    def _provider(calc: dict) -> dict:
-        formula = _parse_formula(calc.get("formula"))
-        output_schema = _parse_formula(calc.get("output_schema"))
-        result = execute_formula(formula, representative_inputs, output_schema)
-        return _context([_example(representative_inputs, result, formula=calc.get("formula"))])
 
-    return _provider
+def _provide_weekly_holiday_allowance(calc: dict) -> dict:
+    """weekly-holiday-allowance: S6-2 — 운영 JS(script.js computeResult) 결과를 소비한다.
+    Node 실패 시 Python으로 대체하지 않는다."""
+    inputs = {"weekly_hours": 40, "hourly_wage": 10_320}
+    results = _node_results("weekly-holiday-allowance", [inputs])
+    r = results[0]
+    result = {"weekly_holiday_pay": r["weekly_holiday_pay"]}
+    return _context([_example(inputs, result, formula=calc.get("formula"))])
+
+def _provide_annual_leave_allowance(calc: dict) -> dict:
+    """annual-leave-allowance: S6-2 — 운영 JS(script.js computeResult) 결과를 소비한다.
+    Node 실패 시 Python으로 대체하지 않는다."""
+    inputs = {"daily_wage": 100_000, "unused_days": 5}
+    results = _node_results("annual-leave-allowance", [inputs])
+    r = results[0]
+    result = {"annual_leave_allowance": r["annual_leave_allowance"]}
+    return _context([_example(inputs, result, formula=calc.get("formula"))])
 
 
-# jeonse-vs-monthly: calc['formula']가 3개 출력 키를 가진 dict, STEP124에서
-# 이 정확한 입력값으로 5/5 재현성 확인됨(708,333/222,000,000/91,667원).
-_provide_jeonse_vs_monthly = _formula_provider({
-    "jeonse_deposit": 200_000_000, "wolse_deposit": 30_000_000,
-    "wolse_amount": 800_000, "rate": 5,
-})
-
-# weekly-holiday-allowance: formula="hourly_wage * (weekly_hours / 40) * 8"
-_provide_weekly_holiday_allowance = _formula_provider({
-    "weekly_hours": 40, "hourly_wage": 10_320,
-})
-
-# annual-leave-allowance: formula="daily_wage * unused_days"
-_provide_annual_leave_allowance = _formula_provider({
-    "daily_wage": 100_000, "unused_days": 5,
-})
-
-# bmi-calculator: formula="round(weight_kg / ((height_cm / 100) ** 2), 2)"
-_provide_bmi_calculator = _formula_provider({
-    "height_cm": 170, "weight_kg": 65,
-})
+def _provide_bmi_calculator(calc: dict) -> dict:
+    """bmi-calculator: S6-2 — 운영 JS(script.js computeResult) 결과를 소비한다.
+    Node 실패 시 Python으로 대체하지 않는다."""
+    inputs = {"height_cm": 170, "weight_kg": 65}
+    results = _node_results("bmi-calculator", [inputs])
+    r = results[0]
+    result = {"bmi": r["bmi"]}
+    return _context([_example(inputs, result, formula=calc.get("formula"))])
 
 
 def _provide_freelancer_tax_3p3(calc: dict) -> dict:
-    """freelancer-tax-3p3: calc['formula']="gross_income * 0.033"는 withholding_tax만
-    커버한다. net_income은 실제 JS(app_generator.py:984-987)에서
-    'net = gross_income - Math.round(gross_income*0.033)'로 파생되므로, execute_formula로
-    withholding_tax를 구한 뒤 동일한 뺄셈을 Python으로 그대로 적용한다(별도 SSOT 발명 없음)."""
+    """freelancer-tax-3p3: S6-2 — 운영 JS(script.js computeResult) 결과를 Node 러너로
+    실행해 소비한다. calc['formula']는 withholding_tax만 커버하지만 실제 JS는
+    withholding_tax와 net_income을 함께 반환하므로 두 값을 모두 그대로 사용한다.
+    Node 실패 시 Python으로 대체하지 않는다."""
     inputs = {"gross_income": 3_000_000}
-    formula = _parse_formula(calc.get("formula"))
-    output_schema = _parse_formula(calc.get("output_schema"))
-    withholding_result = execute_formula(formula, inputs, output_schema)
-    withholding_key = next(iter(withholding_result))
-    withholding = round(withholding_result[withholding_key])
-    net_income = inputs["gross_income"] - withholding
-    result = {"withholding_tax": withholding, "net_income": net_income}
+    results = _node_results("freelancer-tax-3p3", [inputs])
+    r = results[0]
+    result = {"withholding_tax": r["withholding_tax"], "net_income": r["net_income"]}
     return _context([_example(inputs, result, formula=calc.get("formula"))])
 
 
@@ -155,10 +179,10 @@ def _provide_freelancer_tax_3p3(calc: dict) -> dict:
 
 def _provide_four_insurances(calc: dict) -> dict:
     """SSOT: registry["four-insurances"]["insurance_rates"](app_generator.py:560-593).
-    calc['formula']는 "clamp(...)" 표기를 쓰는데 execute_formula()의 화이트리스트 함수
-    목록(min/max/round/abs/int/float)에는 clamp가 없으므로, 동일 의미의 min/max 조합
-    수식을 레지스트리 값으로 직접 구성한다(calc['formula'] 파싱/재사용 아님 — clamp 미지원
-    문제를 피하기 위해 registry 값으로 새로 조립, 값 자체는 하드코딩하지 않음)."""
+    예시 결과는 Node 러너(_node_results)로 운영 JS(script.js computeResult)를 실행해 소비한다.
+    Node 실패 시 Python으로 대체하지 않는다. 예시의 formula 문자열은 레지스트리 값으로
+    조립한 표시용 값이다(calc['formula'] 파싱/재사용 아님 — registry 값으로 새로 조립,
+    값 자체는 하드코딩하지 않음)."""
     ir = (load_registry().get("four-insurances") or {}).get("insurance_rates") or {}
     np_rate = float(ir.get("np_rate", 0.045))
     np_min = int(ir.get("np_min", 390_000))
@@ -184,7 +208,15 @@ def _provide_four_insurances(calc: dict) -> dict:
         "employment_insurance": ei_e,
         "total": f"{np_e}+{hi_e}+{ltc_e}+{ei_e}",
     }
-    result = execute_formula(formula, inputs, None)
+    results = _node_results("four-insurances", [inputs])
+    r = results[0]
+    result = {
+        "national_pension": r["national_pension"],
+        "health_insurance": r["health_insurance"],
+        "long_term_care": r["long_term_care"],
+        "employment_insurance": r["employment_insurance"],
+        "total": r["total"],
+    }
     return _context([_example(inputs, result, formula=json.dumps(formula, ensure_ascii=False))])
 
 
@@ -192,66 +224,71 @@ def _provide_annual_leave_remaining(calc: dict) -> dict:
     """SSOT: app_generator.py:666-686(JS 분기).
     calc['formula']는 12개월 이상(≥1년) 케이스만 담고 있고, 실제 JS에는 12개월 미만
     전용 분기(min(months,11))가 별도로 있어 formula 필드만으로는 불완전
-    (STEP126에서 최초 발견) — 두 분기를 Python으로 직접 재현한다."""
+    (STEP126에서 최초 발견). 예시 결과는 Node 러너(_node_results)로 운영 JS
+    (script.js computeResult)를 12개월 미만·이상 두 케이스 모두 실행해 소비한다.
+    Node 실패 시 Python으로 대체하지 않는다."""
 
-    def _total_days(months_of_service: int) -> int:
-        if months_of_service < 12:
-            return min(months_of_service, 11)
-        years = months_of_service // 12
-        return 15 + min(max(0, (years - 1) // 2), 10)
-
+    cases = [(6, 2), (36, 5)]
+    inputs_list = []
+    for months, used_days in cases:
+        inputs_list.append({"months_of_service": months, "used_days": used_days})
+    results = _node_results("annual-leave-remaining", inputs_list)
     examples = []
-    for months, used_days in [(6, 2), (36, 5)]:
-        total_days = _total_days(months)
+    for (months, used_days), r in zip(cases, results):
         inputs = {"months_of_service": months, "used_days": used_days}
-        result = {"total_days": total_days, "remaining_days": total_days - used_days}
-        examples.append(_example(inputs, result))
+        examples.append(_example(inputs, {"total_days": r["total_days"], "remaining_days": r["remaining_days"]}))
     return _context(examples)
 
 
 def _provide_yearend_tax_refund(calc: dict) -> dict:
-    """SSOT: modules/income_tax_calculator.py::compute_year_end_settlement() —
-    STEP130/131에서 app_generator.py:780-868(JS)와 입력필드명·registry 경로가
-    완전히 일치함(MATCH)이 확인된 유일한 계산기. 기존 Python 함수를 그대로 재사용한다."""
-    from modules.income_tax_calculator import compute_year_end_settlement
+    """SSOT: data/workspace/_site/연말정산_환급액_계산기/script.js 의
+    window.computeResult (D1-C: Node 러너 경유). 운영 계산은 modules.js_node_runner 를
+    사용하며, Node 실패 시 Python 미러로 대체하지 않는다."""
+    from modules.income_tax_calculator import compute_year_end_settlement_node
 
     inputs = {"total_salary": 40_000_000, "family_count": 2, "paid_tax": 1_500_000}
-    settlement = compute_year_end_settlement(**inputs)
+    settlement, meta = compute_year_end_settlement_node(**inputs)
+    if not meta.get("ok") or not isinstance(settlement, dict):
+        raise RuntimeError(f"연말정산 Node 러너 실행 실패: {meta.get('error') or 'unknown'}")
     # output_schema는 estimated_refund 하나뿐 — 내부 11단계 breakdown은 노출하지 않는다.
-    result = {"estimated_refund": settlement["estimated_refund"]}
-    return _context([_example(inputs, result)])
+    return _context([_example(inputs, {"estimated_refund": settlement["estimated_refund"]})])
 
 
 # ---------------------------------------------------------------------------
-# Type D — production JS를 Python deterministic provider로 이식
+# Type D — 운영 JS 결과 소비 provider (Node 러너 경유)
 # ---------------------------------------------------------------------------
 
 def _provide_severance_pay(calc: dict) -> dict:
     """SSOT: app_generator.py:992-1015(JS, compute_type="date_based").
     total_days = floor((end-start)/일), <365일이면 0원+notice, 아니면
-    avg_monthly_wage*(total_days/365)."""
+    avg_monthly_wage*(total_days/365). 예시 결과는 Node 러너(_node_results)로
+    운영 JS(script.js computeResult)를 실행해 소비한다. Node 실패 시 Python으로
+    대체하지 않는다."""
 
-    def _compute(start: date, end: date, avg_monthly_wage: int) -> dict:
-        total_days = (end - start).days
-        if total_days < 365:
-            return {"severance_pay": 0}
-        return {"severance_pay": avg_monthly_wage * (total_days / 365)}
-
-    examples = []
     cases = [
         (date(2025, 1, 1), date(2025, 6, 1), 3_000_000),   # <365일
         (date(2024, 1, 1), date(2025, 6, 1), 3_000_000),   # >=365일
     ]
+    inputs_list = []
+    inputs_by_idx = []
     for start, end, wage in cases:
         inputs = {"avg_monthly_wage": wage, "start_date": start.isoformat(), "end_date": end.isoformat()}
-        examples.append(_example(inputs, _compute(start, end, wage)))
+        inputs_list.append(inputs)
+        inputs_by_idx.append(inputs)
+    results = _node_results("severance-pay", inputs_list)
+    examples = []
+    for inputs, r in zip(inputs_by_idx, results):
+        examples.append(_example(inputs, {"severance_pay": r["severance_pay"]}))
     return _context(examples)
 
 
 def _provide_unemployment_benefit(calc: dict) -> dict:
     """SSOT: app_generator.py:498-557(JS) + registry["unemployment-benefit"]
     (benefit_amounts/benefit_days_table). daily_benefit=clamp(wage*0.6, min, max),
-    benefit_days=연령대×가입기간 구간표 조회, employment_months<6이면 전액 0."""
+    benefit_days=연령대×가입기간 구간표 조회, employment_months<6이면 전액 0.
+    예시 결과는 Node 러너(_node_results)로 운영 JS(script.js computeResult)를
+    실행해 소비하고, facts는 registry 구간표에서 만든다. Node 실패 시 Python으로
+    대체하지 않는다."""
     reg = (load_registry().get("unemployment-benefit") or {})
     ba = reg.get("benefit_amounts")
     if not isinstance(ba, dict) or not ba:
@@ -262,26 +299,6 @@ def _provide_unemployment_benefit(calc: dict) -> dict:
     bdt = reg.get("benefit_days_table") or {}
     under_50 = bdt.get("under_50") or []
     age_50_plus = bdt.get("age_50_plus") or []
-
-    def _days_for(months: int, table: list) -> int:
-        for row in table:
-            lo, hi = row["months_lo"], row.get("months_hi")
-            if months >= lo and (hi is None or months < hi):
-                return row["days"]
-        return table[-1]["days"] if table else 0
-
-    def _compute(avg_daily_wage: float, age: int, employment_months: int) -> dict:
-        if employment_months < 6:
-            return {"daily_benefit": 0, "benefit_days": 0, "total_benefit": 0}
-        raw_daily = avg_daily_wage * 0.6
-        daily_benefit = min(max(raw_daily, daily_min), daily_max)
-        table = age_50_plus if age >= 50 else under_50
-        benefit_days = _days_for(employment_months, table)
-        return {
-            "daily_benefit": daily_benefit,
-            "benefit_days": benefit_days,
-            "total_benefit": daily_benefit * benefit_days,
-        }
 
     # 임계값을 레지스트리 라이브 값 기준으로 산출 — 요율이 바뀌어도 각 예시가
     # 항상 목표 분기(하한/정상/상한)에 들어가도록 algebraic 하게 wage를 역산한다.
@@ -296,9 +313,12 @@ def _provide_unemployment_benefit(calc: dict) -> dict:
         (normal_wage, 35, 24),      # 정상(클램프 없음)
         (upper_wage, 55, 48),       # 상한 클램프
     ]
+    inputs_list = [{"avg_daily_wage": w, "age": a, "employment_months": m} for w, a, m in cases]
+    results = _node_results("unemployment-benefit", inputs_list)
     examples = [
-        _example({"avg_daily_wage": w, "age": a, "employment_months": m}, _compute(w, a, m))
-        for w, a, m in cases
+        _example({"avg_daily_wage": w, "age": a, "employment_months": m},
+                 {"daily_benefit": r["daily_benefit"], "benefit_days": r["benefit_days"], "total_benefit": r["total_benefit"]})
+        for (w, a, m), r in zip(cases, results)
     ]
 
     facts = []
@@ -315,9 +335,10 @@ def _provide_unemployment_benefit(calc: dict) -> dict:
 
 def _provide_real_estate_brokerage_fee(calc: dict) -> dict:
     """SSOT: app_generator.py:610-645(JS). registry 미사용 — 요율/한도표가 JS 코드에
-    직접 리터럴로 존재하는 유일한 케이스(STEP130/131 확인). 따라서 이 표는 이 provider
-    안에서만 transcribe하며, app_generator.py의 실제 리터럴이 바뀌면 이 provider도
-    함께 갱신해야 한다(유지보수 주의사항으로 최종 보고에 명시)."""
+    직접 리터럴로 존재하는 케이스(STEP130/131 확인). 예시 결과는 Node 러너
+    (_node_results)로 운영 JS(script.js computeResult)를 실행해 소비한다. Node 실패 시
+    Python으로 대체하지 않는다. facts의 요율표(_BRACKETS)는 JS 리터럴을 provider
+    안에서 전사한 값이므로, JS 리터럴이 바뀌면 함께 갱신해야 한다."""
     # (deal_type, lo, hi(None=무제한), rate, cap(None=무제한))
     _BRACKETS = [
         (1, 0, 50_000_000, 0.006, 250_000),
@@ -334,26 +355,16 @@ def _provide_real_estate_brokerage_fee(calc: dict) -> dict:
         (2, 1_500_000_000, None, 0.006, None),
     ]
 
-    def _bracket_for(deal_type: int, amount: int):
-        for dt, lo, hi, rate, cap in _BRACKETS:
-            if dt == deal_type and amount >= lo and (hi is None or amount < hi):
-                return rate, cap
-        raise ValueError("no matching bracket")
-
-    def _compute(deal_type: int, deal_amount: int) -> dict:
-        rate, cap = _bracket_for(deal_type, deal_amount)
-        raw_fee = deal_amount * rate
-        fee = min(raw_fee, cap) if cap is not None else raw_fee
-        return {"brokerage_fee": round(fee)}
-
     cases = [
         (1, 500_000_000),   # 매매·교환, cap 없는 구간(uncapped 대표)
         (2, 300_000_000),   # 임대차, cap 없는 구간(uncapped 대표)
         (1, 45_000_000),    # cap-binding(raw=270,000 > cap=250,000)
     ]
+    inputs_list = [{"deal_type": dt, "deal_amount": amt} for dt, amt in cases]
+    results = _node_results("real-estate-brokerage-fee", inputs_list)
     examples = [
-        _example({"deal_type": dt, "deal_amount": amt}, _compute(dt, amt))
-        for dt, amt in cases
+        _example({"deal_type": dt, "deal_amount": amt}, {"brokerage_fee": r["brokerage_fee"]})
+        for (dt, amt), r in zip(cases, results)
     ]
     facts = [
         {"deal_type": dt, "amount_lo": lo, "amount_hi": hi, "rate": rate, "cap": cap}
@@ -366,7 +377,9 @@ def _provide_parental_leave_benefit(calc: dict) -> dict:
     """SSOT: app_generator.py:693-778(JS). CALCMATE-BLOG-QUALITY-STEP129에서
     modules/parental_leave_calculator.py가 실제 JS와 입력필드명·registry 경로·출력
     구조가 전부 달라(DIVERGED) 재사용 불가로 확정됨 — 이 provider는 그 Python 모듈을
-    전혀 사용하지 않고 JS 로직을 그대로 이식한다(STEP131에서 재설계 확정)."""
+    전혀 사용하지 않는다. 예시 결과는 Node 러너(_node_results)로 운영 JS
+    (script.js computeResult)를 실행해 소비한다. Node 실패 시 Python으로 대체하지
+    않는다."""
     plb = (load_registry().get("육아휴직_급여_계산기") or {}).get("parental_leave_benefit") or {}
     min_insured = int(plb.get("min_insured_days", 180))
     gen = plb.get("general") or {}
@@ -377,19 +390,6 @@ def _provide_parental_leave_benefit(calc: dict) -> dict:
     sp_rate = float(sp.get("rate", 1.00))
     sp_max_mo = int(sp.get("max_months", 6))
     sp_ceils = list(sp.get("monthly_ceilings") or [2_000_000, 2_500_000, 3_000_000, 3_500_000, 4_000_000, 4_500_000])
-
-    def _compute(monthly_wage: float, insured_days: int, use_6plus6: int, leave_month: int) -> dict:
-        if insured_days < min_insured:
-            return {"monthly_allowance": 0}
-        is_special = use_6plus6 >= 1 and 1 <= leave_month <= sp_max_mo
-        if is_special:
-            raw = monthly_wage * sp_rate
-            ceiling = sp_ceils[leave_month - 1]
-        else:
-            raw = monthly_wage * gen_rate
-            ceiling = gen_ceil
-        applied = min(max(raw, gen_floor), ceiling)
-        return {"monthly_allowance": applied}
 
     # 클램프 경계를 registry 라이브 값에서 대수적으로 역산(레지스트리 변경에도 분기 유지).
     baseline_wage = round((gen_floor + gen_ceil) / 2 / gen_rate)
@@ -406,42 +406,32 @@ def _provide_parental_leave_benefit(calc: dict) -> dict:
         ("special_6plus6_month3", sp_month3_wage, 200, 1, 3),
         ("special_to_general_month7_transition", baseline_wage, 200, 1, 7),
     ]
-    examples = []
+    cases_inputs = []
     for _label, wage, insured_days, use6, month in cases:
+        cases_inputs.append({
+            "monthly_wage": wage, "insured_days": insured_days,
+            "use_6plus6": use6, "leave_month": month,
+        })
+    results = _node_results("육아휴직_급여_계산기", cases_inputs)
+    examples = []
+    for (_label, wage, insured_days, use6, month), r in zip(cases, results):
         inputs = {
             "monthly_wage": wage, "insured_days": insured_days,
             "use_6plus6": use6, "leave_month": month,
         }
-        examples.append(_example(inputs, _compute(wage, insured_days, use6, month)))
+        examples.append(_example(inputs, {"monthly_allowance": r["monthly_allowance"]}))
     return _context(examples)
 
 
 def _provide_car_acquisition_tax(calc: dict) -> dict:
     """SSOT: app_generator.py:1018-1071(JS). registry 미사용 — RATE_MAP이 JS 코드에
-    직접 리터럴로 존재(real-estate-brokerage-fee와 동일한 유지보수 주의사항 적용)."""
+    직접 리터럴로 존재(real-estate-brokerage-fee와 동일한 유지보수 주의사항 적용).
+    예시 결과는 Node 러너(_node_results)로 운영 JS(script.js computeResult)를 실행해
+    소비한다. Node 실패 시 Python으로 대체하지 않는다. facts의 요율표(_RATE_MAP)는
+    JS 리터럴을 provider 안에서 전사한 값이므로, JS 리터럴이 바뀌면 함께 갱신해야 한다."""
     _RATE_MAP = {1: 0.07, 2: 0.04, 3: 0.04, 4: 0.05, 5: 0.02}
     _CAR_TYPE_LABEL = {1: "비영업승용", 2: "경차", 3: "영업용", 4: "승합·화물·특수", 5: "이륜차"}
     _ECO_TYPE_LABEL = {0: "일반", 1: "전기", 2: "수소"}
-
-    def _compute(car_price: int, car_type: int, eco_type: int) -> dict | None:
-        is_light = car_type == 2
-        is_eco = eco_type in (1, 2)
-        if is_light and is_eco:
-            return None  # production JS와 동일 — 계산 불가(감면 중복 미확정)
-        rate = _RATE_MAP[car_type]
-        standard = round(car_price * rate)
-        if is_light:
-            exemption = min(standard, 750_000)
-        elif is_eco:
-            exemption = min(standard, 1_400_000)
-        else:
-            exemption = 0
-        final_tax = max(0, standard - exemption)
-        return {
-            "standard_acquisition_tax": standard,
-            "exemption_amount": exemption,
-            "acquisition_tax": final_tax,
-        }
 
     cases = [
         (1, 0, 30_000_000),   # 일반 승용, 무감면
@@ -449,10 +439,16 @@ def _provide_car_acquisition_tax(calc: dict) -> dict:
         (1, 1, 50_000_000),   # 비경차 친환경 감면(전기)
         (4, 0, 40_000_000),   # 다른 요율(승합·화물·특수) 대표
     ]
+    cases_inputs = [{"car_price": price, "car_type": car_type, "eco_type": eco_type} for car_type, eco_type, price in cases]
+    results = _node_results("자동차_취등록세_계산기", cases_inputs)
     examples = []
-    for car_type, eco_type, price in cases:
+    for (car_type, eco_type, price), r in zip(cases, results):
         inputs = {"car_price": price, "car_type": car_type, "eco_type": eco_type}
-        result = _compute(price, car_type, eco_type)
+        result = {
+            "standard_acquisition_tax": r["standard_acquisition_tax"],
+            "exemption_amount": r["exemption_amount"],
+            "acquisition_tax": r["acquisition_tax"],
+        }
         examples.append(_example(inputs, result))
 
     facts = [
@@ -469,49 +465,40 @@ def _provide_car_acquisition_tax(calc: dict) -> dict:
 
 def _provide_military_discharge_date(calc: dict) -> dict:
     """SSOT: modules/app_factory.py:786-811(_build_tier2b_app가 생성하는 JS, "Tier2-B").
-    discharge_date/total_days는 오늘 날짜와 무관하게 deterministic하다. remaining_days/
-    progress_pct는 실제 JS가 'today = new Date()'를 암묵적으로 참조하므로(STEP131에서
-    확인된 determinism 문제), 이 provider는 reference_date를 명시적 입력으로 받아
-    example_context에 함께 기록한다(암묵적 today 사용 금지)."""
+    예시 결과는 Node 러너(_node_results)로 운영 JS(script.js computeResult)를 실행해
+    소비한다. Node 실패 시 Python으로 대체하지 않는다. discharge_date/total_days는
+    오늘 날짜와 무관하게 deterministic하다. remaining_days/progress_pct는 실제 JS가
+    'today = new Date()'를 암묵적으로 참조하므로(STEP131에서 확인된 determinism 문제),
+    이 provider는 reference_date를 명시적 입력으로 받아 example_context에 함께
+    기록한다(암묵적 today 사용 금지)."""
     _MONTHS = {"army": 18, "marine": 18, "navy": 20, "air_force": 21, "social_service": 21}
     _NAMES = {"army": "육군", "marine": "해병대", "navy": "해군", "air_force": "공군", "social_service": "사회복무요원"}
 
-    def _discharge(enlistment: date, branch: str) -> date:
-        return enlistment + relativedelta(months=_MONTHS[branch]) - relativedelta(days=1)
-
-    def _compute_discharge_only(enlistment: date, branch: str) -> dict:
-        discharge = _discharge(enlistment, branch)
-        total = (discharge - enlistment).days + 1
-        return {"discharge_date": discharge.isoformat(), "total_days": total}
-
-    def _compute_with_reference(enlistment: date, branch: str, reference_date: date) -> dict:
-        discharge = _discharge(enlistment, branch)
-        total = (discharge - enlistment).days + 1
-        remaining = (discharge - reference_date).days
-        served = min(max((reference_date - enlistment).days, 0), total)
-        progress = min(max(round(served / total * 100), 0), 100)
-        return {
-            "discharge_date": discharge.isoformat(),
-            "total_days": total,
-            "remaining_days": remaining,
-            "progress_pct": progress,
-        }
-
     enlistment = date(2026, 1, 15)
     branch = "army"
+    reference_date = date(2026, 6, 15)
+
+    example_1_inputs = {"enlistment_date": enlistment.isoformat(), "branch": branch}
+    example_2_inputs = {
+        "enlistment_date": enlistment.isoformat(), "branch": branch,
+        "reference_date": reference_date.isoformat(),
+    }
+    results = _node_results("military-discharge-date", [example_1_inputs, example_2_inputs])
+    r1, r2 = results[0], results[1]
 
     example_1 = _example(
-        {"enlistment_date": enlistment.isoformat(), "branch": branch},
-        _compute_discharge_only(enlistment, branch),
+        example_1_inputs,
+        {"discharge_date": r1["discharge_date"], "total_days": r1["total_days"]},
     )
 
-    reference_date = date.today()
     example_2 = _example(
+        example_2_inputs,
         {
-            "enlistment_date": enlistment.isoformat(), "branch": branch,
-            "reference_date": reference_date.isoformat(),
+            "discharge_date": r2["discharge_date"],
+            "total_days": r2["total_days"],
+            "remaining_days": r2["remaining_days"],
+            "progress_pct": r2["progress_pct"],
         },
-        _compute_with_reference(enlistment, branch, reference_date),
     )
     example_2["_note"] = (
         "remaining_days/progress_pct는 reference_date(" + reference_date.isoformat() +
@@ -528,51 +515,19 @@ def _provide_military_discharge_date(calc: dict) -> dict:
 
 
 def _provide_loan_repayment_calculator(calc: dict) -> dict:
-    """loan-repayment-calculator: 원리금균등상환 0% 금리 단일 예시.
-
-    Production JS(app_generator.py:592-627)의 입력 검증·0% 금리 분기를 Python으로
-    동일 의미로 복제한다. 이 예시는 산술적으로 정확한 0% 금리 케이스(반올림 차이
-    없음)이지만, 독립 외부 GT/Evidence로 검증된 사례는 아니며
-    evidence_ref/GT 레코드는 새로 만들지 않는다. GT6~GT8은 사용하지 않는다.
-    """
+    """loan-repayment-calculator: 원리금균등상환 0% 금리 단일 예시 (D1-B: Node 러너 경유)."""
     inputs = {
         "principal": 12_000_000,
         "annual_rate": 0,
         "term_years": 1,
     }
-
-    principal = inputs["principal"]
-    annual_rate = inputs["annual_rate"]
-    term_years = inputs["term_years"]
-
-    # Production JS와 동일한 입력 검증(Number.isFinite·범위 검사)
-    if not all(isinstance(v, (int, float)) for v in (principal, annual_rate, term_years)):
-        return None
-    if principal <= 0 or annual_rate < 0 or term_years <= 0:
-        return None
-
-    r = annual_rate / 12 / 100
-    n = term_years * 12
-
-    if r == 0:
-        monthly_payment = principal / n
-        total_payment = principal
-        total_interest = 0
-    else:
-        factor = (1 + r) ** n
-        monthly_payment = principal * r * factor / (factor - 1)
-        total_payment = monthly_payment * n
-        total_interest = total_payment - principal
-
-    if not all(math.isfinite(x) for x in (monthly_payment, total_payment, total_interest)):
-        return None
-
+    results = _node_results("loan-repayment-calculator", [inputs])
+    r = results[0]
     result = {
-        "monthly_payment": monthly_payment,
-        "total_payment": total_payment,
-        "total_interest": total_interest,
+        "monthly_payment": r["monthly_payment"],
+        "total_payment": r["total_payment"],
+        "total_interest": r["total_interest"],
     }
-
     return _context(
         [_example(inputs, result, formula="원리금균등상환: 월상환액 = 원금 ÷ (상환기간 × 12) (0% 금리)")]
     )
