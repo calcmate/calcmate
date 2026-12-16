@@ -125,4 +125,8 @@ class TestCalculationUnchanged:
         js = AG._compute_js({"slug": "four-insurances"})
         assert "410000" in js
         assert "6590000" in js
-        assert "0.0475" in js
+        # D187: ARCH-X2(D181)부터 생성기는 요율을 100만분율 정수로 JS에 넣는다(0.0475 → 47500).
+        # 레지스트리 요율이 JS에 연결되는지를 그 정수 표기로 확인한다(2026 기준 47500).
+        ir = (AG._registry().get("four-insurances") or {}).get("insurance_rates") or {}
+        np_ppm = int(round(float(ir["np_rate"]) * 1_000_000))
+        assert f"np_base * {np_ppm} / 10000000" in js
