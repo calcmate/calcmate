@@ -38,7 +38,8 @@ def _t2b_html(months_army=18, drop_id=None):
     ("2027-06-01", "army", "2028년 11월 30일"),
 ])
 def test_reference_matches_existing_military_cases(en, br, want):
-    assert RC._ref_military_discharge(en, br) == want
+    from modules.app_factory import _ref_military_discharge
+    assert _ref_military_discharge(en, br) == want
 
 
 def test_inline_scripts_skip_src_and_jsonld():
@@ -56,7 +57,9 @@ def test_tier2b_live_html_all_steps_pass():
     assert set(res) == {3, 4, 5, 6, 7, 9}
     for s, r in res.items():
         assert r["passed"] and not r["skipped"], (s, r["detail"])
-    assert "9개 케이스" in res[6]["detail"]
+    from modules.app_factory import get_tier2b_spec, MILITARY_DISCHARGE_SLUG
+    expected_cases = len(get_tier2b_spec(MILITARY_DISCHARGE_SLUG)["qa_cases"]())
+    assert f"{expected_cases}개 케이스" in res[6]["detail"]
 
 
 @needs_node
