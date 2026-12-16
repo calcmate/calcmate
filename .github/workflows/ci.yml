@@ -8,6 +8,8 @@ name: CalcMate CI
     - master
     paths:
     - modules/**
+    - scripts/**
+    - templates/calculators/**
     - content/**
     - tests/**
     - templates/library/**
@@ -128,7 +130,7 @@ jobs:
     name: Full Regression
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'pull_request' || github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     steps:
     - name: Checkout
       uses: actions/checkout@v4
@@ -162,6 +164,8 @@ jobs:
       run: "python -m pytest \\\n  tests/test_loan_calculator.py \\\n  -q --tb=short \\\n  --maxfail=5 \\\n  --junitxml=test-results-loan.xml"
     - name: Run Existing Core Regression Tests (JUnit XML)
       run: "python -m pytest \\\n  tests/test_step28_20_ssot_wiring.py \\\n  tests/test_step28_24_content_ssot_prompt_wiring.py \\\n  tests/test_step28_26_db_save_gate.py \\\n  tests/test_scheduler_line_isolation.py \\\n  tests/test_blog_scheduler.py \\\n  tests/test_blog_schedule_slots.py \\\n  tests/test_step28_52_content_tracking.py \\\n  tests/test_ci_summary_gate.py \\\n  -q --tb=short \\\n  --maxfail=10 \\\n  --junitxml=test-results-existing.xml"
+    - name: Run Tier2-B template drift check tests (read-only)
+      run: python -m pytest tests/test_tier2b_template_drift_check.py -q --tb=short
     - name: Merge JUnit XML Reports
       run: python merge_junit.py
     - name: Upload Regression Summary
@@ -231,6 +235,7 @@ jobs:
     - fast-unit
     - ground-truth-parity
     - quality-gates
+    - full-regression
     if: always()
     steps:
     - name: Download all artifacts
@@ -274,6 +279,15 @@ jobs:
         echo "| quality-gates | quality-gates | $status |" >> $GITHUB_STEP_SUMMARY
 
 
+        # full-regression
+
+        result="${{ needs.full-regression.result }}"
+
+        if [ "$result" == "success" ]; then status="PASS"; elif [ "$result" == "failure" ]; then status="FAIL"; elif [ "$result" == "cancelled" ]; then status="CANCELLED"; elif [ "$result" == "skipped" ]; then status="SKIPPED"; else status="UNKNOWN"; fi
+
+        echo "| full-regression | full-regression | $status |" >> $GITHUB_STEP_SUMMARY
+
+
         echo "" >> $GITHUB_STEP_SUMMARY
 
         echo "### Artifacts" >> $GITHUB_STEP_SUMMARY
@@ -285,9 +299,10 @@ jobs:
         FAST_UNIT_RESULT: ${{ needs.fast-unit.result }}
         GROUND_TRUTH_PARITY_RESULT: ${{ needs.ground-truth-parity.result }}
         QUALITY_GATES_RESULT: ${{ needs.quality-gates.result }}
+        FULL_REGRESSION_RESULT: ${{ needs.full-regression.result }}
       run: |
         failed=0
-        for pair in "fast-unit=$FAST_UNIT_RESULT" "ground-truth-parity=$GROUND_TRUTH_PARITY_RESULT" "quality-gates=$QUALITY_GATES_RESULT"; do
+        for pair in "fast-unit=$FAST_UNIT_RESULT" "ground-truth-parity=$GROUND_TRUTH_PARITY_RESULT" "quality-gates=$QUALITY_GATES_RESULT" "full-regression=$FULL_REGRESSION_RESULT"; do
           job="${pair%%=*}"
           result="${pair#*=}"
           if [ "$result" != "success" ]; then

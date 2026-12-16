@@ -767,42 +767,6 @@ def _node_compute(js_content: str, inputs: dict):
 # 그 스크립트를 Node에서 DOM 스텁과 함께 실제로 실행해 화면 출력 텍스트를 읽고,
 # HTML과 독립된 Python 기준값과 대조한다. 기준값이 없는 Tier2-B는 SKIP(차단)이다.
 
-# 병역법 시행령 기준 복무기간(개월). HTML 안의 상수와 독립적으로 관리한다.
-_MILITARY_DUTY_MONTHS = {"army": 18, "marine": 18, "navy": 20, "air_force": 21, "social_service": 21}
-_MILITARY_BRANCH_NAMES = {"army": "육군", "marine": "해병대", "navy": "해군",
-                          "air_force": "공군", "social_service": "사회복무요원"}
-
-
-def _ref_military_discharge(enlistment_iso: str, branch: str) -> str:
-    """관행 계산식: 입영일 + N개월(말일 클램프) - 1일. 'YYYY년 M월 D일' 텍스트로 반환."""
-    import calendar
-    from datetime import date, timedelta
-    y, m, d = (int(x) for x in enlistment_iso.split("-"))
-    tm = m - 1 + _MILITARY_DUTY_MONTHS[branch]
-    ty, nm = y + tm // 12, tm % 12 + 1
-    dc = date(ty, nm, min(d, calendar.monthrange(ty, nm)[1])) - timedelta(days=1)
-    return f"{dc.year}년 {dc.month}월 {dc.day}일"
-
-
-def _military_cases():
-    rx_rem = r"^(D-\d+|D-Day \(오늘 전역\)|전역 완료)$"
-    rx_pct = r"^(\d|[1-9]\d|100)%$"
-    cases = []
-    for en, br in [("2025-01-15", "army"), ("2025-01-15", "navy"), ("2025-01-15", "air_force"),
-                   ("2025-01-15", "marine"), ("2025-01-15", "social_service"),
-                   ("2025-01-31", "navy"), ("2027-06-01", "army"), ("2024-02-29", "army"),
-                   ("2025-05-31", "air_force")]:
-        cases.append(({"enlistment_date": en, "branch": br},
-                      {"discharge_date": _ref_military_discharge(en, br),
-                       "service_period": f"{_MILITARY_BRANCH_NAMES[br]} {_MILITARY_DUTY_MONTHS[br]}개월",
-                       "remaining_days": ("re", rx_rem), "progress_pct": ("re", rx_pct)}))
-    return cases
-
-
-# slug → [(입력 {element id: value}, 기대 출력 {element id: 정확한 텍스트 | ("re", 패턴)})]
-TIER2B_JS_CASES = {"military-discharge-date": _military_cases}
-
-
 def _inline_scripts(html: str) -> str:
     """src 없고 JSON-LD가 아닌 인라인 <script> 본문을 이어 붙인다."""
     parts = []
@@ -891,12 +855,14 @@ def _tier2b_steps(slug: str, html: str, ins: dict, outs: dict) -> list:
                 "detail": (f"✅ Tier2-B 인라인 스크립트가 출력 {len(out_keys)}개 모두 기록" if not miss4
                            else f"Tier2-B 스크립트가 기록하지 않는 출력: {miss4}")})
 
-    cases_fn = TIER2B_JS_CASES.get(slug)
+    from modules.app_factory import get_tier2b_spec
+    spec = get_tier2b_spec(slug)
+    cases_fn = spec.get("qa_cases") if spec else None
     if cases_fn is None:
         for s, l in [(5, "복수 출력 완전성"), (6, "기본값 계산 실행"), (7, "JS 실행 스모크 테스트")]:
             res.append({"step": s, "label": l, "passed": False, "skipped": True,
                         "skip_reason": "tier2b_cases_missing",
-                        "detail": "Tier2-B — 기준값 케이스 미등록(review_center.TIER2B_JS_CASES에 추가 필요)"})
+                        "detail": "Tier2-B — 기준값 케이스 미등록(get_tier2b_spec(slug)['qa_cases']에 추가 필요)"})
     else:
         cases = cases_fn()
         check_ids = sorted({k for _, exp in cases for k in exp} | set(out_keys))

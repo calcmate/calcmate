@@ -151,7 +151,7 @@ def main(cfg=None, repo=None, site_dir=None, ag=None, sg=None, gate=None):
         if v3_entry.get("status") == "HOLD":
             print(f"  [SKIP] {slug} — HOLD 상태 (READY 전환 후 재빌드)")
             continue
-        # Tier2-B: html_template을 DB에서 직접 복사 (AI 재생성 없음)
+        # Tier2-B: DB 템플릿 사용 (AI 재생성 없음 / 군인 전역일은 JS 원천 파일과 자동 동기화)
         if v3_entry.get("tier_subtype") == "B":
             tpl_id = c.get("template_id")
             if not tpl_id:
@@ -159,15 +159,36 @@ def main(cfg=None, repo=None, site_dir=None, ag=None, sg=None, gate=None):
                 continue
             try:
                 from repositories.template_repository import TemplateRepository
-                tpl = TemplateRepository(get_template_storage_adapter(cfg)).get_by_id(tpl_id)
+                from modules.app_factory import get_tier2b_spec
+                tpl_repo = TemplateRepository(get_template_storage_adapter(cfg))
+                tpl = tpl_repo.get_by_id(tpl_id)
                 html = (tpl or {}).get("html_template", "")
+                spec = get_tier2b_spec(slug)
+                # 등록된 Tier2-B: DB 템플릿이 JS 원천 파일과 다르면 자동으로 맞춘다.
+                if spec and tpl:
+                    _sync = spec["sync_template"](tpl_repo, tpl_id)
+                    html = _sync["html"]
+                    if _sync["updated"]:
+                        print(f"  [SYNC] {slug} — DB 템플릿을 JS 원천 파일로 갱신")
                 if not html:
                     raise ValueError("html_template이 비어있음")
                 slug_dir = site_dir / slug
-                if not _gate_ok(c, {"index.html": html, "style.css": "", "script.js": ""}, slug_dir):
+                _js = ""
+                if spec:
+                    _js = spec["load_js"]()
+                    # Guard: HTML 인라인 스크립트와 script.js는 반드시 동일해야 한다.
+                    _inline = spec["extract_inline_js"](html)
+                    if _inline is None or _inline != _js:
+                        raise ValueError(
+                            f"{slug}: inline script drift: HTML 인라인 스크립트가 script.js와 일치하지 않습니다"
+                        )
+                if not _gate_ok(c, {"index.html": html, "style.css": "", "script.js": _js}, slug_dir):
                     continue
                 slug_dir.mkdir(parents=True, exist_ok=True)
-                (slug_dir / "index.html").write_text(html, encoding="utf-8")
+                # Windows write_text의 CRLF 변환을 막고 UTF-8 바이트를 그대로 쓴다.
+                (slug_dir / "index.html").write_bytes(html.encode("utf-8"))
+                if spec:
+                    (slug_dir / "script.js").write_bytes(_js.encode("utf-8"))
                 print(f"  [OK] {slug} (Tier2-B 템플릿 직접 복사)")
                 _record_published_url_if_missing(repo, cfg, c)
             except Exception as e:

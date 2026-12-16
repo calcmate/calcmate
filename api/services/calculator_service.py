@@ -756,14 +756,40 @@ def build_calculator(slug: str) -> dict:
 
     all_ok = formula_ok and html_ok and qa_ok
     snapshot_dir = None
+    template_sync_error = None
+    snapshot_write_error = None
     if all_ok:
-        snapshot_dir = write_site_snapshot(cfg, calc, files)
+        from modules.app_factory import get_tier2b_spec, sync_tier2b_template_for_calc
+        spec = get_tier2b_spec(slug)
+        if spec and calc.get("template_id"):
+            # 명시적 Build 경로에서만 DB 템플릿을 스펙의 원천 파일과 동기화한다.
+            try:
+                sync_tier2b_template_for_calc(spec, cfg, calc["template_id"])
+            except Exception as e:
+                all_ok = False
+                template_sync_error = str(e)
+        if all_ok:
+            from modules.site_snapshot import SiteWriteFrozenError
+            try:
+                snapshot_dir = write_site_snapshot(cfg, calc, files)
+            except SiteWriteFrozenError:
+                raise
+            except Exception as e:
+                all_ok = False
+                snapshot_write_error = str(e)
+
+    if template_sync_error:
+        _build_msg = f"❌ Build 차단 — DB 템플릿 동기화 실패: {template_sync_error}"
+    elif snapshot_write_error:
+        _build_msg = f"❌ Build 차단 — 사이트 스냅샷 쓰기 실패: {snapshot_write_error}"
+    else:
+        _build_msg = "✅ Build 완료" if all_ok else "❌ Build 차단 — 아래 검사 결과를 확인하세요"
 
     return {
         "ok": all_ok,
         "slug": slug,
         "stage": "build",
-        "message": "✅ Build 완료" if all_ok else "❌ Build 차단 — 아래 검사 결과를 확인하세요",
+        "message": _build_msg,
         "formula_valid": formula_ok,
         "formula_message": formula_msg,
         "html_completeness": {"ok": html_ok, "message": html_msg, "steps": html_steps},

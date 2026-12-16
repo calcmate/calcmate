@@ -51,7 +51,8 @@ def write_site_snapshot(cfg: dict, calc: dict, files: dict) -> str:
     for fn in _SNAPSHOT_FILES:
         content = files.get(fn)
         if content:      # Tier2-B 등 일부 파일이 없는 산출물 대응(빈 파일 생성 방지)
-            (outdir / fn).write_text(content, encoding="utf-8")
+            # Windows write_text의 CRLF 변환을 막고 UTF-8 바이트를 그대로 쓴다.
+            (outdir / fn).write_bytes(content.encode("utf-8"))
     return str(outdir)
 
 

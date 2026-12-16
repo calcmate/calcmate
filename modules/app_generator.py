@@ -2298,25 +2298,40 @@ def generate_html(calc: dict, cfg: dict = None) -> str:
 
 
 def _generate_tier2b(calc: dict, cfg: dict = None) -> dict:
-    """Tier2-B 계산기(예: military-discharge-date) 전용 경로.
-    표준 폼/수식 기반 생성기를 타지 않고, App Factory가 저장해 둔
-    app_templates.html_template을 그대로 사용한다(scripts/_rebuild_site.py의
-    기존 Tier2-B 분기와 동일한 방식 — 새 로직 아님, 재사용)."""
-    tpl_id = calc.get("template_id")
-    html = ""
-    if tpl_id:
+    """Tier2-B 계산기(예: military-discharge-date) 전용 생성 경로.
+
+    표준 폼/수식 기반 생성기를 타지 않는다.
+    - 등록된 Tier2-B 스펙: 원천 JS 파일만 읽어 HTML을 만든다. DB 읽기/쓰기 없음.
+    - 그 외 Tier2-B: app_templates.html_template을 읽기만 한다.
+    DB 템플릿 동기화 쓰기는 명시적 Build/재빌드 경로에서만 일어난다.
+    """
+    slug = str(calc.get("slug", ""))
+    from .app_factory import get_tier2b_spec
+    spec = get_tier2b_spec(slug)
+    if spec:
         try:
-            from adapters.db.factory import get_template_storage_adapter
-            from repositories.template_repository import TemplateRepository
-            tpl = TemplateRepository(get_template_storage_adapter(cfg or {})).get_by_id(tpl_id)
-            html = (tpl or {}).get("html_template") or ""
+            html = spec["build_html"]()
+            msg = "Tier2-B — 원천 JS 파일에서 생성"
         except Exception as e:
-            _log.warning("Tier2-B 템플릿 로드 실패(slug=%s): %s", calc.get("slug", ""), e)
+            _log.warning("Tier2-B 원천 JS 로드 실패(slug=%s): %s", slug, e)
+            html, msg = "", "Tier2-B 원천 JS 로드 실패"
+    else:
+        html = ""
+        tpl_id = calc.get("template_id")
+        if tpl_id:
+            try:
+                from adapters.db.factory import get_template_storage_adapter
+                from repositories.template_repository import TemplateRepository
+                tpl = TemplateRepository(get_template_storage_adapter(cfg or {})).get_by_id(tpl_id)
+                html = (tpl or {}).get("html_template") or ""
+            except Exception as e:
+                _log.warning("Tier2-B 템플릿 로드 실패(slug=%s): %s", slug, e)
+        msg = ("Tier2-B — DB 템플릿 직접 사용(재생성 아님)" if html
+               else "Tier2-B 템플릿 로드 실패 — template_id 확인 필요")
     return {
         "index.html": html, "style.css": "", "script.js": "",
         "_formula_valid": bool(html),
-        "_formula_msg": ("Tier2-B — DB 템플릿 직접 사용(재생성 아님)" if html
-                         else "Tier2-B 템플릿 로드 실패 — template_id 확인 필요"),
+        "_formula_msg": msg,
     }
 
 

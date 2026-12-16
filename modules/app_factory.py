@@ -908,36 +908,128 @@ input[type=date]:focus,select:focus{border-color:var(--primary)}
     </div>
   </div>
 </div>
-<script>
-var MONTHS={army:18,marine:18,navy:20,air_force:21,social_service:21};
-var NAMES={army:'육군',marine:'해병대',navy:'해군',air_force:'공군',social_service:'사회복무요원'};
-function addMonths(d,n){
-  var sd=d.getDate(),tm=d.getMonth()+n,ty=d.getFullYear()+Math.floor(tm/12),nm=((tm%12)+12)%12;
-  var ld=new Date(ty,nm+1,0).getDate();
-  return new Date(ty,nm,Math.min(sd,ld));
-}
-function fmt(d){return d.getFullYear()+'년 '+(d.getMonth()+1)+'월 '+d.getDate()+'일';}
-function calculate(){
-  var s=document.getElementById('enlistment_date').value;
-  var b=document.getElementById('branch').value;
-  if(!s){alert('입영일을 선택해 주세요.');return;}
-  var en=new Date(s+'T00:00:00'),m=MONTHS[b];
-  var dc=addMonths(en,m);dc.setDate(dc.getDate()-1);
-  var today=new Date();today.setHours(0,0,0,0);
-  var tot=Math.round((dc-en)/86400000)+1;
-  var rem=Math.round((dc-today)/86400000);
-  var srv=Math.min(Math.max(0,Math.round((today-en)/86400000)),tot);
-  var pct=Math.min(100,Math.max(0,Math.round(srv/tot*100)));
-  document.getElementById('discharge_date').textContent=fmt(dc);
-  document.getElementById('service_period').textContent=NAMES[b]+' '+m+'개월';
-  document.getElementById('remaining_days').textContent=rem>0?'D-'+rem:rem===0?'D-Day (오늘 전역)':'전역 완료';
-  document.getElementById('progress_pct').textContent=pct+'%';
-  document.getElementById('progress_fill').style.width=pct+'%';
-  document.getElementById('result').style.display='block';
-}
-</script>
+<script>/*MILITARY_JS*/</script>
 </body>
 </html>"""
+
+
+# 군인 전역일 JS의 유일한 원천 파일. app_factory(HTML 생성), _rebuild_site(재빌드),
+# 테스트가 모두 이 파일을 읽는다. JS를 수정할 때는 이 파일만 고친다.
+_MILITARY_DISCHARGE_JS_FILE = (
+    Path(__file__).resolve().parent.parent / "templates" / "calculators" / "military_discharge.js"
+)
+
+
+MILITARY_DISCHARGE_SLUG = "military-discharge-date"
+
+
+def _normalize_lf(text: str) -> str:
+    """줄바꿈을 LF로 고정한다. OS별 CRLF 차이를 없앤다."""
+    return (text or "").replace("\r\n", "\n").replace("\r", "\n")
+
+
+def _load_military_discharge_js() -> str:
+    """templates/calculators/military_discharge.js 파일을 읽어 반환한다.
+    Path.read_text는 보편 줄바꿈 모드라 CRLF도 LF로 읽는다.
+    """
+    return _MILITARY_DISCHARGE_JS_FILE.read_text(encoding="utf-8")
+
+
+def build_military_discharge_html() -> str:
+    """JS 원천 파일을 읽어 군인 전역일 HTML 템플릿을 LF로 만든다."""
+    return _normalize_lf(
+        _MILITARY_DISCHARGE_HTML.replace("/*MILITARY_JS*/", _load_military_discharge_js())
+    )
+
+
+def sync_military_template(tpl_repo, template_id: str) -> dict:
+    """DB app_templates.html_template을 JS 원천 파일 내용으로 맞춘다.
+
+    이미 같으면 update()를 호출하지 않는다.
+    반환: {"updated": bool, "template_id": str, "html": str}
+    """
+    tpl = tpl_repo.get_by_id(template_id)
+    if not tpl:
+        raise ValueError(f"app_templates에 template_id가 없음: {template_id}")
+    html = build_military_discharge_html()
+    if (tpl.get("html_template") or "") == html:
+        return {"updated": False, "template_id": template_id, "html": html}
+    tpl_repo.update(template_id, {"html_template": html})
+    return {"updated": True, "template_id": template_id, "html": html}
+
+
+def _extract_military_inline_script(html: str):
+    """HTML에서 군인 전역일 계산기의 인라인 스크립트 본문을 추출한다.
+    src 속성이 있는 스크립트와 JSON-LD는 제외하고, computeResult/calculate를
+    포함한 스크립트 본문을 반환한다. 없으면 None.
+    """
+    for attrs, body in re.findall(r"<script(\s[^>]*)?>(.*?)</script>", html or "", flags=re.S):
+        attrs = attrs or ""
+        if "src=" in attrs:
+            continue
+        if "computeResult" in body or "function calculate" in body:
+            return body
+    return None
+
+
+# 병역법 시행령 기준 복무기간(개월). HTML 안의 상수와 독립적으로 관리한다.
+_MILITARY_DUTY_MONTHS = {"army": 18, "marine": 18, "navy": 20, "air_force": 21, "social_service": 21}
+_MILITARY_BRANCH_NAMES = {"army": "육군", "marine": "해병대", "navy": "해군",
+                          "air_force": "공군", "social_service": "사회복무요원"}
+
+
+def _ref_military_discharge(enlistment_iso: str, branch: str) -> str:
+    """관행 계산식: 입영일 + N개월(말일 클램프) - 1일. 'YYYY년 M월 D일' 텍스트로 반환."""
+    import calendar
+    from datetime import date, timedelta
+    y, m, d = (int(x) for x in enlistment_iso.split("-"))
+    tm = m - 1 + _MILITARY_DUTY_MONTHS[branch]
+    ty, nm = y + tm // 12, tm % 12 + 1
+    dc = date(ty, nm, min(d, calendar.monthrange(ty, nm)[1])) - timedelta(days=1)
+    return f"{dc.year}년 {dc.month}월 {dc.day}일"
+
+
+def _military_qa_cases():
+    rx_rem = r"^(D-\d+|D-Day \(오늘 전역\)|전역 완료)$"
+    rx_pct = r"^(\d|[1-9]\d|100)%$"
+    cases = []
+    for en, br in [("2025-01-15", "army"), ("2025-01-15", "navy"), ("2025-01-15", "air_force"),
+                   ("2025-01-15", "marine"), ("2025-01-15", "social_service"),
+                   ("2025-01-31", "navy"), ("2027-06-01", "army"), ("2024-02-29", "army"),
+                   ("2025-05-31", "air_force"),
+                   # 날짜 경계값: 연말/연초, 윤년 전역, 31일→30일/2월 말일 클램프
+                   ("2024-12-31", "army"), ("2022-08-29", "army"),
+                   ("2025-03-31", "navy"), ("2025-08-31", "army"),
+                   ("2025-12-31", "air_force"), ("2024-02-29", "navy")]:
+        cases.append(({"enlistment_date": en, "branch": br},
+                      {"discharge_date": _ref_military_discharge(en, br),
+                       "service_period": f"{_MILITARY_BRANCH_NAMES[br]} {_MILITARY_DUTY_MONTHS[br]}개월",
+                       "remaining_days": ("re", rx_rem), "progress_pct": ("re", rx_pct)}))
+    return cases
+
+
+_TIER2B_SPECS = {
+    MILITARY_DISCHARGE_SLUG: {
+        "load_js": _load_military_discharge_js,
+        "build_html": build_military_discharge_html,
+        "extract_inline_js": _extract_military_inline_script,
+        "sync_template": sync_military_template,
+        "qa_cases": _military_qa_cases,
+    },
+}
+
+
+def get_tier2b_spec(slug: str):
+    """등록된 Tier2-B 슬러그의 빌드 스펙을 반환한다. 미등록이면 None."""
+    return _TIER2B_SPECS.get(slug)
+
+
+def sync_tier2b_template_for_calc(spec: dict, cfg: dict, template_id: str) -> dict:
+    """Tier2-B 스펙의 sync_template으로 DB 템플릿을 원천 파일과 동기화한다."""
+    from adapters.db.factory import get_template_storage_adapter
+    from repositories.template_repository import TemplateRepository
+    tpl_repo = TemplateRepository(get_template_storage_adapter(cfg or {}))
+    return spec["sync_template"](tpl_repo, template_id)
 
 
 def _build_tier2b_app(contract: dict) -> dict:
@@ -955,15 +1047,17 @@ def _build_tier2b_app(contract: dict) -> dict:
         or "입영일과 군별(육군·해군·공군·해병대·사회복무요원)을 선택하면 "
            "예상 전역일과 남은 복무일을 계산합니다."
     )
+    spec = get_tier2b_spec(MILITARY_DISCHARGE_SLUG)
+    js = spec["load_js"]()
     return {
         "name": name,
         "category": category,
         "calculator_type": "date_based",
         "compute_type": "date_based_custom",
         "tier": 2,
-        "html": _MILITARY_DISCHARGE_HTML,
+        "html": spec["build_html"](),
+        "js": js,
         "css": "",
-        "js": "",
         "faq": [],
         "seo_title": seo_title,
         "seo_desc": seo_desc,
