@@ -73,7 +73,7 @@ def test_b2_rate_constant_display_value_references_rate_map_and_legal_master():
 # ── C. 기존 formula 보유 calculator 회귀 ─────────────────────────
 def test_c1_formula_based_calculator_unaffected_by_code_based_branch():
     """formula가 있는 계산기는 is_code_based 분기와 무관하게 기존 동작 그대로."""
-    app = _make_app(slug="freelancer-tax-3p3", formula="gross_income * 0.033", category="세금")
+    app = _make_app(slug="not-code-based-calculator", formula="gross_income * 0.033", category="세금")
     items = extract_checklist(app, tier="Tier2-A", category="세금")
     fa = next(i for i in items if i["id"] == "formula_accuracy")
     assert fa["auto_source"] == "formula_field"
@@ -111,6 +111,9 @@ def test_d3_allowlist_contains_only_car_tax_currently():
         "loan-repayment-calculator",
         # P0-2(2026-12-13): slug 분기 계산기 3종 추가
         "four-insurances", "연말정산_환급액_계산기", "육아휴직_급여_계산기",
+        # T1-A: custom JS 계산기 5종 추가
+        "unemployment-benefit", "real-estate-brokerage-fee", "annual-leave-allowance",
+        "annual-leave-remaining", "freelancer-tax-3p3",
     })
 
 

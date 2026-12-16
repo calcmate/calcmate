@@ -13,6 +13,8 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
+from modules.js_node_runner import _DOM_STUB as _NODE_DOM_STUB, run_node_harness
+
 # D-2: 법령 검토가 🔴 필수인 카테고리 목록
 CRITICAL_CATEGORIES = frozenset({
     "세금/세법", "노동/고용법", "복지/사회보험", "병역/공무",
@@ -46,6 +48,12 @@ CODE_BASED_SLUGS = frozenset({
     "four-insurances",
     "연말정산_환급액_계산기",
     "육아휴직_급여_계산기",
+    # T1-A: custom JS 계산기 5종 — 실제 계산은 _compute_js() slug 조건부 분기.
+    "unemployment-benefit",
+    "real-estate-brokerage-fee",
+    "annual-leave-allowance",
+    "annual-leave-remaining",
+    "freelancer-tax-3p3",
 })
 
 # STEP 28-208: 위 계산기들의 formula_accuracy/rate_constant display_value.
@@ -172,6 +180,62 @@ CODE_BASED_EVIDENCE = {
             "⚠️ 지급률·상한·하한·특례 월 상한(GEN_RATE·GEN_CEIL·GEN_FLOOR·SP_RATE·SP_CEILS 등)은 "
             "registry 육아휴직_급여_계산기.parental_leave_benefit에서 읽음(modules/app_generator.py). "
             "registry 값이 없으면 코드 내 기본값으로 대체됨 — registry 값 확인 필요."
+        ),
+    },
+    # T1-A: custom JS 계산기 5종 — 실제 계산은 modules/app_generator.py slug 조건부 분기.
+    "unemployment-benefit": {
+        "formula_accuracy": (
+            "⚠️ DB formula 없음 — 실제 계산 로직은 modules/app_generator.py의 "
+            "slug 조건부 분기(unemployment-benefit)에 구현됨. 검증 테스트: "
+            "tests/test_unemployment_benefit_compute.py, tests/test_t1a_actual_js_qa_five_code_based.py."
+        ),
+        "rate_constant": (
+            "⚠️ DAILY_MAX·DAILY_MIN·MIN_WAGE_HOURLY는 registry unemployment-benefit.benefit_amounts에서 "
+            "읽음(modules/app_generator.py). registry 값이 없으면 코드 내 기본값으로 대체됨 — registry 값 확인 필요."
+        ),
+    },
+    "real-estate-brokerage-fee": {
+        "formula_accuracy": (
+            "⚠️ DB formula 없음 — 실제 계산 로직은 modules/app_generator.py의 "
+            "slug 조건부 분기(real-estate-brokerage-fee)에 구현됨. 검증 테스트: "
+            "tests/test_t1a_actual_js_qa_five_code_based.py."
+        ),
+        "rate_constant": (
+            "⚠️ 상한요율·한도액은 코드 내 상수(RATE_MAP 구간)로 구현됨(modules/app_generator.py) — "
+            "법정 상한요율(공인중개사법 시행규칙 제20조 별표1)."
+        ),
+    },
+    "annual-leave-allowance": {
+        "formula_accuracy": (
+            "⚠️ DB formula 없음 — 실제 계산 로직은 modules/app_generator.py의 "
+            "slug 조건부 분기(annual-leave-allowance)에 구현됨. 검증 테스트: "
+            "tests/test_annual_leave_compute.py, tests/test_t1a_actual_js_qa_five_code_based.py."
+        ),
+        "rate_constant": (
+            "⚠️ 법정 요율 상수 없음 — 통상임금(일급)과 미사용 일수는 사용자 입력값 "
+            "(modules/app_generator.py)."
+        ),
+    },
+    "annual-leave-remaining": {
+        "formula_accuracy": (
+            "⚠️ DB formula 없음 — 실제 계산 로직은 modules/app_generator.py의 "
+            "slug 조건부 분기(annual-leave-remaining)에 구현됨. 검증 테스트: "
+            "tests/test_annual_leave_remaining_compute.py, tests/test_t1a_actual_js_qa_five_code_based.py."
+        ),
+        "rate_constant": (
+            "⚠️ 법정 요율 상수 없음 — 근속개월수·사용일수는 사용자 입력값, 연차일수는 "
+            "근로기준법 제60조 기준 코드 상수(modules/app_generator.py)."
+        ),
+    },
+    "freelancer-tax-3p3": {
+        "formula_accuracy": (
+            "⚠️ DB formula 없음 — 실제 계산 로직은 modules/app_generator.py의 "
+            "slug 조건부 분기(freelancer-tax-3p3)에 구현됨. 검증 테스트: "
+            "tests/test_t1a_actual_js_qa_five_code_based.py."
+        ),
+        "rate_constant": (
+            "⚠️ 원천징수세율 3.3%(소득세 3% + 지방소득세 0.3%)는 코드 내 상수 "
+            "(modules/app_generator.py)."
         ),
     },
 }
@@ -619,10 +683,6 @@ def _js_smoke_test(js_content: str, ins: dict, date_fields: list) -> tuple:
     DOM/window 스텁으로 전체 번들(js_content)을 그대로 실행한다 — pyRound를 이
     함수 안에 별도로 재구현하거나 stub으로 대체하지 않고, 실제 components.js가
     그대로 로드되어 진짜 구현이 실행되게 한다."""
-    import subprocess
-    import tempfile
-    import os as _os
-
     dom_stub = _NODE_DOM_STUB
 
     dummy = {}
@@ -649,49 +709,20 @@ def _js_smoke_test(js_content: str, ins: dict, date_fields: list) -> tuple:
         + f"var out = window.computeResult({json.dumps(dummy, ensure_ascii=False)});\n"
         + "process.stdout.write(JSON.stringify(out));\n"
     )
-    fd, path = tempfile.mkstemp(suffix=".js")
-    try:
-        with _os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(harness)
-        # encoding 명시 필수: 생성된 JS에 한글 notice 문자열이 포함될 수 있어
-        # Windows 기본 로케일(cp949)로 stdout/stderr를 디코딩하면 깨짐/예외 발생.
-        r = subprocess.run(["node", path], capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", timeout=10)
-        if r.returncode != 0:
-            return False, f"JS 실행 오류(더미 입력 {dummy}): {r.stderr.strip()[:200]}"
-        try:
-            parsed = json.loads(r.stdout.strip() or "null")
-        except Exception:
-            return False, f"JS 반환값 파싱 실패: {r.stdout.strip()[:200]}"
-        return True, f"더미 입력 {dummy} → computeResult() 정상 실행, 반환: {str(parsed)[:150]}"
-    except FileNotFoundError:
+    returncode, stdout, stderr, timed_out, node_missing = run_node_harness(harness, timeout=10)
+    if node_missing:
         return None, "Node.js 미설치 — 스모크 테스트 건너뜀(환경 제약)"
-    except subprocess.TimeoutExpired:
+    if timed_out:
         return False, "JS 실행 타임아웃(10초 초과) — 무한루프 가능성"
-    finally:
-        try:
-            _os.unlink(path)
-        except Exception:
-            pass
+    if returncode != 0:
+        return False, f"JS 실행 오류(더미 입력 {dummy}): {stderr.strip()[:200]}"
+    try:
+        parsed = json.loads(stdout.strip() or "null")
+    except Exception:
+        return False, f"JS 반환값 파싱 실패: {stdout.strip()[:200]}"
+    return True, f"더미 입력 {dummy} → computeResult() 정상 실행, 반환: {str(parsed)[:150]}"
 
 
-# Node 실행용 DOM/window 스텁(tests/test_nan_infinity_guard.py에서 검증된 것).
-_NODE_DOM_STUB = (
-    "globalThis.window = globalThis;\n"
-    "globalThis.document = {\n"
-    "  getElementById: function () { return null; },\n"
-    "  querySelector: function () { return null; },\n"
-    "  querySelectorAll: function () { return []; },\n"
-    "  createElement: function () { return { classList: { add: function () {}, remove: function () {} }, style: {} }; },\n"
-    "  addEventListener: function () {},\n"
-    "  readyState: 'complete',\n"
-    "};\n"
-    "globalThis.addEventListener = function () {};\n"
-    "globalThis.requestAnimationFrame = function () {};\n"
-    "globalThis.localStorage = { getItem: function () { return null; }, setItem: function () {}, removeItem: function () {} };\n"
-    "globalThis.navigator = { userAgent: 'node-test' };\n"
-    "globalThis.location = { pathname: '/test', href: 'http://localhost/test' };\n"
-)
 
 
 # D35(2026-12-13): Step 6 실제 JS 계산 검증용 대표 입력.
@@ -705,6 +736,11 @@ CODE_BASED_SMOKE_INPUTS = {
                                   "irp_contribution": 3000000},
     "irp-tax-credit-v2": {"annual_income": 50000000, "pension_contribution": 4000000,
                           "irp_contribution": 3000000},
+    # T1-A Slice 5 (M5): CODE_BASED_SLUGS 5개 중 _PLACEHOLDERS에 없던 3개 대표 입력.
+    # 공식·요율이 아닌 일반 예시값이다. Step 6이 SKIP 대신 실제 JS를 검증한다.
+    "real-estate-brokerage-fee": {"deal_type": 1, "deal_amount": 30000000},
+    "annual-leave-remaining": {"months_of_service": 24, "used_days": 5},
+    "freelancer-tax-3p3": {"gross_income": 1000000},
 }
 
 
@@ -731,35 +767,22 @@ def _smoke_inputs(slug: str, ins: dict) -> tuple[dict, list]:
 def _node_compute(js_content: str, inputs: dict):
     """생성된 script.js 전체를 Node로 실행해 computeResult(inputs) 반환값을 얻는다.
     반환: ("ok", parsed) | ("error", 메시지) | ("no_node", 메시지)."""
-    import subprocess
-    import tempfile
-    import os as _os
     harness = (
         _NODE_DOM_STUB + "\n" + js_content + "\n"
         + f"var out = window.computeResult({json.dumps(inputs, ensure_ascii=False)});\n"
         + "process.stdout.write(JSON.stringify(out === undefined ? null : out));\n"
     )
-    fd, path = tempfile.mkstemp(suffix=".js")
-    try:
-        with _os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(harness)
-        r = subprocess.run(["node", path], capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", timeout=10)
-        if r.returncode != 0:
-            return "error", f"JS 실행 오류: {r.stderr.strip()[:200]}"
-        try:
-            return "ok", json.loads(r.stdout.strip() or "null")
-        except Exception:
-            return "error", f"JS 반환값 파싱 실패: {r.stdout.strip()[:200]}"
-    except FileNotFoundError:
+    returncode, stdout, stderr, timed_out, node_missing = run_node_harness(harness, timeout=10)
+    if node_missing:
         return "no_node", "Node.js 미설치 — 실제 JS 계산 검증 불가"
-    except subprocess.TimeoutExpired:
+    if timed_out:
         return "error", "JS 실행 타임아웃(10초 초과)"
-    finally:
-        try:
-            _os.unlink(path)
-        except Exception:
-            pass
+    if returncode != 0:
+        return "error", f"JS 실행 오류: {stderr.strip()[:200]}"
+    try:
+        return "ok", json.loads(stdout.strip() or "null")
+    except Exception:
+        return "error", f"JS 반환값 파싱 실패: {stdout.strip()[:200]}"
 
 
 # ── D42-b(2026-12-14): Tier2-B(자체완결형 HTML) 실제 실행 검증 ─────────────────
@@ -788,9 +811,6 @@ def _node_run_inline(html: str, inputs: dict, out_ids: list):
     """Tier2-B HTML의 인라인 스크립트를 Node로 실행하고 계산 함수를 호출한다.
     반환: ("ok", {"out": {id: textContent}, "alert": str|None, "shown": bool}) |
           ("error", 메시지) | ("no_node", 메시지)."""
-    import subprocess
-    import tempfile
-    import os as _os
     entry = _tier2b_entry(html)
     if not entry:
         return "error", "계산 버튼(onclick) 함수를 찾지 못함"
@@ -810,27 +830,17 @@ def _node_run_inline(html: str, inputs: dict, out_ids: list):
                + "var __o = {}; " + json.dumps(list(out_ids)) + ".forEach(function(k){ __o[k] = __el(k).textContent; });\n"
                + "process.stdout.write(JSON.stringify({out:__o, alert:__alert,"
                + " shown: __el('result').style.display === 'block'}));\n")
-    fd, path = tempfile.mkstemp(suffix=".js")
-    try:
-        with _os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(harness)
-        r = subprocess.run(["node", path], capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", timeout=10)
-        if r.returncode != 0:
-            return "error", f"JS 실행 오류: {r.stderr.strip()[:200]}"
-        try:
-            return "ok", json.loads(r.stdout.strip())
-        except Exception:
-            return "error", f"JS 결과 파싱 실패: {r.stdout.strip()[:200]}"
-    except FileNotFoundError:
+    returncode, stdout, stderr, timed_out, node_missing = run_node_harness(harness, timeout=10)
+    if node_missing:
         return "no_node", "Node.js 미설치 — 실제 JS 계산 검증 불가"
-    except subprocess.TimeoutExpired:
+    if timed_out:
         return "error", "JS 실행 타임아웃(10초 초과)"
-    finally:
-        try:
-            _os.unlink(path)
-        except Exception:
-            pass
+    if returncode != 0:
+        return "error", f"JS 실행 오류: {stderr.strip()[:200]}"
+    try:
+        return "ok", json.loads(stdout.strip())
+    except Exception:
+        return "error", f"JS 결과 파싱 실패: {stdout.strip()[:200]}"
 
 
 def _tier2b_steps(slug: str, html: str, ins: dict, outs: dict) -> list:
@@ -1610,44 +1620,29 @@ def _extract_script_blocks(html: str) -> tuple[list[str], bool]:
 def _check_js_syntax(js: str) -> tuple[bool, bool, str]:
     """node --check로 JS 문법 검증. 반환: (passed, skipped, detail).
     Node 미존재 환경에서는 skip 처리(무거운 신규 의존성 추가 대신 기존
-    환경의 node를 그대로 사용 — 프로젝트 .venv/frontend가 이미 Node 필요)."""
-    import shutil
-    import subprocess
-    import tempfile
-
-    node_path = shutil.which("node")
-    if not node_path:
-        return True, True, "Node.js 미발견 — JS 문법 검증 건너뜀(구조 검사만 적용)"
+    환경의 node를 그대로 사용 — 프로젝트 .venv/frontend가 이미 Node 필요).
+    T1-A: Node 실행은 js_node_runner.run_node_harness(check=True)를 경유한다."""
     try:
-        with tempfile.NamedTemporaryFile(
-            mode="w", suffix=".js", delete=False, encoding="utf-8"
-        ) as f:
-            f.write(js)
-            tmp_path = f.name
-        result = subprocess.run(
-            [node_path, "--check", tmp_path],
-            capture_output=True, text=True, timeout=10,
-            encoding="utf-8", errors="replace",
+        returncode, _stdout, stderr, timed_out, node_missing = run_node_harness(
+            js, timeout=10, check=True
         )
-        if result.returncode == 0:
-            return True, False, "✅ JS 문법 검증 통과(node --check)"
-        err_lines = (result.stderr or "").strip().splitlines()
-        # node --check의 실제 오류 원인은 "SyntaxError:"/"...Error:" 줄에 있고,
-        # stderr 마지막 줄은 버전 배너("Node.js vX.Y.Z")일 뿐이라 마지막 줄을
-        # 그대로 쓰면 안 된다 — Error 줄을 찾아 우선 사용한다.
-        reason = next((l.strip() for l in err_lines if "Error" in l), None)
-        if not reason:
-            reason = err_lines[-1] if err_lines else "알 수 없는 문법 오류"
-        # unterminated template literal은 대개 "Unexpected end of input"으로 표면화됨
-        return False, False, f"❌ JS 문법 오류(node --check): {reason}"
     except Exception as e:
         return True, True, f"JS 문법 검증 실행 실패(구조 검사만 적용): {e}"
-    finally:
-        try:
-            import os
-            os.unlink(tmp_path)
-        except Exception:
-            pass
+    if node_missing:
+        return True, True, "Node.js 미발견 — JS 문법 검증 건너뜀(구조 검사만 적용)"
+    if timed_out:
+        return True, True, "JS 문법 검증 실행 실패(구조 검사만 적용): timeout"
+    if returncode == 0:
+        return True, False, "✅ JS 문법 검증 통과(node --check)"
+    err_lines = (stderr or "").strip().splitlines()
+    # node --check의 실제 오류 원인은 "SyntaxError:"/"...Error:" 줄에 있고,
+    # stderr 마지막 줄은 버전 배너("Node.js vX.Y.Z")일 뿐이라 마지막 줄을
+    # 그대로 쓰면 안 된다 — Error 줄을 찾아 우선 사용한다.
+    reason = next((l.strip() for l in err_lines if "Error" in l), None)
+    if not reason:
+        reason = err_lines[-1] if err_lines else "알 수 없는 문법 오류"
+    # unterminated template literal은 대개 "Unexpected end of input"으로 표면화됨
+    return False, False, f"❌ JS 문법 오류(node --check): {reason}"
 
 
 def validate_html_js_completeness(html: str) -> tuple[bool, str, list[dict]]:
