@@ -117,6 +117,108 @@ def write_run(target: Any, run: dict) -> str:
             conn.close()
 
 
+def get_skip_policy(target: Any, slug: str, gate_id: str = "G-LEGAL-CURRENT",
+                    now_iso: str | None = None) -> dict | None:
+    """W6: slug·gate에 적용 가능한 활성 skip_policy를 반환한다. 없거나 오류면 None."""
+    if target is None:
+        return None
+    conn = None
+    own = False
+    try:
+        if isinstance(target, sqlite3.Connection):
+            conn = target
+            own = False
+        else:
+            p = Path(target)
+            if not p.exists():
+                return None
+            conn = sqlite3.connect("file:" + p.resolve().as_posix() + "?mode=ro", uri=True)
+            own = True
+        conn.row_factory = sqlite3.Row
+        rows = conn.execute(
+            f'SELECT * FROM "{SKIP_POLICIES_TABLE}" WHERE gate_id = ? AND revoked = 0',
+            [str(gate_id)],
+        ).fetchall()
+    except Exception:
+        if conn is not None and own:
+            try:
+                conn.close()
+            except Exception:
+                pass
+        return None
+    try:
+        from . import verdict as V
+        now = now_iso
+        if now is None:
+            now = _now_iso()
+        for r in rows:
+            policy = {k: r[k] for k in r.keys()}
+            # scope_json → scope (list)
+            try:
+                policy["scope"] = json.loads(policy.get("scope_json") or "[]")
+            except Exception:
+                policy["scope"] = []
+            if not V.skip_policy_valid(policy, gate_id=gate_id, slug=slug, now_iso=now):
+                continue
+            return policy
+        return None
+    finally:
+        if own and conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
+
+
+def content_gate_ready_ok(slug: str, current_fp_hash: str | None = None) -> bool:
+    """W7: slug의 최신 content_gate_run이 READY 승격을 허용하는지 확인한다.
+    실행 이력이 없으면 True(하위 호환). verdict != ACCEPTED이면 False.
+    current_fp_hash가 주어지면 입력 지문 불일치(STALE)도 False로 처리한다."""
+    if not slug:
+        return True
+    try:
+        from pathlib import Path
+        import sqlite3
+        cfg = None
+        try:
+            from modules.config_loader import load_config
+            cfg = load_config()
+        except Exception:
+            cfg = None
+        db_path = (cfg or {}).get("db_path") if isinstance(cfg, dict) else None
+        if not db_path:
+            db_path = "data/blog_auto.db"
+        p = Path(db_path)
+        if not p.exists():
+            return True
+        conn = sqlite3.connect("file:" + p.resolve().as_posix() + "?mode=ro", uri=True)
+        try:
+            conn.row_factory = sqlite3.Row
+            rows = conn.execute(
+                f'SELECT verdict, input_fp_hash FROM "{TABLE}" WHERE slug = ? ORDER BY observed_at DESC LIMIT 1',
+                [str(slug)],
+            ).fetchall()
+        finally:
+            conn.close()
+        if not rows:
+            return True
+        row = rows[0]
+        verdict = row["verdict"]
+        if str(verdict).upper() != "ACCEPTED":
+            return False
+        if current_fp_hash is not None:
+            try:
+                from . import verdict as V
+                eff = V.effective_status(str(verdict), row["input_fp_hash"], current_fp_hash)
+                if eff == V.STALE:
+                    return False
+            except Exception:
+                pass
+        return True
+    except Exception:
+        return True
+
+
 # aliases
 insert_run = write_run
 save_run = write_run

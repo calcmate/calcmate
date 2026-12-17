@@ -122,7 +122,7 @@ def _manual_deploy_steps(cfg: dict, slug: str) -> list:
     ]
 
 
-def rebuild_site(slug: str) -> dict:
+def rebuild_site(slug: str, current_fp_hash: str | None = None) -> dict:
     from api.services import calculator_service as CS
     from modules import site_deploy_common as WBD
     from modules.review_center import pre_build_qa
@@ -143,6 +143,17 @@ def rebuild_site(slug: str) -> dict:
     v3e = v3_reg.get(slug) or {}
     if not (v3e.get("source") == "app_factory" and v3e.get("status") == "READY"):
         raise SiteRebuildError("VALIDATION_ERROR", "READY 상태의 App Factory 계산기에서만 전체 Build를 실행할 수 있습니다.")
+    # W7: content gate verdict가 ACCEPTED여야 Build 허용 (실행 이력 없으면 하위 호환).
+    try:
+        from modules.content_gate import storage as CGS
+        # current_fp_hash는 호출자가 현재 콘텐츠 지문을 넘겨야 한다.
+        # 없으면 verdict만 검사하고 STALE 판정은 생략된다.
+        if not CGS.content_gate_ready_ok(slug, current_fp_hash=current_fp_hash):
+            raise SiteRebuildError("VALIDATION_ERROR", "content gate verdict가 ACCEPTED가 아닙니다 — Build 차단.")
+    except SiteRebuildError:
+        raise
+    except Exception:
+        pass
 
     cfg = dict(cfg)
     cfg["_root"] = str(_ROOT)

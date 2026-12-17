@@ -383,7 +383,8 @@ def formula_confirmation_required(slug: str, entry: dict, formula) -> bool:
 
 
 @_with_save_app_lock
-def promote_to_ready(slug: str, current_formula=_FORMULA_NOT_PROVIDED) -> tuple:
+def promote_to_ready(slug: str, current_formula=_FORMULA_NOT_PROVIDED,
+                     current_fp_hash: str | None = None) -> tuple:
     """App Factory 계산기의 v3 status를 HOLD → READY로 전환.
     legal 검증 완료 후 호출. 기존 8개 계산기(source != app_factory)에는 동작 거부.
     current_formula: CQ05-B2 — 호출자(API 서비스)가 DB의 현재 formula를 넘기면 formula가 있는
@@ -416,6 +417,17 @@ def promote_to_ready(slug: str, current_formula=_FORMULA_NOT_PROVIDED) -> tuple:
         if not formula_confirmation_valid(entry.get("formula_confirmation"), current_formula):
             return False, ("🔒 formula 운영자 확정이 없거나 현재 formula와 일치하지 않습니다 — "
                            "formula를 다시 확인·확정한 뒤 재시도하세요(계산 정확성 검증은 별도 Gate).")
+
+    # W7: content gate verdict가 ACCEPTED여야 READY 승격 허용 (실행 이력 없으면 하위 호환).
+    try:
+        from modules.content_gate import storage as CGS
+        # current_fp_hash는 호출자가 현재 콘텐츠 지문을 넘겨야 한다.
+        # 없으면 verdict만 검사하고 STALE 판정은 생략된다.
+        if not CGS.content_gate_ready_ok(slug, current_fp_hash=current_fp_hash):
+            return False, ("🔒 content gate verdict가 ACCEPTED가 아닙니다 — "
+                           "콘텐츠 검증(READY) 통과 후 재시도하세요.")
+    except Exception:
+        pass
 
     # 법률 분류가 명시된 엔트리만 검사(필드가 없는 기존 엔트리는 기존 동작 그대로).
     # 체크리스트(기술 QA) 통과 후: REVIEW·REQUIRED+유효 legal_refs 없음 → 승격 차단.

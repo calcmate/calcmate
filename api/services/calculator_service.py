@@ -51,6 +51,29 @@ def _registry() -> dict:
     return load_registry_v3(force=True)
 
 
+def _load_skip_policy(slug):
+    """W6: slug에 적용 가능한 활성 skip_policy를 읽는다. 없거나 오류면 None."""
+    if not slug:
+        return None
+    try:
+        from modules.content_gate import store as CGS
+        import sqlite3
+        from pathlib import Path
+        cfg = load_config()
+        db_path = (cfg or {}).get("db_path") or "data/blog_auto.db"
+        p = Path(db_path)
+        if not p.exists():
+            return None
+        # 읽기 전용 연결(운영 DB 쓰기 방지)
+        conn = sqlite3.connect("file:" + p.resolve().as_posix() + "?mode=ro", uri=True)
+        try:
+            return CGS.get_skip_policy(conn, slug)
+        finally:
+            conn.close()
+    except Exception:
+        return None
+
+
 def _summarize(calc: dict, v3_reg: dict) -> dict:
     slug = calc.get("slug", "")
     v3e = v3_reg.get(slug) or {}
@@ -1148,7 +1171,10 @@ def generate_calculator_content_body(slug: str) -> dict:
         "qa": {"ok": ok, "failed": all_fails},
         "content": {"article_content": article},
         # CQ24-D3 W3 관찰 모드: 저장 판단(ok)에 쓰지 않는다. FAQ는 이 경로에서 새로 만들지 않으므로 기존 값을 쓴다.
-        "content_verdict": build_content_observation(calc, article, calc.get("faq"), example_context),
+        "content_verdict": build_content_observation(
+            calc, article, calc.get("faq"), example_context,
+            skip_policy=_load_skip_policy(calc.get("slug") or calc.get("id")),
+        ),
     }
     if ok:
         from modules.content_integrity import build_content_tracking_fields

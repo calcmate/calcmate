@@ -191,7 +191,8 @@ def _utcnow() -> str:
 
 
 def build_content_observation(calc: dict, article_html: str, faq, example_context: dict = None,
-                              *, scope: str = "legacy") -> dict:
+                             *, scope: str = "legacy", skip_policy: dict | None = None,
+                             now_iso: str | None = None) -> dict:
     """CQ24-D3 W3 관찰 모드 판정(modules.content_gate W2 순수 함수 사용). 반환값에 첨부만 하고 저장·차단하지 않는다.
 
     scope: 신규 대상 판별 기준이 미결이므로 기본은 "legacy"(G-LEGAL 본문만). G-CALC는 엔진 실행·본문 대응
@@ -216,16 +217,23 @@ def build_content_observation(calc: dict, article_html: str, faq, example_contex
                 faq = json.loads(faq)
             except (ValueError, TypeError):
                 pass   # 형식 오류는 G-NUMSCAN ERROR로 드러난다
+        ssot_version = None
         try:
-            from modules.law_ssot import get_slug_entry
+            from modules.law_ssot import get_slug_entry, get_ssot_version as _get_ssot_version
             entry = get_slug_entry(slug) if slug else {}
             ssot_status, items = V.determine_ssot_status({slug: entry} if entry else {}, slug)
+            ssot_version = _get_ssot_version(slug) if slug else None
         except Exception:
             ssot_status, items = V.determine_ssot_status(None, slug, load_error=True)
+            ssot_version = None
         from modules.content_integrity import check_g_legal_current
+        if now_iso is None:
+            from datetime import datetime, timezone
+            now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         g_legal = V.evaluate_g_legal(ssot_status=ssot_status, slug=slug, article_html=article_html or "",
-                                     faq=faq if isinstance(faq, list) else [], scope=scope,
-                                     legal_checker=check_g_legal_current)
+                                      faq=faq if isinstance(faq, list) else [], scope=scope,
+                                      legal_checker=check_g_legal_current,
+                                      skip_policy=skip_policy, now_iso=now_iso)
         examples = (example_context or {}).get("verified_examples") if example_context else None
         g_calc = V.evaluate_g_calc(examples=examples)
         # S6-5c defaults; final values are filled after policy_fp is computed.
@@ -259,7 +267,7 @@ def build_content_observation(calc: dict, article_html: str, faq, example_contex
                         calc_id=meta["calc_id"],
                         content_hash=FP.content_hash(article_html or ""),
                         ssot_status=ssot_status,
-                        ssot_version=None,
+                        ssot_version=ssot_version,
                         ssot_items_hash=FP.ssot_items_hash(ssot_status, items),
                         examples_hash=FP.examples_hash(examples),
                         engine_basis="deployed",
