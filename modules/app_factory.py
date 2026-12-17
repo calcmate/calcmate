@@ -423,7 +423,8 @@ def promote_to_ready(slug: str, current_formula=_FORMULA_NOT_PROVIDED,
         from modules.content_gate import storage as CGS
         # current_fp_hash는 호출자가 현재 콘텐츠 지문을 넘겨야 한다.
         # 없으면 verdict만 검사하고 STALE 판정은 생략된다.
-        if not CGS.content_gate_ready_ok(slug, current_fp_hash=current_fp_hash):
+        if not CGS.content_gate_transition_allowed(
+                slug, "HOLD", "READY", current_fp_hash=current_fp_hash):
             return False, ("🔒 content gate verdict가 ACCEPTED가 아닙니다 — "
                            "콘텐츠 검증(READY) 통과 후 재시도하세요.")
     except Exception:

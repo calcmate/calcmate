@@ -31,8 +31,30 @@ def test_promote_blocked_when_content_gate_not_ok(tmp_path, monkeypatch):
     monkeypatch.setattr("modules.registry_loader.load_registry_v3", lambda force=False: {"diag-ready-block": entry})
     monkeypatch.setattr(AF, "_REG_DIR", tmp_path)
     monkeypatch.setattr("modules.registry_loader.invalidate", lambda: None)
-    monkeypatch.setattr("modules.content_gate.storage.content_gate_ready_ok", lambda *a, **k: False)
+    monkeypatch.setattr("modules.content_gate.storage.content_gate_transition_allowed", lambda *a, **k: False)
 
     ok, msg = AF.promote_to_ready("diag-ready-block")
+    assert not ok
+    assert "content gate" in msg
+
+
+def test_promote_blocked_when_stale_verdict(tmp_path, monkeypatch):
+    from modules import app_factory as AF
+
+    entry = {
+        "source": "app_factory", "status": "HOLD", "category": "세금/세법",
+        "review_checklist": [
+            {"id": "input_validation_review", "severity": "critical",
+             "label": "입력값 검증 정책 확인", "checked": True},
+        ],
+    }
+    _write_af_yaml(tmp_path, "labor_af", "diag-ready-stale", entry)
+    monkeypatch.setattr("modules.registry_loader.load_registry_v3", lambda force=False: {"diag-ready-stale": entry})
+    monkeypatch.setattr(AF, "_REG_DIR", tmp_path)
+    monkeypatch.setattr("modules.registry_loader.invalidate", lambda: None)
+    # Simulate a stale verdict: ready_ok returns False due to fp mismatch.
+    monkeypatch.setattr("modules.content_gate.storage.content_gate_ready_ok", lambda *a, **k: False)
+
+    ok, msg = AF.promote_to_ready("diag-ready-stale")
     assert not ok
     assert "content gate" in msg
