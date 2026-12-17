@@ -186,7 +186,11 @@ _STAGE_BASIS = {"READY": "generated", "BUILD": "built"}
 
 
 def evaluate_engine_basis(*, basis: str, engine_hash, reason: str | None = None) -> dict:
-    """basis·hash 정합성(DC-D). 모순 → ERROR, 엔진 블록 없음 → NOT_CHECKED, 정상 → PASS(엔진 일치 확인 가능 상태)."""
+    """basis·hash 정합성(DC-D). 모순 → ERROR, 엔진 블록 없음 → NOT_CHECKED, 정상 → PASS(엔진 일치 확인 가능 상태).
+
+    `deployed`는 진단 전용이므로 PASS를 내지 않는다(S-13 해소, 패키지 C). 해시 형식·누락 검증은 그대로 수행하고,
+    검증을 통과해도 NOT_CHECKED/DIAGNOSTIC_ONLY로 반환한다. READY·Build 근거는 engine_basis_allowed() 기준
+    (READY=generated, BUILD=built)만 허용된다."""
     if basis not in ("generated", "built", "deployed"):
         return _gate("ENGINE-BASIS", ERROR, "UNKNOWN_BASIS", [basis])
     if engine_hash is None:
@@ -195,6 +199,9 @@ def evaluate_engine_basis(*, basis: str, engine_hash, reason: str | None = None)
         return _gate("ENGINE-BASIS", ERROR, "BASIS_HASH_MISSING", basis=basis)
     if not is_sha256(engine_hash):
         return _gate("ENGINE-BASIS", ERROR, "HASH_FORMAT", basis=basis)
+    if basis == "deployed":
+        # 진단 전용 — 어떤 단계에서도 근거가 되지 않는다(engine_basis_allowed 참조)
+        return _gate("ENGINE-BASIS", NOT_CHECKED, "DIAGNOSTIC_ONLY", basis=basis)
     return _gate("ENGINE-BASIS", PASS, "", basis=basis)
 
 
