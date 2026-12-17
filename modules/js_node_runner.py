@@ -9,7 +9,8 @@ Node.js 로 실행해 결과를 반환한다. ProductionJSAdapter 와 engine_par
     from modules.js_node_runner import run_calculator
     results, meta = run_calculator("bmi-calculator", [{"height": 170, "weight": 70}])
     # results: list[dict | None] (입력 순서 보장)
-    # meta: {"ok": bool, "process_calls": int, "elapsed_ms": float, "error": str|None}
+    # meta: {"ok": bool, "process_calls": int, "elapsed_ms": float, "error": str|None,
+    #        "engine_hash": str|None, "engine_block_reason": str|None}
 
 금지:
 - Node 실패 시 Python 계산으로 자동 대체하지 않는다. ok=False + error 를 반환한다.
@@ -25,6 +26,12 @@ import tempfile
 import time
 from pathlib import Path
 from typing import Any
+
+from modules.content_gate.fingerprint import (
+    NO_ENGINE_BLOCK,
+    engine_hash,
+    extract_engine_block,
+)
 
 _ROOT = Path(__file__).resolve().parent.parent
 
@@ -130,10 +137,12 @@ def run_calculator(slug: str, inputs_list: list[dict[str, Any]],
         (results, meta)
         results: 입력 순서와 같은 길이의 리스트. 각 항목은 computeResult 반환 dict
                  또는 None (returned_null) 또는 {"_error": msg} (개별 오류).
-        meta: {"ok": bool, "process_calls": int, "elapsed_ms": float, "error": str|None}
+        meta: {"ok": bool, "process_calls": int, "elapsed_ms": float, "error": str|None,
+               "engine_hash": str|None, "engine_block_reason": str|None}
     """
     t0 = time.perf_counter()
-    meta = {"ok": False, "process_calls": 0, "elapsed_ms": 0.0, "error": None}
+    meta = {"ok": False, "process_calls": 0, "elapsed_ms": 0.0, "error": None,
+            "engine_hash": None, "engine_block_reason": None}
 
     if not isinstance(inputs_list, list) or not inputs_list:
         meta["error"] = "inputs_list must be a non-empty list"
@@ -152,6 +161,12 @@ def run_calculator(slug: str, inputs_list: list[dict[str, Any]],
         meta["error"] = f"script.js read failed: {e}"
         meta["elapsed_ms"] = (time.perf_counter() - t0) * 1000.0
         return [None] * len(inputs_list), meta
+
+    # S6-5a: 실행에 사용한 스크립트 문자열에서 엔진 블록 해시를 캡처한다.
+    # 한 번 읽은 script_content만 사용한다 (TOCTOU 방지: Node 실행 전후로 파일을 다시 읽지 않음).
+    _engine_block = extract_engine_block(script_content)
+    meta["engine_hash"] = engine_hash(_engine_block)
+    meta["engine_block_reason"] = None if _engine_block is not None else NO_ENGINE_BLOCK
 
     node = shutil.which("node")
     if not node:
