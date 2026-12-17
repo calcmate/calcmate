@@ -682,7 +682,7 @@ def test_e01_metadata_fields_present_and_typed(monkeypatch):
     assert obs["numscan_version"] == NS.NUMSCAN_VERSION
     assert FP.is_sha256(obs["policy_fingerprint"]) and FP.is_sha256(obs["ssot_items_hash"])
     assert obs["calc_id"] == "calc_e" and obs["observed_at"] == _FIXED_NOW
-    assert obs["input_fingerprint"] is None and obs["input_fingerprint_reason"] == "DEFERRED_W5"
+    assert obs["input_fingerprint"] is None and obs["input_fingerprint_reason"] == "EXAMPLES_MISSING"
     assert isinstance(obs["engine"], dict)
 
 
@@ -749,8 +749,8 @@ def test_e06_observed_at_does_not_affect_fingerprints(monkeypatch):
 
 def test_e07_engine_and_input_fingerprint_not_fabricated(monkeypatch):
     obs = _observe_e(monkeypatch, {"content_ssot": {"items": _E_ITEMS}})
-    assert obs["engine"] == {"basis": None, "hash": None, "reason": "NOT_AVAILABLE_AT_CONTENT_STAGE"}
-    assert obs["input_fingerprint"] is None and obs["input_fingerprint_reason"] == "DEFERRED_W5"
+    assert obs["engine"] == {"basis": None, "hash": None, "reason": "EXAMPLES_MISSING"}
+    assert obs["input_fingerprint"] is None and obs["input_fingerprint_reason"] == "EXAMPLES_MISSING"
 
 
 def test_e08_error_path_keeps_metadata(monkeypatch):
@@ -857,9 +857,9 @@ def test_api_b1_body_service_exposes_metadata_fields(svc, monkeypatch):
     assert cv["gate_version"] == V.GATE_VERSION and cv["numscan_version"] == NS.NUMSCAN_VERSION
     assert cv["calc_id"] == CALC["id"] and cv["observed_at"] == _FIXED_NOW
     assert cv["ssot_status"] == "NOT_REGISTERED" and cv["ssot_items_hash"] is None
-    assert cv["input_fingerprint"] is None and cv["input_fingerprint_reason"] == "DEFERRED_W5"
+    assert cv["input_fingerprint"] is None and cv["input_fingerprint_reason"] == "PROVENANCE_MISSING"
     assert cv["engine"]["basis"] is None and cv["engine"]["hash"] is None
-    assert cv["engine"]["reason"] == "NOT_AVAILABLE_AT_CONTENT_STAGE"
+    assert cv["engine"]["reason"] == "PROVENANCE_MISSING"
     assert cv == W.build_content_observation(dict(CALC), ARTICLE, None, CTX)   # 서비스가 관찰 결과를 가공하지 않음
 
 
