@@ -219,6 +219,74 @@ def content_gate_ready_ok(slug: str, current_fp_hash: str | None = None) -> bool
         return True
 
 
+
+def content_gate_transition_allowed(slug, from_stage=None, to_stage=None,
+                                 current_fp_hash: str | None = None) -> bool:
+    """W9: 단계 전환(from_stage → to_stage)이 content gate 기준으로 허용되는지 확인한다.
+    READY/BUILD로의 전환은 content_gate_ready_ok(ACCEPTED + STALE 검사)를 따른다.
+    그 외 단계 전환은 허용한다(하위 호환)."""
+    target = str(to_stage or "").upper()
+    if target in ("READY", "BUILD"):
+        return bool(content_gate_ready_ok(slug, current_fp_hash=current_fp_hash))
+    return True
+
+
+def content_gate_needs_reevaluation(slug: str, current_fp_hash: str | None = None) -> bool:
+    """W9: slug의 content gate 판정을 재평가해야 하는지 반환한다.
+    실행 이력이 없거나 verdict가 ACCEPTED가 아니거나 current_fp_hash 불일치(STALE)면 True."""
+    if not slug:
+        return False
+    try:
+        from pathlib import Path
+        import sqlite3
+        cfg = None
+        try:
+            from modules.config_loader import load_config
+            cfg = load_config()
+        except Exception:
+            cfg = None
+        db_path = (cfg or {}).get("db_path") if isinstance(cfg, dict) else None
+        if not db_path:
+            db_path = "data/blog_auto.db"
+        p = Path(db_path)
+        if not p.exists():
+            return True
+        conn = sqlite3.connect("file:" + p.resolve().as_posix() + "?mode=ro", uri=True)
+        try:
+            conn.row_factory = sqlite3.Row
+            rows = conn.execute(
+                f'SELECT verdict, input_fp_hash FROM "{TABLE}" WHERE slug = ? '
+                f'ORDER BY observed_at DESC LIMIT 1',
+                [str(slug)],
+            ).fetchall()
+        finally:
+            conn.close()
+        if not rows:
+            return True
+        row = rows[0]
+        verdict = row["verdict"]
+        if str(verdict).upper() != "ACCEPTED":
+            return True
+        if current_fp_hash is not None:
+            try:
+                eff = V.effective_status(str(verdict), row["input_fp_hash"], current_fp_hash)
+                if eff == V.STALE:
+                    return True
+            except Exception:
+                pass
+        return False
+    except Exception:
+        return True
+
+
+# W9 aliases
+content_gate_reevaluation_needed = content_gate_needs_reevaluation
+needs_reevaluation = content_gate_needs_reevaluation
+should_reevaluate = content_gate_needs_reevaluation
+reevaluation_needed = content_gate_needs_reevaluation
+stage_transition_allowed = content_gate_transition_allowed
+transition_allowed = content_gate_transition_allowed
+
 # aliases
 insert_run = write_run
 save_run = write_run
