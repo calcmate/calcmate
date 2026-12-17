@@ -297,6 +297,7 @@ def build_content_observation(calc: dict, article_html: str, faq, example_contex
             "mode": "observe", "scope": scope, "slug": slug, **meta,
             "policy_fingerprint": policy_fp,
             "ssot_status": ssot_status,
+            "ssot_version": ssot_version,
             "ssot_items_hash": FP.ssot_items_hash(ssot_status, items),
             "content_hash": FP.content_hash(article_html or ""),
             "examples_hash": FP.examples_hash(examples) if isinstance(examples, list) else None,

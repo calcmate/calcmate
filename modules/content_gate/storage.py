@@ -398,7 +398,8 @@ def run_from_observation(obs: dict, *, slug: str | None = None, created_at: str 
         "target_slug": obs.get("target_slug", slug),
         "content_hash": obs.get("content_hash"),
         "ssot_status": obs.get("ssot_status"),
-        "ssot_version": obs.get("ssot_version"),
+        "ssot_version": (obs.get("ssot_version") if obs.get("ssot_version") is not None
+                        else (obs.get("input_fingerprint") or {}).get("ssot_version")),
         "ssot_items_hash": obs.get("ssot_items_hash"),
         "examples_hash": obs.get("examples_hash"),
         "engine_basis": engine.get("basis"),
