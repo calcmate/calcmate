@@ -8,14 +8,14 @@ Factory MVP 부품 3개 REUSE / ADAPT / DEFER 결정안
 
 | 항목 | 값 |
 |------|------|
-| Branch | `docs/quality-roadmap` |
-| HEAD | `1915c51ca73dc1afa6e6aefcefe669501d1f1020` |
+| Branch | `master` |
+| HEAD | `e954c54` (ssot_version fix committed; CQ-23 REUSE applied) |
 | origin/master | `e41433c2ba66763afdf9bd8e7d84561dbd67ba16` |
 | DEPLOY_FREEZE | 존재 |
 | 대상 파일 | 1. `modules/factory/engine/__init__.py` (Engine Protocol) |
 | | 2. `modules/factory/engine/adapters/mortgagemath_adapter.py` (MortgageMath Adapter) |
 | | 3. `modules/factory/gates/__init__.py` (Quality Gate Framework) |
-| Factory 테스트 | 306/306 PASS |
+| Factory 테스트 | 438/438 PASS (hypothesis 제외 1건 수집 오류, 환경 의존) |
 | DEPLOY_FREEZE | 유지 |
 
 ---
@@ -67,17 +67,17 @@ Factory MVP 부품 3개 REUSE / ADAPT / DEFER 결정안
   2. `payment_rounding` Enum 키 대문자 매핑 버그 수정
 - **`semantics.rounding`을 읽어 실제 엔진 출력에 적용하는 반올림 정책 로직은 미구현** (CQ-12 대기)
 
-**라이선스/유지보수:** mortgagemath는 MIT 라이선스, PyPI 배포, 활성 유지보수 (최근 버전 확인 필요)
+**라이선스/유지보수:** mortgagemath MIT 라이선스, PyPI 배포, 활성 유지보수. 설치 버전 **0.7.1** (2026-12-17 확인).
 
 ---
 
 ### 2.3 `modules/factory/gates/__init__.py` — Quality Gate Framework
 
 **실제 기능:**
-- 12개 품질 게이트 구현: SpecGate, EvidenceGate, SemanticsGate, GroundTruthGate, ReferenceParityGate, NumericGate, InputValidationGate, UIGate, ContentConsistencyGate, LegalGate, RegressionGate, ReleaseGate, HumanReviewGate, ApprovalGate(lazy load)
+- 13개 품질 게이트 구현: SpecGate, EvidenceGate, SemanticsGate, GroundTruthGate, ReferenceParityGate, NumericGate, InputValidationGate, UIGate, ContentConsistencyGate, LegalGate, RegressionGate, ReleaseGate, HumanReviewGate, ApprovalGate(lazy load)
 - `QualityGate` 추상 베이스 클래스, `GateStatus`, `GateSeverity`, `GateResult`, `QualityGateContext`
 - `QualityGateRunner`: 순차 실행, Critical FAIL 시 즉시 중단 (HOLD), 결과 집계/JSON 직렬화
-- `GATE_REGISTRY`: 정적 12개 게이트 등록, ApprovalGate는 lazy load로 런타임에 1개 추가 (런타임 총 13개)
+- `GATE_REGISTRY`: 정적 13개 게이트 등록, ApprovalGate는 lazy load로 런타임에 1개 추가 (런타임 총 14개)
 - `get_required_gates_for_spec()`: tier/risk/complexity 기반 필수 게이트 결정
 
 **주요 의존성:**
@@ -226,7 +226,7 @@ Factory MVP 부품 3개 REUSE / ADAPT / DEFER 결정안
 |------|------|-----------|----------------|
 | Engine Protocol | **REUSE** | 외부 의존성 없음, 인터페이스 계약 명확, 팩토리 패턴 확장성 | `CalculationSemantics` 연동 필요, 반올림 정책 CQ-12 대기 |
 | MortgageMath Adapter | **ADAPT** | mortgagemath 검증된 라이브러리, 기능 커버리지 우수 | **반올림 정책 미적용, Ground Truth 독립성 약함, 총액 계산 불일치** — CQ-12, CQ-10 후 수정 필요 |
-| Quality Gate Framework | **REUSE** | 외부 의존성 없음, 정적 12개 + lazy 1개 = 런타임 13개 게이트 완전 구현, Critical FAIL 중단 로직 검증됨 | Evidence/Semantics/Legal 게이트는 외부 모듈 의존 |
+| Quality Gate Framework | **REUSE** | 외부 의존성 없음, 정적 13개 + lazy 1개 = 런타임 14개 게이트 완전 구현, Critical FAIL 중단 로직 검증됨 | Evidence/Semantics/Legal 게이트는 외부 모듈 의존 |
 
 ---
 
@@ -274,9 +274,9 @@ Factory MVP 부품 3개 REUSE / ADAPT / DEFER 결정안
 
 | 항목 | 승인 필요 여부 | 승인 주체 | 비고 |
 |------|----------------|-----------|------|
-| Engine Protocol REUSE | **예** | 품질 리드 | 인터페이스 계약 확정 후 **승인 후 적용 가능** |
+| Engine Protocol REUSE | **적용 완료 (APPLIED)** | 품질 리드 | 승인 후 적용 완료 (커밋 e954c54). 인터페이스 변경 없음 |
 | MortgageMath Adapter ADAPT | **예** | 품질 리드 + 아키텍트 | 수정 범위·우선순위 확정 후 **승인 후 적용 가능** |
-| Quality Gate Framework REUSE | **예** | 품질 리드 | 게이트 실행 순서·severity 확정 후 **승인 후 적용 가능** |
+| Quality Gate Framework REUSE | **적용 완료 (APPLIED)** | 품질 리드 | 승인 후 적용 완료 (커밋 e954c54). 게이트 13+1=14, CRITICAL 10 + HIGH 4 |
 | MortgageMath Adapter ADAPT 착수 | **조건부** | 품질 리드 | **CQ-12 반올림 계약 확정 전까지 착수 보류** (PENDING APPROVAL) |
 
 ---
@@ -285,12 +285,22 @@ Factory MVP 부품 3개 REUSE / ADAPT / DEFER 결정안
 
 | 단계 | 조건 | 비고 |
 |------|------|------|
-| Engine Protocol REUSE 적용 | 품질 리드 **승인 후** 적용 가능 | 인터페이스 변경 없음, 승인 후 즉시 적용 가능 |
-| Quality Gate Framework REUSE 적용 | 품질 리드 **승인 후** 적용 가능 | 게이트 순서·severity 확정 후 승인 후 적용 가능 |
+| Engine Protocol REUSE 적용 | **완료 (APPLIED)** | 인터페이스 변경 없음, 승인 후 적용 완료 (커밋 e954c54) |
+| Quality Gate Framework REUSE 적용 | **완료 (APPLIED)** | 게이트 순서·severity 확정 후 승인 후 적용 완료 (커밋 e954c54) |
 | MortgageMath Adapter ADAPT 착수 | **CQ-12 반올림 계약 확정 후** | CQ-12 미확정 시 ADAPT 보류, REUSE 인터페이스만 사용 |
 | CQ-10(GT6~GT8 독립 검증) | MortgageMath Adapter ADAPT 완료 후 | 독립 Ground Truth 경로 확보 후 |
 
 ---
+
+---
+
+## 10. REUSE 적용 내역 (2026-12-17)
+
+- **Engine Protocol REUSE**: `modules/factory/engine/__init__.py` 인터페이스 계약 그대로 재사용. 코드 변경 없음.
+- **Quality Gate Framework REUSE**: `modules/factory/gates/__init__.py` + `approval_gate.py` 그대로 재사용. 코드 변경 없음.
+- **MortgageMath Adapter**: ADAPT 보류 (CQ-12 반올림 계약 미확정). REUSE 인터페이스만 사용.
+- 적용 커밋: `e954c54` (ssot_version fix와 함께 기록; REUSE 자체는 코드 변경 0건).
+- 갱신된 기준선: HEAD `e954c54`, 게이트 13+1=14 (CRITICAL 10, HIGH 4), Factory 테스트 438/438, mortgagemath 0.7.1.
 
 ## 변경 및 테스트 실행 내역
 
