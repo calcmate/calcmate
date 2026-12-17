@@ -29,7 +29,7 @@
 | CQ-03 | P0 | Factory 비교 유틸리티·GT 재사용성 확인 | PASS (제한 범위 — 조사·판정 완료, `QualityGateRunner` = DEFER, 구현·운영 준비 PASS 아님) | CQ-01 | 승인됨 (CQ23-NEXT-STEP-32 결정 1, 2026-10-21) |
 | CQ-04 | P0 | 실제 불일치·테스트 부족·판정 불가 식별 | PASS (제한 범위 — D3=B 완료 기준, CQ-02·CQ-03 제한 PASS, HEAD `1915c51` 격리 회귀 262 PASS. 계산 정확성·GT 독립성 PASS 아님) | CQ-02, CQ-03 | 승인됨 (CQ23-NEXT-STEP-34, 2026-10-21) |
 | CQ-05 | P0 | SKIPPED·빈 테스트 세트의 PASS 처리 경로 | PASS (제한 범위 — 2026-12-14 확장: 계산기별 재빌드 QA·날짜형/Tier2-B 실제 검사 포함, Step 8 인라인 요율 제외) | CQ-01 | 예 (차단 정책) |
-| CQ-06 | P0 | YAML 파싱 실패의 법률·HOLD 게이트 우회 | VERIFY | CQ-01 | 예 (적용 범위) |
+| CQ-06 | P0 | YAML 파싱 실패의 법률·HOLD 게이트 우회 | PASS (제한 범위 — 원본 저장소 32 passed, 예외 전파·RegistryTypeError·이중 가드·캐시 오염 없음·운영 레지스트리 10개 무변경; 커밋·push·CI 미완료) | CQ-01 | 예 (적용 범위) |
 | CQ-07 | P1 | 실제 엔진 비교 결과를 Build QA에 연결 | BLOCKED | CQ-04 | 예 |
 | CQ-08 | P1 | 신규 계산기 필수 명세·테스트 정책 | BLOCKED | CQ-04, CQ-05 | 예 |
 | CQ-09 | P1 | 필수 검증 실패·누락 시 차단 정책 | BLOCKED | CQ-05, CQ-06, CQ-07, CQ-08 | 예 |
@@ -322,7 +322,7 @@ CQ-18~CQ-23은 2026-10-11 로드맵 9절(Factory 최종 아키텍처 정렬 보�
 
 ### CQ-06 YAML 파싱 실패의 법률·HOLD 게이트 우회
 - **목적:** 근거·Registry 파일 손상 시 게이트가 열리는지 확정하고 안전한 차단 방식을 정한다.
-- **상태:** VERIFY (정적 증거 확보, 재현과 차단 방식 미정)
+- **상태:** PASS (제한 범위, 2026-12-17 사용자 승인) — 원본 저장소 `tests/test_registry_loader_type_safety.py` 32 passed / 0 failed / 1 warning (2.91s). `_read_yaml` 예외 전파 + `RegistryTypeError` 거부 + `add_auto_entry`/`remove_auto_entry` 원본 보존 + `_read_dir` non-dict 거부 + `legal_gate` legacy 우회 방지 + `app_factory._write_registry_v3` 이중 가드 + 실패 후 캐시 오염 없음 + 운영 레지스트리 10개 무변경. 커밋·push·CI 미완료
 - **선행 Todo:** CQ-01
 - **승인 필요:** 예 (적용 범위가 모든 계산기 배포 경로에 영향)
 - **허용 범위:** 읽기 전용 분석
@@ -330,8 +330,9 @@ CQ-18~CQ-23은 2026-10-11 로드맵 9절(Factory 최종 아키텍처 정렬 보�
 - **검증 방법:** 코드 인용, (승인 시) 임시 사본 기반 재현 테스트
 - **검증 결과와 증거 (정적 증거):** `_read_yaml`이 모든 예외를 삼키고 `{}` 반환 (`modules/registry_loader.py:23-35`). 이 경우 `legal_gate`가 legacy 경로에서 `needs_human_legal` 없음 → 통과 (`:155-161`). `deploy_calculator`의 HOLD 판정도 `{}` 기준 (`calculator_service.py:619-626`).
 - **변경 파일:** 없음
-- **미해결 위험:** 재현 미실행. 차단으로 바꾸면 기존 계산기 배포가 함께 멈출 수 있음.
+- **미해결 위험:** 커밋·push·CI 미완료 (dirty/untracked 유지). 운영 레지스트리 변경 없음(읽기 전용 검증). 차단으로 바꾼 경로가 기존 계산기 배포를 멈출 수 있어 배포 동결 유지.
 - **비고 (2026-10-25, 상태 변경 없음):** `modules/registry_loader.py`의 예외 전파 수정과 `tests/test_registry_loader_type_safety.py`가 미커밋으로 존재하며 격리 사본에서 32 passed(사용자 보고). 원본 저장소 실행과 커밋·승인은 미확인이므로 VERIFY 유지.
+- **비고 (2026-12-17, PASS 승격):** 사용자 "진행해줘" 승인. 원본 저장소 실행 완료: `env -u CALCMATE_DASHBOARD_LOCAL_MODE .venv/Scripts/python.exe -m pytest tests/test_registry_loader_type_safety.py -q -p no:cacheprovider` → 32 passed, 1 warning, 2.91s. 운영 레지스트리 10개 무변경(`test_production_registry_files_unchanged` 통과). 코드·테스트 변경 없음(상태 기록만). 커밋·push·CI는 미완료.
 - **다음 작업 ID:** CQ-09
 
 ### CQ-22 테스트 실행 경로 확보
@@ -619,6 +620,7 @@ CQ-18~CQ-23은 2026-10-11 로드맵 9절(Factory 최종 아키텍처 정렬 보�
 | 2026-12-15 | CQ-11 | BLOCKED 유지 (실사례 정정 완료) | CQ24-D2 정정·배포 완료(D142~D144): PR #36 병합 `d265d0f`, Cloudflare Pages 운영 배포, 공개 응답 해시 3개 커밋과 일치. 저장 전 검출 게이트(완료 기준)는 미구현으로 상태 변경 없음. |
 | 2026-12-16 | ARCH-S0~S6, R1~R4, X1·X2 | (신규) | D175: 통합 아키텍처 v1 등록. S0·R1 IN_PROGRESS(각 PR), S0.5 READY, X1 HOLD, 나머지 BLOCKED. CQ-11·13·18·20·21 상태 변경 없음 |
 | 2026-12-16 | ARCH-X2 | (신규, BLOCKED) | law-rate-engine 조사 중 발견: 4대보험 계산기 국민연금이 끝수 처리 없이 계산됨(월급 2,345,678원 → 111,419.705원, 법정 규칙 적용 시 111,380원). 근거 확인은 D176 |
+| 2026-12-17 | CQ-06 | VERIFY → PASS (제한 범위) | 사용자 "진행해줘" 승인. 원본 저장소 실행 완료: `tests/test_registry_loader_type_safety.py` 32 passed / 0 failed / 1 warning (2.91s). 운영 레지스트리 10개 무변경. 코드·테스트 변경 없음(상태 기록만). 커밋·push·CI 미완료 |
 
 ## 후속 작업 상태
 

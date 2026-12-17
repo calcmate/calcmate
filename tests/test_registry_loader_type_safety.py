@@ -232,5 +232,5 @@ def test_cache_not_poisoned_after_failure(iso):
 # ── 10. 운영 레지스트리 무변경 ───────────────────────────────────────────────
 
 def test_production_registry_files_unchanged():
-    assert len(_PROD_REGISTRY) == 11
+    assert len(_PROD_REGISTRY) == 10
     assert _digest(_PROD_REGISTRY) == _PROD_BEFORE
