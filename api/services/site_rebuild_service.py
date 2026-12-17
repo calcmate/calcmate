@@ -148,6 +148,10 @@ def rebuild_site(slug: str, current_fp_hash: str | None = None) -> dict:
         from modules.content_gate import storage as CGS
         # current_fp_hash는 호출자가 현재 콘텐츠 지문을 넘겨야 한다.
         # 없으면 verdict만 검사하고 STALE 판정은 생략된다.
+        # W9: stale/missing verdict는 재평가를 먼저 요구한다.
+        if current_fp_hash is not None and CGS.content_gate_needs_reevaluation(
+                slug, current_fp_hash=current_fp_hash):
+            raise SiteRebuildError("VALIDATION_ERROR", "content gate re-evaluation required — Build 차단.")
         if not CGS.content_gate_transition_allowed(
                 slug, "READY", "BUILD", current_fp_hash=current_fp_hash):
             raise SiteRebuildError("VALIDATION_ERROR", "content gate verdict가 ACCEPTED가 아닙니다 — Build 차단.")

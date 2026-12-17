@@ -58,3 +58,25 @@ def test_promote_blocked_when_stale_verdict(tmp_path, monkeypatch):
     ok, msg = AF.promote_to_ready("diag-ready-stale")
     assert not ok
     assert "content gate" in msg
+
+
+def test_promote_requires_reevaluation_when_missing_verdict(tmp_path, monkeypatch):
+    from modules import app_factory as AF
+
+    entry = {
+        "source": "app_factory", "status": "HOLD", "category": "세금/세법",
+        "review_checklist": [
+            {"id": "input_validation_review", "severity": "critical",
+             "label": "입력값 검증 정책 확인", "checked": True},
+        ],
+    }
+    _write_af_yaml(tmp_path, "labor_af", "diag-ready-reeval", entry)
+    monkeypatch.setattr("modules.registry_loader.load_registry_v3", lambda force=False: {"diag-ready-reeval": entry})
+    monkeypatch.setattr(AF, "_REG_DIR", tmp_path)
+    monkeypatch.setattr("modules.registry_loader.invalidate", lambda: None)
+    # current_fp_hash supplied with no run → needs_reevaluation True
+    h = "a" * 64
+
+    ok, msg = AF.promote_to_ready("diag-ready-reeval", current_fp_hash=h)
+    assert not ok
+    assert "재평가" in msg
