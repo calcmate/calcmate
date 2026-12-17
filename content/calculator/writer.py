@@ -228,6 +228,10 @@ def build_content_observation(calc: dict, article_html: str, faq, example_contex
                                      legal_checker=check_g_legal_current)
         examples = (example_context or {}).get("verified_examples") if example_context else None
         g_calc = V.evaluate_g_calc(examples=examples)
+        # S6-5c defaults; final values are filled after policy_fp is computed.
+        _engine = {"basis": None, "hash": None, "reason": "NOT_AVAILABLE_AT_CONTENT_STAGE"}
+        _input_fingerprint = None
+        _input_fp_reason = "DEFERRED_W5"
         # 패키지 B: 근거는 같은 slug SSOT의 단위별 값만(예시 숫자·"any" 풀 미사용 — B-02 교차 오검증 방지).
         ssot_pool = _ssot_number_pool(items)
         num = NS.scan(article_html or "", faq, ssot_pool["values"])
@@ -235,6 +239,52 @@ def build_content_observation(calc: dict, article_html: str, faq, example_contex
         policy_fp = V.current_policy_fingerprint(
             numscan_version=meta["numscan_version"], tolerance_policy_ref=None, skip_policy_refs=[],
             required_gates_set=[V.G_LEGAL, V.G_CALC, V.G_NUMSCAN])   # E-1 승인 집합
+        # S6-5c (D-3 A): policy_fp 확보 후 engine·input_fingerprint를 채운다.
+        _has_examples = isinstance(examples, list) and len(examples) > 0
+        _provenance = (example_context or {}).get("engine_provenance") if isinstance(example_context, dict) else None
+        if not _has_examples:
+            _engine = {"basis": None, "hash": None, "reason": "EXAMPLES_MISSING"}
+            _input_fp_reason = "EXAMPLES_MISSING"
+        elif not isinstance(_provenance, dict):
+            _engine = {"basis": None, "hash": None, "reason": "PROVENANCE_MISSING"}
+            _input_fp_reason = "PROVENANCE_MISSING"
+        else:
+            _hash = _provenance.get("hash")
+            _reason = _provenance.get("reason")
+            if FP.is_sha256(_hash):
+                _engine = {"basis": "deployed", "hash": _hash, "reason": None}
+                try:
+                    _fp = FP.build_input_fingerprint(
+                        target_slug=slug,
+                        calc_id=meta["calc_id"],
+                        content_hash=FP.content_hash(article_html or ""),
+                        ssot_status=ssot_status,
+                        ssot_version=None,
+                        ssot_items_hash=FP.ssot_items_hash(ssot_status, items),
+                        examples_hash=FP.examples_hash(examples),
+                        engine_basis="deployed",
+                        engine_hash=_hash,
+                        gate_version=V.GATE_VERSION,
+                        policy_fingerprint=policy_fp,
+                    )
+                    FP.validate_fingerprint_hashes(_fp)
+                    _input_fingerprint = _fp
+                    _input_fp_reason = None
+                except Exception:  # noqa: BLE001 — 형식 오류를 사유로 남긴다
+                    _engine = {"basis": None, "hash": None, "reason": "ENGINE_HASH_INVALID"}
+                    _input_fp_reason = "ENGINE_HASH_INVALID"
+            else:
+                if isinstance(_reason, str) and _reason.strip():
+                    _engine_reason = _reason.strip()
+                elif _hash is None:
+                    _engine_reason = "ENGINE_HASH_UNAVAILABLE"
+                else:
+                    _engine_reason = "ENGINE_HASH_INVALID"
+                _engine = {"basis": None, "hash": None, "reason": _engine_reason}
+                if _hash is None:
+                    _input_fp_reason = "ENGINE_HASH_UNAVAILABLE"
+                else:
+                    _input_fp_reason = "ENGINE_HASH_INVALID"
         return {
             "mode": "observe", "scope": scope, "slug": slug, **meta,
             "policy_fingerprint": policy_fp,
@@ -242,8 +292,9 @@ def build_content_observation(calc: dict, article_html: str, faq, example_contex
             "ssot_items_hash": FP.ssot_items_hash(ssot_status, items),
             "content_hash": FP.content_hash(article_html or ""),
             "examples_hash": FP.examples_hash(examples) if isinstance(examples, list) else None,
-            "input_fingerprint": None, "input_fingerprint_reason": "DEFERRED_W5",
-            "engine": {"basis": None, "hash": None, "reason": "NOT_AVAILABLE_AT_CONTENT_STAGE"},
+            "input_fingerprint": _input_fingerprint,
+            "input_fingerprint_reason": _input_fp_reason,
+            "engine": _engine,
             "gates": [g_legal, g_calc],
             "numscan": {"status": num["status"], "unverified": num["unverified"],
                         "legal_claims": num["legal_claims"]},
