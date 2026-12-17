@@ -234,7 +234,7 @@ Factory MVP 부품 3개 REUSE / ADAPT / DEFER 결정안
 
 | 수정 항목 | 수정 범위 | 검증 계획 | 선행 조건 |
 |-----------|-----------|-----------|-----------|
-| 1. 반올림 정책 적용 | `calculate()`에서 `semantics.rounding` 읽어 `payment_rounding` 등 매핑 | CQ-12 테스트로 반올림 모드별 검증 | CQ-12 확정 |
+| 1. 반올림 정책 적용 | `calculate()`에서 `semantics.rounding` 읽어 `payment_rounding`/`interest_rounding` 매핑 (부분 완료 2026-12-17, 커밋 52f6959) | CQ-12 테스트로 반올림 모드별 검증 | CQ-12 확정 |
 | 2. annual_rate 스키마 통일 | `percentage`(5) ↔ `decimal`(0.05) 변환 로직 추가 | 단위 테스트로 양쪽 입력 검증 | CQ-04 스키마 확정 |
 | 3. 총액 계산 정산 | `total_payment = sum(schedule.principal + schedule.interest)`로 변경 | GT1~GT6 독립 산술 검증 | CQ-12 TP-E 확정 |
 | 4. evidence_used 채우기 | `GroundTruthGate` 통과 시 `evidence_id` 기록 | GroundTruthGate 연동 테스트 | CQ-10 완료 |

@@ -191,8 +191,17 @@ class MortgageMathAdapter(CalculationEngine):
             compounding_str = inputs.get("compounding", "monthly").lower()
             currency_unit_str = inputs.get("currency_unit", "0.01")
             day_count_str = inputs.get("day_count", "30/360")
-            payment_rounding_str = inputs.get("payment_rounding", "ROUND_HALF_UP")
-            interest_rounding_str = inputs.get("interest_rounding", "ROUND_HALF_UP")
+            # ADAPT (CQ-12): semantics.rounding이 있으면 이를 우선 적용한다.
+            # 없으면 입력값(payment_rounding/interest_rounding)을 사용한다(기존 계약).
+            _sem_rounding = getattr(semantics, "rounding", None)
+            _sem_mode = getattr(_sem_rounding, "mode", None) if _sem_rounding is not None else None
+            if _sem_mode is not None:
+                _mm_mode = self._map_semantics_rounding_mode(_sem_mode)
+                payment_rounding_str = _mm_mode.name if _mm_mode is not None else inputs.get("payment_rounding", "ROUND_HALF_UP")
+                interest_rounding_str = _mm_mode.name if _mm_mode is not None else inputs.get("interest_rounding", "ROUND_HALF_UP")
+            else:
+                payment_rounding_str = inputs.get("payment_rounding", "ROUND_HALF_UP")
+                interest_rounding_str = inputs.get("interest_rounding", "ROUND_HALF_UP")
             balance_tracking_str = inputs.get("balance_tracking", "ROUND_EACH")
             interest_only_months = int(inputs.get("interest_only_months", 0))
             fee_per_period = Decimal(str(inputs.get("fee_per_period", "0")))
@@ -352,6 +361,27 @@ class MortgageMathAdapter(CalculationEngine):
             "ROUND_HALF_EVEN": mm.PaymentRounding.ROUND_HALF_EVEN,
         }
         return mapping.get(value.upper(), mm.PaymentRounding.ROUND_HALF_UP)
+
+    def _map_semantics_rounding_mode(self, mode) -> "mm.PaymentRounding | None":
+        """CalculationSemantics.RoundingMode → mortgagemath.PaymentRounding 매핑 (CQ-12 ADAPT).
+
+        mortgagemath가 지원하지 않는 모드(HALF_DOWN)는 가장 가까운 HALF_UP으로 처리한다.
+        알 수 없는 값은 None을 반환하여 호출자가 입력값 기반으로 폴백한다.
+        """
+        try:
+            value = mode.value if hasattr(mode, "value") else str(mode)
+        except Exception:
+            return None
+        table = {
+            "HALF_UP": mm.PaymentRounding.ROUND_HALF_UP,
+            "HALF_EVEN": mm.PaymentRounding.ROUND_HALF_EVEN,
+            "HALF_DOWN": mm.PaymentRounding.ROUND_HALF_UP,
+            "UP": mm.PaymentRounding.ROUND_UP,
+            "DOWN": mm.PaymentRounding.ROUND_DOWN,
+            "CEILING": mm.PaymentRounding.ROUND_UP,
+            "FLOOR": mm.PaymentRounding.ROUND_DOWN,
+        }
+        return table.get(str(value).upper())
 
     def _map_balance_tracking(self, value: str) -> mm.BalanceTracking:
         mapping = {
