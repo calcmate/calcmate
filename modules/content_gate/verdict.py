@@ -15,6 +15,18 @@ from .fingerprint import is_sha256, policy_fingerprint
 # 판정 로직 버전(D-05). 게이트 상태·최종 판정이 달라질 수 있는 로직 변경 시 올린다 → 정책 지문 변경 → STALE.
 GATE_VERSION = "content-gate@3"   # @3: IC-1 — is_sha256 후행 개행 거부(fullmatch). @2: 패키지 B — G-NUMSCAN 근거를 SSOT 단위별 값으로 한정(예시 숫자 제외)
 
+# ── 증거 무결성 결과 코드 (W5 이후 범위) ──────────────────────────────
+# 파일 내용 대조 결과. G-CALC evidence_status(PRESENT/MISSING)와 정합: 증거가 없거나
+# 형식이 잘못되면 MISSING, 형식은 맞지만 내용 해시가 다르면 INTEGRITY_FAILED.
+EVIDENCE_OK = "OK"
+EVIDENCE_PRESENT = "PRESENT"
+EVIDENCE_VALID = "VALID"
+EVIDENCE_PASS = "PASS"
+EVIDENCE_INTEGRITY_FAILED = "EVIDENCE_INTEGRITY_FAILED"
+EVIDENCE_MISSING = "EVIDENCE_MISSING"
+EVIDENCE_STATUSES = (EVIDENCE_OK, EVIDENCE_PRESENT, EVIDENCE_VALID, EVIDENCE_PASS,
+                     EVIDENCE_INTEGRITY_FAILED, EVIDENCE_MISSING)
+
 
 def current_policy_fingerprint(*, numscan_version: str, tolerance_policy_ref: str | None,
                                skip_policy_refs, required_gates_set) -> str:

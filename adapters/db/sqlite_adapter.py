@@ -21,7 +21,10 @@ _ID_COL = {
     "blog_articles":     "article_id",
     "sync_runs":         "run_id",
     "sync_log_entries":  "entry_id",
-    "topic_pool":        "topic_id",
+    "topic_pool":         "topic_id",
+    "content_gate_runs":  "run_id",
+    "content_reviews":     "review_id",
+    "skip_policies":       "policy_ref",
 }
 
 
