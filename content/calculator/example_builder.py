@@ -43,6 +43,7 @@ from datetime import date
 
 
 from modules.js_node_runner import run_calculator
+from modules.content_gate.fingerprint import is_sha256
 from modules.registry_loader import load_registry
 
 
@@ -91,13 +92,27 @@ def _example(inputs: dict, result: dict, formula=None) -> dict:
     return ex
 
 
-def _context(examples: list, facts: list | None = None) -> dict:
-    return {"verified_examples": examples, "facts": facts or []}
+def _context(examples: list, facts: list | None = None, *, engine_hash=None,
+             engine_block_reason=None) -> dict:
+    ctx = {"verified_examples": examples, "facts": facts or []}
+    # S6-5b: 운영 JS 해시를 예시 컨텍스트 최상위에 provenance로 싣는다.
+    # verified_examples 밖에 두어 examples_hash가 엔진 변경에 영향받지 않게 한다.
+    if engine_hash is not None or engine_block_reason is not None:
+        provenance = {
+            "schema": "calcmate-engine-provenance@1",
+            "basis": "deployed",
+            "hash": engine_hash,
+        }
+        if engine_block_reason is not None:
+            provenance["reason"] = engine_block_reason
+        ctx["engine_provenance"] = provenance
+    return ctx
 
 
-def _node_results(slug: str, inputs_list: list) -> list:
+def _node_results(slug: str, inputs_list: list):
     """D1-B: 운영 JS(script.js)를 Node 러너로 실행해 결과 목록을 반환한다.
-    Node 실패·개별 오류 시 RuntimeError — Python으로 조용히 대체하지 않는다."""
+    Node 실패·개별 오류 시 RuntimeError — Python으로 조용히 대체하지 않는다.
+    S6-5b: meta의 engine_hash를 함께 반환한다. 유효한 SHA-256이 아니면 fail-closed."""
     results, meta = run_calculator(slug, inputs_list)
     if not meta.get("ok"):
         raise RuntimeError(f"{slug} Node 러너 실행 실패: {meta.get('error') or 'unknown'}")
@@ -108,7 +123,14 @@ def _node_results(slug: str, inputs_list: list) -> list:
         if "_error" in r:
             raise RuntimeError(f"{slug} Node 러너 계산 오류: {r.get('_error')}")
         out.append(r)
-    return out
+    engine_hash = meta.get("engine_hash") if isinstance(meta, dict) else None
+    engine_block_reason = meta.get("engine_block_reason") if isinstance(meta, dict) else None
+    if engine_block_reason is not None or not is_sha256(engine_hash):
+        raise RuntimeError(
+            f"{slug} 운영 JS 엔진 해시를 확보하지 못했습니다: "
+            f"{engine_block_reason or 'INVALID_HASH'}"
+        )
+    return out, engine_hash
 
 
 # ---------------------------------------------------------------------------
@@ -122,43 +144,43 @@ def _provide_jeonse_vs_monthly(calc: dict) -> dict:
         "jeonse_deposit": 200_000_000, "wolse_deposit": 30_000_000,
         "wolse_amount": 800_000, "rate": 5,
     }
-    results = _node_results("jeonse-vs-monthly", [inputs])
+    results, _engine_hash = _node_results("jeonse-vs-monthly", [inputs])
     r = results[0]
     result = {
         "jeonse_opp_cost": r["jeonse_opp_cost"],
         "wolse_to_jeonse_equiv": r["wolse_to_jeonse_equiv"],
         "monthly_savings": r["monthly_savings"],
     }
-    return _context([_example(inputs, result, formula=calc.get("formula"))])
+    return _context([_example(inputs, result, formula=calc.get("formula"))], engine_hash=_engine_hash)
 
 
 def _provide_weekly_holiday_allowance(calc: dict) -> dict:
     """weekly-holiday-allowance: S6-2 — 운영 JS(script.js computeResult) 결과를 소비한다.
     Node 실패 시 Python으로 대체하지 않는다."""
     inputs = {"weekly_hours": 40, "hourly_wage": 10_320}
-    results = _node_results("weekly-holiday-allowance", [inputs])
+    results, _engine_hash = _node_results("weekly-holiday-allowance", [inputs])
     r = results[0]
     result = {"weekly_holiday_pay": r["weekly_holiday_pay"]}
-    return _context([_example(inputs, result, formula=calc.get("formula"))])
+    return _context([_example(inputs, result, formula=calc.get("formula"))], engine_hash=_engine_hash)
 
 def _provide_annual_leave_allowance(calc: dict) -> dict:
     """annual-leave-allowance: S6-2 — 운영 JS(script.js computeResult) 결과를 소비한다.
     Node 실패 시 Python으로 대체하지 않는다."""
     inputs = {"daily_wage": 100_000, "unused_days": 5}
-    results = _node_results("annual-leave-allowance", [inputs])
+    results, _engine_hash = _node_results("annual-leave-allowance", [inputs])
     r = results[0]
     result = {"annual_leave_allowance": r["annual_leave_allowance"]}
-    return _context([_example(inputs, result, formula=calc.get("formula"))])
+    return _context([_example(inputs, result, formula=calc.get("formula"))], engine_hash=_engine_hash)
 
 
 def _provide_bmi_calculator(calc: dict) -> dict:
     """bmi-calculator: S6-2 — 운영 JS(script.js computeResult) 결과를 소비한다.
     Node 실패 시 Python으로 대체하지 않는다."""
     inputs = {"height_cm": 170, "weight_kg": 65}
-    results = _node_results("bmi-calculator", [inputs])
+    results, _engine_hash = _node_results("bmi-calculator", [inputs])
     r = results[0]
     result = {"bmi": r["bmi"]}
-    return _context([_example(inputs, result, formula=calc.get("formula"))])
+    return _context([_example(inputs, result, formula=calc.get("formula"))], engine_hash=_engine_hash)
 
 
 def _provide_freelancer_tax_3p3(calc: dict) -> dict:
@@ -167,10 +189,10 @@ def _provide_freelancer_tax_3p3(calc: dict) -> dict:
     withholding_tax와 net_income을 함께 반환하므로 두 값을 모두 그대로 사용한다.
     Node 실패 시 Python으로 대체하지 않는다."""
     inputs = {"gross_income": 3_000_000}
-    results = _node_results("freelancer-tax-3p3", [inputs])
+    results, _engine_hash = _node_results("freelancer-tax-3p3", [inputs])
     r = results[0]
     result = {"withholding_tax": r["withholding_tax"], "net_income": r["net_income"]}
-    return _context([_example(inputs, result, formula=calc.get("formula"))])
+    return _context([_example(inputs, result, formula=calc.get("formula"))], engine_hash=_engine_hash)
 
 
 # ---------------------------------------------------------------------------
@@ -208,7 +230,7 @@ def _provide_four_insurances(calc: dict) -> dict:
         "employment_insurance": ei_e,
         "total": f"{np_e}+{hi_e}+{ltc_e}+{ei_e}",
     }
-    results = _node_results("four-insurances", [inputs])
+    results, _engine_hash = _node_results("four-insurances", [inputs])
     r = results[0]
     result = {
         "national_pension": r["national_pension"],
@@ -217,7 +239,7 @@ def _provide_four_insurances(calc: dict) -> dict:
         "employment_insurance": r["employment_insurance"],
         "total": r["total"],
     }
-    return _context([_example(inputs, result, formula=json.dumps(formula, ensure_ascii=False))])
+    return _context([_example(inputs, result, formula=json.dumps(formula, ensure_ascii=False))], engine_hash=_engine_hash)
 
 
 def _provide_annual_leave_remaining(calc: dict) -> dict:
@@ -232,12 +254,12 @@ def _provide_annual_leave_remaining(calc: dict) -> dict:
     inputs_list = []
     for months, used_days in cases:
         inputs_list.append({"months_of_service": months, "used_days": used_days})
-    results = _node_results("annual-leave-remaining", inputs_list)
+    results, _engine_hash = _node_results("annual-leave-remaining", inputs_list)
     examples = []
     for (months, used_days), r in zip(cases, results):
         inputs = {"months_of_service": months, "used_days": used_days}
         examples.append(_example(inputs, {"total_days": r["total_days"], "remaining_days": r["remaining_days"]}))
-    return _context(examples)
+    return _context(examples, engine_hash=_engine_hash)
 
 
 def _provide_yearend_tax_refund(calc: dict) -> dict:
@@ -250,8 +272,12 @@ def _provide_yearend_tax_refund(calc: dict) -> dict:
     settlement, meta = compute_year_end_settlement_node(**inputs)
     if not meta.get("ok") or not isinstance(settlement, dict):
         raise RuntimeError(f"연말정산 Node 러너 실행 실패: {meta.get('error') or 'unknown'}")
+    _engine_hash = meta.get("engine_hash") if isinstance(meta, dict) else None
+    _engine_reason = meta.get("engine_block_reason") if isinstance(meta, dict) else None
+    if _engine_reason is not None or not is_sha256(_engine_hash):
+        raise RuntimeError(f"연말정산 운영 JS 엔진 해시를 확보하지 못했습니다: {_engine_reason or 'INVALID_HASH'}")
     # output_schema는 estimated_refund 하나뿐 — 내부 11단계 breakdown은 노출하지 않는다.
-    return _context([_example(inputs, {"estimated_refund": settlement["estimated_refund"]})])
+    return _context([_example(inputs, {"estimated_refund": settlement["estimated_refund"]})], engine_hash=_engine_hash)
 
 
 # ---------------------------------------------------------------------------
@@ -275,11 +301,11 @@ def _provide_severance_pay(calc: dict) -> dict:
         inputs = {"avg_monthly_wage": wage, "start_date": start.isoformat(), "end_date": end.isoformat()}
         inputs_list.append(inputs)
         inputs_by_idx.append(inputs)
-    results = _node_results("severance-pay", inputs_list)
+    results, _engine_hash = _node_results("severance-pay", inputs_list)
     examples = []
     for inputs, r in zip(inputs_by_idx, results):
         examples.append(_example(inputs, {"severance_pay": r["severance_pay"]}))
-    return _context(examples)
+    return _context(examples, engine_hash=_engine_hash)
 
 
 def _provide_unemployment_benefit(calc: dict) -> dict:
@@ -314,7 +340,7 @@ def _provide_unemployment_benefit(calc: dict) -> dict:
         (upper_wage, 55, 48),       # 상한 클램프
     ]
     inputs_list = [{"avg_daily_wage": w, "age": a, "employment_months": m} for w, a, m in cases]
-    results = _node_results("unemployment-benefit", inputs_list)
+    results, _engine_hash = _node_results("unemployment-benefit", inputs_list)
     examples = [
         _example({"avg_daily_wage": w, "age": a, "employment_months": m},
                  {"daily_benefit": r["daily_benefit"], "benefit_days": r["benefit_days"], "total_benefit": r["total_benefit"]})
@@ -330,7 +356,7 @@ def _provide_unemployment_benefit(calc: dict) -> dict:
                 "employment_months_hi": row.get("months_hi"),
                 "benefit_days": row["days"],
             })
-    return _context(examples, facts)
+    return _context(examples, facts, engine_hash=_engine_hash)
 
 
 def _provide_real_estate_brokerage_fee(calc: dict) -> dict:
@@ -361,7 +387,7 @@ def _provide_real_estate_brokerage_fee(calc: dict) -> dict:
         (1, 45_000_000),    # cap-binding(raw=270,000 > cap=250,000)
     ]
     inputs_list = [{"deal_type": dt, "deal_amount": amt} for dt, amt in cases]
-    results = _node_results("real-estate-brokerage-fee", inputs_list)
+    results, _engine_hash = _node_results("real-estate-brokerage-fee", inputs_list)
     examples = [
         _example({"deal_type": dt, "deal_amount": amt}, {"brokerage_fee": r["brokerage_fee"]})
         for (dt, amt), r in zip(cases, results)
@@ -370,7 +396,7 @@ def _provide_real_estate_brokerage_fee(calc: dict) -> dict:
         {"deal_type": dt, "amount_lo": lo, "amount_hi": hi, "rate": rate, "cap": cap}
         for dt, lo, hi, rate, cap in _BRACKETS
     ]
-    return _context(examples, facts)
+    return _context(examples, facts, engine_hash=_engine_hash)
 
 
 def _provide_parental_leave_benefit(calc: dict) -> dict:
@@ -412,7 +438,7 @@ def _provide_parental_leave_benefit(calc: dict) -> dict:
             "monthly_wage": wage, "insured_days": insured_days,
             "use_6plus6": use6, "leave_month": month,
         })
-    results = _node_results("육아휴직_급여_계산기", cases_inputs)
+    results, _engine_hash = _node_results("육아휴직_급여_계산기", cases_inputs)
     examples = []
     for (_label, wage, insured_days, use6, month), r in zip(cases, results):
         inputs = {
@@ -420,7 +446,7 @@ def _provide_parental_leave_benefit(calc: dict) -> dict:
             "use_6plus6": use6, "leave_month": month,
         }
         examples.append(_example(inputs, {"monthly_allowance": r["monthly_allowance"]}))
-    return _context(examples)
+    return _context(examples, engine_hash=_engine_hash)
 
 
 def _provide_car_acquisition_tax(calc: dict) -> dict:
@@ -440,7 +466,7 @@ def _provide_car_acquisition_tax(calc: dict) -> dict:
         (4, 0, 40_000_000),   # 다른 요율(승합·화물·특수) 대표
     ]
     cases_inputs = [{"car_price": price, "car_type": car_type, "eco_type": eco_type} for car_type, eco_type, price in cases]
-    results = _node_results("자동차_취등록세_계산기", cases_inputs)
+    results, _engine_hash = _node_results("자동차_취등록세_계산기", cases_inputs)
     examples = []
     for (car_type, eco_type, price), r in zip(cases, results):
         inputs = {"car_price": price, "car_type": car_type, "eco_type": eco_type}
@@ -460,7 +486,7 @@ def _provide_car_acquisition_tax(calc: dict) -> dict:
                         "감면 중복 적용 법령 근거가 확정되지 않아 계산 자체가 제공되지 않는다"
                         "(app_generator.py 실제 production 로직 — 결과 없음/None)."}
     ]
-    return _context(examples, facts)
+    return _context(examples, facts, engine_hash=_engine_hash)
 
 
 def _provide_military_discharge_date(calc: dict) -> dict:
@@ -483,7 +509,7 @@ def _provide_military_discharge_date(calc: dict) -> dict:
         "enlistment_date": enlistment.isoformat(), "branch": branch,
         "reference_date": reference_date.isoformat(),
     }
-    results = _node_results("military-discharge-date", [example_1_inputs, example_2_inputs])
+    results, _engine_hash = _node_results("military-discharge-date", [example_1_inputs, example_2_inputs])
     r1, r2 = results[0], results[1]
 
     example_1 = _example(
@@ -511,7 +537,7 @@ def _provide_military_discharge_date(calc: dict) -> dict:
         {"service": svc, "months": months, "name": _NAMES[svc]}
         for svc, months in _MONTHS.items()
     ]
-    return _context([example_1, example_2], facts)
+    return _context([example_1, example_2], facts, engine_hash=_engine_hash)
 
 
 def _provide_loan_repayment_calculator(calc: dict) -> dict:
@@ -521,7 +547,7 @@ def _provide_loan_repayment_calculator(calc: dict) -> dict:
         "annual_rate": 0,
         "term_years": 1,
     }
-    results = _node_results("loan-repayment-calculator", [inputs])
+    results, _engine_hash = _node_results("loan-repayment-calculator", [inputs])
     r = results[0]
     result = {
         "monthly_payment": r["monthly_payment"],
@@ -529,7 +555,8 @@ def _provide_loan_repayment_calculator(calc: dict) -> dict:
         "total_interest": r["total_interest"],
     }
     return _context(
-        [_example(inputs, result, formula="원리금균등상환: 월상환액 = 원금 ÷ (상환기간 × 12) (0% 금리)")]
+        [_example(inputs, result, formula="원리금균등상환: 월상환액 = 원금 ÷ (상환기간 × 12) (0% 금리)")],
+        engine_hash=_engine_hash,
     )
 
 
