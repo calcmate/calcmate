@@ -868,6 +868,7 @@ window.computeResult = function(inputs){
     {label:"⑪기납부세액",            value:Math.round(paid_tax).toLocaleString()+"원"},
   ];
   out.notices.push("4대보험료는 2026년 귀속 기준 요율로 자동 계산한 예상값이며 실제 원천징수영수증과 차이가 있을 수 있습니다.");
+  out.notices.push("본 계산은 근로소득공제·인적공제·4대보험공제·근로소득세액공제만 반영하며, 의료비·교육비·신용카드·연금저축 등 추가 공제는 반영하지 않습니다.");
   out.notices.push("본 계산 결과는 참고용 예상치이며, 실제 연말정산 결과는 국세청 홈택스 및 회사 정산 결과와 다를 수 있습니다.");
   if (refund >= 0) {
     out.notices.push("환급 예상: 기납부세액이 결정세액보다 " + refund.toLocaleString() + "원 많아 환급될 것으로 보입니다.");
