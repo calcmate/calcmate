@@ -29,3 +29,14 @@ def test_run_regression_for_impacted_records_and_candidates():
     assert all(r["overwrite_approved"] is False for r in res)
     # approved versions unchanged
     assert approved == {"calc_a": "1.0.0", "calc_b": "2.0.0"}
+
+
+def test_persist_regression_results(tmp_path):
+    import modules.registry_loader as rl
+    import json
+    res = [{"slug": "a", "passed": True}]
+    out = tmp_path / "reg.json"
+    path = rl.persist_regression_results(res, out)
+    assert path == str(out)
+    data = json.loads(out.read_text(encoding="utf-8"))
+    assert data == res

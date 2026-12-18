@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import json
 """modules/registry_loader.py — calculator_registry 통합 로더 (RMS G-1)
 
 두 소스를 merge해서 slug→entry dict 반환:
@@ -422,6 +423,13 @@ def run_regression_for_impacted(slugs, compare_fn, approved_versions=None) -> li
             "overwrite_approved": False,
         })
     return results
+
+def persist_regression_results(results, path) -> str:
+    """CQ-15: 회귀 결과를 JSON 파일로 저장(승인 버전 덮어쓰기 없음)."""
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(results, f, ensure_ascii=False, indent=2)
+    return str(path)
+
 
 def run_regression_with_engine_parity(slugs, js_texts, approved_versions=None) -> list[dict]:
     """CQ-15: 엔진 패리티 어드바이저리를 승인 비교로 사용하는 통합 회귀 실행."""
