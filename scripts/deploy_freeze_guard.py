@@ -88,6 +88,53 @@ def export(commit: str, out: str) -> int:
     return 0
 
 
+def update(baseline_path: str, stage: bool = False) -> int:
+    """Re-export the frozen baseline from the current HEAD commit.
+
+    This is the automated counterpart to the manual `export` command: it refreshes
+    every calculator blob hash in the baseline to match committed bytes at HEAD.
+    Working-tree (uncommitted) changes under the site are not included; they are
+    reported as a warning so the caller commits site files first.
+    """
+    try:
+        st = subprocess.run(
+            ["git", "-c", "core.quotepath=false", "status", "--porcelain", "--", SITE],
+            capture_output=True, text=True, encoding="utf-8")
+        if st.returncode == 0 and st.stdout.strip():
+            print("FREEZE_GUARD_WARN uncommitted changes under " + SITE +
+                  " — baseline will reflect committed HEAD only:")
+            for line in st.stdout.splitlines()[:20]:
+                print("  " + line)
+    except Exception:
+        pass
+    try:
+        head = subprocess.run(
+            ["git", "rev-parse", "HEAD"], capture_output=True, text=True, encoding="utf-8")
+        if head.returncode != 0:
+            raise RuntimeError(head.stderr.strip())
+        commit = head.stdout.strip()
+        blobs = _calculator_blobs(commit)
+    except Exception as e:
+        print(f"FREEZE_GUARD_FAIL {e}")
+        return 2
+    try:
+        with open(baseline_path, "w", encoding="utf-8", newline="\n") as f:
+            json.dump({"schema": 1, "commit": commit, "calculator_blobs": blobs}, f,
+                      ensure_ascii=False, indent=1, sort_keys=True)
+            f.write("\n")
+    except Exception as e:
+        print(f"FREEZE_GUARD_FAIL writing baseline: {e}")
+        return 2
+    print(f"FREEZE_GUARD_UPDATED {len(blobs)} calculator files to baseline commit {commit}")
+    if stage:
+        try:
+            subprocess.run(["git", "add", baseline_path], check=False)
+            print(f"staged {baseline_path}")
+        except Exception as e:
+            print(f"FREEZE_GUARD_WARN could not stage baseline: {e}")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -96,8 +143,15 @@ def main() -> int:
     e = sub.add_parser("export")
     e.add_argument("--commit", required=True)
     e.add_argument("--out", required=True)
+    u = sub.add_parser("update")
+    u.add_argument("--baseline", default=".github/deploy_freeze_baseline.json")
+    u.add_argument("--stage", action="store_true")
     a = ap.parse_args()
-    return check(a.baseline) if a.cmd == "check" else export(a.commit, a.out)
+    if a.cmd == "check":
+        return check(a.baseline)
+    if a.cmd == "export":
+        return export(a.commit, a.out)
+    return update(a.baseline, a.stage)
 
 
 if __name__ == "__main__":
