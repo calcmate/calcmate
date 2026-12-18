@@ -27,6 +27,12 @@ from modules.formula_engine import detect_schema_drift, validate_formula_with_sa
 from modules.review_center import extract_checklist
 
 
+@pytest.fixture(autouse=True)
+def _cq09_snapshot_available(monkeypatch):
+    import modules.app_factory as _af
+    monkeypatch.setattr(_af, "_has_successful_build", lambda slug: True)
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # 0. 테스트용 공통 픽스처
 # ─────────────────────────────────────────────────────────────────────────────

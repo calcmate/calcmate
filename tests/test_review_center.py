@@ -16,6 +16,13 @@ sys.stdout.reconfigure(encoding="utf-8")
 
 from modules.review_center import extract_checklist, detect_tier2b_keywords, CRITICAL_CATEGORIES
 
+import pytest
+
+@pytest.fixture(autouse=True)
+def _cq09_snapshot_available(monkeypatch):
+    import modules.app_factory as _af
+    monkeypatch.setattr(_af, "_has_successful_build", lambda slug: True)
+
 
 # ─────────────────────────────────────────────────────────────
 # 1. extract_checklist — 항목 추출 로직
