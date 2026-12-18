@@ -344,11 +344,15 @@ def resolve(slug: str, force: bool = False) -> dict | None:
 
 def find_impacted(entity_id: str, force: bool = False) -> list[str]:
     """법령 엔티티 ID를 참조하는 계산기 slug 목록(legal_refs 역인덱스 = 조회 View).
-    설계 §6/§9: 저장하지 않고 registry에서 매번 도출(SSOT). '법령 변경 → 영향 계산기'의 기반."""
-    reg = load_registry_v3(force)
+    설계 §6/§9: 저장하지 않고 registry에서 매번 도출(SSOT). '법령 변경 → 영향 계산기'의 기반.
+    v2와 v3 레지스트리 모두를 검사한다(CQ-14)."""
     eid = str(entity_id)
-    return [slug for slug, r in reg.items()
-            if eid in ((r or {}).get("legal_refs") or [])]
+    slugs = set()
+    for reg in (load_registry(force=force), load_registry_v3(force=force)):
+        for slug, r in (reg or {}).items():
+            if eid in ((r or {}).get("legal_refs") or []):
+                slugs.add(slug)
+    return sorted(slugs)
 
 
 # ── 법률 분류(legal_requirement) — needs_human_legal 게이트와 분리 ──────────
