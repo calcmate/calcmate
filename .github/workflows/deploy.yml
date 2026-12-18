@@ -5,6 +5,7 @@ on:
     branches: [master]
     paths:
       - 'data/workspace/_site/**'
+      - '.github/deploy_freeze_baseline.json'
       - '.github/workflows/deploy.yml'
 
 permissions:
