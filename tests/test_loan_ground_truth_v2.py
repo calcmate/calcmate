@@ -2,7 +2,7 @@
 """tests/test_loan_ground_truth_v2.py — CQ-12 대출 Ground Truth v2.0.0 검증
 
 승인된 계약(CQ-12): RD-09=U-1(내부 무반올림, 표시 시 원 단위 1회), RD-08=H-UP(0 이상 사사오입),
-D-2/TP-E=TP-B(총액 = 반올림 전 월 상환액 × 회차), RD-05=I-1(총이자 = 반올림 전 총액 − 원금).
+D-2/TP-B=TP-B(총액 = 반올림 전 월 상환액 × 회차), RD-05=I-1(총이자 = 반올림 전 총액 − 원금).
 
 V-1: v2 기대값을 운영 코드 없이 Decimal 50자리 독립 산술로 재계산해 정확히 일치(허용오차 0)하는지,
      v2 구조(suite_id·6건·GT7/GT8 미포함·currency_unit 문자열)가 승인 범위와 같은지 확인한다.
@@ -94,12 +94,14 @@ def test_v2_suite_structure():
             assert isinstance(c["expected_outputs"][f], int), (c["case_id"], f)
 
 
-def test_v2_tolerances_match_v1():
-    """허용오차는 v1.0.0과 같은 값을 쓴다(허용오차로 산식 차이를 흡수하지 않는다)."""
-    v1 = {c["case_id"]: c for c in _load(V1_PATH)["cases"]}
+def test_v2_tolerances_recalculated():
+    """v2 허용오차는 재산정(2026-12-17)으로 1원 이하. v1.0.0은 DEC-CQ13-10에 따라 수정하지 않는다."""
     for c in _load(V2_PATH)["cases"]:
         for key in ("tolerance", "tolerance_interest", "tolerance_total_payment"):
-            assert c[key] == v1[c["case_id"]][key], (c["case_id"], key)
+            if c["case_id"] == "GT4_1200만_0%_1년":
+                assert c[key] == 0.0, (c["case_id"], key)
+            else:
+                assert c[key] == 1.0, (c["case_id"], key)
 
 
 def test_v2_loads_through_ground_truth_loader():
@@ -198,3 +200,116 @@ def test_v1_suite_preserved():
         pytest.skip("git 저장소 정보 없음 — blob 비교 스킵")
     assert work.returncode == 0
     assert work.stdout.strip() == head.stdout.strip(), "v1.0.0.json이 HEAD와 달라짐"
+
+
+# ── v2.1.0 (GT7/GT8 정정본) ─────────────────────────────────────
+V21_PATH = GT_DIR / "v2.1.0.json"
+V21_SUITE_ID = "gt-loan-repayment-v2-1"
+V21_CASE_IDS = [
+    "GT1_1억_5%_30년",
+    "GT2_1천만_6%_1년",
+    "GT3_5천만_15%_5년",
+    "GT4_1200만_0%_1년",
+    "GT5_3억_4.5%_40년",
+    "GT6_1조_5%_30년",
+    "GT7_1억_1000%_30년",
+    "GT8_1억_5%_100년",
+]
+
+
+def test_v21_suite_structure():
+    data = _load(V21_PATH)
+    assert data["suite_id"] == V21_SUITE_ID
+    assert data["version"] == "2.1.0"
+    assert data["calculator_id"] == "loan-repayment-calculator"
+    assert data["status"] == "RELEASED"
+
+    cases = data["cases"]
+    case_ids = [c["case_id"] for c in cases]
+    assert case_ids == V21_CASE_IDS
+    assert len(set(case_ids)) == len(case_ids) == 8
+
+    for c in cases:
+        assert c["source"] == "MATHEMATICAL_KNOWN_VALUE"
+        assert c["calculator_id"] == "loan-repayment-calculator"
+        cu = c["inputs"]["currency_unit"]
+        assert isinstance(cu, str) and cu == "0.000001", c["case_id"]
+        for f in OUTPUT_FIELDS:
+            assert isinstance(c["expected_outputs"][f], int), (c["case_id"], f)
+
+
+def test_v21_tolerances_one_won():
+    for c in _load(V21_PATH)["cases"]:
+        for key in ("tolerance", "tolerance_interest", "tolerance_total_payment"):
+            if c["case_id"] == "GT4_1200만_0%_1년":
+                assert c[key] == 0.0, (c["case_id"], key)
+            else:
+                assert c[key] == 1.0, (c["case_id"], key)
+
+
+def test_v21_loads_through_ground_truth_loader():
+    from modules.factory.ground_truth.loader import load_suite
+    suite = load_suite("loan-repayment-calculator", "2.1.0")
+    assert suite.suite_id == V21_SUITE_ID
+    assert [c.case_id for c in suite.cases] == V21_CASE_IDS
+
+
+@pytest.mark.parametrize("case", _load(V21_PATH)["cases"], ids=lambda c: c["case_id"])
+def test_v21_expected_equals_independent_decimal_arithmetic(case):
+    inp = case["inputs"]
+    got = _contract_values(inp["principal"], inp["annual_rate"], inp["term_years"])
+    assert got == {f: case["expected_outputs"][f] for f in OUTPUT_FIELDS}
+
+
+@pytest.mark.skipif(not _node_available(), reason="Node.js 미설치 환경 — 스킵")
+def test_v21_expected_equals_generated_js_display():
+    from modules.app_generator import _compute_js
+
+    cases = [
+        {"case_id": c["case_id"],
+         "inputs": {k: c["inputs"][k] for k in ("principal", "annual_rate", "term_years")},
+         "expected": c["expected_outputs"]}
+        for c in _load(V21_PATH)["cases"]
+    ]
+    source = (
+        "global.window = global;\n"
+        + _compute_js({"slug": "loan-repayment-calculator"}) + "\n"
+        + _comma_source()
+        + f"var cases = {json.dumps(cases, ensure_ascii=False)};\n"
+        + "var fields = ['monthly_payment', 'total_payment', 'total_interest'];\n"
+        + "var res = cases.map(function (c) {\n"
+        + "  var out = window.computeResult(c.inputs);\n"
+        + "  var r = {case_id: c.case_id, mismatch: []};\n"
+        + "  fields.forEach(function (f) {\n"
+        + "    var shown = comma(out[f]);\n"
+        + "    var want = (c.expected[f] + 0).toLocaleString();\n"
+        + "    if (shown !== want) r.mismatch.push([f, shown, want]);\n"
+        + "  });\n"
+        + "  return r;\n"
+        + "});\n"
+        + "process.stdout.write(JSON.stringify(res));\n"
+    )
+    fd, path = tempfile.mkstemp(suffix=".js")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(source)
+        r = subprocess.run(["node", path], capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=10)
+    finally:
+        try:
+            os.unlink(path)
+        except OSError:
+            pass
+    assert r.returncode == 0, f"Node 실행 오류: {r.stderr}"
+    results = json.loads(r.stdout.strip())
+    assert [x["case_id"] for x in results] == V21_CASE_IDS
+    assert all(not x["mismatch"] for x in results), results
+
+
+def test_v21_ground_truth_gate_passes():
+    from modules.factory.gates import GroundTruthGate, QualityGateContext, GateStatus
+    from modules.factory.ground_truth.loader import load_suite
+    suite = load_suite("loan-repayment-calculator", "2.1.0")
+    gate = GroundTruthGate()
+    result = gate.execute(QualityGateContext(ground_truth_suite=suite))
+    assert result.status == GateStatus.PASS, result.diagnostics

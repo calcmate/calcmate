@@ -2,7 +2,7 @@
 """tests/test_loan_calculator_js_runtime.py — CQ-12 대출 계산 계약 실제 JS 실행 검증
 
 승인된 계약(CQ-12): RD-09=U-1(내부 무반올림, 표시 시 원 단위 1회), RD-08=H-UP(0 이상 사사오입),
-D-2/TP-E=TP-B(총액 = 반올림 전 월 상환액 × 회차), RD-05=I-1(총이자 = 반올림 전 총액 − 원금),
+D-2/TP-B=TP-B(총액 = 반올림 전 월 상환액 × 회차), RD-05=I-1(총이자 = 반올림 전 총액 − 원금),
 원금은 정수 원만 허용.
 
 Python 재구현이 아니라 실제 생성 JS(modules/app_generator.py::_compute_js)와
