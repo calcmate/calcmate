@@ -845,6 +845,7 @@ def _compute_js(calc) -> str:
             + '  if (unused_days > 25) {\n'
             + '    notices.push("입력하신 미사용 연차(" + unused_days + "일)가 법정 상한(25일)을 초과합니다. 사용자가 추가로 부여한 약정 연차가 있는 경우 25일을 초과할 수 있습니다(근로기준법 제60조제4항).");\n'
             + '  }\n'
+            + '  notices.push("연차 사용 촉진제도(근로기준법 제61조)가 적법하게 시행된 경우 미사용 연차수당 지급 의무가 면제될 수 있습니다.");\n'
             + '  out.notices = notices;\n'
             + '  out._formula = "통상임금(일급) " + daily_wage.toLocaleString() + "원 × " + unused_days + "일 = " + Math.round(daily_wage * unused_days).toLocaleString() + "원";\n'
             + '  return out;\n'

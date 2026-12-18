@@ -93,6 +93,7 @@ def test_annual_leave_allowance_invalid_inputs_return_none():
 def test_annual_leave_allowance_basic_case():
     out = _run("annual-leave-allowance", {"daily_wage": 80000, "unused_days": 5})
     assert out["annual_leave_allowance"] == 400000
+    assert any("제61조" in n for n in out["notices"])
 
 
 def test_annual_leave_allowance_over_legal_max_still_calculates():
