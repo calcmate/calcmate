@@ -815,8 +815,6 @@ window.computeResult = function(inputs){
   }
   _si_notices.push("산재보험은 사업주가 전액 부담합니다 — 근로자 급여에서 공제되지 않습니다 (산업재해보상보험법 제13조).");
   out.notices = [].concat(_np_notices, _si_notices);
-  out.notices.push("장기요양보험료율 13.90%(건강보험료 대비) 인상안이 발표되었으나 시행령 개정 전이라 현행 13.14%를 적용합니다. 최신 법령을 확인하세요.");
-  out.notices.push("고용보험 근로자 요율 2.0% 인상안이 정부안으로 발표되었으나 법 개정 확인 전이라 현행 0.9%를 적용합니다. 최신 법령을 확인하세요.");
   out._formula = "국민연금 " + np_base.toLocaleString() + "원 × 4.75% = " + national_pension.toLocaleString() + "원 | 건강보험 " + monthly_salary.toLocaleString() + "원 × 3.595% = " + health_insurance.toLocaleString() + "원 | 장기요양 건강보험료 " + health_insurance.toLocaleString() + "원 × 13.14% = " + long_term_care.toLocaleString() + "원 | 고용보험 " + monthly_salary.toLocaleString() + "원 × 0.9% = " + employment_insurance.toLocaleString() + "원 (국민연금 기준소득월액은 천원 미만, 4대보험료는 각각 10원 미만을 버림)";
   return out;
 };

@@ -91,14 +91,7 @@ def compute_fi(monthly_salary: float) -> dict | None:
         "근로자 급여에서 공제되지 않습니다 (산업재해보상보험법 제13조)."
     )
 
-    _pending_notices = []
-    _pending_notices.append(
-        "장기요양보험료율 13.90%(건강보험료 대비) 인상안이 발표되었으나 시행령 개정 전이라 현행 13.14%를 적용합니다. 최신 법령을 확인하세요."
-    )
-    _pending_notices.append(
-        "고용보험 근로자 요율 2.0% 인상안이 정부안으로 발표되었으나 법 개정 확인 전이라 현행 0.9%를 적용합니다. 최신 법령을 확인하세요."
-    )
-    out["notices"] = _np_notices + _pending_notices + _si_notices
+    out["notices"] = _np_notices + _si_notices
 
     # FI-8: _formula — 5단계 순서 표시 (장기요양 단계에 건강보험료 금액 명시)
     out["_formula"] = (
@@ -158,8 +151,8 @@ def test_normal_300():
     assert _round(out["total"])              == 291_520    # 합산
     _assert_total_equals_sum(out)
     # 정상 범위: NP notices 없음, 산재보험 notice만 1개
-    assert len(out["notices"]) == 3
-    assert "산재보험" in out["notices"][2]
+    assert len(out["notices"]) == 1
+    assert "산재보험" in out["notices"][0]
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -272,9 +265,9 @@ def test_np_boundary_below_min():
     assert out is not None
     expected_np = _legal_np(NP_MIN)  # 390,000 × 4.5% = 17,550
     assert abs(out["national_pension"] - expected_np) < 0.01
-    assert len(out["notices"]) == 4
+    assert len(out["notices"]) == 2
     assert "하한" in out["notices"][0]
-    assert "산재보험" in out["notices"][3]
+    assert "산재보험" in out["notices"][1]
     _assert_total_equals_sum(out)
 
 def test_np_boundary_at_min():
@@ -283,8 +276,8 @@ def test_np_boundary_at_min():
     assert out is not None
     expected_np = _legal_np(NP_MIN)  # 17,550
     assert abs(out["national_pension"] - expected_np) < 0.01
-    assert len(out["notices"]) == 3
-    assert "산재보험" in out["notices"][2]
+    assert len(out["notices"]) == 1
+    assert "산재보험" in out["notices"][0]
     _assert_total_equals_sum(out)
 
 def test_np_boundary_just_above_min():
@@ -294,8 +287,8 @@ def test_np_boundary_just_above_min():
     assert out is not None
     expected_np = _legal_np(salary)
     assert abs(out["national_pension"] - expected_np) < 0.01
-    assert len(out["notices"]) == 3
-    assert "산재보험" in out["notices"][2]
+    assert len(out["notices"]) == 1
+    assert "산재보험" in out["notices"][0]
     _assert_total_equals_sum(out)
 
 # ── 상한 경계 3점 ──────────────────────────────────────────────────────────────
@@ -307,8 +300,8 @@ def test_np_boundary_just_below_max():
     assert out is not None
     expected_np = _legal_np(salary)
     assert abs(out["national_pension"] - expected_np) < 0.01
-    assert len(out["notices"]) == 3
-    assert "산재보험" in out["notices"][2]
+    assert len(out["notices"]) == 1
+    assert "산재보험" in out["notices"][0]
     _assert_total_equals_sum(out)
 
 def test_np_boundary_at_max():
@@ -317,8 +310,8 @@ def test_np_boundary_at_max():
     assert out is not None
     expected_np = _legal_np(NP_MAX)  # 277,650
     assert abs(out["national_pension"] - expected_np) < 0.01
-    assert len(out["notices"]) == 3
-    assert "산재보험" in out["notices"][2]
+    assert len(out["notices"]) == 1
+    assert "산재보험" in out["notices"][0]
     _assert_total_equals_sum(out)
 
 def test_np_boundary_above_max():
@@ -330,9 +323,9 @@ def test_np_boundary_above_max():
     assert abs(out["national_pension"] - expected_np) < 0.01, (
         f"NP 상한 미적용 의심: {out['national_pension']:.0f}원 (올바른 {expected_np:.0f}원)"
     )
-    assert len(out["notices"]) == 4
+    assert len(out["notices"]) == 2
     assert "상한" in out["notices"][0]
-    assert "산재보험" in out["notices"][3]
+    assert "산재보험" in out["notices"][1]
     _assert_total_equals_sum(out)
 
 # ── 진단에서 실제 오차가 드러난 극단값 ─────────────────────────────────────────
@@ -433,8 +426,8 @@ def test_yaml_driven_300():
 def test_notices_empty_for_normal():
     """정상 범위 급여에서 NP notice 없음 — 산재보험 notice는 항상 1개."""
     out = compute_fi(3_000_000)
-    assert len(out["notices"]) == 3
-    assert "산재보험" in out["notices"][2]
+    assert len(out["notices"]) == 1
+    assert "산재보험" in out["notices"][0]
 
 def test_notices_floor_clamp():
     """하한 미만 급여에서 하한 notice 포함."""
@@ -522,17 +515,17 @@ def test_notices_sangjae_always_present():
 def test_notices_order_np_ceiling_with_sangjae():
     """FI-9: 상한 초과 케이스 — notices[0]=국민연금 상한, notices[1]=산재보험."""
     out = compute_fi(10_000_000)
-    assert len(out["notices"]) == 4
+    assert len(out["notices"]) == 2
     assert "상한" in out["notices"][0], f"notices[0] 국민연금 상한 아님: {out['notices'][0]!r}"
-    assert "산재보험" in out["notices"][3], f"notices[3] 산재보험 아님: {out['notices'][3]!r}"
+    assert "산재보험" in out["notices"][1], f"notices[1] 산재보험 아님: {out['notices'][1]!r}"
 
 
 def test_notices_order_np_floor_with_sangjae():
     """FI-9: 하한 미만 케이스 — notices[0]=국민연금 하한, notices[1]=산재보험."""
     out = compute_fi(200_000)
-    assert len(out["notices"]) == 4
+    assert len(out["notices"]) == 2
     assert "하한" in out["notices"][0], f"notices[0] 국민연금 하한 아님: {out['notices'][0]!r}"
-    assert "산재보험" in out["notices"][3], f"notices[3] 산재보험 아님: {out['notices'][3]!r}"
+    assert "산재보험" in out["notices"][1], f"notices[1] 산재보험 아님: {out['notices'][1]!r}"
 
 
 def test_notices_sangjae_is_last():
@@ -547,11 +540,11 @@ def test_notices_sangjae_is_last():
 
 
 @pytest.mark.parametrize("salary,expected_len", [
-    (200_000,    4),   # 하한 미만: NP하한 + pending2 + 산재
-    (NP_MIN,     3),   # 하한 정확히: pending2 + 산재
-    (3_000_000,  3),   # 정상: pending2 + 산재
-    (NP_MAX,     3),   # 상한 정확히: pending2 + 산재
-    (10_000_000, 4),   # 상한 초과: NP상한 + pending2 + 산재
+    (200_000,    2),   # 하한 미만: NP하한 + 산재
+    (NP_MIN,     1),   # 하한 정확히: 산재만
+    (3_000_000,  1),   # 정상: 산재만
+    (NP_MAX,     1),   # 상한 정확히: 산재만
+    (10_000_000, 2),   # 상한 초과: NP상한 + 산재
 ])
 def test_notices_count_parametrized(salary, expected_len):
     """케이스별 notices 개수 검증."""
