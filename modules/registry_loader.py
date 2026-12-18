@@ -396,6 +396,33 @@ def regression_candidates(impacted_slugs: list) -> list[dict]:
     return out
 
 
+def run_regression_for_impacted(slugs, compare_fn, approved_versions=None) -> list[dict]:
+    """CQ-15: 영향 계산기에 승인 비교를 실행하고 pass/fail을 기록하며,
+    승인 버전을 덮어쓰지 않는 새 버전 후보를 만든다."""
+    approved_versions = approved_versions or {}
+    results = []
+    for slug in (slugs or []):
+        try:
+            r = compare_fn(slug)
+            if isinstance(r, tuple):
+                passed, detail = r[0], (r[1] if len(r) > 1 else "")
+            else:
+                passed, detail = bool(r), ""
+        except Exception as e:
+            passed, detail = False, str(e)
+        base = approved_versions.get(slug, "0.0.0")
+        candidate = make_version_candidate(base)
+        results.append({
+            "slug": slug,
+            "passed": bool(passed),
+            "detail": detail,
+            "approved_version": base,
+            "candidate_version": candidate,
+            "overwrite_approved": False,
+        })
+    return results
+
+
 # ── 법률 분류(legal_requirement) — needs_human_legal 게이트와 분리 ──────────
 # v3 App Factory 엔트리(docs/registry/*_af.yaml)에 명시적으로 기록된 경우에만 적용한다.
 # 필드가 없는 기존 계산기는 게이트별 기존 규칙(legacy)을 그대로 따른다 — article과
