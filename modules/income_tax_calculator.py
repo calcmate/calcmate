@@ -12,7 +12,12 @@ v1 제외(v1.1 이월): 자녀세액공제, 특별세액공제, 표준세액공�
 """
 
 from modules.registry_loader import load_registry
+from modules.formula_engine import contract_round
 
+
+def _round_int(x) -> int:
+    """JS Math.round과 동일한 정수 반올림 (CQ-12 C1/C4). int() 절삭 금지."""
+    return int(contract_round(x, 0))
 
 def _get_yt_reg() -> dict:
     return load_registry().get("연말정산_환급액_계산기", {})
@@ -37,7 +42,7 @@ def compute_labor_income_deduction(total_salary: int) -> int:
         limit = b.get("limit")
         if limit is None or total_salary <= limit:
             deduction = b["base"] + (total_salary - prev_limit) * b["rate"]
-            return int(min(deduction, max_ded))
+            return _round_int(min(deduction, max_ded))
         prev_limit = limit
     return max_ded
 
@@ -62,8 +67,8 @@ def compute_income_tax(taxable_income: int) -> int:
     for b in brackets:
         limit = b.get("limit")
         if limit is None or taxable_income <= limit:
-            return max(0, int(taxable_income * b["rate"] - b["deduction"]))
-    return max(0, int(taxable_income * 0.45 - 65_940_000))
+            return max(0, _round_int(taxable_income * b["rate"] - b["deduction"]))
+    return max(0, _round_int(taxable_income * 0.45 - 65_940_000))
 
 
 def compute_earned_tax_credit_limit(total_salary: int) -> int:
@@ -74,19 +79,19 @@ def compute_earned_tax_credit_limit(total_salary: int) -> int:
         if total_salary <= 33_000_000:
             return 740_000
         elif total_salary <= 70_000_000:
-            return int(max(740_000 - (total_salary - 33_000_000) * 0.008, 660_000))
+            return _round_int(max(740_000 - (total_salary - 33_000_000) * 0.008, 660_000))
         elif total_salary <= 120_000_000:
-            return int(max(660_000 - (total_salary - 70_000_000) * 0.5, 500_000))
+            return _round_int(max(660_000 - (total_salary - 70_000_000) * 0.5, 500_000))
         else:
-            return int(max(500_000 - (total_salary - 120_000_000) * 0.5, 200_000))
+            return _round_int(max(500_000 - (total_salary - 120_000_000) * 0.5, 200_000))
     prev_max = 0
     for seg in limits:
         smax = seg.get("salary_max")
         if smax is None or total_salary <= smax:
             if seg.get("fixed") is not None:
-                return int(seg["fixed"])
+                return _round_int(seg["fixed"])
             val = seg["base"] - (total_salary - seg["ref"]) * seg["reduce_rate"]
-            return int(max(val, seg["floor"]))
+            return _round_int(max(val, seg["floor"]))
         prev_max = smax
     return 200_000
 
@@ -99,8 +104,8 @@ def compute_earned_tax_credit(gross_tax: int) -> int:
     rate_high  = float(reg.get("credit_rate_high", 0.30))
     base_high  = int(reg.get("credit_base_high", 715_000))
     if gross_tax <= threshold:
-        return int(gross_tax * rate_low)
-    return int(base_high + (gross_tax - threshold) * rate_high)
+        return _round_int(gross_tax * rate_low)
+    return _round_int(base_high + (gross_tax - threshold) * rate_high)
 
 
 def compute_insurance_deduction(total_salary: int) -> dict:
@@ -151,7 +156,7 @@ def compute_year_end_settlement(
     personal_deduction = min(n * per_person, labor_income)
     # ⑤4대보험공제 — int() 먼저 확정 후 ⑥ 계산 (float 누적 오차 방지)
     ins = compute_insurance_deduction(gross)
-    insurance_deduction = int(ins["annual_total"])
+    insurance_deduction = _round_int(ins["annual_total"])
     # ⑥과세표준
     taxable_income = max(0, labor_income - int(personal_deduction) - insurance_deduction)
     # ⑦산출세액
@@ -163,7 +168,7 @@ def compute_year_end_settlement(
     # ⑨결정세액
     determined_tax = max(0, gross_tax - tax_credit)
     # ⑩지방소득세
-    local_income_tax = int(determined_tax * 0.10)
+    local_income_tax = _round_int(determined_tax * 0.10)
     # ⑪환급/추가납부 (양수=환급, 음수=추가납부)
     estimated_refund = int(paid_tax) - determined_tax
     return {
@@ -179,3 +184,44 @@ def compute_year_end_settlement(
         "local_income_tax":   local_income_tax,
         "estimated_refund":   estimated_refund,
     }
+
+
+# ── D1-C: Node 러너 기반 실행 (Python 미러는 비교용 참조로 유지) ─────────────
+# Python 미러(compute_year_end_settlement 등)는 비교·parity 검증용 참조 구현이다.
+# 런타임 계산 실행은 반드시 modules.js_node_runner 를 사용한다.
+# Node 실패 시 Python으로 자동 대체하지 않는다 — ok=False + error 반환.
+
+def compute_year_end_settlement_node(total_salary, family_count, paid_tax, timeout=30):
+    """연말정산을 Node 러너(script.js)로 실행한다.
+
+    Returns:
+        (result, meta) — result는 러너 출력 dict 또는 None(실패 시).
+        meta: js_node_runner.run_calculator 의 meta와 동일.
+        실패 시 result=None, meta["ok"]=False, meta["error"]에 사유.
+    """
+    from modules.js_node_runner import run_calculator
+
+    inputs = {
+        "total_salary": int(total_salary),
+        "family_count": int(family_count),
+        "paid_tax": int(paid_tax),
+    }
+    results, meta = run_calculator(
+        "연말정산_환급액_계산기", [inputs], timeout=timeout
+    )
+    if not meta.get("ok"):
+        return None, meta
+    if not isinstance(results, list) or not results or not isinstance(results[0], dict):
+        meta["ok"] = False
+        meta["error"] = meta.get("error") or "invalid runner result"
+        return None, meta
+    r = results[0]
+    if isinstance(r, dict) and "_error" in r:
+        meta["ok"] = False
+        meta["error"] = r.get("_error") or "runner calc error"
+        return None, meta
+    return r, meta
+
+
+# 비교용 참조 구현 별칭 (런타임 사용 금지 — parity/검증 전용)
+compute_year_end_settlement_python_mirror = compute_year_end_settlement
