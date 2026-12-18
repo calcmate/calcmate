@@ -39,7 +39,7 @@
 | CQ-13 | P2 | 법령·요율 적용일과 버전 관리 | PASS (2026-12-18: effective_from/effective_to/version added; expiry helpers + pre-build QA blocking; tests/test_cq13_legal_master_expiry.py 10 passed) | CQ-09 | 승인됨 (2026-12-18) |
 | CQ-14 | P2 | 변경 감지와 영향 계산기 식별 | PASS (2026-12-18: find_impacted + detect_legal_changes + impacted_by_legal_change; 3 tests passed) | CQ-13 | 예 |
 | CQ-15 | P2 | 변경 계산기 회귀 테스트·새 버전 후보 | PASS (2026-12-18: run_regression_for_impacted; 3 tests passed) | CQ-07, CQ-14 | 예 |
-| CQ-16 | P2 | 사람 검토·승인 큐 | BLOCKED | CQ-09 | 예 |
+| CQ-16 | P2 | 사람 검토·승인 큐 | PASS (2026-12-18: API·UI 구현, 백엔드 8 + 프론트 5 passed, 프리뷰 승인/거부 흐름 확인; 커밋 2a951f8) | CQ-09 | 승인됨 (2026-12-18) |
 | CQ-17 | P2 | 위험도 기반 기존 계산기 순차 개선 | BLOCKED | CQ-04, CQ-09 | 예 |
 | CQ-18 | P1 | Contract의 Spec 확장 (classification·semantics·validation·evidence 참조) | BLOCKED | CQ-08 | 예 |
 | CQ-19 | P1 | Reference 독립성 기준 + `computeResult` 결과 계약 어댑터 | BLOCKED | CQ-04, CQ-22 | 예 |
@@ -477,21 +477,29 @@ CQ-18~CQ-23은 2026-10-11 로드맵 9절(Factory 최종 아키텍처 정렬 보�
 
 ### CQ-14 변경 감지와 영향 계산기 식별
 - **목적:** `find_impacted`(`registry_loader.py:106`)를 보완해 근거 변경 시 영향 계산기를 산출한다.
-- **상태:** BLOCKED · **선행:** CQ-13 · **승인 필요:** 예
+- **상태:** PASS (2026-12-18: `find_impacted` v2+v3 합집합, `detect_legal_changes`, `impacted_by_legal_change`; tests/test_cq14_find_impacted.py 3 passed; 커밋 d7be552·d696187) · **선행:** CQ-13 · **승인 필요:** 예
 - **완료 기준:** 근거 변경 → 영향 목록이 테스트로 재현 · **검증 방법:** 테스트
-- **검증 결과와 증거:** 없음 · **변경 파일:** 없음 · **미해결 위험:** legacy 계산기 `legal_refs` 누락 · **다음:** CQ-15
+- **검증 결과와 증거:** `python -m pytest tests/test_cq14_find_impacted.py -q` → 3 passed · **변경 파일:** `modules/registry_loader.py`, `tests/test_cq14_find_impacted.py`, 이 TODO · **미해결 위험:** legacy 계산기 `legal_refs` 누락 · **다음:** CQ-15
+- **다음 작업 ID:** CQ-15
 
 ### CQ-15 변경 계산기 회귀 테스트·새 버전 후보 생성
 - **목적:** 영향 계산기에 CQ-07 비교를 자동 재실행하고, 승인 버전을 덮어쓰지 않는 새 버전 후보를 만든다.
-- **상태:** BLOCKED · **선행:** CQ-07, CQ-14 · **승인 필요:** 예
+- **상태:** PASS (2026-12-18: `make_version_candidate`, `regression_candidates`, `run_regression_for_impacted`, `run_regression_with_engine_parity`, `persist_regression_results`; tests/test_cq15_candidate_generation.py 4 passed + tests/test_cq15_integration_parity.py 1 passed; 영향 테스트 5개 파일 합계 20 passed; 커밋 f766d7e~cbd2f2d) · **선행:** CQ-07, CQ-14 · **승인 필요:** 예
 - **완료 기준:** 후보 생성·회귀 결과 기록이 테스트로 재현 · **검증 방법:** 테스트
-- **검증 결과와 증거:** 없음 · **변경 파일:** 없음 · **미해결 위험:** 기존 승인 해시 체계와의 중복 금지 · **다음:** CQ-16
+- **검증 결과와 증거:** `python -m pytest tests/test_cq15_candidate_generation.py tests/test_cq15_integration_parity.py tests/test_cq14_find_impacted.py tests/test_cq13_legal_master_expiry.py tests/test_cq10_tp_reconciliation.py -q` → 20 passed · **변경 파일:** `modules/registry_loader.py`, `modules/review_center.py`, `modules/app_factory.py`, `tests/test_cq15_candidate_generation.py`, `tests/test_cq15_integration_parity.py`, 이 TODO · **미해결 위험:** 기존 승인 해시 체계와의 중복 금지 · **다음:** CQ-16
+- **다음 작업 ID:** CQ-16
 
 ### CQ-16 사람 검토·승인 큐
 - **목적:** HOLD·후보·불일치 항목을 사람이 검토하는 큐를 React/FastAPI에 제공한다(Streamlit 금지, `CLAUDE.md`).
-- **상태:** BLOCKED · **선행:** CQ-09 · **승인 필요:** 예
+- **상태:** PASS (2026-12-18: API·UI 구현, 백엔드 8 passed + 프론트 5 passed + 빌드 성공, 프리뷰에서 승인/거부 흐름 확인; 커밋 2a951f8) · **선행:** CQ-09 · **승인 필요:** 예 (승인 완료)
 - **완료 기준:** API·UI 구현과 승인 흐름 테스트 · **검증 방법:** 테스트, 프리뷰 확인
-- **검증 결과와 증거:** 없음 · **변경 파일:** 없음 · **미해결 위험:** IA3 미구현(신원 보증) · **다음:** CQ-17
+- **검증 결과와 증거 (2026-12-18):**
+  - 백엔드: `python -m pytest tests/test_cq16_review_queue.py -q` → 8 passed (HOLD·후보·불일치 수집, approve/reject 기록, 승인 버전·Registry 무변경, 401/403/422/404, 감사 이벤트)
+  - 프론트: `npx vitest run src/__tests__/ReviewQueue.test.jsx` → 5 passed (목록·카운트·승인 호출·빈 상태·오류 상태); `npm run build` → 성공
+  - 프리뷰(2026-12-18): 8000 포트의 기존 FastAPI(PID 22604)는 관리자 권한 없이 중지할 수 없어 그대로 두고, 새 FastAPI(127.0.0.1:8001, `CALCMATE_DASHBOARD_LOCAL_MODE=1`) + 임시 Vite 프록시(127.0.0.1:5174)로 `/review-queue` 확인. CQ-15 `run_regression_for_impacted`+`persist_regression_results`로 만든 임시 회귀 결과(후보 1건·불일치 1건, 저장소 밖 temp 경로)로 2건 목록과 카운트(대기 2) 표시 확인. 승인 클릭 → POST 200, 카운트(대기 1·승인 1)·상태 `approved`·actor `local-admin`·`overwrite_approved=false` 확인. 거부 클릭 → 카운트(대기 0·승인 1·거부 1)·상태 `rejected` 확인. Registry 파일 변경 없음(`git status` 확인). 임시 프록시·서버·데이터 정리 완료
+  - 기존 `App.test.jsx`는 이 변경 전부터 있던 allowlist 외 write 함수 13개·`/scheduler` 테스트 실패로 전체 통과하지 않음(이번 변경의 `postReviewQueueDecision`은 allowlist에 추가함)
+- **변경 파일:** `api/services/review_queue.py`, `api/routers/review_queue.py`, `api/main.py`, `frontend/src/pages/ReviewQueue.jsx`, `frontend/src/App.jsx`, `frontend/src/components/Sidebar.jsx`, `frontend/src/api/client.js`, `tests/test_cq16_review_queue.py`, `frontend/src/__tests__/ReviewQueue.test.jsx`, `frontend/src/__tests__/App.test.jsx`, 이 TODO
+- **미해결 위험:** IA3 미구현(신원 보증). 결정은 in-memory라 재시작 시 유실. 회귀 결과 JSON 경로(`CALCMATE_REVIEW_QUEUE_REGRESSION_PATH`, 기본 `data/workspace/review_queue/regression_results.json`)에 아직 저장소 내 실제 데이터 없음. 8000 포트의 기존 FastAPI(PID 22604)는 이전 코드로 계속 실행 중 — 재시작하면 새 `/api/review-queue` 라우트가 활성화됨 · **다음:** CQ-17
 
 ### CQ-17 위험도 기반 기존 계산기 순차 개선
 - **목적:** 위험도·사용량·의존성·변경 빈도로 기존 계산기 개선 순서를 정하고 순차 보완한다.
