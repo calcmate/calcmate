@@ -68,6 +68,9 @@ def compute_severance(avg_monthly_wage: float, start_date: str, end_date: str) -
     # 정상 계산
     result = avg_monthly_wage * (total_days / 365)
     out["severance_pay"] = result
+    out["notices"].append(
+        "본 계산은 입력하신 평균 월임금을 기준으로 합니다. 실제 퇴직금은 퇴직 전 3개월 평균임금(근로기준법 제2조)을 기준으로 산정되며, 평균임금이 통상임금보다 낮으면 통상임금을 적용합니다 (근로자퇴직급여 보장법 제8조)."
+    )
     out["_detail"] = [{"label": "재직일수", "value": f"{total_days}일"}]
     out["_formula"] = (
         f"{avg_monthly_wage:,.0f}원 × ({total_days}÷365) = {round(result):,}원"
@@ -168,7 +171,7 @@ def test_365days_computes_normally():
     r = compute_severance(3_000_000, S, _end(365))
     assert r is not None
     assert abs(r["severance_pay"] - 3_000_000.0) < 1.0
-    assert len(r["notices"]) == 0
+    assert len(r["notices"]) == 1
 
 
 def test_366days_computes_normally():
@@ -200,7 +203,7 @@ def test_normal_case_2years():
     r = compute_severance(3_000_000, S, _end(730))
     assert r is not None
     assert abs(r["severance_pay"] - 6_000_000.0) < 1.0
-    assert len(r["notices"]) == 0
+    assert len(r["notices"]) == 1
 
 
 def test_formula_string_populated():
