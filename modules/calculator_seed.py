@@ -38,7 +38,7 @@ SAMPLE_CALCULATORS = [
         "seo_desc": "주휴수당 지급 기준과 계산 방법을 확인하고 자동 계산기로 바로 계산하세요.",
         "formula": "주15시간 이상 근무 시 (1일 소정근로시간 × 시급)",
         "input_schema": {"hourly_wage": "number", "weekly_hours": "number"},
-        "output_schema": {"weekly_allowance": "number"},
+        "output_schema": {"weekly_holiday_pay": "number"},
         "faq": [{"q": "주휴수당은 누구나 받나요?", "a": "주 15시간 이상 근무하고 소정근로일을 개근하면 받습니다."},
                 {"q": "알바도 받을 수 있나요?", "a": "조건을 충족하면 아르바이트도 받을 수 있습니다."}],
     },

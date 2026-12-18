@@ -300,7 +300,8 @@ def test_parental_leave_six_examples_and_boundaries(active_calcs):
     plb = (load_registry().get("육아휴직_급여_계산기") or {}).get("parental_leave_benefit") or {}
     min_insured = int(plb.get("min_insured_days", 180))
     gen = plb.get("general") or {}
-    gen_ceil = int(gen.get("ceiling", 1_500_000))
+    tier0 = next((t for t in (gen.get("tiers") or []) if t.get("max_month") is None or 3 <= t["max_month"]), {})
+    gen_ceil = int(tier0.get("ceiling", 2_500_000))
     gen_floor = int(gen.get("floor", 700_000))
 
     below_180 = [e for e in examples if e["inputs"]["insured_days"] < min_insured]
@@ -321,23 +322,25 @@ def test_parental_leave_six_examples_and_boundaries(active_calcs):
     assert allowances[-1] == pytest.approx(gen_ceil), "상한 클램프 케이스가 ceiling과 정확히 일치해야 함"
     assert gen_floor < allowances[1] < gen_ceil, "baseline 케이스가 클램프 없이 floor~ceiling 사이여야 함"
 
-    # month7 전환 케이스는 순수 GENERAL과 동일한 산식(사용된 wage가 baseline과 같다면 금액도 같음)
-    baseline = next(e for e in general_no_6plus6
-                     if gen_floor < e["result"]["monthly_allowance"] < gen_ceil)
-    if month7[0]["inputs"]["monthly_wage"] == baseline["inputs"]["monthly_wage"]:
-        assert month7[0]["result"]["monthly_allowance"] == pytest.approx(baseline["result"]["monthly_allowance"])
+    # month7 전환 케이스는 일반 7개월~ 구간(80%·160만 상한) 산식으로 계산된다.
+    tier7 = next((t for t in (gen.get("tiers") or []) if t.get("max_month") is None), {})
+    w7 = month7[0]["inputs"]["monthly_wage"]
+    expected7 = min(max(round(w7 * float(tier7.get("rate", 0.8))), gen_floor), int(tier7.get("ceiling", 1_600_000)))
+    assert month7[0]["result"]["monthly_allowance"] == pytest.approx(expected7)
 
 
 def test_car_tax_null_constraint_and_rate_map(active_calcs):
     calc = active_calcs["자동차_취등록세_계산기"]
     ctx = EB.build_example_context(calc)
     examples = ctx["verified_examples"]
-    assert len(examples) == 4
-    # 정상 계산 예시로 억지 변환되지 않았는지: 경차+친환경 조합이 examples 안에 없어야 함
-    for e in examples:
-        assert not (e["inputs"]["car_type"] == 2 and e["inputs"]["eco_type"] in (1, 2)), \
-            "경차+친환경 조합이 정상 worked example로 잘못 포함됨"
-    # 실제로 그 조합을 넣으면 None이 나오는지 직접 검증(내부 헬퍼 재현)
+    assert len(examples) == 5
+    # 경차+친환경 중복 조합은 차단하지 않고 큰 감면 하나만 적용하는 예시로 포함한다.
+    overlap = [e for e in examples
+               if e["inputs"]["car_type"] == 2 and e["inputs"]["eco_type"] in (1, 2)]
+    assert len(overlap) == 1
+    assert overlap[0]["result"]["standard_acquisition_tax"] == 2_000_000
+    assert overlap[0]["result"]["exemption_amount"] == 1_400_000
+    assert overlap[0]["result"]["acquisition_tax"] == 600_000
     from content.calculator.example_builder import _provide_car_acquisition_tax  # noqa: F401
     RATE_MAP = {1: 0.07, 2: 0.04, 3: 0.04, 4: 0.05, 5: 0.02}
     for e in examples:

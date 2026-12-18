@@ -11,10 +11,12 @@ weekly-holiday-allowance:
   field_labels:
     hourly_wage: "시급(원)"
     weekly_hours: "주당 근로시간"
+    four_week_hours: "4주 총 근로시간 — 선택, 입력 시 4주 평균 적용(시간)"
     weekly_holiday_pay: "주휴수당(원)"
   input_labels:
     - hourly_wage
     - weekly_hours
+    - four_week_hours
   output_labels:
     - weekly_holiday_pay
   display_order: 1

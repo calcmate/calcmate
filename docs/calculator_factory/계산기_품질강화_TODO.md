@@ -40,7 +40,7 @@
 | CQ-14 | P2 | 변경 감지와 영향 계산기 식별 | PASS (2026-12-18: find_impacted + detect_legal_changes + impacted_by_legal_change; 3 tests passed) | CQ-13 | 예 |
 | CQ-15 | P2 | 변경 계산기 회귀 테스트·새 버전 후보 | PASS (2026-12-18: run_regression_for_impacted; 3 tests passed) | CQ-07, CQ-14 | 예 |
 | CQ-16 | P2 | 사람 검토·승인 큐 | PASS (2026-12-18: API·UI 구현, 백엔드 8 + 프론트 5 passed, 프리뷰 승인/거부 흐름 확인; 커밋 2a951f8) | CQ-09 | 승인됨 (2026-12-18) |
-| CQ-17 | P2 | 위험도 기반 기존 계산기 순차 개선 | BLOCKED | CQ-04, CQ-09 | 예 |
+| CQ-17 | P2 | 위험도 기반 기존 계산기 순차 개선 | IN_PROGRESS (2026-12-18: 상위 10개 READ_ONLY 사전조사·재평가 완료, 최종 목록 승인 대기; tests 8 passed) | CQ-04, CQ-09 | 승인됨 (2026-12-18) |
 | CQ-18 | P1 | Contract의 Spec 확장 (classification·semantics·validation·evidence 참조) | BLOCKED | CQ-08 | 예 |
 | CQ-19 | P1 | Reference 독립성 기준 + `computeResult` 결과 계약 어댑터 | BLOCKED | CQ-04, CQ-22 | 예 |
 | CQ-20 | P2 | Engine-Driven Content (예제·FAQ 수치 = 엔진 결과) | BLOCKED | CQ-07, CQ-11 | 예 |
@@ -503,11 +503,25 @@ CQ-18~CQ-23은 2026-10-11 로드맵 9절(Factory 최종 아키텍처 정렬 보�
 
 ### CQ-17 위험도 기반 기존 계산기 순차 개선
 - **목적:** 위험도·사용량·의존성·변경 빈도로 기존 계산기 개선 순서를 정하고 순차 보완한다.
-- **상태:** BLOCKED · **선행:** CQ-04, CQ-09 · **승인 필요:** 예
+- **상태:** IN_PROGRESS (2026-12-18: 1차 우선순위 목록·하위 Todo 초안 작성 후, 상위 10개 READ_ONLY 사전조사·우선순위 재평가 완료; P0 3개 계산기 수정 반영; 최종 목록 승인 대기) · **선행:** CQ-04, CQ-09 · **승인 필요:** 예 (승인 완료)
 - **완료 기준:** 우선순위 목록 승인 + 계산기별 하위 Todo 생성
 - **검증 방법:** 계산기별 비교 결과
-- **검증 결과와 증거:** 없음 · **변경 파일:** 없음
-- **미해결 위험:** Contract 없는 READY 계산기 3개는 기대값 출처 없음 · **다음:** (계산기별 하위 Todo)
+- **검증 결과와 증거 (2026-12-18):**
+  - `env -u CALCMATE_DASHBOARD_LOCAL_MODE python -m pytest tests/test_cq17_priority.py -q -p no:cacheprovider` → 8 passed (위험도 판정, 기대값 출처 탐지, 의존성 계산, 정렬·사용량 동률 처리, 변경 빈도 파싱, 실제 15개 목록·하위 Todo 생성·읽기 전용 확인, Markdown 렌더링)
+  - 우선순위 목록·계산기별 비교 근거·하위 Todo 초안: `docs/calculator_factory/CQ-17_기존_계산기_개선_우선순위.md` (15개 계산기, 1~15위; 상위 6위: weekly-holiday-allowance, annual-leave-allowance, annual-leave-remaining, 자동차_취등록세_계산기, freelancer-tax-3p3, 육아휴직_급여_계산기)
+  - 변경 빈도: `git log --since=2026-06-18` 기준 slug 경로 커밋 수(`data/workspace/` 생성물 제외). 사용량 데이터 소스 없음 → 전 계산기 미측정(0)으로 두고 순위에 쓰지 않음
+  - 실제 엔진 비교는 이번 단계에서 실행하지 않음 — 각 하위 Todo의 첫 작업
+  - 2026-12-18 보완(READ_ONLY 사전조사·재평가): `docs/calculator_factory/CQ-17_상위10개_사전조사_및_우선순위_재평가.md` 작성. 상위 10개에 대해 공식·실행 경로, 엔진 입출력, verified_examples 검증 범위, 법적 출처·기준일, 경계값·예외, 기존 테스트 범위, 실제 엔진 비교 필요 항목 조사
+  - 산정 기준 명시: 위험도는 금전·법률 **영향 범위**이며 오류 확률·확인된 결함 순위가 아님. 사용량은 전 계산기 미측정 유지(임의 추정 없음). GT DRAFT는 검증 완료 출처와 구분. git 변경 빈도는 보조 지표로만 사용. 출처 없음은 오류 확인으로 취급하지 않음
+  - 재평가 잠정 순위: 1 `weekly-holiday-allowance`, 2 `육아휴직_급여_계산기`, 3 `자동차_취등록세_계산기`, 4 `freelancer-tax-3p3`, 5 `annual-leave-allowance`, 6 `annual-leave-remaining`, 7 `unemployment-benefit`, 8 `four-insurances`, 9 `severance-pay`, 10 `연말정산_환급액_계산기`. 기존 1차 순위 대비 2·3·4·5·6위가 조정됨. 실제 엔진 비교 전이므로 최종 위험 순위로 확정하지 않음
+  - 조사 중 확인한 테스트 공백(오류 증거 아님): `test_weekly_holiday_compute.py` 미러는 최저임금 10,030원·출력 키 `weekly_allowance`로 현재 운영 JS(10,320원·`weekly_holiday_pay`)와 불일치; `test_unemployment_benefit_compute.py` 미러는 2025 상수(66,000/10,030) 사용. 운영 JS와 GT DRAFT 대조 테스트 `tests/test_p1_6_statutory_ground_truth.py`는 4개(실업급여·4대보험·퇴직금·연말정산)에 존재
+  - 하위 Todo 보완: 기존 `CQ-17-01`~`CQ-17-15` ID·제목 유지, 상위 10개에만 조사 반영 확인 항목 추가(보고서 4절 표). 실행 순서는 재평가 순위를 따름
+  - 이번 단계 변경 없음: 계산기 소스·`modules/improvement_priority.py`·테스트·Registry·DB·Ground Truth 변경 없음, git add/commit/push 없음
+- **변경 파일:** `modules/improvement_priority.py`, `tests/test_cq17_priority.py`, `docs/calculator_factory/CQ-17_기존_계산기_개선_우선순위.md`, `docs/calculator_factory/CQ-17_상위10개_사전조사_및_우선순위_재평가.md`, `modules/app_generator.py`, `modules/calculator_seed.py`, `modules/review_center.py`, `content/calculator/example_builder.py`, `docs/legal_basis.master.yaml`, `docs/legal_master/employment.yaml`, `docs/legal_master/tax.yaml`, `docs/registry/*.yaml`, `docs/registry_auto.yaml`, `data/workspace/_site/*`, 해당 테스트, 이 TODO
+- **미해결 위험:** 사용량 데이터 소스 없음(미측정). 변경 빈도는 slug 경로 기반 git 커밋 수 proxy. 기존 자체 테스트는 독립 기대값 출처로 세지 않음. 실제 엔진 비교는 하위 Todo에서 수행. GT DRAFT 4개는 미승인. 실제 엔진 비교 전이므로 최종 위험 순위 미확정. 레거시 8개 계산기 테스트 실행 여부 미확인 · **다음:** CQ-17-01 `weekly-holiday-allowance` 실제 엔진 비교 (재평가 목록 승인 후)
+- **비고 (2026-12-18):** 사용자 "Cq17진행해줘" 승인으로 CQ-17 착수. 우선순위 목록과 하위 Todo 초안을 만들었고, 이어서 상위 10개 READ_ONLY 사전조사·우선순위 재평가를 수행했다. 완료 기준의 "우선순위 목록 승인"은 아직 대기 중이다. 승인 전에는 계산기 코드·Registry·GT를 바꾸지 않는다.
+- **비고 (2026-12-18, 보완 단계):** 사용자 지시에 따라 기존 우선순위 목록을 최종 승인하지 않고 산정 기준 보완·상위 10개 사전조사·재평가만 진행했다. 실제 엔진 비교·구현은 별도 승인 후 진행하며, CQ-17은 PASS로 변경하지 않는다.
+- **비고 (2026-12-18, P0 구현):** 재평가 상위 3개 계산기를 공식 기준에 맞춰 수정했다. ① `weekly-holiday-allowance`: 4주 총 근로시간 선택 입력(4주 평균)과 주 40시간 상한, 2026년 최저임금 10,320원 반영, 출력 키 `weekly_holiday_pay` 정합. ② `육아휴직_급여_계산기`: 2025-01-01 개편(일반 1~3개월 100%·250만, 4~6개월 100%·200만, 7개월~ 80%·160만, 하한 70만; 6+6 제95조의3) 반영, 자녀 개월 수·부모 모두 사용 입력은 차단 없이 notice만 추가. 본문·FAQ·`content_ssot`도 2025 개편 기준으로 갱신. ③ `자동차_취등록세_계산기`: 취득가액 50만원 이하 미부과(지방세법 제17조), 경차·친환경 감면 중복 시 큰 감면 하나만 적용(제180조), 감면 일몰일 반영. CQ-17 회귀·계약·운영 JS 테스트와 전체 테스트 결과는 변경 보고 참조.
 - **비고 (2026-12-14, 상태 변경 없음):** 법정 계산기 4종에 독립 기준 구현(`modules/statutory_reference.py`)과 Ground Truth를 추가하고 생성기·배포본 JS를 대조하는 테스트를 CI에 넣었다(P1-6 `1a736b6` PR #13, D52 `b75912b` PR #14, D57 `f088382` PR #15, D66 `b5dce2b` PR #16). 결과: 퇴직금 1년 판정(365일 → 달력 1년) 결함을 생성기에서 수정(D52), 배포본은 배포 동결로 옛 판정 유지 — SP-06·SP-08 strict xfail. 우선순위 목록 승인은 아직 없다.
 
 ### CQ-20 Engine-Driven Content

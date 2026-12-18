@@ -39,6 +39,8 @@ _PLACEHOLDERS = {
     "age": "35", "employment_months": "24",
     "total_salary": "40000000", "family_count": "1", "paid_tax": "1000000",
     "insured_days": "365", "leave_month": "1", "use_6plus6": "0",
+    "child_age_months": "12", "both_parents_used": "0",
+    "four_week_hours": "160",
 }
 
 # STEP 28-20: placeholder 값 자체가 법정수치인 (slug, field) 쌍만 SSOT를 우선 조회한다.
@@ -876,21 +878,33 @@ def _compute_js(calc) -> str:
             + _js_close()
         )
     if str(calc.get("slug", "")) == "육아휴직_급여_계산기":
-        # PL-1..15 Phase 2: 판정-계산 분리 구조 (determine_leave_mode / calculate_general / calculate_6plus6)
+        # CQ-17 P0: 2025-01-01 개편 반영 (일반 월차별 지급률·상한, 6+6 월별 상한, 7개월~ 일반 전환)
         pl_reg  = (_registry().get("육아휴직_급여_계산기") or {})
         plb     = pl_reg.get("parental_leave_benefit") or {}
         gen     = plb.get("general")        or {}
         sp      = plb.get("special_6plus6") or {}
         MIN_INSURED = int(plb.get("min_insured_days", 180))
-        GEN_RATE    = float(gen.get("rate",    0.80))
-        GEN_CEIL    = int(gen.get("ceiling",   1_500_000))
-        GEN_FLOOR   = int(gen.get("floor",     700_000))
-        SP_RATE     = float(sp.get("rate",     1.00))
+        GEN_FLOOR   = int(gen.get("floor", 700_000))
+        GEN_TIERS   = [
+            {"max_month": t.get("max_month"), "rate": float(t.get("rate", 0.8)),
+             "ceiling": int(t.get("ceiling", 1_600_000))}
+            for t in (gen.get("tiers") or [
+                {"max_month": 3, "rate": 1.00, "ceiling": 2_500_000},
+                {"max_month": 6, "rate": 1.00, "ceiling": 2_000_000},
+                {"max_month": None, "rate": 0.80, "ceiling": 1_600_000},
+            ])
+        ]
+        tiers_js = json.dumps(GEN_TIERS)
+        gen_last_rate_pct = f"{GEN_TIERS[-1]['rate'] * 100:g}%"
+        SP_RATE     = float(sp.get("rate", 1.00))
         SP_MAX_MO   = int(sp.get("max_months", 6))
-        SP_CEILS    = list(sp.get("monthly_ceilings") or [2_000_000, 2_500_000, 3_000_000, 3_500_000, 4_000_000, 4_500_000])
+        SP_CEILS    = list(sp.get("monthly_ceilings") or [2_500_000, 2_500_000, 3_000_000, 3_500_000, 4_000_000, 4_500_000])
         sp_ceils_js = "[" + ",".join(str(int(c)) for c in SP_CEILS) + "]"
-        gen_rate_pct = f"{GEN_RATE * 100:g}%"
-        sp_rate_pct  = f"{SP_RATE  * 100:g}%"
+        CHILD_AGE_LIMIT = int(plb.get("child_age_limit_months", 96))
+        SPECIAL_AGE_LIMIT = int(plb.get("special_child_age_limit_months", 18))
+        GEN_ARTICLE = str(plb.get("general_article") or "고용보험법 시행령 제95조")
+        SP_ARTICLE  = str(plb.get("special_article") or "고용보험법 시행령 제95조의3")
+        ELIGIBILITY_ARTICLE = f"{pl_reg.get('law') or '고용보험법'} {pl_reg.get('article') or '제70조'}"
         return (
             _js_open()
             # ① 입력 검증: 통상임금·피보험단위기간·개월차 모두 양수 필수
@@ -898,6 +912,8 @@ def _compute_js(calc) -> str:
             + _js_read("insured_days")
             + '  var use_6plus6   = inputs["use_6plus6"]   || 0;\n'
             + _js_read("leave_month")
+            + _js_read("child_age_months")
+            + _js_read("both_parents_used")
             + '  if (monthly_wage <= 0 || insured_days <= 0 || leave_month <= 0) { return null; }\n'
             + _js_init_out()
             + (
@@ -909,50 +925,71 @@ def _compute_js(calc) -> str:
             '    out._formula = "피보험단위기간 " + insured_days + "일 — 180일 미만으로 수급 불가";\n'
             '    return out;\n'
             '  }\n'
-            # 상수 (legal_basis.draft.yaml parental_leave_benefit 외부화)
-            f'  var GEN_RATE  = {GEN_RATE};\n'
-            f'  var GEN_CEIL  = {GEN_CEIL};\n'
+            # 상수 (legal_basis.master.yaml parental_leave_benefit 외부화)
             f'  var GEN_FLOOR = {GEN_FLOOR};\n'
+            f'  var GEN_TIERS = {tiers_js};\n'
             f'  var SP_RATE   = {SP_RATE};\n'
             f'  var SP_MAX_MO = {SP_MAX_MO};\n'
             f'  var SP_CEILS  = {sp_ceils_js};\n'
+            f'  var CHILD_AGE_LIMIT = {CHILD_AGE_LIMIT};\n'
+            f'  var SPECIAL_AGE_LIMIT = {SPECIAL_AGE_LIMIT};\n'
+            f'  var GEN_ARTICLE = {json.dumps(GEN_ARTICLE, ensure_ascii=False)};\n'
+            f'  var SP_ARTICLE = {json.dumps(SP_ARTICLE, ensure_ascii=False)};\n'
+            f'  var ELIGIBILITY_ARTICLE = {json.dumps(ELIGIBILITY_ARTICLE, ensure_ascii=False)};\n'
             # ③ 판정 함수 — 추가 특례 제도 변경 시 이 함수만 수정
             '  function determine_leave_mode(use_sp, mo) {\n'
             '    if (use_sp >= 1 && mo >= 1 && mo <= SP_MAX_MO) { return "SPECIAL_6_PLUS_6"; }\n'
             '    return "GENERAL";\n'
             '  }\n'
-            # ④ 계산 함수: calculate_general (통상임금 × 80%, 상한/하한 클램프)
-            '  function calculate_general(wage) {\n'
-            '    var raw = wage * GEN_RATE;\n'
-            '    var applied = Math.min(Math.max(raw, GEN_FLOOR), GEN_CEIL);\n'
-            f'    return {{ raw: raw, applied: applied, ceiling: GEN_CEIL, floor: GEN_FLOOR, rate_pct: "{gen_rate_pct}" }};\n'
+            # ④ 계산 함수: 일반 (개월차별 지급률·상한, 하한 클램프)
+            '  function calculate_general(wage, mo) {\n'
+            '    var tier = GEN_TIERS[GEN_TIERS.length - 1];\n'
+            '    for (var i = 0; i < GEN_TIERS.length; i++) {\n'
+            '      if (GEN_TIERS[i].max_month === null || mo <= GEN_TIERS[i].max_month) { tier = GEN_TIERS[i]; break; }\n'
+            '    }\n'
+            '    var raw = wage * tier.rate;\n'
+            '    var applied = Math.min(Math.max(raw, GEN_FLOOR), tier.ceiling);\n'
+            '    return { raw: raw, applied: applied, ceiling: tier.ceiling, floor: GEN_FLOOR, rate_pct: (tier.rate * 100) + "%" };\n'
             '  }\n'
-            # ④ 계산 함수: calculate_6plus6 (통상임금 × 100%, 월별 상한 클램프)
+            # ④ 계산 함수: 부모함께육아휴직 (통상임금 × 100%, 월별 상한 클램프)
             '  function calculate_6plus6(wage, mo) {\n'
             '    var raw = wage * SP_RATE;\n'
             '    var ceiling = SP_CEILS[mo - 1];\n'
             '    var applied = Math.min(Math.max(raw, GEN_FLOOR), ceiling);\n'
-            f'    return {{ raw: raw, applied: applied, ceiling: ceiling, floor: GEN_FLOOR, rate_pct: "{sp_rate_pct}" }};\n'
+            '    return { raw: raw, applied: applied, ceiling: ceiling, floor: GEN_FLOOR, rate_pct: (SP_RATE * 100) + "%" };\n'
             '  }\n'
             # ③ 판정 실행
             '  var mode = determine_leave_mode(use_6plus6, leave_month);\n'
             # 7개월 이후 자동 일반 전환 notice
             '  if (use_6plus6 >= 1 && leave_month > SP_MAX_MO) {\n'
-            '    out.notices.push("6+6 특례는 1～" + SP_MAX_MO + "개월에만 적용됩니다. " + leave_month + "개월째는 일반 육아휴직급여(통상임금 80%)가 적용됩니다(고용보험법 시행령 제95조의2).");\n'
+            f'    out.notices.push("6+6 특례는 1～" + SP_MAX_MO + "개월에만 적용됩니다. " + leave_month + "개월째는 일반 육아휴직급여(통상임금 {gen_last_rate_pct})가 적용됩니다(" + SP_ARTICLE + ").");\n'
+            '  }\n'
+            # 자녀 연령·부모 사용 요건은 계산을 차단하지 않고 notice로만 안내
+            '  if (child_age_months > CHILD_AGE_LIMIT) {\n'
+            '    out.notices.push("자녀 생후 개월 수(" + child_age_months + "개월)가 만 8세(" + CHILD_AGE_LIMIT + "개월)를 초과하여 육아휴직 급여 대상이 아닐 수 있습니다. 계산 결과는 참고용입니다(" + ELIGIBILITY_ARTICLE + ").");\n'
+            '  }\n'
+            '  if (mode === "SPECIAL_6_PLUS_6") {\n'
+            '    if (child_age_months > SPECIAL_AGE_LIMIT) {\n'
+            '      out.notices.push("자녀 생후 개월 수(" + child_age_months + "개월)가 " + SPECIAL_AGE_LIMIT + "개월을 초과하여 6+6 특례의 자녀 연령 요건에 해당하지 않습니다. 실제로는 일반 육아휴직급여가 적용될 수 있습니다(" + SP_ARTICLE + ").");\n'
+            '    }\n'
+            '    if (both_parents_used < 1) {\n'
+            '      out.notices.push("6+6 특례는 자녀 생후 " + SPECIAL_AGE_LIMIT + "개월 이내이고 부모 모두 육아휴직을 사용한 경우에만 적용됩니다. 부모 모두 사용 요건이 확인되지 않아 실제로는 일반 육아휴직급여가 적용될 수 있습니다(" + SP_ARTICLE + ").");\n'
+            '    }\n'
             '  }\n'
             # ④ 계산 실행 / ⑤ 지급률 적용 / ⑥ 상한·하한 클램프
-            '  var cr = (mode === "SPECIAL_6_PLUS_6") ? calculate_6plus6(monthly_wage, leave_month) : calculate_general(monthly_wage);\n'
+            '  var cr = (mode === "SPECIAL_6_PLUS_6") ? calculate_6plus6(monthly_wage, leave_month) : calculate_general(monthly_wage, leave_month);\n'
             '  out["monthly_allowance"] = cr.applied;\n'
             # ⑦ notices: 상한·하한 적용 안내
             '  var _mn = [];\n'
+            '  var _lawArticle = (mode === "SPECIAL_6_PLUS_6") ? SP_ARTICLE : GEN_ARTICLE;\n'
             '  if (cr.raw > cr.ceiling) {\n'
-            '    _mn.push("통상임금 기준 급여(" + Math.round(cr.raw).toLocaleString() + "원)가 상한액(" + cr.ceiling.toLocaleString() + "원)을 초과하여 상한액이 적용됩니다(고용보험법 시행령 제95조).");\n'
+            '    _mn.push("통상임금 기준 급여(" + Math.round(cr.raw).toLocaleString() + "원)가 상한액(" + cr.ceiling.toLocaleString() + "원)을 초과하여 상한액이 적용됩니다(" + _lawArticle + ").");\n'
             '  } else if (cr.raw < cr.floor) {\n'
-            '    _mn.push("통상임금 기준 급여(" + Math.round(cr.raw).toLocaleString() + "원)가 하한액(" + cr.floor.toLocaleString() + "원)보다 낮아 하한액이 적용됩니다(고용보험법 시행령 제95조).");\n'
+            '    _mn.push("통상임금 기준 급여(" + Math.round(cr.raw).toLocaleString() + "원)가 하한액(" + cr.floor.toLocaleString() + "원)보다 낮아 하한액이 적용됩니다(" + _lawArticle + ").");\n'
             '  }\n'
             '  out.notices = [].concat(out.notices, _mn);\n'
             # ⑧ _formula
-            '  var ml = (mode === "SPECIAL_6_PLUS_6") ? ("6+6 특례 " + leave_month + "개월차") : "일반";\n'
+            '  var ml = (mode === "SPECIAL_6_PLUS_6") ? ("6+6 특례 " + leave_month + "개월차") : ("일반 " + leave_month + "개월차");\n'
             '  var fs = ml + " — 통상임금 " + monthly_wage.toLocaleString() + "원 × " + cr.rate_pct + " = " + Math.round(cr.raw).toLocaleString() + "원";\n'
             '  if (cr.raw > cr.ceiling) { fs += " → 상한 적용(" + cr.ceiling.toLocaleString() + "원) → " + Math.round(cr.applied).toLocaleString() + "원"; }\n'
             '  else if (cr.raw < cr.floor) { fs += " → 하한 적용(" + cr.floor.toLocaleString() + "원) → " + Math.round(cr.applied).toLocaleString() + "원"; }\n'
@@ -1163,6 +1200,51 @@ def _compute_js(calc) -> str:
             '  return out;\n};\n'
             )
         )
+    if str(calc.get("slug", "")) == "weekly-holiday-allowance":
+        # CQ-17 P0: 주휴수당 전용 생성 경로 — 입력 선언/수식 계약을 고정하고
+        # 1일 법정 8시간 기준(주 40시간 상한)과 최저임금 기준일을 Registry에서 읽는다.
+        w_reg = (_registry().get("weekly-holiday-allowance") or {})
+        w_rules = w_reg.get("compute_rules") or {}
+        MIN_HOURS = int(w_rules.get("min_weekly_hours", 15))
+        MIN_HOURS_LAW = str(w_rules.get("min_weekly_hours_law") or "근로기준법 제18조제3항")
+        MIN_WAGE = _require_positive_int(w_rules.get("min_wage"), "주휴수당 최저임금(min_wage)")
+        MIN_WAGE_YEAR = str(w_rules.get("min_wage_year") or "")
+        MAX_HOURS = int(w_rules.get("max_weekly_hours", 40))
+        AVERAGE_WEEKS = int(w_rules.get("average_period_weeks", 4))
+        min_wage_label = (f"{MIN_WAGE_YEAR}년 최저임금({MIN_WAGE:,}원)"
+                          if MIN_WAGE_YEAR else f"최저임금({MIN_WAGE:,}원)")
+        return (
+            _js_open()
+            + _js_read("weekly_hours")
+            + _js_read("hourly_wage")
+            + _js_read("four_week_hours")
+            + '  var use_four_week = (four_week_hours > 0);\n'
+            + '  var effective_hours = use_four_week ? (four_week_hours / ' + str(AVERAGE_WEEKS) + ') : weekly_hours;\n'
+            + '  if (hourly_wage <= 0 || effective_hours <= 0) { return null; }\n'
+            + _js_init_out()
+            + '  var basis_prefix = use_four_week ? ("4주 평균 주 " + effective_hours + "시간 기준: ") : "";\n'
+            + '  if (use_four_week) {\n'
+            + f'    out.notices.push("4주 총 근로시간 " + four_week_hours + "시간을 " + {AVERAGE_WEEKS} + "주 평균 주 " + effective_hours + "시간으로 환산해 적용했습니다.");\n'
+            + '  }\n'
+            + f'  if (effective_hours < {MIN_HOURS}) {{\n'
+            + '    out["weekly_holiday_pay"] = 0;\n'
+            + f'    out.notices.push("주 {MIN_HOURS}시간 미만 근무 시 주휴수당이 발생하지 않습니다 ({MIN_HOURS_LAW}).");\n'
+            + f'    out._formula = basis_prefix + "주 " + effective_hours + "시간 미만({MIN_HOURS}시간 기준) — 주휴수당 미발생";\n'
+            + '    return out;\n'
+            + '  }\n'
+            + f'  if (hourly_wage < {MIN_WAGE}) {{\n'
+            + f'    out.notices.push("입력한 시급(" + hourly_wage.toLocaleString() + "원)이 {min_wage_label}보다 낮습니다.");\n'
+            + '  }\n'
+            + f'  var applied_hours = Math.min(effective_hours, {MAX_HOURS});\n'
+            + f'  if (effective_hours > {MAX_HOURS}) {{\n'
+            + f'    out.notices.push("주 {MAX_HOURS}시간을 초과하는 입력은 1일 법정근로시간 8시간 기준에 따라 주 {MAX_HOURS}시간으로 상한 적용합니다.");\n'
+            + '  }\n'
+            + '  var weekly_pay = hourly_wage * (applied_hours / 40) * 8;\n'
+            + '  out["weekly_holiday_pay"] = weekly_pay;\n'
+            + '  out._formula = basis_prefix + hourly_wage.toLocaleString() + "원 × (" + applied_hours + "÷40×8) = " + Math.round(weekly_pay).toLocaleString() + "원";\n'
+            + '  return out;\n'
+            + _js_close()
+        )
     if str(calc.get("slug", "")) == "freelancer-tax-3p3":
         # 소득세법 제127조: 원천징수세액 = gross × 3.3%, 실수령액 = gross × 96.7%
         # 원천징수는 선납(최종 세액 아님) — notice로 안내
@@ -1221,12 +1303,20 @@ def _compute_js(calc) -> str:
         # deal_type=1/2와 동일한 기존 검증된 패턴, STEP 28-192-A/193에서 확정).
         # car_type: 1=비영업승용 2=경차 3=영업용 4=승합·화물·특수 5=이륜차
         # eco_type: 0=일반 1=전기 2=수소
-        # 감면 중복(경차+전기/수소) 법령 근거가 확정되지 않아(STEP 28-190) 자동
-        # 합산·우선순위를 임의로 만들지 않고 결과 자체를 차단한다. compute_rules
-        # 어휘(positive_inputs/non_negative_inputs/min_value)로는 "두 필드의 조합
-        # 조건" 자체를 표현할 수 없어(STEP 28-192-A 확인) BMI/unemployment-benefit과
-        # 동일하게 slug 조건부 완전 커스텀 분기로 구현 — 다른 계산기 compute_rules
-        # 어휘나 공통 검증 로직은 전혀 변경하지 않는다(opt-in, 회귀 영향 없음).
+        # 감면 중복(경차+전기/수소)은 지방세특례제한법 제180조에 따라 합산하지 않고
+        # 감면액이 가장 큰 하나만 적용한다. 두 필드의 조합 조건은 compute_rules
+        # 어휘로 표현할 수 없어 slug 조건부 전용 분기로 구현한다(opt-in, 회귀 영향 없음).
+        from .registry_loader import rate_as_of
+        _asof = rate_as_of().isoformat()
+        exemption_rules = {
+            "light": {"active": _asof <= "2027-12-31", "cap": 750_000,
+                      "ends": "2027-12-31", "label": "경형자동차"},
+            "electric": {"active": _asof <= "2026-12-31", "cap": 1_400_000,
+                         "ends": "2026-12-31", "label": "전기자동차"},
+            "hydrogen": {"active": _asof <= "2027-12-31", "cap": 1_400_000,
+                         "ends": "2027-12-31", "label": "수소자동차"},
+        }
+        exemption_rules_js = json.dumps(exemption_rules, ensure_ascii=False)
         return (
             _js_open()
             + _js_read("car_price")
@@ -1238,6 +1328,15 @@ def _compute_js(calc) -> str:
             + '  if (eco_type !== 0 && eco_type !== 1 && eco_type !== 2) { return null; }\n'
             + _js_init_out()
             + (
+            f'  var EXEMPTION_RULES = {exemption_rules_js};\n'
+            '  if (car_price <= 500000) {\n'
+            '    out["standard_acquisition_tax"] = 0;\n'
+            '    out["exemption_amount"] = 0;\n'
+            '    out["acquisition_tax"] = 0;\n'
+            '    out.notices.push("취득가액 50만원 이하 차량은 취득세를 부과하지 않습니다(지방세법 제17조제1항).");\n'
+            '    out._formula = car_price.toLocaleString() + "원 — 취득가액 50만원 이하 취득세 미부과";\n'
+            '    return out;\n'
+            '  }\n'
             '  var rate = RATE_MAP[car_type];\n'
             # STEP 28-193: car_price * rate(0.07 등)는 이진 부동소수점 곱셈이라
             # 1400000.0000000002 같은 오차가 그대로 남는다(테스트에서 실측 확인).
@@ -1245,16 +1344,30 @@ def _compute_js(calc) -> str:
             # 정수화해 오차를 제거한다 — components.js가 generate_js()에서 항상
             # 이 함수보다 먼저 포함되므로 런타임에 정의되어 있음이 보장된다.
             '  var standard_acquisition_tax = pyRound(car_price * rate, 0);\n'
-            '  var isLightCar = (car_type === 2);\n'
-            '  var isEco = (eco_type === 1 || eco_type === 2);\n'
-            '  if (isLightCar && isEco) {\n'
-            '    return null;\n'
-            '  }\n'
+            '  var exemption_keys = [];\n'
+            '  if (car_type === 2) { exemption_keys.push("light"); }\n'
+            '  if (eco_type === 1) { exemption_keys.push("electric"); }\n'
+            '  else if (eco_type === 2) { exemption_keys.push("hydrogen"); }\n'
             '  var exemption_amount = 0;\n'
-            '  if (isLightCar) {\n'
-            '    exemption_amount = standard_acquisition_tax <= 750000 ? standard_acquisition_tax : 750000;\n'
-            '  } else if (isEco) {\n'
-            '    exemption_amount = standard_acquisition_tax <= 1400000 ? standard_acquisition_tax : 1400000;\n'
+            '  var active_rules = [];\n'
+            '  for (var i = 0; i < exemption_keys.length; i++) {\n'
+            '    var rule = EXEMPTION_RULES[exemption_keys[i]];\n'
+            '    if (rule.active) { active_rules.push(rule); }\n'
+            '    else { out.notices.push(rule.label + " 취득세 감면은 " + rule.ends + "에 종료되었습니다."); }\n'
+            '  }\n'
+            '  var overlap = active_rules.length > 1;\n'
+            '  if (overlap) {\n'
+            '    out.notices.push("경형자동차와 친환경자동차 감면이 중복되는 경우에는 감면액이 큰 하나만 적용합니다(지방세특례제한법 제180조).");\n'
+            '  }\n'
+            '  if (active_rules.length > 0) {\n'
+            '    var chosen = active_rules[0];\n'
+            '    for (var j = 1; j < active_rules.length; j++) {\n'
+            '      if (active_rules[j].cap > chosen.cap) { chosen = active_rules[j]; }\n'
+            '    }\n'
+            '    exemption_amount = Math.min(standard_acquisition_tax, chosen.cap);\n'
+            '    if (overlap) {\n'
+            '      out.notices.push(chosen.label + " 감면(" + exemption_amount.toLocaleString() + "원)을 적용합니다.");\n'
+            '    }\n'
             '  }\n'
             '  var final_acquisition_tax = Math.max(0, standard_acquisition_tax - exemption_amount);\n'
             '  out["standard_acquisition_tax"] = standard_acquisition_tax;\n'

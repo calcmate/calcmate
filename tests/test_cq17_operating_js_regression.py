@@ -1,0 +1,163 @@
+# -*- coding: utf-8 -*-
+"""CQ-17 P0 운영 JS 실행 회귀 테스트.
+
+data/workspace/_site/<slug>/script.js를 Node로 직접 실행해 계산 결과를 검증한다.
+Python 미러가 아니라 실제 배포 대상 JS가 진리값이다.
+"""
+import os
+import subprocess
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+SITE = ROOT / "data" / "workspace" / "_site"
+
+NODE_AVAILABLE = subprocess.run(["node", "--version"], capture_output=True).returncode == 0
+pytestmark = pytest.mark.skipif(not NODE_AVAILABLE, reason="Node.js not installed")
+
+
+@pytest.fixture(autouse=True)
+def _fixed_asof(monkeypatch):
+    monkeypatch.setenv("CALCMATE_RATE_AS_OF", "2026-12-18")
+    from modules.registry_loader import invalidate
+    invalidate()
+
+
+def _run_operating(slug, cases):
+    from modules.js_node_runner import run_calculator
+    results, meta = run_calculator(slug, cases)
+    assert meta.get("ok") is True, meta
+    return results
+
+
+def test_weekly_operating_js_p0():
+    cases = [
+        {"hourly_wage": 10320, "weekly_hours": 40},
+        {"hourly_wage": 10320, "weekly_hours": 48},
+        {"hourly_wage": 10320, "weekly_hours": 15},
+        {"hourly_wage": 10320, "weekly_hours": 14.99},
+        {"hourly_wage": 10320, "weekly_hours": 15.01},
+        {"hourly_wage": 12000, "weekly_hours": 30},
+        {"hourly_wage": 10000, "weekly_hours": 20},
+        {"hourly_wage": 0, "weekly_hours": 40},
+        {"hourly_wage": 10320, "weekly_hours": 0, "four_week_hours": 160},
+        {"hourly_wage": 10320, "weekly_hours": 0, "four_week_hours": 59.96},
+        {"hourly_wage": 10320, "weekly_hours": 0, "four_week_hours": 192},
+        {"hourly_wage": 10320, "weekly_hours": 20, "four_week_hours": 160},
+    ]
+    r = _run_operating("weekly-holiday-allowance", cases)
+    assert r[0]["weekly_holiday_pay"] == 82560
+    assert r[1]["weekly_holiday_pay"] == 82560
+    assert any("상한" in n for n in r[1]["notices"])
+    assert r[2]["weekly_holiday_pay"] == 30960
+    assert r[3]["weekly_holiday_pay"] == 0
+    assert abs(r[4]["weekly_holiday_pay"] - 30980.64) < 0.01
+    assert r[5]["weekly_holiday_pay"] == 72000
+    assert r[6]["weekly_holiday_pay"] == 40000
+    assert r[7] is None
+    assert r[8]["weekly_holiday_pay"] == 82560
+    assert any("4주 평균" in n and "40" in n for n in r[8]["notices"])
+    assert r[9]["weekly_holiday_pay"] == 0
+    assert any("15시간" in n for n in r[9]["notices"])
+    assert r[10]["weekly_holiday_pay"] == 82560
+    assert any("상한" in n for n in r[10]["notices"])
+    assert r[11]["weekly_holiday_pay"] == 82560
+    assert any("4주 평균" in n for n in r[11]["notices"])
+
+
+def test_parental_leave_operating_js_p0():
+    def c(w, ins=365, sp=0, mo=1):
+        return {"monthly_wage": w, "insured_days": ins, "use_6plus6": sp, "leave_month": mo,
+                "child_age_months": 12, "both_parents_used": 1}
+    cases = [
+        c(3000000, mo=1), c(1000000, mo=1), c(3000000, mo=4), c(3000000, mo=7),
+        c(3000000, sp=1, mo=1), c(3000000, sp=1, mo=2), c(3000000, sp=1, mo=3),
+        c(5000000, sp=1, mo=6), c(3000000, sp=1, mo=7),
+        c(3000000, ins=179), c(3000000, ins=180), c(600000, mo=1),
+    ]
+    r = _run_operating("육아휴직_급여_계산기", cases)
+    expected = [2500000, 1000000, 2000000, 1600000, 2500000, 2500000, 3000000, 4500000, 1600000, 0, 2500000, 700000]
+    assert [x["monthly_allowance"] for x in r] == expected
+    assert not any("해당하지 않습니다" in n or "확인되지 않아" in n for n in r[4]["notices"])
+    assert any("제95조의3" in n for n in r[8]["notices"])
+
+
+def test_parental_leave_requirement_inputs_operating_js():
+    def c(w, sp, mo, age, both):
+        return {"monthly_wage": w, "insured_days": 365, "use_6plus6": sp,
+                "leave_month": mo, "child_age_months": age, "both_parents_used": both}
+    cases = [
+        c(3000000, 1, 1, 19, 1),  # 6+6 자녀 연령 초과 → 금액 유지 + 안내
+        c(3000000, 1, 1, 12, 0),  # 부모 모두 사용 아님 → 금액 유지 + 안내
+        c(3000000, 0, 1, 97, 0),  # 만 8세 초과 → 일반 금액 유지 + 안내
+        c(3000000, 1, 1, 12, 1),  # 요건 충족 → 미충족 안내 없음
+    ]
+    r = _run_operating("육아휴직_급여_계산기", cases)
+    assert [x["monthly_allowance"] for x in r] == [2500000, 2500000, 2500000, 2500000]
+    assert any("18개월" in n and "초과" in n for n in r[0]["notices"])
+    assert any("부모 모두" in n and "확인되지 않아" in n for n in r[1]["notices"])
+    assert any("만 8세" in n and "96개월" in n for n in r[2]["notices"])
+    assert not any("해당하지 않습니다" in n or "확인되지 않아" in n for n in r[3]["notices"])
+
+
+def test_car_tax_operating_js_p0():
+    cases = [
+        {"car_price": 500000, "car_type": 1, "eco_type": 0},
+        {"car_price": 500001, "car_type": 1, "eco_type": 0},
+        {"car_price": 30000000, "car_type": 1, "eco_type": 0},
+        {"car_price": 10000000, "car_type": 2, "eco_type": 0},
+        {"car_price": 20000000, "car_type": 1, "eco_type": 1},
+        {"car_price": 20000000, "car_type": 1, "eco_type": 2},
+        {"car_price": 10000000, "car_type": 2, "eco_type": 1},
+    ]
+    r = _run_operating("자동차_취등록세_계산기", cases)
+    assert r[0]["acquisition_tax"] == 0
+    assert r[0]["standard_acquisition_tax"] == 0
+    assert r[1]["acquisition_tax"] == 35000
+    assert r[2]["acquisition_tax"] == 2100000
+    assert r[3]["acquisition_tax"] == 0
+    assert r[4]["acquisition_tax"] == 0
+    assert r[5]["acquisition_tax"] == 0
+    assert r[6]["acquisition_tax"] == 0
+    assert r[6]["exemption_amount"] == 400_000
+    assert any("제180조" in n for n in r[6]["notices"])
+
+
+def test_car_tax_sunset_by_build_date(monkeypatch):
+    from modules import review_center as RC
+    from modules.registry_loader import load_registry, invalidate
+    from modules.app_generator import generate_js
+    cases = [
+        ({"car_price": 20000000, "car_type": 1, "eco_type": 1}, "2026-12-31", 0),
+        ({"car_price": 20000000, "car_type": 1, "eco_type": 1}, "2027-01-01", 1400000),
+        ({"car_price": 20000000, "car_type": 1, "eco_type": 2}, "2027-12-31", 0),
+        ({"car_price": 20000000, "car_type": 1, "eco_type": 2}, "2028-01-01", 1400000),
+        ({"car_price": 20000000, "car_type": 2, "eco_type": 0}, "2027-12-31", 50000),
+        ({"car_price": 20000000, "car_type": 2, "eco_type": 0}, "2028-01-01", 800000),
+        # 경차+친환경 중복: 활성 감면 중 큰 하나만 적용
+        ({"car_price": 50000000, "car_type": 2, "eco_type": 1}, "2026-12-31", 600000),
+        ({"car_price": 50000000, "car_type": 2, "eco_type": 1}, "2027-01-01", 1250000),
+        ({"car_price": 50000000, "car_type": 2, "eco_type": 2}, "2028-01-01", 2000000),
+    ]
+    for inputs, asof, expected in cases:
+        monkeypatch.setenv("CALCMATE_RATE_AS_OF", asof)
+        invalidate()
+        reg = load_registry(as_of=asof)
+        js = generate_js(reg["자동차_취등록세_계산기"], {})
+        status, out = RC._node_compute(js, inputs)
+        assert status == "ok", out
+        assert out["acquisition_tax"] == expected, (asof, inputs, out)
+
+
+def test_freelancer_operating_js_unchanged_p1():
+    cases = [
+        {"gross_income": 1000000}, {"gross_income": 1050}, {"gross_income": 100500},
+        {"gross_income": 1000000.5}, {"gross_income": 0}, {"gross_income": -1},
+    ]
+    r = _run_operating("freelancer-tax-3p3", cases)
+    assert (r[0]["withholding_tax"], r[0]["net_income"]) == (33000, 967000)
+    assert (r[1]["withholding_tax"], r[1]["net_income"]) == (35, 1015)
+    assert (r[2]["withholding_tax"], r[2]["net_income"]) == (3317, 97183)
+    assert (r[3]["withholding_tax"], r[3]["net_income"]) == (33000, 967000.5)
+    assert r[4] is None and r[5] is None

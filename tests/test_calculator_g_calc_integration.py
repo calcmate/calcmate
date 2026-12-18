@@ -300,7 +300,7 @@ def test_duplicate_value_car_acquisition_tax_level0_behavior_unchanged():
     PASS 처리된다(의도된 제약 — CALC_VALUE_VALIDATION 범위 밖)."""
     calc = {"slug": "자동차_취등록세_계산기", "name": "자동차 취등록세 계산기", "category": "부동산/기타"}
     ctx = build_example_context(calc)
-    assert ctx is not None and len(ctx["verified_examples"]) == 4
+    assert ctx is not None and len(ctx["verified_examples"]) == 5
 
     result_0 = ctx["verified_examples"][0]["result"]
     assert result_0["standard_acquisition_tax"] == result_0["acquisition_tax"]

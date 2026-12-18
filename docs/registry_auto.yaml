@@ -163,15 +163,17 @@ real-estate-brokerage-fee:
     car_price: 차량 가격
     eco_type: 친환경차 구분
     acquisition_tax: 취득세
+    standard_acquisition_tax: 표준 취득세액
+    exemption_amount: 감면액
   difficulty: multi_output
   difficulty_status: provisional
   needs_human_legal: true
-  law: 지방세법 제12조; 지방세법 시행령 제23조; 지방세특례제한법 제67조; 지방세특례제한법 제66조제4항
+  law: 지방세법 제12조; 지방세법 시행령 제23조; 지방세특례제한법 제67조; 지방세특례제한법 제66조제4항; 지방세특례제한법 제180조
   article: null
   authority: 국가법령정보센터(law.go.kr); 법제처 찾기쉬운 생활법령정보(easylaw.go.kr)
   related_articles: []
-  writer_note: 1차 구현은 표준세율 5종 + 경형자동차/전기·수소차 감면만 반영. 다자녀/장애인/국가유공자 감면 및 감면 중복 적용은
-    법령 원문 추가 확인 전까지 미구현(STEP 28-190/191).
+  writer_note: 1차 구현은 표준세율 5종 + 경형자동차/전기·수소차 감면을 반영한다. 경차·친환경 감면이 중복되면
+    지방세특례제한법 제180조에 따라 감면액이 큰 하나만 적용한다. 다자녀/장애인/국가유공자 감면은 미구현.
   reviewer_expectation: []
   forbidden_articles: []
   forbidden_phrases: []

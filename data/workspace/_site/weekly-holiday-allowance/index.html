@@ -106,6 +106,7 @@
     <h2 class="sm-card-title">계산 입력</h2>
     <div class="sm-field"><label class="sm-label" for="in_weekly_hours">주당 근로시간</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_weekly_hours" name="in_weekly_hours" placeholder="예) 40"></div></div>
 <div class="sm-field"><label class="sm-label" for="in_hourly_wage">시급</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_hourly_wage" name="in_hourly_wage" placeholder="예) 10320"></div></div>
+<div class="sm-field"><label class="sm-label" for="in_four_week_hours">4주 총 근로시간 — 선택, 입력 시 4주 평균 적용</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_four_week_hours" name="in_four_week_hours" placeholder="예) 160"><span class="sm-unit">시간</span></div></div>
     <button class="sm-btn" type="button" onclick="calculate()">주휴수당 계산하기</button>
   </section>
 
@@ -281,7 +282,7 @@
 </div>
 
 <!-- 계산기 설정(파라미터) — app_generator가 주입 -->
-<script>window.SM_CONFIG = {"name": "주휴수당 계산기", "slug": "weekly-holiday-allowance", "primaryOutput": "weekly_holiday_pay", "resultUnit": "원", "inputs": [{"name": "weekly_hours", "label": "주당 근로시간", "type": "number", "unit": ""}, {"name": "hourly_wage", "label": "시급", "type": "number", "unit": ""}], "outputs": [{"key": "weekly_holiday_pay", "label": "주휴수당", "unit": "원"}], "show_adsense": false, "show_cpa": false, "show_share": true, "show_pwa": false, "show_result_save": true, "show_faq": true, "show_notice": true, "show_related": true, "show_detail": true, "show_article": true, "site_mode": "cpa", "result_export_type": "pdf", "kakao_js_key": "test_key", "calculator_version": "3.0.0", "law_version": "2027-01", "ga4_id": "G-EP2Q8035VF"};</script>
+<script>window.SM_CONFIG = {"name": "주휴수당 계산기", "slug": "weekly-holiday-allowance", "primaryOutput": "weekly_holiday_pay", "resultUnit": "원", "inputs": [{"name": "weekly_hours", "label": "주당 근로시간", "type": "number", "unit": ""}, {"name": "hourly_wage", "label": "시급", "type": "number", "unit": ""}, {"name": "four_week_hours", "label": "4주 총 근로시간 — 선택, 입력 시 4주 평균 적용", "type": "number", "unit": "시간"}], "outputs": [{"key": "weekly_holiday_pay", "label": "주휴수당", "unit": "원"}], "show_adsense": false, "show_cpa": false, "show_share": true, "show_pwa": false, "show_result_save": true, "show_faq": true, "show_notice": true, "show_related": true, "show_detail": true, "show_article": true, "site_mode": "cpa", "result_export_type": "pdf", "kakao_js_key": "test_key", "calculator_version": "3.0.0", "law_version": "2027-01", "ga4_id": "G-EP2Q8035VF"};</script>
 <script src="script.js"></script>
 </body>
 </html>

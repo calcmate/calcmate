@@ -32,11 +32,11 @@ from tests.test_four_insurances_compute import compute_fi
 from tests.test_annual_leave_compute import compute_annual_leave_allowance
 from tests.test_parental_leave_compute import (
     determine_leave_mode, calculate_general, calculate_6plus6,
-    MIN_INSURED_DAYS, GEN_RATE, GEN_FLOOR, SP_RATE, SP_CEILINGS,
+    MIN_INSURED_DAYS, GEN_FLOOR, GEN_TIERS, SP_RATE, SP_CEILINGS, SP_MAX_MONTHS,
     MODE_GENERAL, MODE_6PLUS6,
 )
-GEN_CEIL   = 1_500_000   # GEN_CEILING alias (parental_leave 파일 내 이름)
-SP_MAX_MO  = 6           # SP_MAX_MONTHS alias
+GEN_CEIL   = int(GEN_TIERS[-1]["ceiling"])
+SP_MAX_MO  = SP_MAX_MONTHS
 from modules.income_tax_calculator import (
     compute_labor_income_deduction,
     compute_year_end_settlement,
@@ -48,16 +48,23 @@ from modules.income_tax_calculator import (
 # ══════════════════════════════════════════════════════════════════════════════
 
 @pytest.mark.parametrize("h1,h2", [
-    (15, 20), (20, 30), (30, 40), (40, 50), (40, 168),
+    (15, 20), (20, 30), (30, 40),
 ])
 def test_inv1_weekly_allowance_monotone_increasing(h1, h2):
-    """근무시간이 늘수록 주휴수당도 늘어야 한다 (단조 증가)."""
-    r1 = compute_weekly_allowance(10_030, h1)
-    r2 = compute_weekly_allowance(10_030, h2)
+    """근무시간이 늘수록 주휴수당도 늘어야 한다 (40시간 상한 이내 단조 증가)."""
+    r1 = compute_weekly_allowance(10_320, h1)
+    r2 = compute_weekly_allowance(10_320, h2)
     assert r1 is not None and r2 is not None
-    assert r2["weekly_allowance"] > r1["weekly_allowance"], (
-        f"h1={h1} → {r1['weekly_allowance']:.0f}, h2={h2} → {r2['weekly_allowance']:.0f}"
+    assert r2["weekly_holiday_pay"] > r1["weekly_holiday_pay"], (
+        f"h1={h1} → {r1['weekly_holiday_pay']:.0f}, h2={h2} → {r2['weekly_holiday_pay']:.0f}"
     )
+
+
+def test_inv1_weekly_allowance_capped_at_40_hours():
+    r40 = compute_weekly_allowance(10_320, 40)
+    r48 = compute_weekly_allowance(10_320, 48)
+    assert r40 is not None and r48 is not None
+    assert r48["weekly_holiday_pay"] == r40["weekly_holiday_pay"]
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -145,11 +152,15 @@ def _compute_parental(monthly_wage, insured_days, use_6plus6, leave_month):
     if use_6plus6 >= 1 and leave_month > SP_MAX_MO:
         out["notices"].append(f"6+6 특례 초과: {leave_month}개월은 일반 적용")
     mode = determine_leave_mode(use_6plus6, leave_month)
-    cr = (calculate_6plus6(monthly_wage, leave_month)
-          if mode == MODE_6PLUS6 else calculate_general(monthly_wage))
+    if mode == MODE_6PLUS6:
+        cr = calculate_6plus6(monthly_wage, leave_month)
+        rate = SP_RATE
+    else:
+        cr = calculate_general(monthly_wage, leave_month)
+        rate = float(cr["rate_pct"].rstrip("%")) / 100
     out["monthly_allowance"] = cr["applied"]
     out["mode"] = mode
-    out["rate"] = SP_RATE if mode == MODE_6PLUS6 else GEN_RATE
+    out["rate"] = rate
     out["ceiling"] = cr["ceiling"]
     out["_formula"] = f"{mode}:{cr['applied']}"
     return out
@@ -172,7 +183,7 @@ def test_inv5_parental_6to7_rate_decreases():
     r7 = _compute_parental(wage, 200, 1, 7)
     assert r6 is not None and r7 is not None
     assert r6["rate"] == SP_RATE  # 100%
-    assert r7["rate"] == GEN_RATE  # 80%
+    assert r7["rate"] == pytest.approx(0.8)  # 7개월~ 80%
     assert r6["rate"] > r7["rate"]
 
 

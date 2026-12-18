@@ -797,18 +797,41 @@ window.computeResult = function(inputs){
   if (eco_type !== 0 && eco_type !== 1 && eco_type !== 2) { return null; }
   var out = {};
   out.notices = [];
+  var EXEMPTION_RULES = {"light": {"active": true, "cap": 750000, "ends": "2027-12-31", "label": "경형자동차"}, "electric": {"active": true, "cap": 1400000, "ends": "2026-12-31", "label": "전기자동차"}, "hydrogen": {"active": true, "cap": 1400000, "ends": "2027-12-31", "label": "수소자동차"}};
+  if (car_price <= 500000) {
+    out["standard_acquisition_tax"] = 0;
+    out["exemption_amount"] = 0;
+    out["acquisition_tax"] = 0;
+    out.notices.push("취득가액 50만원 이하 차량은 취득세를 부과하지 않습니다(지방세법 제17조제1항).");
+    out._formula = car_price.toLocaleString() + "원 — 취득가액 50만원 이하 취득세 미부과";
+    return out;
+  }
   var rate = RATE_MAP[car_type];
   var standard_acquisition_tax = pyRound(car_price * rate, 0);
-  var isLightCar = (car_type === 2);
-  var isEco = (eco_type === 1 || eco_type === 2);
-  if (isLightCar && isEco) {
-    return null;
-  }
+  var exemption_keys = [];
+  if (car_type === 2) { exemption_keys.push("light"); }
+  if (eco_type === 1) { exemption_keys.push("electric"); }
+  else if (eco_type === 2) { exemption_keys.push("hydrogen"); }
   var exemption_amount = 0;
-  if (isLightCar) {
-    exemption_amount = standard_acquisition_tax <= 750000 ? standard_acquisition_tax : 750000;
-  } else if (isEco) {
-    exemption_amount = standard_acquisition_tax <= 1400000 ? standard_acquisition_tax : 1400000;
+  var active_rules = [];
+  for (var i = 0; i < exemption_keys.length; i++) {
+    var rule = EXEMPTION_RULES[exemption_keys[i]];
+    if (rule.active) { active_rules.push(rule); }
+    else { out.notices.push(rule.label + " 취득세 감면은 " + rule.ends + "에 종료되었습니다."); }
+  }
+  var overlap = active_rules.length > 1;
+  if (overlap) {
+    out.notices.push("경형자동차와 친환경자동차 감면이 중복되는 경우에는 감면액이 큰 하나만 적용합니다(지방세특례제한법 제180조).");
+  }
+  if (active_rules.length > 0) {
+    var chosen = active_rules[0];
+    for (var j = 1; j < active_rules.length; j++) {
+      if (active_rules[j].cap > chosen.cap) { chosen = active_rules[j]; }
+    }
+    exemption_amount = Math.min(standard_acquisition_tax, chosen.cap);
+    if (overlap) {
+      out.notices.push(chosen.label + " 감면(" + exemption_amount.toLocaleString() + "원)을 적용합니다.");
+    }
   }
   var final_acquisition_tax = Math.max(0, standard_acquisition_tax - exemption_amount);
   out["standard_acquisition_tax"] = standard_acquisition_tax;

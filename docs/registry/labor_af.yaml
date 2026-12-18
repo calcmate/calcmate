@@ -153,8 +153,16 @@ annual-leave-remaining:
     car_price: 차량 가격
     eco_type: 친환경차 구분
     acquisition_tax: 취득세
-  input_labels: []
-  output_labels: []
+    standard_acquisition_tax: 표준 취득세액
+    exemption_amount: 감면액
+  input_labels:
+  - car_price
+  - car_type
+  - eco_type
+  output_labels:
+  - acquisition_tax
+  - standard_acquisition_tax
+  - exemption_amount
   display_order: 13
   card_desc: 사용자가 차량의 종류와 가격, 친환경차 여부를 입력하면 자동차 취득세를 자동으로 계산해주는 계산기입니다.
   difficulty: multi_output
@@ -172,6 +180,8 @@ annual-leave-remaining:
   - local_tax_act_decree_23
   - local_tax_special_act_67
   - local_tax_special_act_66_4
+  - local_tax_special_act_180
+  - local_tax_act_17
   legal_refs_excluded_pending_review:
   - 다자녀 감면(지방세특례제한법 제22조의2) — 세부 항·호 확인 필요
   - 장애인용 자동차 감면(지방세특례제한법 제17조) — 시행령상 장애 등급 기준 확인 필요
@@ -198,7 +208,7 @@ annual-leave-remaining:
     severity: advisory
     label: 법적 근거 (법령/조항)
     display_value: '[''local_tax_act_12'', ''local_tax_act_decree_23'', ''local_tax_special_act_67'',
-      ''local_tax_special_act_66_4'']'
+      ''local_tax_special_act_66_4'', ''local_tax_special_act_180'']'
     auto_source: legal_refs_present
     checked: false
     checked_by: null
@@ -207,8 +217,9 @@ annual-leave-remaining:
     severity: critical
     label: 적용 세율/계수 확인
     display_value: '⚠️ DB formula 없음 — 코드 내 RATE_MAP={1:0.07,2:0.04,3:0.04,4:0.05,5:0.02},
-      경차 감면 한도 750,000원, 친환경차 감면 한도 1,400,000원(modules/app_generator.py). 근거: legal_master
-      local_tax_act_12, local_tax_special_act_67, local_tax_special_act_66_4. 검증:
+      경차 감면 한도 750,000원, 친환경차 감면 한도 1,400,000원, 중복 시 큰 감면 하나만 적용(제180조)
+      (modules/app_generator.py). 근거: legal_master local_tax_act_12, local_tax_special_act_67,
+      local_tax_special_act_66_4, local_tax_special_act_180. 검증:
       tests/test_step28_193_car_tax_compute.py.'
     auto_source: code_branch_constants
     checked: true

@@ -17,6 +17,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.stdout.reconfigure(encoding="utf-8")
+os.environ.setdefault("CALCMATE_RATE_AS_OF", "2026-12-18")
 
 CALC = {
     "slug": "자동차_취등록세_계산기",
@@ -203,15 +204,75 @@ def test_j_invalid_eco_type_blocked(bad_eco_type):
     assert out is None
 
 
-# ── K. 경차 + 전기/수소 동시 조건 — 자동 계산 차단 ────────────────
-def test_k1_light_car_plus_electric_blocked():
-    out = _run(10_000_000, 2, 1)
-    assert out is None
+# ── K. 경차 + 전기/수소 동시 조건 — 큰 감면 하나만 적용 ────────────
+def test_k1_light_car_plus_electric_uses_larger_exemption():
+    # 표준 200만원, 경차 75만원 vs 전기 140만원 → 큰 전기 감면 140만원 적용
+    out = _run(50_000_000, 2, 1)
+    assert out is not None
+    assert out["standard_acquisition_tax"] == 2_000_000
+    assert out["exemption_amount"] == 1_400_000
+    assert out["acquisition_tax"] == 600_000
+    assert any("제180조" in n for n in out["notices"])
+    assert any("전기자동차" in n for n in out["notices"])
 
 
-def test_k2_light_car_plus_hydrogen_blocked():
-    out = _run(10_000_000, 2, 2)
-    assert out is None
+def test_k2_light_car_plus_hydrogen_uses_larger_exemption():
+    out = _run(50_000_000, 2, 2)
+    assert out is not None
+    assert out["exemption_amount"] == 1_400_000
+    assert out["acquisition_tax"] == 600_000
+    assert any("제180조" in n for n in out["notices"])
+    assert any("수소자동차" in n for n in out["notices"])
+
+
+# ── M. CQ-17 P0: 50만원 이하 미부과 경계 ───────────────────────────
+def test_m1_price_500000_no_tax():
+    out = _run(500_000, 1, 0)
+    assert out is not None
+    assert out["standard_acquisition_tax"] == 0
+    assert out["exemption_amount"] == 0
+    assert out["acquisition_tax"] == 0
+    assert any("50만원 이하" in n for n in out["notices"])
+
+
+def test_m2_price_500001_taxed():
+    out = _run(500_001, 1, 0)
+    assert out["standard_acquisition_tax"] == 35_000
+    assert out["acquisition_tax"] == 35_000
+
+
+# ── N. CQ-17 P0: 감면 일몰 ───────────────────────────────────────
+def _run_asof(asof, car_price, car_type, eco_type):
+    old = os.environ.get("CALCMATE_RATE_AS_OF")
+    os.environ["CALCMATE_RATE_AS_OF"] = asof
+    try:
+        return _run(car_price, car_type, eco_type)
+    finally:
+        if old is None:
+            os.environ.pop("CALCMATE_RATE_AS_OF", None)
+        else:
+            os.environ["CALCMATE_RATE_AS_OF"] = old
+
+
+def test_n1_electric_sunset_2026():
+    assert _run_asof("2026-12-31", 20_000_000, 1, 1)["acquisition_tax"] == 0
+    out = _run_asof("2027-01-01", 20_000_000, 1, 1)
+    assert out["acquisition_tax"] == 1_400_000
+    assert any("2026-12-31" in n for n in out["notices"])
+
+
+def test_n2_hydrogen_sunset_2027():
+    assert _run_asof("2027-12-31", 20_000_000, 1, 2)["acquisition_tax"] == 0
+    out = _run_asof("2028-01-01", 20_000_000, 1, 2)
+    assert out["acquisition_tax"] == 1_400_000
+    assert any("2027-12-31" in n for n in out["notices"])
+
+
+def test_n3_light_car_sunset_2027():
+    assert _run_asof("2027-12-31", 20_000_000, 2, 0)["acquisition_tax"] == 50_000
+    out = _run_asof("2028-01-01", 20_000_000, 2, 0)
+    assert out["acquisition_tax"] == 800_000
+    assert any("2027-12-31" in n for n in out["notices"])
 
 
 # ── L. 극단적으로 큰 차량가격 ─────────────────────────────────────

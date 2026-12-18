@@ -792,6 +792,8 @@ window.computeResult = function(inputs){
   var insured_days = inputs["insured_days"] || 0;
   var use_6plus6   = inputs["use_6plus6"]   || 0;
   var leave_month = inputs["leave_month"] || 0;
+  var child_age_months = inputs["child_age_months"] || 0;
+  var both_parents_used = inputs["both_parents_used"] || 0;
   if (monthly_wage <= 0 || insured_days <= 0 || leave_month <= 0) { return null; }
   var out = {};
   out.notices = [];
@@ -802,41 +804,61 @@ window.computeResult = function(inputs){
     out._formula = "피보험단위기간 " + insured_days + "일 — 180일 미만으로 수급 불가";
     return out;
   }
-  var GEN_RATE  = 0.8;
-  var GEN_CEIL  = 1500000;
   var GEN_FLOOR = 700000;
+  var GEN_TIERS = [{"max_month": 3, "rate": 1.0, "ceiling": 2500000}, {"max_month": 6, "rate": 1.0, "ceiling": 2000000}, {"max_month": null, "rate": 0.8, "ceiling": 1600000}];
   var SP_RATE   = 1.0;
   var SP_MAX_MO = 6;
-  var SP_CEILS  = [2000000,2500000,3000000,3500000,4000000,4500000];
+  var SP_CEILS  = [2500000,2500000,3000000,3500000,4000000,4500000];
+  var CHILD_AGE_LIMIT = 96;
+  var SPECIAL_AGE_LIMIT = 18;
+  var GEN_ARTICLE = "고용보험법 시행령 제95조";
+  var SP_ARTICLE = "고용보험법 시행령 제95조의3";
+  var ELIGIBILITY_ARTICLE = "고용보험법 제70조";
   function determine_leave_mode(use_sp, mo) {
     if (use_sp >= 1 && mo >= 1 && mo <= SP_MAX_MO) { return "SPECIAL_6_PLUS_6"; }
     return "GENERAL";
   }
-  function calculate_general(wage) {
-    var raw = wage * GEN_RATE;
-    var applied = Math.min(Math.max(raw, GEN_FLOOR), GEN_CEIL);
-    return { raw: raw, applied: applied, ceiling: GEN_CEIL, floor: GEN_FLOOR, rate_pct: "80%" };
+  function calculate_general(wage, mo) {
+    var tier = GEN_TIERS[GEN_TIERS.length - 1];
+    for (var i = 0; i < GEN_TIERS.length; i++) {
+      if (GEN_TIERS[i].max_month === null || mo <= GEN_TIERS[i].max_month) { tier = GEN_TIERS[i]; break; }
+    }
+    var raw = wage * tier.rate;
+    var applied = Math.min(Math.max(raw, GEN_FLOOR), tier.ceiling);
+    return { raw: raw, applied: applied, ceiling: tier.ceiling, floor: GEN_FLOOR, rate_pct: (tier.rate * 100) + "%" };
   }
   function calculate_6plus6(wage, mo) {
     var raw = wage * SP_RATE;
     var ceiling = SP_CEILS[mo - 1];
     var applied = Math.min(Math.max(raw, GEN_FLOOR), ceiling);
-    return { raw: raw, applied: applied, ceiling: ceiling, floor: GEN_FLOOR, rate_pct: "100%" };
+    return { raw: raw, applied: applied, ceiling: ceiling, floor: GEN_FLOOR, rate_pct: (SP_RATE * 100) + "%" };
   }
   var mode = determine_leave_mode(use_6plus6, leave_month);
   if (use_6plus6 >= 1 && leave_month > SP_MAX_MO) {
-    out.notices.push("6+6 특례는 1～" + SP_MAX_MO + "개월에만 적용됩니다. " + leave_month + "개월째는 일반 육아휴직급여(통상임금 80%)가 적용됩니다(고용보험법 시행령 제95조의2).");
+    out.notices.push("6+6 특례는 1～" + SP_MAX_MO + "개월에만 적용됩니다. " + leave_month + "개월째는 일반 육아휴직급여(통상임금 80%)가 적용됩니다(" + SP_ARTICLE + ").");
   }
-  var cr = (mode === "SPECIAL_6_PLUS_6") ? calculate_6plus6(monthly_wage, leave_month) : calculate_general(monthly_wage);
+  if (child_age_months > CHILD_AGE_LIMIT) {
+    out.notices.push("자녀 생후 개월 수(" + child_age_months + "개월)가 만 8세(" + CHILD_AGE_LIMIT + "개월)를 초과하여 육아휴직 급여 대상이 아닐 수 있습니다. 계산 결과는 참고용입니다(" + ELIGIBILITY_ARTICLE + ").");
+  }
+  if (mode === "SPECIAL_6_PLUS_6") {
+    if (child_age_months > SPECIAL_AGE_LIMIT) {
+      out.notices.push("자녀 생후 개월 수(" + child_age_months + "개월)가 " + SPECIAL_AGE_LIMIT + "개월을 초과하여 6+6 특례의 자녀 연령 요건에 해당하지 않습니다. 실제로는 일반 육아휴직급여가 적용될 수 있습니다(" + SP_ARTICLE + ").");
+    }
+    if (both_parents_used < 1) {
+      out.notices.push("6+6 특례는 자녀 생후 " + SPECIAL_AGE_LIMIT + "개월 이내이고 부모 모두 육아휴직을 사용한 경우에만 적용됩니다. 부모 모두 사용 요건이 확인되지 않아 실제로는 일반 육아휴직급여가 적용될 수 있습니다(" + SP_ARTICLE + ").");
+    }
+  }
+  var cr = (mode === "SPECIAL_6_PLUS_6") ? calculate_6plus6(monthly_wage, leave_month) : calculate_general(monthly_wage, leave_month);
   out["monthly_allowance"] = cr.applied;
   var _mn = [];
+  var _lawArticle = (mode === "SPECIAL_6_PLUS_6") ? SP_ARTICLE : GEN_ARTICLE;
   if (cr.raw > cr.ceiling) {
-    _mn.push("통상임금 기준 급여(" + Math.round(cr.raw).toLocaleString() + "원)가 상한액(" + cr.ceiling.toLocaleString() + "원)을 초과하여 상한액이 적용됩니다(고용보험법 시행령 제95조).");
+    _mn.push("통상임금 기준 급여(" + Math.round(cr.raw).toLocaleString() + "원)가 상한액(" + cr.ceiling.toLocaleString() + "원)을 초과하여 상한액이 적용됩니다(" + _lawArticle + ").");
   } else if (cr.raw < cr.floor) {
-    _mn.push("통상임금 기준 급여(" + Math.round(cr.raw).toLocaleString() + "원)가 하한액(" + cr.floor.toLocaleString() + "원)보다 낮아 하한액이 적용됩니다(고용보험법 시행령 제95조).");
+    _mn.push("통상임금 기준 급여(" + Math.round(cr.raw).toLocaleString() + "원)가 하한액(" + cr.floor.toLocaleString() + "원)보다 낮아 하한액이 적용됩니다(" + _lawArticle + ").");
   }
   out.notices = [].concat(out.notices, _mn);
-  var ml = (mode === "SPECIAL_6_PLUS_6") ? ("6+6 특례 " + leave_month + "개월차") : "일반";
+  var ml = (mode === "SPECIAL_6_PLUS_6") ? ("6+6 특례 " + leave_month + "개월차") : ("일반 " + leave_month + "개월차");
   var fs = ml + " — 통상임금 " + monthly_wage.toLocaleString() + "원 × " + cr.rate_pct + " = " + Math.round(cr.raw).toLocaleString() + "원";
   if (cr.raw > cr.ceiling) { fs += " → 상한 적용(" + cr.ceiling.toLocaleString() + "원) → " + Math.round(cr.applied).toLocaleString() + "원"; }
   else if (cr.raw < cr.floor) { fs += " → 하한 적용(" + cr.floor.toLocaleString() + "원) → " + Math.round(cr.applied).toLocaleString() + "원"; }

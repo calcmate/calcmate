@@ -790,20 +790,32 @@
 window.computeResult = function(inputs){
   var weekly_hours = inputs["weekly_hours"] || 0;
   var hourly_wage = inputs["hourly_wage"] || 0;
+  var four_week_hours = inputs["four_week_hours"] || 0;
+  var use_four_week = (four_week_hours > 0);
+  var effective_hours = use_four_week ? (four_week_hours / 4) : weekly_hours;
+  if (hourly_wage <= 0 || effective_hours <= 0) { return null; }
   var out = {};
   out.notices = [];
-  if (hourly_wage <= 0 || weekly_hours <= 0) { return null; }
-  if (weekly_hours < 15) {
+  var basis_prefix = use_four_week ? ("4주 평균 주 " + effective_hours + "시간 기준: ") : "";
+  if (use_four_week) {
+    out.notices.push("4주 총 근로시간 " + four_week_hours + "시간을 " + 4 + "주 평균 주 " + effective_hours + "시간으로 환산해 적용했습니다.");
+  }
+  if (effective_hours < 15) {
     out["weekly_holiday_pay"] = 0;
     out.notices.push("주 15시간 미만 근무 시 주휴수당이 발생하지 않습니다 (근로기준법 제18조제3항).");
-    out._formula = "주 " + weekly_hours + "시간 미만(15시간 기준) — 주휴수당 미발생";
+    out._formula = basis_prefix + "주 " + effective_hours + "시간 미만(15시간 기준) — 주휴수당 미발생";
     return out;
   }
   if (hourly_wage < 10320) {
     out.notices.push("입력한 시급(" + hourly_wage.toLocaleString() + "원)이 2026년 최저임금(10,320원)보다 낮습니다.");
   }
-  out["weekly_holiday_pay"] = (hourly_wage * (weekly_hours / 40) * 8);
-  out._formula = weekly_hours.toLocaleString() + '원 × (' + hourly_wage + '÷40×8) = ' + Math.round(hourly_wage * (weekly_hours / 40) * 8).toLocaleString() + '원';
+  var applied_hours = Math.min(effective_hours, 40);
+  if (effective_hours > 40) {
+    out.notices.push("주 40시간을 초과하는 입력은 1일 법정근로시간 8시간 기준에 따라 주 40시간으로 상한 적용합니다.");
+  }
+  var weekly_pay = hourly_wage * (applied_hours / 40) * 8;
+  out["weekly_holiday_pay"] = weekly_pay;
+  out._formula = basis_prefix + hourly_wage.toLocaleString() + "원 × (" + applied_hours + "÷40×8) = " + Math.round(weekly_pay).toLocaleString() + "원";
   return out;
 };
 

@@ -61,12 +61,16 @@ unemployment-benefit:
     insured_days: "피보험단위기간(일)"
     use_6plus6: "6+6 특례 적용"
     leave_month: "육아휴직 개월 차"
+    child_age_months: "자녀 생후 개월 수(개월)"
+    both_parents_used: "부모 모두 육아휴직 사용"
     monthly_allowance: "예상 월 지급액(원)"
   input_labels:
     - monthly_wage
     - insured_days
     - use_6plus6
     - leave_month
+    - child_age_months
+    - both_parents_used
   output_labels:
     - monthly_allowance
   display_order: 7
@@ -93,4 +97,4 @@ unemployment-benefit:
     - 엄마·아빠 모두 육아휴직을 사용하는 6+6 특례 케이스
     - 한쪽 부모만 육아휴직 사용하는 일반 케이스
     calculation_story:
-    - 육아휴직 급여는 월 통상임금의 80%를 기본으로 6+6 특례 시 최초 6개월은 100%까지 상향
+    - 2025년 개편 기준 일반 육아휴직은 1~3개월·4~6개월 통상임금 100%, 7개월부터 80%이며, 6+6 특례는 자녀 생후 18개월 이내·부모 모두 사용 시 두 번째 사용 부모의 첫 6개월에 100%

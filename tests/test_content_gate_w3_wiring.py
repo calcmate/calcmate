@@ -627,7 +627,8 @@ def test_b13_real_master_yaml_pool_read_only():
     assert pool("연말정산_환급액_계산기")["values"] == {"money": [410000, 6590000], "percent": []}
     pl = pool("육아휴직_급여_계산기")
     assert pl["values"] == {"money": [], "percent": []}
-    assert list(_reasons(pl).values()) == ["NON_NUMERIC"]
+    # 2025년 개편 기준 문구(지급률·개월 수 포함)로 갱신되어 숫자 문맥 항목으로 분류된다.
+    assert list(_reasons(pl).values()) == ["CONTEXTUAL"]
     assert hashlib.sha256(master.read_bytes()).hexdigest() == before   # master YAML 불변
 
 

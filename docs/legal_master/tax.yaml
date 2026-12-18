@@ -149,6 +149,28 @@ local_tax_act_12:
   - '표준세율 = RATE_MAP[car_type] (비영업승용 7% / 경차·영업용 4% / 승합·화물·특수 5% / 이륜차 2%)'
   - '표준취득세액 = 차량가격 × 표준세율'
 
+local_tax_act_17:
+  law: 지방세법
+  article: 제17조
+  related_articles: []
+  authority: 행정안전부
+  confidence: medium
+  last_verified: 2026-12-18
+  effective_from: null
+  effective_to: null
+  version: "1.0.0"
+  verification_source:
+  - law.go.kr
+  - easylaw.go.kr
+  needs_human_legal: true
+  writer_note: '지방세법 제17조제1항에 따라 취득가액이 50만원 이하인 차량은 취득세를 부과하지 않는다. 자동차 취득세 계산기 JS도 50만원 이하 입력 시 취득세 0원과 함께 이 조항을 안내한다(2026-12-18 기준).'
+  reviewer_expectation:
+  - 취득가액 50만원 이하 차량은 취득세를 부과하지 않음을 명시
+  forbidden_articles: []
+  forbidden_phrases: []
+  calculation_flow:
+  - '취득가액 <= 500,000원: 표준취득세액·감면액·최종취득세액 = 0원'
+
 local_tax_act_decree_23:
   law: 지방세법 시행령
   article: 제23조
@@ -233,3 +255,29 @@ local_tax_special_act_66_4:
   calculation_flow:
   - '친환경차 감면액 = min(표준취득세액, 1,400,000원) — 전기 2026-12-31까지, 수소 2027-12-31까지'
   - '최종취득세액 = max(0, 표준취득세액 - 감면액)'
+
+local_tax_special_act_180:
+  law: 지방세특례제한법
+  article: 제180조
+  related_articles: []
+  authority: 행정안전부
+  confidence: medium
+  last_verified: 2026-12-18
+  effective_from: null
+  effective_to: null
+  version: "1.0.0"
+  verification_source:
+  - law.go.kr
+  - easylaw.go.kr
+  needs_human_legal: true
+  writer_note: '지방세특례제한법 제180조에 따라 같은 취득세에 둘 이상의 감면 규정이 적용되는
+    경우에는 감면액이 가장 큰 하나의 규정만 적용한다. 경차와 전기·수소차 감면이 겹치면
+    두 감면을 합산하지 않고 더 큰 감면액을 선택한다.'
+  reviewer_expectation:
+  - 중복되는 감면은 합산하지 않고 가장 큰 감면 하나만 적용함을 명시
+  forbidden_articles: []
+  forbidden_phrases:
+  - 경차·전기차 감면 합산
+  calculation_flow:
+  - '경차+친환경 감면액 = max(경차 감면액, 친환경 감면액)'
+  - '최종취득세액 = max(0, 표준취득세액 - 선택 감면액)'

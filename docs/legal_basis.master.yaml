@@ -50,11 +50,16 @@ weekly-holiday-allowance:
     update_cycle: null
     content_caveat: null
   related_slugs: [annual-leave-allowance, severance-pay, unemployment-benefit, four-insurances, annual-leave-remaining]
-  # 코드정합: input(hourly_wage, weekly_hours) / formula hourly_wage*(weekly_hours/40*8).
+  # 코드정합: input(hourly_wage, weekly_hours, four_week_hours) / formula hourly_wage*(weekly_hours/40*8).
+  # four_week_hours(선택)를 입력하면 4주 평균 주당 시간(시간÷4)을 기준으로 계산한다.
   # compute_rules: _compute_js()가 읽어 JS 검증 코드를 자동 주입한다.
+  extra_inputs:
+    four_week_hours: {type: number, label: "4주 총 근로시간 — 선택, 입력 시 4주 평균 적용(시간)"}
   compute_rules:
     min_weekly_hours: 15                          # 미만 시 0원 + notices 안내
     min_weekly_hours_law: 근로기준법 제18조제3항   # notice 인용 조항
+    max_weekly_hours: 40                          # 1일 법정 8시간 기준 주당 상한(초과분은 상한 적용)
+    average_period_weeks: 4                       # 4주 총 근로시간 입력을 나눌 주 수
     min_wage: 10320                               # 미만 시 경고 notices (계산 차단 안 함, 2026년 최저임금 시급 10,320원 / 고용노동부 고시 제2025-47호)
     min_wage_year: 2026
     min_wage_field: hourly_wage                   # 최저임금 비교 대상 입력 필드
@@ -747,23 +752,42 @@ four-insurances:
     update_cycle: null
     content_caveat: null
   related_slugs: [unemployment-benefit, annual-leave-allowance, weekly-holiday-allowance, four-insurances]
-  # 코드정합: input(monthly_wage, insured_days, use_6plus6, leave_month) / output(monthly_allowance)
+  # 코드정합: input(monthly_wage, insured_days, use_6plus6, leave_month,
+  #   child_age_months, both_parents_used) / output(monthly_allowance)
+  # child_age_months·both_parents_used는 DB input_schema 변경 없이 extra_inputs로 추가하고
+  # 요건 미충족은 계산 차단 없이 notice로만 안내한다.
   # slug 전용 _compute_js 분기 사용 — formula 필드 미사용.
+  extra_inputs:
+    child_age_months: {type: number, label: "자녀 생후 개월 수(개월)"}
+    both_parents_used: {type: boolean, label: "부모 모두 육아휴직 사용"}
   parental_leave_benefit:
-    # 법적 근거: 고용보험법 제70조(수급 요건) / 시행령 제95조(일반) / 시행령 제95조의2(6+6 특례)
-    # 6+6 부모 육아휴직 특례 시행일: 2024-01-01
-    # 갱신 주기: 연 1회 (시행령 개정 시 monthly_ceilings 및 general ceiling/floor 우선 확인)
-    reference_date: "2024-01-01"
+    # 법적 근거: 고용보험법 제70조(수급 요건) / 시행령 제95조(일반) / 시행령 제95조의3(부모함께육아휴직)
+    # 2025-01-01 개편 반영, 2026-09-18 시행 대통령령 제36588호 기준
+    # 갱신 주기: 연 1회 (시행령 개정 시 monthly_ceilings 및 general tiers 우선 확인)
+    reference_date: "2026-09-18"
+    law_effective_from: "2025-01-01"
     min_insured_days: 180       # 피보험단위기간 최소 (고용보험법 제70조 제1항)
+    child_age_limit_months: 96        # 육아휴직 급여 대상 자녀 만 8세 이하 기준
+    special_child_age_limit_months: 18  # 6+6 특례 자녀 생후 18개월 이내 기준
+    general_article: 고용보험법 시행령 제95조
+    special_article: 고용보험법 시행령 제95조의3
     general:
-      rate: 0.80                # 통상임금 × 80% (고용보험법 시행령 제95조)
-      ceiling: 1500000          # 상한 150만원/월
       floor: 700000             # 하한 70만원/월
+      tiers:                    # 개월차별 지급률·상한 (2025-01-01 개편)
+        - max_month: 3
+          rate: 1.00
+          ceiling: 2500000      # 1~3개월: 100%, 월 250만원
+        - max_month: 6
+          rate: 1.00
+          ceiling: 2000000      # 4~6개월: 100%, 월 200만원
+        - max_month: null
+          rate: 0.80
+          ceiling: 1600000      # 7개월~: 80%, 월 160만원
     special_6plus6:
-      rate: 1.00                # 통상임금 × 100% (고용보험법 시행령 제95조의2)
+      rate: 1.00                # 통상임금 × 100% (고용보험법 시행령 제95조의3)
       max_months: 6             # 특례 최대 6개월 (7개월부터 일반 전환)
-      monthly_ceilings:         # 월별 상한 1~6개월 (고용보험법 시행령 제95조의2)
-        - 2000000               # 1개월: 200만원
+      monthly_ceilings:         # 월별 상한 1~6개월 (고용보험법 시행령 제95조의3)
+        - 2500000               # 1개월: 250만원
         - 2500000               # 2개월: 250만원
         - 3000000               # 3개월: 300만원
         - 3500000               # 4개월: 350만원
@@ -772,18 +796,19 @@ four-insurances:
   content_ssot:
     # writer_note에서 "구체 금액은 절대 언급하지 않는다"고 명시.
     # 특정 상한·하한 금액이 기사 본문에 등장하면 CRITICAL fail.
-    # 이유: 6+6 특례(2024~) 도입으로 단순 "상한 150만원" 서술은 불완전하고 오해를 유발.
-    version: "1"
+    # 2025-01-01 개편(일반 1~3개월 100%·250만, 4~6개월 100%·200만, 7개월~ 80%·160만,
+    # 하한 70만, 6+6 제95조의3)을 기준으로 한다. 단순 "상한 150만원"·"2024년 기준" 서술은 금지.
+    version: "2"
     effective_year: 2026
     items:
-      - item: "육아휴직 급여 일반 상한 (게시물 내 금액 언급 금지)"
-        value: "금액 미언급 — 고용노동부 최신 안내 참고 권유"
+      - item: "육아휴직 급여 지급률·상한 (게시물 내 금액 언급 금지)"
+        value: "2025-01-01 개편 기준 — 일반 1~3개월 100%, 4~6개월 100%, 7개월~ 80%; 구체 상·하한 금액은 미언급, 고용노동부 최신 안내 참고 권유"
         effective_year: 2026
-        effective_period: "2024-01-01 이후 (6+6 특례 도입)"
-        legal_basis: "고용보험법 시행령 제95조 / 제95조의2"
+        effective_period: "2025-01-01 이후 (2025년 개편 반영, 6+6 특례 시행령 제95조의3)"
+        legal_basis: "고용보험법 시행령 제95조 / 제95조의3"
         source: "고용노동부"
         applies_to: "육아휴직 급여 수급자"
-        exceptions: "6+6 부모육아휴직 특례 적용 시 상이"
+        exceptions: "6+6 부모육아휴직 특례(자녀 생후 18개월 이내·부모 모두 사용) 적용 시 두 번째 사용 부모의 1~6개월 상이"
         # forbid_amounts: true → 게시물 본문/FAQ에 금액(만원·원 단위) 자체가 등장하면 CRITICAL fail.
         # 접두어(상한/최대) 없는 파생계산값(예: '200만원 × 0.8 = 160만원')도 금지.
         forbid_amounts: true
@@ -794,6 +819,9 @@ four-insurances:
           - "상한 120만원"
           - "상한액 120만원"
           - "최대 120만원"
+          - "시행령 제95조의2"
+          - "2024년 1월 시행"
+          - "2024년 기준"
 
 freelancer-tax-3p3:
   name: 프리랜서 3.3% 원천징수 계산기

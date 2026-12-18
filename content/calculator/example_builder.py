@@ -409,9 +409,16 @@ def _provide_parental_leave_benefit(calc: dict) -> dict:
     plb = (load_registry().get("육아휴직_급여_계산기") or {}).get("parental_leave_benefit") or {}
     min_insured = int(plb.get("min_insured_days", 180))
     gen = plb.get("general") or {}
-    gen_rate = float(gen.get("rate", 0.80))
-    gen_ceil = int(gen.get("ceiling", 1_500_000))
+    tiers = list(gen.get("tiers") or [
+        {"max_month": 3, "rate": 1.00, "ceiling": 2_500_000},
+        {"max_month": 6, "rate": 1.00, "ceiling": 2_000_000},
+        {"max_month": None, "rate": 0.80, "ceiling": 1_600_000},
+    ])
     gen_floor = int(gen.get("floor", 700_000))
+    # 일반 예시는 3개월차(첫 구간) 기준 상한/지급률에서 역산한다.
+    tier0 = next((t for t in tiers if t.get("max_month") is None or 3 <= t["max_month"]), tiers[-1])
+    gen_rate = float(tier0["rate"])
+    gen_ceil = int(tier0["ceiling"])
     sp = plb.get("special_6plus6") or {}
     sp_rate = float(sp.get("rate", 1.00))
     sp_max_mo = int(sp.get("max_months", 6))
@@ -424,28 +431,25 @@ def _provide_parental_leave_benefit(calc: dict) -> dict:
     sp_month3_wage = round((sp_ceils[2] / sp_rate) * 0.6)
 
     cases = [
-        # (label, monthly_wage, insured_days, use_6plus6, leave_month)
-        ("insured_days_below_180", baseline_wage, 150, 0, 3),
-        ("general_baseline", baseline_wage, 200, 0, 3),
-        ("general_upper_clamp", upper_wage, 200, 0, 3),
-        ("general_lower_clamp", lower_wage, 200, 0, 3),
-        ("special_6plus6_month3", sp_month3_wage, 200, 1, 3),
-        ("special_to_general_month7_transition", baseline_wage, 200, 1, 7),
+        # (label, monthly_wage, insured_days, use_6plus6, leave_month, child_age_months, both_parents_used)
+        ("insured_days_below_180", baseline_wage, 150, 0, 3, 24, 0),
+        ("general_baseline", baseline_wage, 200, 0, 3, 24, 0),
+        ("general_upper_clamp", upper_wage, 200, 0, 3, 24, 0),
+        ("general_lower_clamp", lower_wage, 200, 0, 3, 24, 0),
+        ("special_6plus6_month3", sp_month3_wage, 200, 1, 3, 12, 1),
+        ("special_to_general_month7_transition", baseline_wage, 200, 1, 7, 12, 1),
     ]
-    cases_inputs = []
-    for _label, wage, insured_days, use6, month in cases:
-        cases_inputs.append({
-            "monthly_wage": wage, "insured_days": insured_days,
-            "use_6plus6": use6, "leave_month": month,
-        })
+    cases_inputs = [
+        {"monthly_wage": wage, "insured_days": insured_days,
+         "use_6plus6": use6, "leave_month": month,
+         "child_age_months": child_age, "both_parents_used": both_parents}
+        for _label, wage, insured_days, use6, month, child_age, both_parents in cases
+    ]
     results, _engine_hash = _node_results("육아휴직_급여_계산기", cases_inputs)
-    examples = []
-    for (_label, wage, insured_days, use6, month), r in zip(cases, results):
-        inputs = {
-            "monthly_wage": wage, "insured_days": insured_days,
-            "use_6plus6": use6, "leave_month": month,
-        }
-        examples.append(_example(inputs, {"monthly_allowance": r["monthly_allowance"]}))
+    examples = [
+        _example(inputs, {"monthly_allowance": r["monthly_allowance"]})
+        for inputs, r in zip(cases_inputs, results)
+    ]
     return _context(examples, engine_hash=_engine_hash)
 
 
@@ -464,27 +468,28 @@ def _provide_car_acquisition_tax(calc: dict) -> dict:
         (2, 0, 20_000_000),   # 경차 감면(부분 — 한도 750,000 적용)
         (1, 1, 50_000_000),   # 비경차 친환경 감면(전기)
         (4, 0, 40_000_000),   # 다른 요율(승합·화물·특수) 대표
+        (2, 1, 50_000_000),   # 경차+전기 중복 — 큰 감면 하나만 적용
     ]
-    cases_inputs = [{"car_price": price, "car_type": car_type, "eco_type": eco_type} for car_type, eco_type, price in cases]
+    cases_inputs = [{"car_price": price, "car_type": car_type, "eco_type": eco_type}
+                    for car_type, eco_type, price in cases]
     results, _engine_hash = _node_results("자동차_취등록세_계산기", cases_inputs)
-    examples = []
-    for (car_type, eco_type, price), r in zip(cases, results):
-        inputs = {"car_price": price, "car_type": car_type, "eco_type": eco_type}
-        result = {
+    examples = [
+        _example(inputs, {
             "standard_acquisition_tax": r["standard_acquisition_tax"],
             "exemption_amount": r["exemption_amount"],
             "acquisition_tax": r["acquisition_tax"],
-        }
-        examples.append(_example(inputs, result))
+        })
+        for inputs, r in zip(cases_inputs, results)
+    ]
 
     facts = [
         {"car_type": k, "label": _CAR_TYPE_LABEL[k], "rate": v} for k, v in _RATE_MAP.items()
     ] + [
         {"eco_type": k, "label": v} for k, v in _ECO_TYPE_LABEL.items()
     ] + [
-        {"constraint": "car_type=2(경차)이면서 eco_type이 1(전기) 또는 2(수소)인 조합은 "
-                        "감면 중복 적용 법령 근거가 확정되지 않아 계산 자체가 제공되지 않는다"
-                        "(app_generator.py 실제 production 로직 — 결과 없음/None)."}
+        {"constraint": "car_type=2(경차)와 eco_type이 1(전기) 또는 2(수소)로 겹치면 "
+                        "두 감면을 합산하지 않고 감면액이 큰 하나만 적용한다"
+                        "(지방세특례제한법 제180조)."}
     ]
     return _context(examples, facts, engine_hash=_engine_hash)
 
