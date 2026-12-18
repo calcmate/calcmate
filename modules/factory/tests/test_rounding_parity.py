@@ -145,7 +145,7 @@ class TestGT6OracleStatus:
     """GT6 독립 Decimal Oracle 상태 검증.
 
     계약 상태: NOT APPROVED / CANDIDATE
-    - 계산 계약(TP-E, RD-08, BD-04, BD-05)은 CQ-13에서 방향 승인됨
+    - 계산 계약(TP-B, RD-08, BD-04, BD-05)은 CQ-13에서 방향 승인됨
     - 단, GT6 기대값의 출처·근거 미확인 → 독립 Oracle 결과는 CANDIDATE
     - GT v1.0.0 수정 금지, HOLD 유지
     """

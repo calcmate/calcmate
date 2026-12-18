@@ -8,6 +8,9 @@ income_tax_act_137:
   authority: 국세청
   confidence: medium
   last_verified: 2026-07-05
+  effective_from: 2026-07-05
+  effective_to: null
+  version: "1.0.0"
   verification_source:
   - law.go.kr
   - nts.go.kr
@@ -63,6 +66,9 @@ income_tax_act_127:
   authority: 국세청
   confidence: high
   last_verified: 2026-08-08
+  effective_from: 2026-08-08
+  effective_to: null
+  version: "1.0.0"
   verification_source:
   - law.go.kr
   - nts.go.kr
@@ -111,6 +117,9 @@ local_tax_act_12:
   authority: 행정안전부
   confidence: medium
   last_verified: 2026-08-29
+  effective_from: 2026-08-29
+  effective_to: null
+  version: "1.0.0"
   verification_source:
   - easylaw.go.kr
   - 정부24(gov.kr)
@@ -148,6 +157,9 @@ local_tax_act_decree_23:
   authority: 행정안전부
   confidence: medium
   last_verified: 2026-08-29
+  effective_from: 2026-08-29
+  effective_to: null
+  version: "1.0.0"
   verification_source:
   - easylaw.go.kr
   - 정부24(gov.kr)
@@ -169,6 +181,9 @@ local_tax_special_act_67:
   authority: 행정안전부
   confidence: medium
   last_verified: 2026-08-29
+  effective_from: 2026-08-29
+  effective_to: null
+  version: "1.0.0"
   verification_source:
   - lbox.kr
   - easylaw.go.kr
@@ -195,6 +210,9 @@ local_tax_special_act_66_4:
   authority: 행정안전부
   confidence: medium
   last_verified: 2026-08-29
+  effective_from: 2026-08-29
+  effective_to: null
+  version: "1.0.0"
   verification_source:
   - 정부24(gov.kr)
   - easylaw.go.kr

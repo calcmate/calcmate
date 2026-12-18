@@ -8,6 +8,9 @@ employment_insurance_act_40:
   authority: 고용노동부
   confidence: medium
   last_verified: 2026-07-05
+  effective_from: 2026-07-05
+  effective_to: null
+  version: "1.0.0"
   verification_source:
   - law.go.kr
   - easylaw.go.kr
@@ -44,6 +47,9 @@ employment_insurance_act_70:
   authority: 고용노동부
   confidence: high
   last_verified: 2026-07-05
+  effective_from: 2026-07-05
+  effective_to: null
+  version: "1.0.0"
   verification_source:
   - law.go.kr
   - easylaw.go.kr

@@ -10,6 +10,9 @@ four_major_insurances:
   authority: 보건복지부(국민연금·건강보험) / 고용노동부(고용·산재보험)
   confidence: high
   last_verified: 2026-07-05
+  effective_from: 2026-07-05
+  effective_to: null
+  version: "1.0.0"
   verification_source:
   - law.go.kr
   - easylaw.go.kr

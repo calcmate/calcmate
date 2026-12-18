@@ -10,6 +10,9 @@ military_service_act_18:
   authority: 국방부 / 병무청
   confidence: medium
   last_verified: "2026-08-15"
+  effective_from: "2026-08-15"
+  effective_to: null
+  version: "1.0.0"
   verification_source: "법제처 국가법령정보센터 (law.go.kr)"
   writer_note: >
     제18조 제2항 법문상 복무기간(육군·해병대 2년, 해군 2년2개월, 공군 2년3개월)은
@@ -42,6 +45,9 @@ military_service_act_30:
   authority: 병무청
   confidence: medium
   last_verified: "2026-08-15"
+  effective_from: "2026-08-15"
+  effective_to: null
+  version: "1.0.0"
   verification_source: "찾기쉬운 생활법령정보 (easylaw.go.kr), 법제처 국가법령정보센터"
   writer_note: >
     제30조 제1항 법문상 복무기간은 2년2개월(26개월)이나,

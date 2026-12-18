@@ -7,6 +7,9 @@ real_estate_agent_act_rule_20:
   authority: 국토교통부
   confidence: high
   last_verified: 2026-08-26
+  effective_from: 2026-08-26
+  effective_to: null
+  version: "1.0.0"
   verification_source:
   - law.go.kr
   - easylaw.go.kr

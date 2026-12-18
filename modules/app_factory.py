@@ -383,6 +383,17 @@ def formula_confirmation_required(slug: str, entry: dict, formula) -> bool:
 
 
 @_with_save_app_lock
+def _has_successful_build(slug: str) -> bool:
+    """CQ-09: 성공한 Build 스냅샷(index.html)이 존재하는지 확인한다.
+    Build가 한 번도 성공하지 않았으면 False."""
+    try:
+        from modules.site_snapshot import PRODUCTION_SITE_DIR
+        base = PRODUCTION_SITE_DIR / str(slug)
+        return (base / "index.html").is_file()
+    except Exception:
+        return False
+
+
 def promote_to_ready(slug: str, current_formula=_FORMULA_NOT_PROVIDED,
                      current_fp_hash: str | None = None) -> tuple:
     """App Factory 계산기의 v3 status를 HOLD → READY로 전환.
@@ -401,6 +412,11 @@ def promote_to_ready(slug: str, current_formula=_FORMULA_NOT_PROVIDED,
         return False, f"'{slug}'은 App Factory 생성 계산기가 아닙니다 (기존 계산기 수정 금지)"
     if entry.get("status") == "READY":
         return True, f"'{slug}'은 이미 READY 상태입니다"
+
+    # CQ-09: 성공한 Build 스냅샷이 없으면 READY 승격 차단.
+    if not _has_successful_build(slug):
+        return False, (f"🔒 CQ-09: '{slug}'의 성공한 Build 스냅샷이 없습니다 — "
+                       "Build를 먼저 실행하세요.")
 
     # 체크리스트 🔴 필수 항목 완료 여부 검증
     checklist = entry.get("review_checklist") or []
@@ -2036,6 +2052,41 @@ def contract_instance_restore(slug: str) -> dict:
 # CQ05-E1: _SAVE_APP_LOCK 정의는 파일 상단(_with_save_app_lock 옆, RLock)으로 옮겼다.
 
 
+def validate_calculator_cq08(contract: dict) -> tuple:
+    """CQ-08: Contract 기반 신규 계산기의 필수 검증 케이스 정책 검증.
+    반환: (ok: bool, msg: str). ok=False이면 저장 차단.
+    """
+    if not isinstance(contract, dict):
+        return False, "🔒 CQ-08: Contract가 dict가 아닙니다."
+    _tcs = contract.get("test_cases_status", "not_generated")
+    _cases = contract.get("test_cases") or []
+    # not_generated + 케이스 없음 → 차단
+    if _tcs == "not_generated" and not _cases:
+        return False, ("🔒 CQ-08: Contract에 검증 케이스(test_cases)가 없습니다. "
+                      "최소 3건의 기대값 케이스와 tolerance를 등록하세요.")
+    # operator_confirmed인데 케이스가 없거나 3건 미만 → 차단
+    if _tcs == "operator_confirmed" and (not _cases or len(_cases) < 3):
+        return False, ("🔒 CQ-08: operator_confirmed 상태에는 검증 케이스가 "
+                      "최소 3건 필요합니다 (현재 %d건)." % len(_cases))
+    # test_cases가 있으면 최소 3건 + inputs/expected/tolerance 필수
+    if _cases:
+        if len(_cases) < 3:
+            return False, (f"🔒 CQ-08: 검증 케이스는 최소 3건이어야 합니다 "
+                          f"(현재 {len(_cases)}건).")
+        for i, tc in enumerate(_cases):
+            if not isinstance(tc, dict):
+                return False, f"🔒 CQ-08: 검증 케이스 #{i + 1}이 dict가 아닙니다."
+            if not tc.get("inputs"):
+                return False, f"🔒 CQ-08: 검증 케이스 #{i + 1}에 inputs가 없습니다."
+            if not tc.get("expected"):
+                return False, f"🔒 CQ-08: 검증 케이스 #{i + 1}에 expected가 없습니다."
+            has_tol = ("tolerance" in tc
+                       or any(str(k).startswith("tolerance_") for k in tc))
+            if not has_tol:
+                return False, (f"🔒 CQ-08: 검증 케이스 #{i + 1}에 tolerance가 없습니다.")
+    return True, ""
+
+
 def save_app(cfg: dict, app: dict, site_id: str = "", slug: str = None) -> tuple:
     """생성 결과를 calculators + app_templates 시트에 저장(Repository 경유).
     slug: 신규 계산기의 영문 식별자(폴더/URL/내부참조). 미지정 시 _slug(name)로 폴백(하위호환).
@@ -2129,6 +2180,16 @@ def _save_app_locked(cfg: dict, app: dict, site_id: str = "", slug: str = None) 
         return False, f"중복 슬러그: '{new_slug}' 이미 등록됨 (DB)"
     if _v3_has_slug:
         return False, f"중복 슬러그: '{new_slug}' 이미 v3 Registry에 존재"
+
+    # ── CQ-08: 신규 계산기 필수 명세·테스트 정책 Hard Gate (Mode B) ────────
+    # Contract 기반 신규 계산기는 검증 케이스(test_cases)가 필수다.
+    # Mode A(Contract 없음)는 test_cases를 생성하지 않으므로 이 게이트를 적용하지
+    # 않는다(CQ-19에서 Mode A test_cases 생성을 다룬다).
+    _contract_cq08 = app.get("_contract")
+    if _contract_cq08:
+        _ok8, _msg8 = validate_calculator_cq08(_contract_cq08)
+        if not _ok8:
+            return False, _msg8
 
     # ── STEP42: input_schema/output_schema 값 검증(Hard Gate) ──────────────
     # STEP41에서 확인된 공백 보완 — validate_formula()는 변수명(키)만 검증하고

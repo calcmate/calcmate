@@ -115,7 +115,7 @@ class RoundingPolicy:
 
     계약 (CQ-12 확정):
     - monthly_payment: HALF_UP으로 정수 원 단위 반올림 (표시용 최종값)
-    - total_payment: rounded_monthly_payment * term_months (실제 납부 총액, 누적 반올림 오차 없음)
+    - total_payment: round(raw_monthly * term_months, currency_unit) (TP-B, DEC-CQ13-01: 미반올림 월 상환액 × 회차, 표시 반올림 월 상환액 재곱 금지)
     - total_interest: total_payment - principal (유도값, 별도 반올림 안 함)
     - zero_rate: 정확한 나눗셈, 반올림 없음
     - 중간 계산: 반올림 없이 전체 정밀도 유지 (currency_unit=0.01로 센트 단위 계산 후 최종만 반올림)

@@ -12,6 +12,7 @@
 app_generator / calculator_pipeline / publish_quality 세 로더가 이 함수에 위임(단일 소스).
 """
 from pathlib import Path
+from datetime import date
 import copy
 
 _BASE = Path(__file__).resolve().parent.parent
@@ -177,6 +178,114 @@ def load_legal_master(force: bool = False) -> dict:
     return _lm_cache
 
 
+def _as_date(value) -> date | None:
+    if value is None:
+        return None
+    if isinstance(value, date):
+        return value
+    try:
+        return date.fromisoformat(str(value))
+    except (ValueError, TypeError):
+        return None
+
+
+def legal_basis_effective(entity, as_of=None) -> tuple[bool, str]:
+    """CQ-13: (effective, reason). expired / not_yet_effective / effective."""
+    if not isinstance(entity, dict):
+        return False, "not_a_dict"
+    if as_of is None:
+        as_of = date.today()
+    elif not isinstance(as_of, date):
+        as_of = _as_date(as_of)
+        if as_of is None:
+            raise ValueError(f"invalid as_of")
+    eff_from = _as_date(entity.get("effective_from"))
+    eff_to = _as_date(entity.get("effective_to"))
+    if eff_from is not None and as_of < eff_from:
+        return False, "not_yet_effective"
+    if eff_to is not None and as_of > eff_to:
+        return False, "expired"
+    return True, "effective"
+
+
+def validate_legal_master_schema(force: bool = False) -> list[str]:
+    """CQ-13: legal_master 스키마 검증. 오류 메시지 목록 반환(비어 있으면 통과)."""
+    errors = []
+    master = load_legal_master(force=force)
+    for eid, ent in (master or {}).items():
+        if not isinstance(ent, dict):
+            errors.append(f"{eid}: not a dict")
+            continue
+        # effective_from: ISO date or None
+        ef = ent.get("effective_from")
+        if ef is not None:
+            if _as_date(ef) is None:
+                errors.append(f"{eid}: invalid effective_from {ef!r}")
+        # effective_to: ISO date or None
+        et = ent.get("effective_to")
+        if et is not None:
+            if _as_date(et) is None:
+                errors.append(f"{eid}: invalid effective_to {et!r}")
+            elif _as_date(ef) is not None and _as_date(et) < _as_date(ef):
+                errors.append(f"{eid}: effective_to before effective_from")
+        # version: non-empty string
+        v = ent.get("version")
+        if not isinstance(v, str) or not v.strip():
+            errors.append(f"{eid}: missing/invalid version")
+        # required base fields: law is required; article may be null (composite refs)
+        if not ent.get("law"):
+            errors.append(f"{eid}: missing law")
+    return errors
+
+
+def validate_legal_master_schema(force: bool = False) -> list[str]:
+    """CQ-13: legal_master 스키마 검증. 오류 메시지 목록 반환(비어 있으면 통과)."""
+    errors = []
+    master = load_legal_master(force=force)
+    for eid, ent in (master or {}).items():
+        if not isinstance(ent, dict):
+            errors.append(f"{eid}: not a dict")
+            continue
+        # effective_from: ISO date or None
+        ef = ent.get("effective_from")
+        if ef is not None:
+            if _as_date(ef) is None:
+                errors.append(f"{eid}: invalid effective_from {ef!r}")
+        # effective_to: ISO date or None
+        et = ent.get("effective_to")
+        if et is not None:
+            if _as_date(et) is None:
+                errors.append(f"{eid}: invalid effective_to {et!r}")
+            elif _as_date(ef) is not None and _as_date(et) < _as_date(ef):
+                errors.append(f"{eid}: effective_to before effective_from")
+        # version: non-empty string
+        v = ent.get("version")
+        if not isinstance(v, str) or not v.strip():
+            errors.append(f"{eid}: missing/invalid version")
+        # required base fields: law is required; article may be null (composite refs)
+        if not ent.get("law"):
+            errors.append(f"{eid}: missing law")
+    return errors
+
+
+def expired_legal_bases(as_of=None, force: bool = False) -> list[tuple[str, str]]:
+    """CQ-13: as_of 기준 만료된 legal_master 엔티티 (entity_id, reason) 목록."""
+    if as_of is None:
+        as_of = date.today()
+    elif not isinstance(as_of, date):
+        as_of = _as_date(as_of)
+        if as_of is None:
+            raise ValueError(f"invalid as_of")
+    out = []
+    for eid, ent in (load_legal_master(force=force) or {}).items():
+        if not isinstance(ent, dict):
+            continue
+        ok, reason = legal_basis_effective(ent, as_of)
+        if not ok and reason == "expired":
+            out.append((eid, reason))
+    return out
+
+
 def load_registry_v3(force: bool = False) -> dict:
     """slug → 계산기필드(+legal_refs) dict. registry/*.yaml merge. 캐시(파일 추가·삭제·변경 시 재로딩 — P0-3)."""
     global _reg_cache, _reg_fp
@@ -265,6 +374,12 @@ def evaluate_legal_requirement(entry: dict, force: bool = False) -> tuple[bool, 
         missing = [r for r in refs if not isinstance(r, str) or r not in master]
         if missing:
             return False, f"legal_requirement=REQUIRED이나 legal_master에 없는 legal_refs: {missing}"
+        # CQ-13: 만료된 근거는 차단
+        expired = [r for r in refs if isinstance(r, str) and r in master
+                   and not legal_basis_effective(master.get(r))[0]
+                   and legal_basis_effective(master.get(r))[1] == "expired"]
+        if expired:
+            return False, f"legal_requirement=REQUIRED이나 만료된 legal_refs: {expired}"
         return True, f"legal_requirement=REQUIRED (legal_refs {len(refs)}개 확인)"
     if value == "REVIEW":
         return False, "legal_requirement=REVIEW — 법률 분류 검토가 완료되지 않았습니다"
@@ -288,6 +403,15 @@ def legal_gate(slug: str, gate: str, force: bool = False) -> tuple[bool, str, bo
                    and not (lb.get("law") or lb.get("article") or lb.get("authority")))
     else:
         blocked = bool(lb.get("needs_human_legal"))
+    # CQ-13: legacy path도 만료된 근거 차단
+    v3_entry = (load_registry_v3(force=True) if force else load_registry_v3()).get(slug) or {}
+    for ref in (v3_entry.get("legal_refs") or []):
+        master = load_legal_master(force=True) if force else load_legal_master()
+        ent = master.get(ref) if isinstance(master, dict) else None
+        if isinstance(ent, dict) and not legal_basis_effective(ent)[0] \
+                and legal_basis_effective(ent)[1] == "expired":
+            blocked = True
+            break
     return (not blocked), ("needs_human_legal" if blocked else "legacy"), False
 
 

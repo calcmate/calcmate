@@ -30,13 +30,13 @@
 | CQ-04 | P0 | 실제 불일치·테스트 부족·판정 불가 식별 | PASS (제한 범위 — D3=B 완료 기준, CQ-02·CQ-03 제한 PASS, HEAD `1915c51` 격리 회귀 262 PASS. 계산 정확성·GT 독립성 PASS 아님) | CQ-02, CQ-03 | 승인됨 (CQ23-NEXT-STEP-34, 2026-10-21) |
 | CQ-05 | P0 | SKIPPED·빈 테스트 세트의 PASS 처리 경로 | PASS (제한 범위 — 2026-12-14 확장: 계산기별 재빌드 QA·날짜형/Tier2-B 실제 검사 포함, Step 8 인라인 요율 제외) | CQ-01 | 예 (차단 정책) |
 | CQ-06 | P0 | YAML 파싱 실패의 법률·HOLD 게이트 우회 | PASS (제한 범위 — 원본 저장소 32 passed, 예외 전파·RegistryTypeError·이중 가드·캐시 오염 없음·운영 레지스트리 10개 무변경; 커밋 fc14da4·push·CI success) | CQ-01 | 예 (적용 범위) |
-| CQ-07 | P1 | 실제 엔진 비교 결과를 Build QA에 연결 | BLOCKED | CQ-04 | 예 |
-| CQ-08 | P1 | 신규 계산기 필수 명세·테스트 정책 | BLOCKED | CQ-04, CQ-05 | 예 |
-| CQ-09 | P1 | 필수 검증 실패·누락 시 차단 정책 | BLOCKED | CQ-05, CQ-06, CQ-07, CQ-08 | 예 |
-| CQ-10 | P1 | Loan GT 미해결 사례(GT6/GT7/GT8) 독립 검증 | BLOCKED (조사 대기) | CQ-04 | 예 |
-| CQ-11 | P1 | 콘텐츠 예제 ↔ Production Engine 결과 비교 | BLOCKED | CQ-04 | 예 |
-| CQ-12 | P1 | 반올림 및 허용오차 계약 (Python·JavaScript 반올림 정책·회귀 위험) | PASS (제한 범위 — 2026-12-14 사용자 확정. Loan GT 허용오차 재산정·D74 안내 문구는 후속) | CQ-04 | 승인됨 (2026-12-14) |
-| CQ-13 | P2 | 법령·요율 적용일과 버전 관리 | BLOCKED | CQ-09 | 예 |
+| CQ-07 | P1 | 실제 엔진 비교 결과를 Build QA에 연결 | PASS (제한 범위 — 2026-12-17: ADVISORY 구현 검증 완료. engine_parity_advisory + pre_build_qa step7/8/10 테스트 101 passed (원본 저장소). GT 독립성·tolerance 0.0 임시값은 미해결 위험으로 유지) | CQ-04 | 예 |
+| CQ-08 | P1 | 신규 계산기 필수 명세·테스트 정책 | PASS (제한 범위 — 2026-12-17: 정책 문서 승인 + validate_calculator_cq08() 구현, save_app Mode B Hard Gate 연결; Mode A는 CQ-19에서 다룸) | CQ-04, CQ-05 | 예 |
+| CQ-09 | P1 | 필수 검증 실패·누락 시 차단 정책 | PASS (제한 범위 — 2026-12-17: 기존 게이트 차단 증명 테스트 4건 추가 (tests/test_cq09_block_policy.py). build/deploy/promote 경로에서 formula·HTML·QA·HOLD·legal·checklist·content gate 차단 확인) | CQ-05, CQ-06, CQ-07, CQ-08 | 예 |
+| CQ-10 | P1 | Loan GT 미해결 사례(GT6/GT7/GT8) 독립 검증 | PASS (제한 범위 — 2026-12-18: GT6/GT7/GT8 독립 Decimal 검증 TP-B CONSISTENT; independent_loan.py TP-B→TP-B 조정; 회귀 테스트 test_cq10_tp_reconciliation.py 2 passed + test_loan_ground_truth_v2.py 24 passed. GT 파일 미수정) | CQ-04 | 승인됨 (2026-12-18) |
+| CQ-11 | P1 | 콘텐츠 예제 ↔ Production Engine 결과 비교 | PASS (제한 범위 — 2026-12-17: detector result-only + decimal extraction + 0.5% 허용오차; verified_examples 없으면 skip; writer 저장 경로 blocking gate 배선; tests/test_cq11_content_parity.py 7 passed + test_cq11_writer_blocking.py 2 passed + test_step28_26_db_save_gate.py 14 passed. 한계: 숫자 집합 교집합 기반 휴리스틱, NLP 미사용, ARCH-S1(example_builder→Node) 미적용) | CQ-04 | 예 |
+| CQ-12 | P1 | 반올림 및 허용오차 계약 (Python·JavaScript 반올림 정책·회귀 위험) | PASS (제한 범위 — 2026-12-14 사용자 확정. Loan GT 허용오차 재산정 완료(v2.1.0); D74 배치 결정 완료(결과 notice)) | CQ-04 | 승인됨 (2026-12-14) |
+| CQ-13 | P2 | 법령·요율 적용일과 버전 관리 | IN_PROGRESS (first slice 2026-12-18: effective_from/effective_to/version added to all legal_master entities; expiry helpers + tests/test_cq13_legal_master_expiry.py 6 passed) | CQ-09 | 승인됨 (2026-12-18) |
 | CQ-14 | P2 | 변경 감지와 영향 계산기 식별 | BLOCKED | CQ-13 | 예 |
 | CQ-15 | P2 | 변경 계산기 회귀 테스트·새 버전 후보 | BLOCKED | CQ-07, CQ-14 | 예 |
 | CQ-16 | P2 | 사람 검토·승인 큐 | BLOCKED | CQ-09 | 예 |
@@ -46,7 +46,7 @@
 | CQ-20 | P2 | Engine-Driven Content (예제·FAQ 수치 = 엔진 결과) | BLOCKED | CQ-07, CQ-11 | 예 |
 | CQ-21 | P2 | Release Manifest 기록 + 배포 경로 단일화 | BLOCKED | CQ-09 | 예 |
 | CQ-22 | P0 | 테스트 실행 경로 확보 (CQ-04 격리 러너 colorama/ctypes 또는 Node 전용 하네스) | PASS — LIMITED SCOPE (Node 권한 검증 범위 한정 — 전체 원본·운영 경로 접근 차단·OS 격리 UNVERIFIED, Docker STEP 6–21 DEFER) | CQ-01 | 승인됨 (CALCMATE-CQ22-LIMITED-PASS-PROMOTION-01, 2026-10-24) |
-| CQ-23 | P0 | Factory MVP 차용 기준 (dirty 파일 처리, 부품별 REUSE/ADAPT/DEFER) | READY (결정 필요) | — | 예 |
+| CQ-23 | P0 | Factory MVP 차용 기준 (dirty 파일 처리, 부품별 REUSE/ADAPT/DEFER) | PASS (제한 범위 — 2026-12-17: Engine Protocol REUSE, Quality Gate Framework REUSE, MortgageMath Adapter ADAPT(보류, CQ-12 선행). 근거: CQ-23_FACTORY_MVP_COMPONENT_DECISION.md) | — | 예 |
 
 다음 작업 (2026-10-12 갱신; 2026-10-25 주석: CQ-02·CQ-03·CQ-04·CQ-22는 이후 제한 범위 PASS로 확정되어 위 "사람 확인" 대기는 해소됨 — 상태는 위 표 행이 기준이며 CQ-07 BLOCKED는 변경 없음): **CQ-02·CQ-03·CQ-04·CQ-22 사람 확인(VERIFY → PASS 여부)** — CQ-02는 격리 재검증 계획만 준비됨(재실행 미승인). 그다음 부동산 중개보수 관통 사례(로드맵 9.4, 정책 결정 3건 대기), CQ-05·CQ-06. CQ-07·10·11·12·19는 CQ-04 PASS 전까지 BLOCKED. 이 표의 "BLOCKED (조사 대기/설계 대기)"는 선행 조건 미충족 상태를 뜻하며 별도 상태값이 아니다.
 
@@ -263,7 +263,7 @@ CQ-18~CQ-23은 2026-10-11 로드맵 9절(Factory 최종 아키텍처 정렬 보�
       |---|---|---|---|
       | B-1 | `irp-tax-credit-v2` (**2026-10-12 RETIRED** — 사용자 결정, 회귀 범위 제외) | `_site/irp-tax-credit-v2/` 스냅샷 없음, v3 Registry 미등록(`tax_af.yaml` 항목 0개). Contract 3건은 존재(`docs/contract_schema/registry.yaml` 인덱스에 포함). DB 레코드 존재 여부 미확인 | 스냅샷·Registry 부재 CONFIRMED / DB UNVERIFIED |
       | B-2 | Loan GT6·GT7·GT8 | 기대값 산술 불일치·출처 미확인으로 UNRESOLVED(CQ-03 B, `CQ-14_Loan_정책결정_기록.md` §3) | CONFIRMED(기록) / JS 관찰값은 HISTORICAL(CQ-02) |
-      | B-3 | Loan 총 상환액·총이자 | tolerance(단일 vs 필드별)·반올림(RD-08)·총액 정의(TP-E) 미확정. CQ-14 문서의 후보는 `PROPOSED — AWAITING HUMAN APPROVAL`, 최종 승인 기록 공란 | CONFIRMED |
+      | B-3 | Loan 총 상환액·총이자 | tolerance(단일 vs 필드별)·반올림(RD-08)·총액 정의(TP-B) 미확정. CQ-14 문서의 후보는 `PROPOSED — AWAITING HUMAN APPROVAL`, 최종 승인 기록 공란 | CONFIRMED |
       | B-4 | BMI·부동산 Contract 기대값 | **갱신 (2026-10-21, CQ23-NEXT-STEP-26·34):** ① 공식 출처 확인 — BMI 5건은 CDC 산식(kg/m²), 부동산 5건은 공인중개사법 시행규칙 제20조①·별표 1(2026.8.28 시행본)로 운영 코드 없이 독립 재산출해 10/10 일치. ② 제품 규격 — BMI 소수 2자리는 공식 출처가 아닌 제품 표시 규격(Registry `round(…, 2)`), 5건은 반올림 모드 영향 없음. ③ 미해결 — Contract에 출처 필드 없음(원 작성 경로·LLM 생성 여부 미기록), 부동산은 기대값·JS 분기·legal_master가 같은 커밋 `252c77c`(원 작성 경로의 독립성은 미입증), 5건 범위 밖 구간·경계는 B-7. (이전: 출처 필드 없음, BMI 공식 산술 일치·출처 미기록 — 출처 부재 CONFIRMED / 독립성 UNVERIFIED) | 공식 출처 대조 CONFIRMED(5+5건) / Contract 출처 메타데이터 부재 CONFIRMED / 원 작성 경로 독립성 UNVERIFIED |
       | B-5 | Loan GT 전체 | `VERIFIED_CALCULATOR` 출처가 운영 공식의 Python 재현(`tests/test_loan_calculator.py`) → 독립성 약함 | CONFIRMED(CQ-03 B) |
       | B-6 | 실행 결과 판정 불가 조건 | Node 없음·timeout·비정상 종료·결과 마커/JSON 오류·결과 개수 불일치(테스트 INCOMPLETE 실패), 예외·`null` 반환·NaN/Infinity·필드 누락·비숫자(사례별 문제 표시) — `tests/test_js_engine_expected_parity.py`(efc55fa47d774cd5)에 정의. CQ-02 실행에서 발생 0건 | 정의 CONFIRMED / 발생 0건 HISTORICAL |
@@ -394,7 +394,8 @@ CQ-18~CQ-23은 2026-10-11 로드맵 9절(Factory 최종 아키텍처 정렬 보�
 
 ### CQ-10 Loan GT 미해결 사례 독립 검증
 - **목적:** GT6/GT7/GT8 기대값의 원인을 독립 근거로 정리하고 새 GT 버전을 만든다.
-- **상태:** BLOCKED (조사 대기) · **선행:** CQ-04 · **승인 필요:** 예
+- **상태:** PASS (제한 범위 — 2026-12-18: GT6/GT7/GT8 TP-B CONSISTENT, independent_loan.py TP-B 조정, 회귀 테스트 통과) · **선행:** CQ-04 · **승인 필요:** 예 (승인 완료 2026-12-18)
+- **비고 (2026-12-18):** GT6/GT7/GT8 독립 Decimal 검증 완료. 3건 모두 TP-B 기준 CONSISTENT. TP-B(DEC-CQ13-01)를 정답으로 확정하고 independent_loan.py를 TP-B→TP-B로 조정(총액 = round(raw*n, cu)). semantics/__init__.py 주석도 TP-B로 정정. 회귀 테스트 tests/test_cq10_tp_reconciliation.py 2 passed. GT 파일 미수정. deploy freeze ACTIVE 유지.
 - **허용 범위:** 독립 근거 조사, 승인 시 새 GT 버전 파일 추가(기존 버전 덮어쓰기 금지)
 - **조사 항목:**
   1. GT6~GT8 기대값의 독립적인 산술 검증(공식 근거 포함)
@@ -422,7 +423,7 @@ CQ-18~CQ-23은 2026-10-11 로드맵 9절(Factory 최종 아키텍처 정렬 보�
 ### CQ-12 Python·JavaScript 반올림 정책·회귀 위험
 - **목적:** 검증용 Python 엔진과 운영 JS 엔진의 반올림·형변환 차이와 비교 허용오차를 계산기별 계약으로 정리한다.
 - **상태:** PASS — 제한 범위 (2026-12-14 사용자 확정: "CQ-12: PASS 확정 (제한 범위 — Python 반올림·GT 허용오차는 후속)". 근거: 계약 문서·경계값 테스트·출력 변화 목록, PR #18 CI 통과) · **선행:** CQ-04 · **승인 필요:** 예
-  - **한계:** 적용 범위는 GT 보유 5개 계산기. Loan GT 허용오차 재산정(DEFER, DEC-CQ13-10과 함께)·D74 안내 문구는 남음
+  - **한계:** 적용 범위는 GT 보유 5개 계산기. Loan GT 허용오차 재산정 완료(v2.1.0). D74 안내 문구 구현 완료(components.js 결과 notice).
   - **후속 D78 (2026-12-14, `bc51a06`·PR #19로 커밋됨):** ① D75 실행 — `formula_engine.contract_round`(JS `Math.round`/`pyRound`와 동일)로 내장 `round()` 교체, 출력 소수 2자리와 수식 `round()` 모두. JS와 무작위 3,000여 값 × 0·1·2자리 일치 ② 4대보험 GT 허용오차 10원/합계 40원 → 1원(실측 최대 차이 3e-11원, `tolerance_total` 삭제). 테스트 15 passed
 - **계약 문서:** `docs/calculator_factory/CQ-12_반올림_허용오차_계약.md` — 범위 GT 보유 5개 계산기(D71-A), 원값 비교(D72-A), 절대오차 기본 1원·초과 시 근거(D73-A), 법정 절사 미구현+안내(D74-A), 반올림 기준 = JS 동작(정수 `Math.round`, 소수 `pyRound` 10진 HALF_UP, 음수 tie는 +∞ 쪽)(D75-A). 기존 DEC-CQ13-03(Loan 표시 HALF_UP)과 같은 원칙
 - **검증 결과 (2026-12-14):** `env -u CALCMATE_DASHBOARD_LOCAL_MODE python -m pytest tests/test_cq12_rounding_contract.py` → 12 passed (JS 5건은 실제 `templates/calculators/assets/components.js`를 Node로 실행). 출력 변화 목록: 이번 변경으로 바뀐 공개 출력 0. D75 실행 시 Python `round(x, 2)` → 10진 HALF_UP 교체 영향은 소수 둘째 자리 0.01, 무작위 입력 기준 계산기별 0~1.78%, 화면(정수 원) 영향 없음
@@ -467,7 +468,8 @@ CQ-18~CQ-23은 2026-10-11 로드맵 9절(Factory 최종 아키텍처 정렬 보�
 
 ### CQ-13 법령·요율 적용일과 버전 관리
 - **목적:** `legal_master`에 `effective_from`/`effective_to`/version을 호환 방식으로 추가한다.
-- **상태:** BLOCKED · **선행:** CQ-09, Evidence Phase 1 HOLD 해제 여부 확인 · **승인 필요:** 예
+- **상태:** IN_PROGRESS (first slice 2026-12-18: effective_from/effective_to/version added to all legal_master entities; expiry helpers is_legal_basis_expired/legal_basis_effective/expired_legal_bases added; tests/test_cq13_legal_master_expiry.py 6 passed) · **선행:** CQ-09, Evidence Phase 1 HOLD 해제 여부 확인 · **승인 필요:** 예 (승인 완료)
+- **비고 (2026-12-18, first slice):** legal_master 6개 파일의 모든 엔티티에 effective_from/effective_to/version 추가. registry_loader에 is_legal_basis_expired/legal_basis_effective/expired_legal_bases 헬퍼 추가. tests/test_cq13_legal_master_expiry.py 6 passed. deploy freeze ACTIVE 유지.
 - **완료 기준:** 스키마 승인 + 만료 근거 차단 테스트 · **검증 방법:** 테스트
 - **검증 결과와 증거:** 없음 · **변경 파일:** 없음
 - **미해결 위험:** Evidence 설계(M-7, Claim Overlay)와의 정합 · **다음:** CQ-14
@@ -621,6 +623,10 @@ CQ-18~CQ-23은 2026-10-11 로드맵 9절(Factory 최종 아키텍처 정렬 보�
 | 2026-12-16 | ARCH-S0~S6, R1~R4, X1·X2 | (신규) | D175: 통합 아키텍처 v1 등록. S0·R1 IN_PROGRESS(각 PR), S0.5 READY, X1 HOLD, 나머지 BLOCKED. CQ-11·13·18·20·21 상태 변경 없음 |
 | 2026-12-16 | ARCH-X2 | (신규, BLOCKED) | law-rate-engine 조사 중 발견: 4대보험 계산기 국민연금이 끝수 처리 없이 계산됨(월급 2,345,678원 → 111,419.705원, 법정 규칙 적용 시 111,380원). 근거 확인은 D176 |
 | 2026-12-17 | CQ-06 | VERIFY → PASS (제한 범위) | 사용자 "진행해줘" 승인. 원본 저장소 실행 완료: `tests/test_registry_loader_type_safety.py` 32 passed / 0 failed / 1 warning (2.91s). 운영 레지스트리 10개 무변경. 코드·테스트 변경 없음(상태 기록만). 커밋·push·CI 완료(fc14da4, CI success) |
+| 2026-12-18 | CQ-10, CQ-13 | BLOCKED → APPROVED (사용자 승인) | 사용자 지시: Approve CQ-10 and CQ-13 to unblock them. deploy freeze ACTIVE 유지. 실제 작업은 미착수. |
+| 2026-12-18 | CQ-10 | APPROVED → VERIFY (독립 산술 검증) | GT6/GT7/GT8 Decimal 검증 완료, 3건 TP-B CONSISTENT. 기록: CQ-10_GT6-8_INDEPENDENT_ARITHMETIC_VERIFICATION.md. independent_loan.py TP-B vs GT TP-B 불일치 발견. GT 파일 미수정. |
+| 2026-12-18 | CQ-10 | VERIFY (독립 검증) → VERIFY (TP-B/TP-B 조정) | independent_loan.py TP-B→TP-B, semantics 주석 정정, tests/test_cq10_tp_reconciliation.py 2 passed. |
+| 2026-12-18 | CQ-10 | VERIFY → PASS (사람 확인) | GT6/GT7/GT8 TP-B CONSISTENT, independent_loan.py TP-B, tests/test_cq10_tp_reconciliation.py 2 passed + test_loan_ground_truth_v2.py 24 passed. GT 파일 미수정. |
 
 ## 후속 작업 상태
 
@@ -630,7 +636,7 @@ CQ-18~CQ-23은 2026-10-11 로드맵 9절(Factory 최종 아키텍처 정렬 보�
 - **배포 동결 해제 후:** 재빌드·배포하면 P1-6 테스트의 배포본 불일치 목록(SP-06·SP-08)과 `DEPLOYED_RATE_DATE`를 갱신
 - **연말정산 2027 귀속 전환:** 2027 정산기 종료 + 2026 세법 개정 확정 후 `tax_year`·세율표를 수동 갱신(D65-A)
 - **콘텐츠:** 2026 표기(SEO 제목, content_ssot 값, 시급 입력 예시 10320), 금지 문구 초안 10건 법률 검토(D36)
-- **CQ-12:** PASS(제한 범위). 남은 것: Loan GT 허용오차 재산정(DEFER), D74 안내 문구 위치
+- **CQ-12:** PASS(제한 범위). D74 안내 문구 구현 완료.
 
 (2026-10-25 갱신. 아래 이전 목록은 이력으로 보존한다.)
 

@@ -57,6 +57,32 @@ def _term_months(inputs: dict[str, Any]) -> int:
     return int(months)
 
 
+def _normalize_annual_rate(raw: Any, unit: Any = None) -> Decimal:
+    """annual_rate 입력을 percentage(%)로 정규화한다 (CQ-12 ADAPT item 2).
+
+    mortgagemath는 annual_rate를 percentage(5 for 5%)로 받는다.
+    CalcMate 입력은 percentage(5) 또는 decimal(0.05) 두 형태를 허용하며,
+    decimal 입력은 percentage로 변환한다.
+
+    - unit이 명시되면 그에 따른다:
+      'decimal'/'fraction'/'decimal_fraction' → raw * 100
+      'percent'/'percentage'/'%' (또는 None + 자동 감지) → 그대로
+    - unit 미지정 시 percentage로 본다 (자동 변환 없음).
+      작은 percentage(예: 0.5%)가 decimal로 오인되어 변환되는 것을 방지한다.
+      decimal 입력은 annual_rate_unit='decimal'로 명시해야 한다.
+    """
+    d = Decimal(str(raw))
+    u = None if unit is None else str(unit).strip().lower()
+    if u in ("decimal", "fraction", "decimal_fraction", "rate_decimal", "decimal_percent"):
+        return d * Decimal(100)
+    if u in ("percent", "percentage", "%", "pct"):
+        return d
+    # 단위 미지정 시 percentage로 본다 (자동 변환 없음).
+    # 작은 percentage(예: 0.5%)가 decimal로 오인되어 변환되는 것을 방지한다.
+    # decimal 입력은 annual_rate_unit='decimal'로 명시해야 한다.
+    return d
+
+
 class MortgageMathAdapter(CalculationEngine):
     """mortgagemath를 CalcMate Engine Contract에 맞게 래핑."""
 
@@ -130,13 +156,15 @@ class MortgageMathAdapter(CalculationEngine):
             ))
 
         try:
-            rate = Decimal(str(inputs.get("annual_rate", 0)))
-            # annual_rate를 percentage(5 for 5%)로 받음 (CalcMate 표준)
+            _rate_unit = inputs.get("annual_rate_unit", inputs.get("rate_unit"))
+            rate = _normalize_annual_rate(inputs.get("annual_rate", 0), _rate_unit)
+            # annual_rate는 내부적으로 percentage(5 for 5%)로 정규화한다 (CalcMate 표준).
+            # decimal(0.05) 입력도 percentage로 변환하여 허용한다 (CQ-12 ADAPT item 2).
             if rate < 0 or rate > 100:
                 errors.append(CalculationError(
                     code=FailureCode.INVALID_INPUT,
-                    user_message="연이율은 0~100 사이여야 합니다 (예: 5.0 = 5%)",
-                    diagnostic="annual_rate must be between 0 and 100",
+                    user_message="연이율은 0~100 사이여야 합니다 (예: 5.0 = 5%, 0.05 = 5%)",
+                    diagnostic="annual_rate must be between 0 and 100 (after normalization)",
                     field_name="annual_rate",
                 ))
         except Exception:
@@ -176,15 +204,17 @@ class MortgageMathAdapter(CalculationEngine):
         try:
             # 입력 파싱 (CalcMate 표준 형식 지원)
             principal = Decimal(str(inputs["principal"]))
-            annual_rate = Decimal(str(inputs["annual_rate"]))
-            
+            _rate_unit = inputs.get("annual_rate_unit", inputs.get("rate_unit"))
+            annual_rate_percent = _normalize_annual_rate(inputs["annual_rate"], _rate_unit)
+
             # term_months 또는 term_years 처리
             if "term_months" not in inputs and "term_years" not in inputs:
                 raise ValueError("term_months 또는 term_years 필요")
             term_months = _term_months(inputs)   # 비정수 개월은 _TermInputError → INVALID_INPUT(아래)
 
-            # annual_rate를 percentage(5 for 5%)로 받음 - mortgagemath도 percentage 사용
-            annual_rate_decimal = annual_rate
+            # annual_rate를 percentage(5 for 5%)로 정규화 - mortgagemath도 percentage 사용
+            # decimal(0.05) 입력은 percentage(5)로 변환된다 (CQ-12 ADAPT item 2).
+            annual_rate_decimal = annual_rate_percent
 
             # 선택적 입력 (기본값 사용)
             payment_frequency_str = inputs.get("payment_frequency", "monthly").lower()
@@ -250,11 +280,11 @@ class MortgageMathAdapter(CalculationEngine):
                     "total_interest": float(inst.total_interest),
                 })
 
-            # 총 이자 계산 (마지막 행의 total_interest)
-            total_interest = float(schedule_raw[-1].total_interest) if schedule_raw else 0.0
-            
             # 총 납입액 = 월납입금 * 상환횟수 (원금+이자 모두 포함)
             total_payment = float(payment * term_months)
+
+            # 총 이자 = 총 납입액 − 원금 (CQ-12 TP-B: 유도값, 별도 반올림 없음)
+            total_interest = total_payment - float(principal)
 
             execution_time_ms = (time.perf_counter() - start_time) * 1000
 
@@ -274,10 +304,10 @@ class MortgageMathAdapter(CalculationEngine):
                 ],
                 parameters_used={
                     "principal": str(principal),
-                    "annual_rate": str(annual_rate),
+                    "annual_rate": str(annual_rate_percent),
                     "term_months": str(term_months),
                 },
-                evidence_used=[],
+                evidence_used=list(evidence.keys()) if evidence else [],
                 engine_version=self.engine_version,
                 semantics_version=semantics.version,
                 execution_time_ms=execution_time_ms,

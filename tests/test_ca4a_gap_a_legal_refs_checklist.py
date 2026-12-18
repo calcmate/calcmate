@@ -42,6 +42,11 @@ def _contract(legal_refs=None, formula_status="operator_confirmed"):
         formula="avg_monthly_wage * (total_days / 365) * 30",
         formula_status=formula_status,
         scope_exclusions=["근로기준법 제34조"],
+        test_cases=[
+            {"inputs": {"avg_monthly_wage": 3000000, "total_days": 365}, "expected": {"severance_pay": 3000000.0}, "tolerance": 0.01},
+            {"inputs": {"avg_monthly_wage": 2000000, "total_days": 180}, "expected": {"severance_pay": 986301.37}, "tolerance": 0.01},
+            {"inputs": {"avg_monthly_wage": 4000000, "total_days": 730}, "expected": {"severance_pay": 8000000.0}, "tolerance": 0.01},
+        ],
     )
 
 
