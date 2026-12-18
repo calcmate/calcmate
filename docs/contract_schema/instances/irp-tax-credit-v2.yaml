@@ -1,0 +1,44 @@
+slug: irp-tax-credit-v2
+name: IRP·연금저축 세액공제 모의계산기
+category: 세금/정부혜택
+tier: Tier1
+input_fields:
+- annual_income
+- pension_contribution
+- irp_contribution
+output_fields:
+- deductible_amount
+- estimated_tax_credit
+formula:
+  deductible_amount: min(min(pension_contribution, 6000000) + irp_contribution, 9000000)
+  estimated_tax_credit: min(min(pension_contribution, 6000000) + irp_contribution,
+    9000000) * (0.15 if annual_income <= 55000000 else 0.12)
+formula_status: operator_confirmed
+scope_exclusions: []
+test_cases:
+- input:
+    annual_income: 40000000
+    pension_contribution: 5000000
+    irp_contribution: 3000000
+  expected:
+    deductible_amount: 8000000
+    estimated_tax_credit: 1200000
+- input:
+    annual_income: 30000000
+    pension_contribution: 7000000
+    irp_contribution: 0
+  expected:
+    deductible_amount: 6000000
+    estimated_tax_credit: 900000
+- input:
+    annual_income: 60000000
+    pension_contribution: 6000000
+    irp_contribution: 3000000
+  expected:
+    deductible_amount: 9000000
+    estimated_tax_credit: 1080000
+test_cases_status: operator_confirmed
+desc: 연금저축과 IRP 납입액, 연간 총급여를 입력하면 세액공제 대상 금액과 예상 절세액을 계산합니다.
+legal_refs:
+- income_tax_act_137
+generated_at: '2026-09-07T08:42:21.505486+09:00'

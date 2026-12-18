@@ -1,0 +1,1269 @@
+{
+  "meta": {
+    "title": "CalcMate P0-B performance baseline",
+    "generated_at": "2026-12-16T15:24:48.146455",
+    "python_version": "3.12.7",
+    "node_version": "v24.17.0",
+    "os": "win32",
+    "db_adapter_config": "dual",
+    "repetitions_per_calculator": 5,
+    "calc_response_repetitions": 5,
+    "calculators_measured": 15,
+    "notes": {
+      "db_queries": "Count of adapter method invocations during build_calculator.",
+      "peak_memory_mb": "Peak working set (current, sampled every 50ms) during build, in MB.",
+      "calculation_response_time": "Node execution time of generated script.js computeResult with sample inputs."
+    }
+  },
+  "calculators": [
+    {
+      "slug": "annual-leave-allowance",
+      "name": "연차수당 계산기",
+      "repetitions": 5,
+      "build_time_s": {
+        "median": 2.4850481000030413,
+        "p95": 3.4610366999986577,
+        "min": 2.356548599957023,
+        "max": 3.5976640000008047,
+        "values": [
+          3.5977,
+          2.405,
+          2.9145,
+          2.485,
+          2.3565
+        ]
+      },
+      "node_subprocess": {
+        "count_per_build_median": 2.0,
+        "count_per_build_values": [
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total_time_s_median": 1.3484947999822907,
+        "total_time_s_values": [
+          1.2395,
+          1.3102,
+          1.9247,
+          1.4509,
+          1.3485
+        ]
+      },
+      "peak_memory_mb": {
+        "median": 54.97265625,
+        "max": 55.1953125,
+        "values": [
+          54.61,
+          54.96,
+          54.97,
+          55.2,
+          55.2
+        ]
+      },
+      "db_queries": {
+        "count_per_build_median": 1.0,
+        "count_per_build_values": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "total_time_s_median": 0.005818000005092472,
+        "total_time_s_values": [
+          0.0063,
+          0.0053,
+          0.0058,
+          0.0065,
+          0.0049
+        ]
+      },
+      "qa_time_s": {
+        "median": 0.7654161000391468,
+        "p95": 0.9407551800250076,
+        "values": [
+          0.9,
+          0.7654,
+          0.9509,
+          0.7508,
+          0.7204
+        ]
+      },
+      "calculation_response_time": {
+        "median_ms": 867.449,
+        "p95_ms": 1067.031,
+        "success": true,
+        "reason_if_unavailable": "",
+        "repetitions": 5
+      }
+    },
+    {
+      "slug": "annual-leave-remaining",
+      "name": "연차 잔여일 계산기",
+      "repetitions": 5,
+      "build_time_s": {
+        "median": 2.5354784000082873,
+        "p95": 2.5867070199805315,
+        "min": 2.2797136000008322,
+        "max": 2.590321799973026,
+        "values": [
+          2.2797,
+          2.5355,
+          2.5903,
+          2.5722,
+          2.4042
+        ]
+      },
+      "node_subprocess": {
+        "count_per_build_median": 2.0,
+        "count_per_build_values": [
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total_time_s_median": 1.2987699000514112,
+        "total_time_s_values": [
+          1.2583,
+          1.4073,
+          1.5045,
+          1.2906,
+          1.2988
+        ]
+      },
+      "peak_memory_mb": {
+        "median": 55.27734375,
+        "max": 55.29296875,
+        "values": [
+          55.27,
+          55.28,
+          55.28,
+          55.28,
+          55.29
+        ]
+      },
+      "db_queries": {
+        "count_per_build_median": 1.0,
+        "count_per_build_values": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "total_time_s_median": 0.005958300025667995,
+        "total_time_s_values": [
+          0.0246,
+          0.006,
+          0.0065,
+          0.006,
+          0.0059
+        ]
+      },
+      "qa_time_s": {
+        "median": 0.5574681999860331,
+        "p95": 0.7268773800344206,
+        "values": [
+          0.6616,
+          0.5316,
+          0.7432,
+          0.5575,
+          0.5522
+        ]
+      },
+      "calculation_response_time": {
+        "median_ms": 651.844,
+        "p95_ms": 694.907,
+        "success": true,
+        "reason_if_unavailable": "",
+        "repetitions": 5
+      }
+    },
+    {
+      "slug": "bmi-calculator",
+      "name": "BMI(체질량지수) 계산기",
+      "repetitions": 5,
+      "build_time_s": {
+        "median": 3.442920800007414,
+        "p95": 3.90928181996569,
+        "min": 3.3255573000060394,
+        "max": 3.955948399961926,
+        "values": [
+          3.4429,
+          3.7226,
+          3.3793,
+          3.9559,
+          3.3256
+        ]
+      },
+      "node_subprocess": {
+        "count_per_build_median": 3.0,
+        "count_per_build_values": [
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "total_time_s_median": 2.5243230999913067,
+        "total_time_s_values": [
+          2.5243,
+          2.6314,
+          2.3205,
+          2.8622,
+          2.3197
+        ]
+      },
+      "peak_memory_mb": {
+        "median": 55.3203125,
+        "max": 55.50390625,
+        "values": [
+          55.32,
+          55.4,
+          55.5,
+          55.27,
+          55.27
+        ]
+      },
+      "db_queries": {
+        "count_per_build_median": 1.0,
+        "count_per_build_values": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "total_time_s_median": 0.006709699984639883,
+        "total_time_s_values": [
+          0.0067,
+          0.0057,
+          0.0061,
+          0.0285,
+          0.0172
+        ]
+      },
+      "qa_time_s": {
+        "median": 0.9189041000208817,
+        "p95": 1.271735620032996,
+        "values": [
+          0.8074,
+          0.7377,
+          0.9451,
+          1.3534,
+          0.9189
+        ]
+      },
+      "calculation_response_time": {
+        "median_ms": 762.351,
+        "p95_ms": 934.296,
+        "success": true,
+        "reason_if_unavailable": "",
+        "repetitions": 5
+      }
+    },
+    {
+      "slug": "four-insurances",
+      "name": "4대보험 계산기",
+      "repetitions": 5,
+      "build_time_s": {
+        "median": 2.0266864000004716,
+        "p95": 2.7064456399879417,
+        "min": 1.8820703999954276,
+        "max": 2.836869499995373,
+        "values": [
+          2.8369,
+          1.976,
+          1.8821,
+          2.0267,
+          2.1848
+        ]
+      },
+      "node_subprocess": {
+        "count_per_build_median": 3.0,
+        "count_per_build_values": [
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "total_time_s_median": 1.4795499999891035,
+        "total_time_s_values": [
+          2.1336,
+          1.3124,
+          1.3072,
+          1.4795,
+          1.5488
+        ]
+      },
+      "peak_memory_mb": {
+        "median": 55.58984375,
+        "max": 55.58984375,
+        "values": [
+          55.33,
+          55.54,
+          55.59,
+          55.59,
+          55.59
+        ]
+      },
+      "db_queries": {
+        "count_per_build_median": 1.0,
+        "count_per_build_values": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "total_time_s_median": 0.006015899998601526,
+        "total_time_s_values": [
+          0.0062,
+          0.0059,
+          0.0073,
+          0.0059,
+          0.006
+        ]
+      },
+      "qa_time_s": {
+        "median": 1.1160816999617964,
+        "p95": 1.193264000013005,
+        "values": [
+          1.2118,
+          1.011,
+          0.9928,
+          1.1161,
+          1.1191
+        ]
+      },
+      "calculation_response_time": {
+        "median_ms": 484.718,
+        "p95_ms": 545.32,
+        "success": true,
+        "reason_if_unavailable": "",
+        "repetitions": 5
+      }
+    },
+    {
+      "slug": "freelancer-tax-3p3",
+      "name": "2026년 프리랜서 3.3% 원천징수 계산기",
+      "repetitions": 5,
+      "build_time_s": {
+        "median": 1.9891111999750137,
+        "p95": 2.275773039984051,
+        "min": 1.7434825000236742,
+        "max": 2.3207689999835566,
+        "values": [
+          1.7435,
+          1.9891,
+          2.3208,
+          1.952,
+          2.0958
+        ]
+      },
+      "node_subprocess": {
+        "count_per_build_median": 2.0,
+        "count_per_build_values": [
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total_time_s_median": 1.0087266999762505,
+        "total_time_s_values": [
+          0.9328,
+          1.0087,
+          1.3386,
+          0.9746,
+          1.0996
+        ]
+      },
+      "peak_memory_mb": {
+        "median": 55.58984375,
+        "max": 55.58984375,
+        "values": [
+          55.59,
+          55.59,
+          55.59,
+          55.59,
+          55.59
+        ]
+      },
+      "db_queries": {
+        "count_per_build_median": 1.0,
+        "count_per_build_values": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "total_time_s_median": 0.006209499959368259,
+        "total_time_s_values": [
+          0.0058,
+          0.0064,
+          0.0062,
+          0.0063,
+          0.0058
+        ]
+      },
+      "qa_time_s": {
+        "median": 0.5309761000098661,
+        "p95": 0.6749701800290495,
+        "values": [
+          0.53,
+          0.531,
+          0.7073,
+          0.5017,
+          0.5457
+        ]
+      },
+      "calculation_response_time": {
+        "median_ms": 504.841,
+        "p95_ms": 523.544,
+        "success": true,
+        "reason_if_unavailable": "",
+        "repetitions": 5
+      }
+    },
+    {
+      "slug": "jeonse-vs-monthly",
+      "name": "전세 vs 월세 비교 계산기",
+      "repetitions": 5,
+      "build_time_s": {
+        "median": 1.98700830002781,
+        "p95": 2.2411592799820936,
+        "min": 1.5600728000281379,
+        "max": 2.2956116999848746,
+        "values": [
+          1.5601,
+          2.2956,
+          1.9725,
+          2.0233,
+          1.987
+        ]
+      },
+      "node_subprocess": {
+        "count_per_build_median": 2.0,
+        "count_per_build_values": [
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total_time_s_median": 1.055586399976164,
+        "total_time_s_values": [
+          0.8083,
+          1.3468,
+          1.0556,
+          1.1439,
+          0.9382
+        ]
+      },
+      "peak_memory_mb": {
+        "median": 55.59375,
+        "max": 55.59375,
+        "values": [
+          55.59,
+          55.59,
+          55.59,
+          55.59,
+          55.59
+        ]
+      },
+      "db_queries": {
+        "count_per_build_median": 1.0,
+        "count_per_build_values": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "total_time_s_median": 0.006329600000753999,
+        "total_time_s_values": [
+          0.0064,
+          0.0063,
+          0.0063,
+          0.0062,
+          0.0061
+        ]
+      },
+      "qa_time_s": {
+        "median": 0.5529920000117272,
+        "p95": 0.6153418600326404,
+        "values": [
+          0.4978,
+          0.5895,
+          0.553,
+          0.6218,
+          0.5344
+        ]
+      },
+      "calculation_response_time": {
+        "median_ms": 599.366,
+        "p95_ms": 735.471,
+        "success": true,
+        "reason_if_unavailable": "",
+        "repetitions": 5
+      }
+    },
+    {
+      "slug": "loan-repayment-calculator",
+      "name": "대출 상환 계산기",
+      "repetitions": 5,
+      "build_time_s": {
+        "median": 2.4078845000476576,
+        "p95": 2.4703732000198215,
+        "min": 1.9929291000007652,
+        "max": 2.4770549000240862,
+        "values": [
+          1.9929,
+          2.2034,
+          2.4079,
+          2.4436,
+          2.4771
+        ]
+      },
+      "node_subprocess": {
+        "count_per_build_median": 3.0,
+        "count_per_build_values": [
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "total_time_s_median": 1.4184438999509439,
+        "total_time_s_values": [
+          1.1416,
+          1.2868,
+          1.5096,
+          1.5527,
+          1.4184
+        ]
+      },
+      "peak_memory_mb": {
+        "median": 55.640625,
+        "max": 55.640625,
+        "values": [
+          55.59,
+          55.64,
+          55.64,
+          55.64,
+          55.64
+        ]
+      },
+      "db_queries": {
+        "count_per_build_median": 1.0,
+        "count_per_build_values": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "total_time_s_median": 0.006323000008706003,
+        "total_time_s_values": [
+          0.0063,
+          0.0062,
+          0.0066,
+          0.0059,
+          0.0064
+        ]
+      },
+      "qa_time_s": {
+        "median": 0.9152526000398211,
+        "p95": 1.018549899989739,
+        "values": [
+          0.8224,
+          0.791,
+          0.9153,
+          1.0205,
+          1.0108
+        ]
+      },
+      "calculation_response_time": {
+        "median_ms": 359.54,
+        "p95_ms": 617.803,
+        "success": true,
+        "reason_if_unavailable": "",
+        "repetitions": 5
+      }
+    },
+    {
+      "slug": "military-discharge-date",
+      "name": "군인 전역일 계산기",
+      "repetitions": 5,
+      "build_time_s": {
+        "median": 4.461365299997851,
+        "p95": 4.980699479987379,
+        "min": 4.378676599997561,
+        "max": 5.058263799990527,
+        "values": [
+          5.0583,
+          4.4614,
+          4.3853,
+          4.6704,
+          4.3787
+        ]
+      },
+      "node_subprocess": {
+        "count_per_build_median": 10.0,
+        "count_per_build_values": [
+          10,
+          10,
+          10,
+          10,
+          10
+        ],
+        "total_time_s_median": 3.6526801999425516,
+        "total_time_s_values": [
+          4.2829,
+          3.6519,
+          3.6527,
+          3.8825,
+          3.6036
+        ]
+      },
+      "peak_memory_mb": {
+        "median": 55.671875,
+        "max": 55.67578125,
+        "values": [
+          55.65,
+          55.66,
+          55.67,
+          55.68,
+          55.68
+        ]
+      },
+      "db_queries": {
+        "count_per_build_median": 1.0,
+        "count_per_build_values": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "total_time_s_median": 0.006706799962557852,
+        "total_time_s_values": [
+          0.0067,
+          0.0063,
+          0.0136,
+          0.0058,
+          0.007
+        ]
+      },
+      "qa_time_s": {
+        "median": 3.34152349998476,
+        "p95": 3.8320680999895558,
+        "values": [
+          3.9467,
+          3.1759,
+          3.3734,
+          3.3415,
+          3.2725
+        ]
+      },
+      "calculation_response_time": {
+        "median_ms": null,
+        "p95_ms": null,
+        "success": false,
+        "reason_if_unavailable": "no snapshot script.js",
+        "repetitions": 5
+      }
+    },
+    {
+      "slug": "real-estate-brokerage-fee",
+      "name": "부동산 중개수수료 계산기",
+      "repetitions": 5,
+      "build_time_s": {
+        "median": 2.447741699987091,
+        "p95": 2.8727518399828114,
+        "min": 2.102666600025259,
+        "max": 2.911108599975705,
+        "values": [
+          2.7193,
+          2.3781,
+          2.1027,
+          2.4477,
+          2.9111
+        ]
+      },
+      "node_subprocess": {
+        "count_per_build_median": 3.0,
+        "count_per_build_values": [
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "total_time_s_median": 1.5568230999051593,
+        "total_time_s_values": [
+          1.8949,
+          1.4541,
+          1.1938,
+          1.5568,
+          1.9624
+        ]
+      },
+      "peak_memory_mb": {
+        "median": 55.90234375,
+        "max": 55.90625,
+        "values": [
+          55.77,
+          55.79,
+          55.9,
+          55.9,
+          55.91
+        ]
+      },
+      "db_queries": {
+        "count_per_build_median": 1.0,
+        "count_per_build_values": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "total_time_s_median": 0.006153900001663715,
+        "total_time_s_values": [
+          0.0062,
+          0.0081,
+          0.0061,
+          0.0062,
+          0.006
+        ]
+      },
+      "qa_time_s": {
+        "median": 0.5220940000144765,
+        "p95": 0.6733571200049483,
+        "values": [
+          0.6409,
+          0.5221,
+          0.3537,
+          0.4169,
+          0.6815
+        ]
+      },
+      "calculation_response_time": {
+        "median_ms": 381.296,
+        "p95_ms": 536.759,
+        "success": true,
+        "reason_if_unavailable": "",
+        "repetitions": 5
+      }
+    },
+    {
+      "slug": "severance-pay",
+      "name": "퇴직금 계산기",
+      "repetitions": 5,
+      "build_time_s": {
+        "median": 2.609097999986261,
+        "p95": 2.77301198001951,
+        "min": 2.3163618000107817,
+        "max": 2.8007850000285544,
+        "values": [
+          2.3164,
+          2.6619,
+          2.8008,
+          2.6091,
+          2.5502
+        ]
+      },
+      "node_subprocess": {
+        "count_per_build_median": 3.0,
+        "count_per_build_values": [
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "total_time_s_median": 1.5994254000252113,
+        "total_time_s_values": [
+          1.4535,
+          1.6889,
+          1.7563,
+          1.5994,
+          1.5315
+        ]
+      },
+      "peak_memory_mb": {
+        "median": 55.93359375,
+        "max": 55.93359375,
+        "values": [
+          55.93,
+          55.93,
+          55.93,
+          55.93,
+          55.93
+        ]
+      },
+      "db_queries": {
+        "count_per_build_median": 1.0,
+        "count_per_build_values": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "total_time_s_median": 0.006654800032265484,
+        "total_time_s_values": [
+          0.0045,
+          0.0079,
+          0.0039,
+          0.0101,
+          0.0067
+        ]
+      },
+      "qa_time_s": {
+        "median": 1.0916749999742024,
+        "p95": 1.1228188200155274,
+        "values": [
+          1.1276,
+          1.0009,
+          1.0917,
+          1.1036,
+          1.0295
+        ]
+      },
+      "calculation_response_time": {
+        "median_ms": 378.416,
+        "p95_ms": 558.329,
+        "success": true,
+        "reason_if_unavailable": "",
+        "repetitions": 5
+      }
+    },
+    {
+      "slug": "unemployment-benefit",
+      "name": "실업급여 계산기",
+      "repetitions": 5,
+      "build_time_s": {
+        "median": 2.1026542000472546,
+        "p95": 2.158661820006091,
+        "min": 1.9668097000103444,
+        "max": 2.1672980000148527,
+        "values": [
+          1.9705,
+          2.1027,
+          2.1241,
+          1.9668,
+          2.1673
+        ]
+      },
+      "node_subprocess": {
+        "count_per_build_median": 2.0,
+        "count_per_build_values": [
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total_time_s_median": 1.0228316999855451,
+        "total_time_s_values": [
+          0.9439,
+          1.02,
+          1.059,
+          1.0228,
+          1.2104
+        ]
+      },
+      "peak_memory_mb": {
+        "median": 56.02734375,
+        "max": 56.02734375,
+        "values": [
+          55.94,
+          55.99,
+          56.03,
+          56.03,
+          56.03
+        ]
+      },
+      "db_queries": {
+        "count_per_build_median": 1.0,
+        "count_per_build_values": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "total_time_s_median": 0.006126800028141588,
+        "total_time_s_values": [
+          0.0069,
+          0.0073,
+          0.0059,
+          0.0061,
+          0.0058
+        ]
+      },
+      "qa_time_s": {
+        "median": 0.5270265999715775,
+        "p95": 0.6544755799695849,
+        "values": [
+          0.5031,
+          0.527,
+          0.4931,
+          0.5363,
+          0.684
+        ]
+      },
+      "calculation_response_time": {
+        "median_ms": 712.671,
+        "p95_ms": 4045.467,
+        "success": true,
+        "reason_if_unavailable": "",
+        "repetitions": 5
+      }
+    },
+    {
+      "slug": "weekly-holiday-allowance",
+      "name": "주휴수당 계산기",
+      "repetitions": 5,
+      "build_time_s": {
+        "median": 1.951717899995856,
+        "p95": 2.01151939999545,
+        "min": 1.8286769000114873,
+        "max": 2.0240030999993905,
+        "values": [
+          1.8287,
+          2.024,
+          1.9517,
+          1.9616,
+          1.934
+        ]
+      },
+      "node_subprocess": {
+        "count_per_build_median": 2.0,
+        "count_per_build_values": [
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total_time_s_median": 1.0267995999893174,
+        "total_time_s_values": [
+          1.0152,
+          0.9603,
+          1.0268,
+          1.0552,
+          1.0317
+        ]
+      },
+      "peak_memory_mb": {
+        "median": 56.03125,
+        "max": 56.03125,
+        "values": [
+          56.03,
+          56.03,
+          56.03,
+          56.03,
+          56.03
+        ]
+      },
+      "db_queries": {
+        "count_per_build_median": 1.0,
+        "count_per_build_values": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "total_time_s_median": 0.006253100000321865,
+        "total_time_s_values": [
+          0.006,
+          0.0064,
+          0.0063,
+          0.0062,
+          0.0068
+        ]
+      },
+      "qa_time_s": {
+        "median": 0.503973999992013,
+        "p95": 0.6718341800151393,
+        "values": [
+          0.7115,
+          0.504,
+          0.5132,
+          0.4759,
+          0.4769
+        ]
+      },
+      "calculation_response_time": {
+        "median_ms": 554.42,
+        "p95_ms": 617.167,
+        "success": true,
+        "reason_if_unavailable": "",
+        "repetitions": 5
+      }
+    },
+    {
+      "slug": "연말정산_환급액_계산기",
+      "name": "연말정산 환급액 계산기",
+      "repetitions": 5,
+      "build_time_s": {
+        "median": 2.4512930000200868,
+        "p95": 2.675875280017499,
+        "min": 2.362629699986428,
+        "max": 2.7275206000194885,
+        "values": [
+          2.3626,
+          2.4513,
+          2.4693,
+          2.7275,
+          2.4199
+        ]
+      },
+      "node_subprocess": {
+        "count_per_build_median": 3.0,
+        "count_per_build_values": [
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "total_time_s_median": 1.5204355000169016,
+        "total_time_s_values": [
+          1.5096,
+          1.5204,
+          1.5783,
+          1.8757,
+          1.5056
+        ]
+      },
+      "peak_memory_mb": {
+        "median": 56.0546875,
+        "max": 56.08203125,
+        "values": [
+          56.04,
+          56.05,
+          56.05,
+          56.07,
+          56.08
+        ]
+      },
+      "db_queries": {
+        "count_per_build_median": 1.0,
+        "count_per_build_values": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "total_time_s_median": 0.006151999987196177,
+        "total_time_s_values": [
+          0.0075,
+          0.006,
+          0.0062,
+          0.0069,
+          0.0056
+        ]
+      },
+      "qa_time_s": {
+        "median": 1.0113642999785952,
+        "p95": 1.2288388000219128,
+        "values": [
+          1.2203,
+          1.0114,
+          0.9677,
+          1.231,
+          0.9785
+        ]
+      },
+      "calculation_response_time": {
+        "median_ms": 513.832,
+        "p95_ms": 548.511,
+        "success": true,
+        "reason_if_unavailable": "",
+        "repetitions": 5
+      }
+    },
+    {
+      "slug": "육아휴직_급여_계산기",
+      "name": "육아휴직 급여 계산기",
+      "repetitions": 5,
+      "build_time_s": {
+        "median": 2.708757999993395,
+        "p95": 3.1817206999869083,
+        "min": 2.298308299970813,
+        "max": 3.2674880999838933,
+        "values": [
+          2.2983,
+          2.6447,
+          2.8387,
+          2.7088,
+          3.2675
+        ]
+      },
+      "node_subprocess": {
+        "count_per_build_median": 3.0,
+        "count_per_build_values": [
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "total_time_s_median": 1.8232538999873213,
+        "total_time_s_values": [
+          1.5047,
+          1.6892,
+          1.9069,
+          1.8233,
+          2.2008
+        ]
+      },
+      "peak_memory_mb": {
+        "median": 56.0390625,
+        "max": 56.171875,
+        "values": [
+          56.1,
+          55.72,
+          55.74,
+          56.04,
+          56.17
+        ]
+      },
+      "db_queries": {
+        "count_per_build_median": 1.0,
+        "count_per_build_values": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "total_time_s_median": 0.005860799981746823,
+        "total_time_s_values": [
+          0.0064,
+          0.0038,
+          0.0059,
+          0.0235,
+          0.0049
+        ]
+      },
+      "qa_time_s": {
+        "median": 1.2031095999991521,
+        "p95": 1.4136197399580852,
+        "values": [
+          1.08,
+          1.0582,
+          1.2031,
+          1.2893,
+          1.4447
+        ]
+      },
+      "calculation_response_time": {
+        "median_ms": 516.402,
+        "p95_ms": 629.287,
+        "success": true,
+        "reason_if_unavailable": "",
+        "repetitions": 5
+      }
+    },
+    {
+      "slug": "자동차_취등록세_계산기",
+      "name": "자동차 취등록세 계산기",
+      "repetitions": 5,
+      "build_time_s": {
+        "median": 2.493216199974995,
+        "p95": 3.334533100039698,
+        "min": 1.9303035999764688,
+        "max": 3.489258300047368,
+        "values": [
+          1.9303,
+          2.7156,
+          2.4893,
+          2.4932,
+          3.4893
+        ]
+      },
+      "node_subprocess": {
+        "count_per_build_median": 3.0,
+        "count_per_build_values": [
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "total_time_s_median": 1.6380824999068864,
+        "total_time_s_values": [
+          1.142,
+          1.7698,
+          1.6381,
+          1.6243,
+          2.3673
+        ]
+      },
+      "peak_memory_mb": {
+        "median": 56.1953125,
+        "max": 56.20703125,
+        "values": [
+          56.18,
+          56.2,
+          56.2,
+          56.2,
+          56.21
+        ]
+      },
+      "db_queries": {
+        "count_per_build_median": 1.0,
+        "count_per_build_values": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "total_time_s_median": 0.005899899988435209,
+        "total_time_s_values": [
+          0.0056,
+          0.0089,
+          0.0059,
+          0.0059,
+          0.0054
+        ]
+      },
+      "qa_time_s": {
+        "median": 1.0572680999757722,
+        "p95": 1.3478692600037903,
+        "values": [
+          0.7692,
+          0.9377,
+          1.0573,
+          1.0933,
+          1.4115
+        ]
+      },
+      "calculation_response_time": {
+        "median_ms": 790.811,
+        "p95_ms": 888.065,
+        "success": true,
+        "reason_if_unavailable": "",
+        "repetitions": 5
+      }
+    }
+  ],
+  "aggregate": {
+    "build_time_median_of_medians_s": 2.4512930000200868,
+    "build_time_p95_of_medians_s": 3.748454150004544
+  }
+}
