@@ -109,3 +109,24 @@ def test_expired_legal_bases_filters_correctly():
         assert res == ["e1"]
     finally:
         rl.load_legal_master = orig
+
+
+def test_legal_gate_legacy_blocks_expired_basis():
+    import modules.registry_loader as rl
+    orig_lm = rl.load_legal_master
+    orig_v2 = rl.load_registry
+    orig_v3 = rl.load_registry_v3
+    rl.load_legal_master = lambda force=False: {
+        "ref_expired": {"law": "x", "article": "y", "effective_from": "2020-01-01",
+                        "effective_to": "2020-12-31", "version": "1.0.0"},
+    }
+    rl.load_registry = lambda force=False: {"calc": {"needs_human_legal": False}}
+    rl.load_registry_v3 = lambda force=False: {"calc": {"legal_refs": ["ref_expired"]}}
+    try:
+        cleared, reason, explicit = rl.legal_gate("calc", "deploy")
+        assert cleared is False
+        assert explicit is False
+    finally:
+        rl.load_legal_master = orig_lm
+        rl.load_registry = orig_v2
+        rl.load_registry_v3 = orig_v3

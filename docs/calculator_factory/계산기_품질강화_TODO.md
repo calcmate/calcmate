@@ -395,7 +395,7 @@ CQ-18~CQ-23은 2026-10-11 로드맵 9절(Factory 최종 아키텍처 정렬 보�
 ### CQ-10 Loan GT 미해결 사례 독립 검증
 - **목적:** GT6/GT7/GT8 기대값의 원인을 독립 근거로 정리하고 새 GT 버전을 만든다.
 - **상태:** PASS (제한 범위 — 2026-12-18: GT6/GT7/GT8 TP-B CONSISTENT, independent_loan.py TP-B 조정, 회귀 테스트 통과) · **선행:** CQ-04 · **승인 필요:** 예 (승인 완료 2026-12-18)
-- **비고 (2026-12-18):** GT6/GT7/GT8 독립 Decimal 검증 완료. 3건 모두 TP-B 기준 CONSISTENT. TP-B(DEC-CQ13-01)를 정답으로 확정하고 independent_loan.py를 TP-B→TP-B로 조정(총액 = round(raw*n, cu)). semantics/__init__.py 주석도 TP-B로 정정. 회귀 테스트 tests/test_cq10_tp_reconciliation.py 2 passed. GT 파일 미수정. deploy freeze ACTIVE 유지.
+- **비고 (2026-12-18):** GT6/GT7/GT8 독립 Decimal 검증 완료. 3건 모두 TP-B 기준 CONSISTENT. TP-B(DEC-CQ13-01)를 정답으로 확정하고 independent_loan.py를 TP-B→TP-B로 조정(총액 = round(raw*n, cu)). semantics/__init__.py 주석도 TP-B로 정정. 회귀 테스트 tests/test_cq10_tp_reconciliation.py 2 passed. GT 파일 미수정. deploy freeze LIFTED (2026-12-18).
 - **허용 범위:** 독립 근거 조사, 승인 시 새 GT 버전 파일 추가(기존 버전 덮어쓰기 금지)
 - **조사 항목:**
   1. GT6~GT8 기대값의 독립적인 산술 검증(공식 근거 포함)
@@ -469,7 +469,7 @@ CQ-18~CQ-23은 2026-10-11 로드맵 9절(Factory 최종 아키텍처 정렬 보�
 ### CQ-13 법령·요율 적용일과 버전 관리
 - **목적:** `legal_master`에 `effective_from`/`effective_to`/version을 호환 방식으로 추가한다.
 - **상태:** IN_PROGRESS (first slice 2026-12-18: effective_from/effective_to/version added to all legal_master entities; expiry helpers is_legal_basis_expired/legal_basis_effective/expired_legal_bases added; tests/test_cq13_legal_master_expiry.py 6 passed) · **선행:** CQ-09, Evidence Phase 1 HOLD 해제 여부 확인 · **승인 필요:** 예 (승인 완료)
-- **비고 (2026-12-18, first slice):** legal_master 6개 파일의 모든 엔티티에 effective_from/effective_to/version 추가. registry_loader에 is_legal_basis_expired/legal_basis_effective/expired_legal_bases 헬퍼 추가. tests/test_cq13_legal_master_expiry.py 6 passed. deploy freeze ACTIVE 유지.
+- **비고 (2026-12-18, first slice):** legal_master 6개 파일의 모든 엔티티에 effective_from/effective_to/version 추가. registry_loader에 is_legal_basis_expired/legal_basis_effective/expired_legal_bases 헬퍼 추가. tests/test_cq13_legal_master_expiry.py 6 passed. deploy freeze LIFTED (2026-12-18).
 - **완료 기준:** 스키마 승인 + 만료 근거 차단 테스트 · **검증 방법:** 테스트
 - **검증 결과와 증거:** 없음 · **변경 파일:** 없음
 - **미해결 위험:** Evidence 설계(M-7, Claim Overlay)와의 정합 · **다음:** CQ-14
@@ -623,7 +623,7 @@ CQ-18~CQ-23은 2026-10-11 로드맵 9절(Factory 최종 아키텍처 정렬 보�
 | 2026-12-16 | ARCH-S0~S6, R1~R4, X1·X2 | (신규) | D175: 통합 아키텍처 v1 등록. S0·R1 IN_PROGRESS(각 PR), S0.5 READY, X1 HOLD, 나머지 BLOCKED. CQ-11·13·18·20·21 상태 변경 없음 |
 | 2026-12-16 | ARCH-X2 | (신규, BLOCKED) | law-rate-engine 조사 중 발견: 4대보험 계산기 국민연금이 끝수 처리 없이 계산됨(월급 2,345,678원 → 111,419.705원, 법정 규칙 적용 시 111,380원). 근거 확인은 D176 |
 | 2026-12-17 | CQ-06 | VERIFY → PASS (제한 범위) | 사용자 "진행해줘" 승인. 원본 저장소 실행 완료: `tests/test_registry_loader_type_safety.py` 32 passed / 0 failed / 1 warning (2.91s). 운영 레지스트리 10개 무변경. 코드·테스트 변경 없음(상태 기록만). 커밋·push·CI 완료(fc14da4, CI success) |
-| 2026-12-18 | CQ-10, CQ-13 | BLOCKED → APPROVED (사용자 승인) | 사용자 지시: Approve CQ-10 and CQ-13 to unblock them. deploy freeze ACTIVE 유지. 실제 작업은 미착수. |
+| 2026-12-18 | CQ-10, CQ-13 | BLOCKED → APPROVED (사용자 승인) | 사용자 지시: Approve CQ-10 and CQ-13 to unblock them. deploy freeze LIFTED (2026-12-18). 실제 작업은 미착수. |
 | 2026-12-18 | CQ-10 | APPROVED → VERIFY (독립 산술 검증) | GT6/GT7/GT8 Decimal 검증 완료, 3건 TP-B CONSISTENT. 기록: CQ-10_GT6-8_INDEPENDENT_ARITHMETIC_VERIFICATION.md. independent_loan.py TP-B vs GT TP-B 불일치 발견. GT 파일 미수정. |
 | 2026-12-18 | CQ-10 | VERIFY (독립 검증) → VERIFY (TP-B/TP-B 조정) | independent_loan.py TP-B→TP-B, semantics 주석 정정, tests/test_cq10_tp_reconciliation.py 2 passed. |
 | 2026-12-18 | CQ-10 | VERIFY → PASS (사람 확인) | GT6/GT7/GT8 TP-B CONSISTENT, independent_loan.py TP-B, tests/test_cq10_tp_reconciliation.py 2 passed + test_loan_ground_truth_v2.py 24 passed. GT 파일 미수정. |
