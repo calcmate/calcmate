@@ -73,7 +73,11 @@ def _contract(formula_status="pending_validation"):
         "formula": "a * 2",
         "formula_status": formula_status,
         "scope_exclusions": [],
-        "test_cases": [],
+        "test_cases": [
+            {"inputs": {"a": 1}, "expected": {"result": 2}, "tolerance": 0},
+            {"inputs": {"a": 2}, "expected": {"result": 4}, "tolerance": 0},
+            {"inputs": {"a": 3}, "expected": {"result": 6}, "tolerance": 0},
+        ],
         "test_cases_status": "not_generated",
         "desc": "",
         "legal_refs": [],

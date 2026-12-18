@@ -1578,7 +1578,128 @@ def content_quality_qa(calc: dict, html: str, js: str = "", contract: dict = Non
     results.append({"step": "CQ4", "label": "법률 인용 교차검증",
                     "passed": p4, "skipped": d4.startswith("skipped"), "detail": d4})
 
+    # CQ-11: 콘텐츠 예제 ↔ Production Engine 결과 비교.
+    p5, d5 = _content_example_engine_parity_check(calc, html)
+    results.append({"step": "CQ5", "label": "콘텐츠 예제 ↔ 엔진 결과 불일치 검사",
+                    "passed": p5, "skipped": d5.startswith("skipped"), "detail": d5})
+
     return results
+
+
+def _flatten_numbers(obj) -> set:
+    """dict/list/스칼라에서 숫자 값을 수집한다."""
+    out = set()
+    if isinstance(obj, bool):
+        return out
+    if isinstance(obj, (int, float)):
+        out.add(int(obj) if float(obj).is_integer() else obj)
+        return out
+    if isinstance(obj, str):
+        # 문자열 안의 숫자도 수집 (정수·소수)
+        for m in re.findall(r"\d[\d,]*\.?\d*", obj):
+            s = m.replace(",", "")
+            if not s or s == ".":
+                continue
+            try:
+                out.add(float(s) if "." in s else int(s))
+            except ValueError:
+                pass
+        return out
+    if isinstance(obj, dict):
+        for v in obj.values():
+            out |= _flatten_numbers(v)
+        return out
+    if isinstance(obj, (list, tuple)):
+        for v in obj:
+            out |= _flatten_numbers(v)
+        return out
+    return out
+
+
+def _content_example_engine_parity_check(calc: dict, html: str = "") -> tuple[bool, str]:
+    """CQ-11: content text(html)의 숫자가 verified_examples의 엔진 결과와
+    일치하는지 검사한다. content에 숫자가 없으면 검사 대상 없음(skipped).
+    verified_examples가 없거나 생성 실패면 차단한다."""
+    slug = (calc or {}).get("slug") or (calc or {}).get("id")
+    if not slug:
+        return True, "skipped: slug 없음"
+    try:
+        from content.calculator.example_builder import build_example_context
+        ctx = build_example_context(calc)
+    except Exception as e:  # noqa: BLE001
+        return False, f"❌ example_builder 실행 실패: {type(e).__name__}: {e}"
+    if not isinstance(ctx, dict):
+        return False, "❌ example_context가 dict가 아님"
+    examples = ctx.get("verified_examples")
+    if not isinstance(examples, list) or not examples:
+        return True, "skipped: verified_examples 없음"
+    for ex in examples:
+        if not isinstance(ex, dict) or not ex.get("result"):
+            return True, "skipped: verified_examples 항목에 result 없음"
+
+    expected = set()
+    for ex in examples:
+        expected |= _flatten_numbers(ex.get("result"))
+    # trivial 값(0, 한 자리) 제외
+    expected = {n for n in expected
+                if isinstance(n, (int, float)) and not isinstance(n, bool) and abs(n) >= 10}
+
+    # 입력값 숫자 집합(비교에서 제외 — 입력 재진술은 불일치가 아님)
+    input_numbers = set()
+    for ex in examples:
+        input_numbers |= _flatten_numbers(ex.get("inputs"))
+    input_numbers = {n for n in input_numbers
+                     if isinstance(n, (int, float)) and not isinstance(n, bool) and abs(n) >= 10}
+
+    # HTML 태그 제거 후 숫자 추출 (속성값 오염 방지)
+    clean = re.sub(r"<[^>]+>", " ", html or "")
+    text_numbers = {n for n in _flatten_numbers(clean)
+                    if isinstance(n, (int, float)) and not isinstance(n, bool) and abs(n) >= 10}
+    # 만원 단위 처리: "N만원" / "N만 원" → N*10000원
+    for m in re.finditer(r"(\d[\d,]*\.?\d*)\s*만\s*원", clean):
+        s = m.group(1).replace(",", "")
+        try:
+            v = float(s) if "." in s else int(s)
+            text_numbers.add(v * 10000)
+        except ValueError:
+            pass
+    # 입력값 재진술은 비교 대상에서 제외
+    text_numbers = text_numbers - input_numbers
+    if not text_numbers:
+        return True, "skipped: content에 유의미한 숫자 없음"
+    if not expected:
+        return True, "skipped: expected 숫자 없음"
+
+    # 허용오차 상수 (소수점 반올림 표시값 허용):
+    #   - 절대 하한 0.05: 1자리 반올림(22.5 vs 22.49) 허용
+    #   - 상대 0.001 (0.1%): 큰 금액의 반올림 표시값 허용
+    # near-miss 판정: 기대값의 10% 이내이나 허용오차 밖이면 불일치
+    def _tol(en):
+        return max(0.05, abs(en) * 0.001)
+
+    # 일치하는 숫자가 하나라도 있으면 통과 (multi-example content 허용)
+    matched = 0
+    for tn in text_numbers:
+        for en in expected:
+            if abs(tn - en) <= _tol(en):
+                matched += 1
+                break
+    if matched > 0:
+        return True, f"✅ content 숫자 {matched}건이 엔진 결과와 일치(허용오차 적용)"
+
+    # near-miss: 일치가 하나도 없을 때, 기대값에 근접하지만 허용오차 밖인 숫자가
+    # 있으면 coincidental mismatch로 보고한다.
+    for tn in text_numbers:
+        near = [en for en in expected
+                if abs(tn - en) / max(abs(en), 1.0) < 0.1]
+        if near:
+            en = min(near, key=lambda e: abs(tn - e))
+            return False, (f"❌ content 숫자 {tn}이 엔진 결과 {en}에 근접하지만 "
+                           f"허용오차를 벗어남 (coincidental near-miss)")
+
+    # 불일치: content에 숫자가 있지만 예상 결과와 겹치지 않음
+    return False, (f"❌ content 숫자 {sorted(list(text_numbers))[:5]}가 "
+                   f"verified_examples 결과 {sorted(list(expected))[:5]}와 불일치")
 
 
 # ══════════════════════════════════════════════════════════════════

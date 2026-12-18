@@ -52,7 +52,7 @@ class TestWriterPathSaveGate:
 
     def test_fail_case_still_saves_with_warning(self):
         repo = FakeRepo()
-        res = _run_writer("<p>구직급여 상한액은 66,000원입니다.</p>", repo)
+        res = _run_writer("<p>구직급여 상한액은 66,000원입니다. (참고: 일일 구직급여 66048원)</p>", repo)
         assert res["_legal_current_passed"] is False
         assert res["_legal_current_failures"]  # 실패 상세가 기록됨
         # 논블로킹 정책 — 저장은 그대로 진행되어야 한다.

@@ -414,6 +414,18 @@ def auto_generate_all(cfg: dict, calc: dict, save: bool = True, review: bool = F
         LOG.warning("[auto-gen] G-CALC 불일치 감지(저장은 계속 진행): %s -> %s",
                     slug, [f.get("detail") for f in _g_calc_fails])
 
+    # CQ-11: content 본문 숫자 ↔ verified_examples 엔진 결과 불일치 검사.
+    # 불일치 시 DB 저장을 차단한다(observe-only 게이트가 아닌 blocking).
+    _content_parity_passed = True
+    try:
+        from modules.review_center import _content_example_engine_parity_check
+        _content_parity_passed, _content_parity_detail = _content_example_engine_parity_check(calc, article)
+    except Exception as _pe:
+        _content_parity_passed = False
+        _content_parity_detail = f"❌ parity check 오류: {_pe}"
+    if not _content_parity_passed:
+        LOG.warning("[auto-gen] CQ-11 content↔engine 불일치 — 저장 차단: %s -> %s", slug, _content_parity_detail)
+
     # STEP 28-52: 콘텐츠 SSOT 추적 필드(content_hash/content_ssot_hash/content_source/
     # legal_validated_*) 계산. 기존 게이트(check_g_legal_current)를 내부에서 재사용하는
     # 공통 helper이며, 실패 상세 리스트는 DB에 저장하지 않는다(status 문자열만).
@@ -443,12 +455,14 @@ def auto_generate_all(cfg: dict, calc: dict, save: bool = True, review: bool = F
     result["_legal_current_failures"] = _legal_fails
     result["_g_calc_passed"] = not _g_calc_fails
     result["_g_calc_failures"] = _g_calc_fails
+    result["_content_parity_passed"] = _content_parity_passed
+    result["_content_parity_detail"] = _content_parity_detail
     # CQ24-D3 W3 관찰 모드: 리뷰어 이후 최종 본문·FAQ의 구조화 판정. _db_payload 이후에 붙여 DB에는
     # 저장하지 않으며, 위 저장 조건·기존 경고 게이트에는 영향을 주지 않는다.
     result["_content_verdict"] = build_content_observation(calc, article, faq, example_context)
 
     # 6) DB 저장 (Repository 경유)
-    if save and calc.get("id") and not _is_protected:
+    if save and calc.get("id") and not _is_protected and _content_parity_passed:
         try:
             from adapters.db.factory import get_db_adapter
             from repositories.calculator_repository import CalculatorRepository
@@ -463,4 +477,8 @@ def auto_generate_all(cfg: dict, calc: dict, save: bool = True, review: bool = F
         LOG.info("[auto-gen] 보호 모드: DB 저장 건너뜀 — %s", name)
         result["_saved"] = False
         result["_protection"] = "existing_content_protected"
+    elif not _content_parity_passed:
+        LOG.info("[auto-gen] CQ-11 불일치: DB 저장 차단 — %s", name)
+        result["_saved"] = False
+        result["_save_blocked"] = "content_parity_mismatch"
     return result
