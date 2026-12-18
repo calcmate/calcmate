@@ -9,7 +9,7 @@ CQ-12 contract (DEC-CQ13-01, TP-B): total_payment = round(raw_monthly * term_mon
 total_interest = total_payment - principal. Intermediate precision is kept
 at full Decimal precision; the monthly payment is rounded to the currency
 unit for display, but the total uses the unrounded monthly value (TP-B),
-not the rounded monthly value (old TP-B).
+not the rounded monthly value (old TP-E).
 """
 
 from __future__ import annotations
