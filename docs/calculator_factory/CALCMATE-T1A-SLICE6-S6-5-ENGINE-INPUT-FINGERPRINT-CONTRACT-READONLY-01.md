@@ -22,7 +22,7 @@
 | `deployed` 의미 | 진단 전용. READY는 `generated`, Build는 `built`만 근거로 쓴다 | 계약 §3, `verdict.engine_basis_allowed` |
 | 알려진 불일치 | `verdict.evaluate_engine_basis(basis="deployed", hash)`가 `PASS`를 반환(S-13). 패키지 C 미승인 | 계약 §3 |
 | 현행 회귀 테스트 | 관찰 결과 `engine`·`input_fingerprint`가 `null`과 사유 코드를 유지하는지 고정(E-07 등) | `tests/test_content_gate_w3_wiring.py` |
-| 선행 미결 | `ssot_version` 권위 출처 미정(U-2), W5 저장 스키마 미승인, `tolerance_policy_ref` 미결 | 계약 §9·§12 |
+| 선행 미결 | `ssot_version` 권위 출처 해결(U-2, 2026-12-17), W5 저장 스키마 미승인, `tolerance_policy_ref` 미결 | 계약 §9·§12 |
 
 ## 2. 설계 원칙
 
@@ -142,7 +142,7 @@ engine_hash = fingerprint.engine_hash(
 | `calc_id` | `calc.get("id")`, 없거나 `""`이면 `None` | 관찰 `calc_id`와 같은 규칙 |
 | `content_hash` | `FP.content_hash(article_html or "")` | 관찰 `content_hash`와 같은 값 |
 | `ssot_status` | 관찰과 같은 `ssot_status` | `SSOT_STATUSES` 중 하나 |
-| `ssot_version` | `None` | **U-2 미결.** 권위 출처가 정해질 때까지 값을 만들지 않는다. `ssot_items_hash`가 내용 변화를 추적한다 |
+| `ssot_version` | `None` 또는 `content_ssot.version` | **U-2 해결 (2026-12-17).** 권위 출처는 `content_ssot.version`. 값이 없거나 빈 값이면 `None`을 유지한다. `ssot_items_hash`가 내용 변화를 추적한다 |
 | `ssot_items_hash` | 관찰과 같은 값 | `FP.ssot_items_hash()` 결과 |
 | `examples_hash` | 관찰과 같은 값 | `verified_examples` 기준. 예시 없음은 `None` |
 | `engine_basis` | `"deployed"` | 콘텐츠 예시가 실행한 `_site` 스크립트. **진단 전용** |
@@ -167,9 +167,9 @@ engine_hash = fingerprint.engine_hash(
 
 ### 6.3 왜 `ssot_version=None`인가
 
-- `build_input_fingerprint()`는 값 `None`을 허용하지만 키 누락은 `ValueError`다. U-2의 권위 출처가 없으므로 값을 지어내지 않고 `None`을 넣는다.
+- `build_input_fingerprint()`는 값 `None`을 허용하지만 키 누락은 `ValueError`다. U-2 해결 후에도 값이 없거나 빈 값이면 `None`을 넣는다(값 지어내기 금지).
 - SSOT 내용이 바뀌면 `ssot_items_hash`가 바뀌어 `input_fingerprint`도 바뀐다. `ssot_version`에 값이 생기면 그때 지문이 추가로 바뀌며 기존 판정은 `STALE`이 된다(계약 §1·§4 원리와 같음).
-- `None`을 "버전 확인됨"으로 해석하지 않는다. U-2 해결 전까지 `ssot_status`·`ssot_items_hash`가 SSOT 근거다.
+- `None`을 "버전 확인됨"으로 해석하지 않는다. 값이 없을 때는 `ssot_status`·`ssot_items_hash`가 SSOT 근거다.
 
 ### 6.4 예시 없음·수동 컨텍스트 처리
 
@@ -208,8 +208,8 @@ engine_hash = fingerprint.engine_hash(
 | D-1 | provenance 이름·위치 | `example_context["engine_provenance"]` 최상위, `{schema, basis, hash}`. `verified_examples` 안에는 넣지 않음 |
 | D-2 | 블록 없음 시 예시 provider 동작 | `_node_results` fail-closed(`RuntimeError`). 사유 코드 `NO_ENGINE_BLOCK` 유지 |
 | D-3 | `input_fingerprint`를 콘텐츠 단계에서 채울지 | 채우되 `engine_basis="deployed"` 진단 전용으로 명시. 패키지 C 전에는 판정·READY·Build에 연결 금지. 더 보수적으로 가려면 패키지 C·W5 승인까지 `null`+`DEFERRED_W5` 유지 |
-| D-4 | `ssot_version` | `None` 유지(U-2). 값을 임의로 만들지 않음 |
-| D-5 | 프롬프트 직렬화 범위 | `verified_examples`·`facts`만 허용 키로 직렬화. `prompt_hash`와 `input_hash` 역할 분리 |
+| D-4 | `ssot_version` | `content_ssot.version` 사용(U-2 해결). 값이 없으면 `None` |
+| D-5 | 프롬프트 직렬화 범위 | **구현됨 (2026-12-17):** `verified_examples`·`facts`만 허용 키로 직렬화. `prompt_hash`는 엔진 해시 변경에 영향받지 않고, `input_hash`가 엔진 변경을 추적. 구현: `content/calculator/prompt.py::serialize_example_context_for_prompt`, 블로그 mock 경로 동일 적용 |
 | D-6 | 계약 문서·회귀 테스트 갱신 시점 | 구현 PR에서 `CQ24-D3_판정_지문_계약.md` §3·§11과 E-07 테스트를 함께 갱신(현 dirty 파일은 별도 보존) |
 | D-7 | 기존 `input_fingerprint_reason="DEFERRED_W5"` 유지 범위 | 예시 없음·provenance 없음 경로에만 사유 코드를 구분해 남김. 정상 경로는 `None` |
 

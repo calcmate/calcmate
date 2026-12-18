@@ -375,9 +375,13 @@ def evaluate_legal_requirement(entry: dict, force: bool = False) -> tuple[bool, 
         if missing:
             return False, f"legal_requirement=REQUIRED이나 legal_master에 없는 legal_refs: {missing}"
         # CQ-13: 만료된 근거는 차단
-        expired = [r for r in refs if isinstance(r, str) and r in master
-                   and not legal_basis_effective(master.get(r))[0]
-                   and legal_basis_effective(master.get(r))[1] == "expired"]
+        expired = []
+        for r in refs:
+            if not (isinstance(r, str) and r in master):
+                continue
+            _ok, _reason = legal_basis_effective(master.get(r))
+            if (not _ok) and _reason == "expired":
+                expired.append(r)
         if expired:
             return False, f"legal_requirement=REQUIRED이나 만료된 legal_refs: {expired}"
         return True, f"legal_requirement=REQUIRED (legal_refs {len(refs)}개 확인)"
@@ -403,15 +407,21 @@ def legal_gate(slug: str, gate: str, force: bool = False) -> tuple[bool, str, bo
                    and not (lb.get("law") or lb.get("article") or lb.get("authority")))
     else:
         blocked = bool(lb.get("needs_human_legal"))
-    # CQ-13: legacy path도 만료된 근거 차단
+    # CQ-13: legacy path도 만료된 근거 차단 (v2 + v3 refs)
     v3_entry = (load_registry_v3(force=True) if force else load_registry_v3()).get(slug) or {}
-    for ref in (v3_entry.get("legal_refs") or []):
-        master = load_legal_master(force=True) if force else load_legal_master()
+    master = load_legal_master(force=True) if force else load_legal_master()
+    refs = []
+    if isinstance(lb, dict):
+        refs.extend(lb.get("legal_refs") or [])
+    if isinstance(v3_entry, dict):
+        refs.extend(v3_entry.get("legal_refs") or [])
+    for ref in refs:
         ent = master.get(ref) if isinstance(master, dict) else None
-        if isinstance(ent, dict) and not legal_basis_effective(ent)[0] \
-                and legal_basis_effective(ent)[1] == "expired":
-            blocked = True
-            break
+        if isinstance(ent, dict):
+            _ok, _reason = legal_basis_effective(ent)
+            if (not _ok) and _reason == "expired":
+                blocked = True
+                break
     return (not blocked), ("needs_human_legal" if blocked else "legacy"), False
 
 

@@ -70,6 +70,7 @@ weekly-holiday-allowance:
           min_wage_year: 2027
   content_ssot:
     # STEP 28-26: compute_rules.min_wage(10320)와 동일 값을 콘텐츠 검증 대상으로도 등록.
+    version: "2026-08-17"
     effective_year: 2026
     source:
       authority: "고용노동부"
@@ -133,6 +134,7 @@ severance-pay:
     - 자발적 퇴사 또는 퇴사 후 1년이 경과된 경우에는 퇴직금을 지급받지 못
     - 자발적 퇴사나 비위행위로 인해 해고될 경우에도 받을 수 없는 상황
   content_ssot:
+    version: "2026-08-15"
     effective_year: 2026
     source:
       authority: "고용노동부"
@@ -362,6 +364,7 @@ unemployment-benefit:
       - {months_lo: 60,  months_hi: 120, days: 240}
       - {months_lo: 120, months_hi: null, days: 270}
   content_ssot:
+    version: "2026-08-17"
     effective_year: 2026
     source:
       authority: "고용노동부"
@@ -484,6 +487,7 @@ four-insurances:
     # G-LEGAL-CURRENT Gate가 읽는 콘텐츠 수치 SSOT
     # forbidden_in_content: 이 값이 게시물 본문/FAQ에 등장하면 CRITICAL fail
     # requires_in_content_for_intents: 해당 intent 글에서 현행값이 반드시 등장해야 함 (긍정검증)
+    version: "2026-08-17"
     effective_year: 2026
     source:
       authority: "보건복지부·고용노동부"
@@ -675,6 +679,7 @@ four-insurances:
   content_ssot:
     # STEP 28-26: four-insurances와 동일한 국민연금 기준소득월액 하한/상한을
     # 검증 대상으로 등록(연말정산 계산도 동일 4대보험 요율을 내부적으로 사용).
+    version: "2026-08-17"
     effective_year: 2026
     source:
       authority: "국민연금공단"
@@ -768,6 +773,7 @@ four-insurances:
     # writer_note에서 "구체 금액은 절대 언급하지 않는다"고 명시.
     # 특정 상한·하한 금액이 기사 본문에 등장하면 CRITICAL fail.
     # 이유: 6+6 특례(2024~) 도입으로 단순 "상한 150만원" 서술은 불완전하고 오해를 유발.
+    version: "1"
     effective_year: 2026
     items:
       - item: "육아휴직 급여 일반 상한 (게시물 내 금액 언급 금지)"

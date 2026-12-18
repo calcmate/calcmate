@@ -161,12 +161,12 @@ Factory MVP 부품 3개 REUSE / ADAPT / DEFER 결정안
   2. **Ground Truth 독립성 약함** — mortgagemath 결과를 독립 Ground Truth로 간주 불가 (CQ-03 B). 독립 산술 검증 필요 (CQ-10)
   3. **Ground Truth 연동 미구현** — `evidence_used` 필드 비워둠, `GroundTruthGate` 연동 없음
   4. **입력 스키마 불일치** — `annual_rate`를 percentage(5 for 5%)로 받으나 CalcMate 표준은 소수(0.05) 가능성
-  5. **총액 계산 방식 차이** — `total_payment = payment * term_months` vs 반올림 후 합산 (CQ-12 TP-E 미해결)
+  5. **총액 계산 방식 차이** — `total_payment = payment * term_months` vs 반올림 후 합산 (CQ-12 TP-B 미해결)
   5. **Ground Truth 연동** — `evidence_used` 필드 비워둠, `GroundTruthGate` 연동 없음
-  6. **총액 계산 불일치** — `total_payment = payment * term_months`로 계산하나 반올림 후 회차별 합산과 다름 (CQ-12 TP-E)
+  6. **총액 계산 불일치** — `total_payment = payment * term_months`로 계산하나 반올림 후 회차별 합산과 다름 (CQ-12 TP-B)
 
 **ADAPT 착수 선행 조건 (모두 충족 전까지 착수 보류):**
-1. **CQ-12**: 반올림 및 TP-E 총액 계산 계약 확정
+1. **CQ-12**: 반올림 및 TP-B 총액 계산 계약 확정
 2. **CQ-04**: "annual_rate" 스키마 확정 (percentage vs decimal)
 3. **CQ-10**: 독립 Ground Truth 검증 경로 확보 (CQ-10 완료 후)
 
@@ -175,7 +175,7 @@ Factory MVP 부품 3개 REUSE / ADAPT / DEFER 결정안
 **필요 수정 범위 (ADAPT 착수 후):**
 1. `calculate()`에서 `semantics.rounding` 정책 적용 (CQ-12 완료 후)
 2. `annual_rate` 입력 스키마 통일 (percentage vs decimal)
-3. `total_payment` 계산: 반올림 후 회차별 합산으로 변경 (TP-E 정산 규칙 준수)
+3. `total_payment` 계산: 반올림 후 회차별 합산으로 변경 (TP-B 정산 규칙 준수)
 4. `evidence_used` 필드 채우기 (Ground Truth 연동)
 5. 독립 Ground Truth 검증용 별도 계산 경로 분리 (CQ-10 독립 검증용)
 6. `mortgagemath` 버전 고정 및 호환성 테스트 추가
@@ -235,11 +235,11 @@ Factory MVP 부품 3개 REUSE / ADAPT / DEFER 결정안
 | 수정 항목 | 수정 범위 | 검증 계획 | 선행 조건 |
 |-----------|-----------|-----------|-----------|
 | 1. 반올림 정책 적용 | `calculate()`에서 `semantics.rounding` 읽어 `payment_rounding`/`interest_rounding` 매핑 (부분 완료 2026-12-17, 커밋 52f6959) | CQ-12 테스트로 반올림 모드별 검증 | CQ-12 확정 |
-| 2. annual_rate 스키마 통일 | `percentage`(5) ↔ `decimal`(0.05) 변환 로직 추가 | 단위 테스트로 양쪽 입력 검증 | CQ-04 스키마 확정 |
-| 3. 총액 계산 정산 | `total_payment = sum(schedule.principal + schedule.interest)`로 변경 | GT1~GT6 독립 산술 검증 | CQ-12 TP-E 확정 |
+| 2. annual_rate 스키마 통일 | `percentage`(5) ↔ `decimal`(0.05) 변환 로직 추가 — `_normalize_annual_rate` (자동 감지 + 단위 힌트) 적용 (2026-12-17) | 단위 테스트로 양쪽 입력 검증 | 완료 (ADAPT item 2) |
+| 3. 총액 계산 정산 | `total_interest = total_payment - principal` 유도값으로 변경 (2026-12-17) | GT1~GT6 독립 산술 검증 | 완료 (ADAPT item 3) |
 | 4. evidence_used 채우기 | `GroundTruthGate` 통과 시 `evidence_id` 기록 | GroundTruthGate 연동 테스트 | CQ-10 완료 |
 | 5. 독립 Ground Truth 분리 | `MortgageMathAdapter` 계산 경로와 독립 산술(`Decimal`) 경로 분리 | CQ-10 독립 검증 테스트 | CQ-10 완료 |
-| 6. 버전 고정 | `requirements.txt`에 `mortgagemath==X.Y.Z` 명시 | 버전 업그레이드 시 회귀 테스트 | 버전 선정 |
+| 6. 버전 고정 | `requirements.txt`에 `mortgagemath==0.7.1` 명시 (2026-12-17) | 버전 업그레이드 시 회귀 테스트 | 완료 (ADAPT item 6) |
 
 ---
 
@@ -252,7 +252,7 @@ Factory MVP 부품 3개 REUSE / ADAPT / DEFER 결정안
 | **mortgagemath 라이선스 변경** | MIT 라이선스이나 변경 가능성 존재 | 라이선스 주기적 확인, 필요시 대안 라이브러리 조사 |
 | **mortgagemath 버그/버그픽스** | 외부 라이브러리 버그 영향 가능 | 버전 고정, 중요 버그 시 패치 포크 또는 대안 검토 |
 | **Ground Truth 독립성** | mortgagemath 결과를 독립 Ground Truth로 쓸 수 없음 | 독립 산술(Decimal) 경로 별도 구축 (CQ-10) |
-| **총액 계산 불일치** | `payment * n` vs 반올림 후 합산 차이 (GT2/3/5 불일치) | CQ-12 TP-E 계약 확정 후 수정 |
+| **총액 계산 불일치** | `payment * n` vs 반올림 후 합산 차이 (GT2/3/5 불일치) | CQ-12 TP-B 계약 확정 후 수정 |
 
 **미해결 질문:**
 1. `mortgagemath` 최신 버전(`mm.__version__`)이 현재 코드와 호환되는가?
