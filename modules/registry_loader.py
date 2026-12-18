@@ -404,12 +404,13 @@ def run_regression_for_impacted(slugs, compare_fn, approved_versions=None) -> li
     for slug in (slugs or []):
         try:
             r = compare_fn(slug)
+        except Exception as e:  # noqa: BLE001
+            passed, detail = False, str(e)
+        else:
             if isinstance(r, tuple):
                 passed, detail = r[0], (r[1] if len(r) > 1 else "")
             else:
                 passed, detail = bool(r), ""
-        except Exception as e:
-            passed, detail = False, str(e)
         base = approved_versions.get(slug, "0.0.0")
         candidate = make_version_candidate(base)
         results.append({
