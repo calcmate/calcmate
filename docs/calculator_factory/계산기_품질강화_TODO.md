@@ -38,7 +38,7 @@
 | CQ-12 | P1 | 반올림 및 허용오차 계약 (Python·JavaScript 반올림 정책·회귀 위험) | PASS (제한 범위 — 2026-12-14 사용자 확정. Loan GT 허용오차 재산정 완료(v2.1.0); D74 배치 결정 완료(결과 notice)) | CQ-04 | 승인됨 (2026-12-14) |
 | CQ-13 | P2 | 법령·요율 적용일과 버전 관리 | PASS (2026-12-18: effective_from/effective_to/version added; expiry helpers + pre-build QA blocking; tests/test_cq13_legal_master_expiry.py 10 passed) | CQ-09 | 승인됨 (2026-12-18) |
 | CQ-14 | P2 | 변경 감지와 영향 계산기 식별 | PASS (2026-12-18: find_impacted + detect_legal_changes + impacted_by_legal_change; 3 tests passed) | CQ-13 | 예 |
-| CQ-15 | P2 | 변경 계산기 회귀 테스트·새 버전 후보 | IN_PROGRESS (unblocked by CQ-14 PASS) | CQ-07, CQ-14 | 예 |
+| CQ-15 | P2 | 변경 계산기 회귀 테스트·새 버전 후보 | IN_PROGRESS (slice1: make_version_candidate + regression_candidates; 2 tests) | CQ-07, CQ-14 | 예 |
 | CQ-16 | P2 | 사람 검토·승인 큐 | BLOCKED | CQ-09 | 예 |
 | CQ-17 | P2 | 위험도 기반 기존 계산기 순차 개선 | BLOCKED | CQ-04, CQ-09 | 예 |
 | CQ-18 | P1 | Contract의 Spec 확장 (classification·semantics·validation·evidence 참조) | BLOCKED | CQ-08 | 예 |

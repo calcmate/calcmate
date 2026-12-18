@@ -380,6 +380,22 @@ def impacted_by_legal_change(old_master: dict, new_master: dict,
     return sorted(slugs)
 
 
+def make_version_candidate(base_version: str) -> str:
+    """CQ-15: 승인 버전을 덮어쓰지 않는 새 버전 후보 문자열 생성."""
+    base = (base_version or "").strip()
+    if not base:
+        base = "0.0.0"
+    return f"{base}-candidate"
+
+
+def regression_candidates(impacted_slugs: list) -> list[dict]:
+    """CQ-15: 영향 계산기별 회귀 테스트 후보 목록 생성 (덮어쓰기 없음)."""
+    out = []
+    for slug in (impacted_slugs or []):
+        out.append({"slug": slug, "action": "regression", "overwrite_approved": False})
+    return out
+
+
 # ── 법률 분류(legal_requirement) — needs_human_legal 게이트와 분리 ──────────
 # v3 App Factory 엔트리(docs/registry/*_af.yaml)에 명시적으로 기록된 경우에만 적용한다.
 # 필드가 없는 기존 계산기는 게이트별 기존 규칙(legacy)을 그대로 따른다 — article과
