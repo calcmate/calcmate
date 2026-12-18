@@ -355,6 +355,31 @@ def find_impacted(entity_id: str, force: bool = False) -> list[str]:
     return sorted(slugs)
 
 
+def detect_legal_changes(old_master: dict, new_master: dict) -> list[tuple[str, str]]:
+    """CQ-14: old/new legal_master 비교 → 변경된 엔티티 (id, change_type) 목록.
+    change_type: added / removed / modified (effective_from/to/version/law 등)."""
+    old = old_master or {}
+    new = new_master or {}
+    changes = []
+    for eid in sorted(set(old) | set(new)):
+        if eid not in old:
+            changes.append((eid, "added"))
+        elif eid not in new:
+            changes.append((eid, "removed"))
+        elif old.get(eid) != new.get(eid):
+            changes.append((eid, "modified"))
+    return changes
+
+
+def impacted_by_legal_change(old_master: dict, new_master: dict,
+                            force: bool = False) -> list[str]:
+    """CQ-14: 변경된 법령 엔티티를 참조하는 계산기 slug 목록."""
+    slugs = set()
+    for eid, _ in detect_legal_changes(old_master, new_master):
+        slugs.update(find_impacted(eid, force=force))
+    return sorted(slugs)
+
+
 # ── 법률 분류(legal_requirement) — needs_human_legal 게이트와 분리 ──────────
 # v3 App Factory 엔트리(docs/registry/*_af.yaml)에 명시적으로 기록된 경우에만 적용한다.
 # 필드가 없는 기존 계산기는 게이트별 기존 규칙(legacy)을 그대로 따른다 — article과
