@@ -580,6 +580,12 @@
     var actions = d.getElementById("result-actions");
     if (actions) actions.classList.add("show");
 
+    // D74 (CQ-12 §5.3): 법정 절사 미구현 caveat — GT 보유 계산기 결과에만 결과 notice로 표시.
+    var _D74_SLUGS = ["severance-pay", "unemployment-benefit", "four-insurances", "연말정산_환급액_계산기", "loan-repayment-calculator"];
+    if (_D74_SLUGS.indexOf(CFG.slug) >= 0) {
+      if (!Array.isArray(outputs.notices)) outputs.notices = [];
+      outputs.notices.push("본 계산 결과는 반올림·절사 기준에 따라 실제 고지·정산액과 몇 원 차이 날 수 있는 예상치입니다 (법정 절사 미적용).");
+    }
     // Phase C: notices 표시
     renderNotices(outputs.notices);
 
