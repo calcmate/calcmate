@@ -811,22 +811,22 @@ window.computeResult = function(inputs){
   if (separation_date) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(separation_date)) { return null; }
     if (PENDING_FROM && separation_date >= PENDING_FROM) {
-      out["daily_benefit"] = 0; out["benefit_days"] = 0; out["total_benefit"] = 0;
-      out.notices.push(PENDING_FROM + " 이후 이직자 기준은 " + PENDING_FROM + "에 반영될 예정입니다. 지금은 계산하지 않습니다.");
-      out._formula = "이직일 " + separation_date + " — " + PENDING_FROM + " 이후 이직자 기준 반영 전";
-      return out;
-    }
-    if (PERIODS[0].from && separation_date < PERIODS[0].from) {
+      period = {from: "2027-01-01", max: 68100, min: 68480};
+      DAILY_MAX = period.max;
+      DAILY_MIN = period.min;
+      out.notices.push("상한액 연동 시행령 개정안(입법예고, 공포 전)이 통과되면 상한액이 약 70,568원으로 상향될 수 있습니다. 최신 법령을 확인하세요.");
+    } else if (PERIODS[0].from && separation_date < PERIODS[0].from) {
       out["daily_benefit"] = 0; out["benefit_days"] = 0; out["total_benefit"] = 0;
       out.notices.push("이 계산기는 " + PERIODS[0].from + " 이후 이직자 기준만 제공합니다.");
       out._formula = "이직일 " + separation_date + " — 지원 기간 이전";
       return out;
+    } else {
+      for (var pi = 0; pi < PERIODS.length; pi++) {
+        if (!PERIODS[pi].from || separation_date >= PERIODS[pi].from) { period = PERIODS[pi]; }
+      }
+      DAILY_MAX = period.max;
+      DAILY_MIN = period.min;
     }
-    for (var pi = 0; pi < PERIODS.length; pi++) {
-      if (!PERIODS[pi].from || separation_date >= PERIODS[pi].from) { period = PERIODS[pi]; }
-    }
-    DAILY_MAX = period.max;
-    DAILY_MIN = period.min;
   }
   var raw_daily = avg_daily_wage * 0.6;
   var daily_benefit = Math.max(Math.min(raw_daily, DAILY_MAX), DAILY_MIN);
