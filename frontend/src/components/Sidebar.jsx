@@ -30,6 +30,8 @@ const NAV_ITEMS = [
       // 토글을 함께 제공한다 — ?new=1이면 생성 패널을 펼친 상태로 진입한다.
       { to: '/calculators?new=1', label: '생성/관리', end: false, matchSearch: 'new=1' },
       { to: '/calculator-scheduler', label: 'Scheduler', end: false },
+      // CQ-16: HOLD·새 버전 후보·불일치 사람 검토 큐.
+      { to: '/review-queue', label: '검토 큐', end: false },
     ],
   },
   {

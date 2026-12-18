@@ -406,6 +406,15 @@ export function getWorkboard() {
   return getJsonAuth('/api/workboard')
 }
 
+// CQ-16: 사람 검토·승인 큐 조회와 승인/거부 결정 기록(둘 다 require_admin).
+export function getReviewQueue() {
+  return getJsonAuth('/api/review-queue')
+}
+
+export function postReviewQueueDecision(itemId, decision, note = '') {
+  return sendJson(`/api/review-queue/${encodeURIComponent(itemId)}/decision`, 'POST', { decision, note })
+}
+
 // STEP P2-04: Site Management 목록 조회(require_admin).
 export function getSites() {
   return getJsonAuth('/api/sites')

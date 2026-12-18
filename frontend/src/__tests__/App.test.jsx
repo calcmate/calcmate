@@ -151,6 +151,9 @@ describe('API client', () => {
       'patchImageGoogleSettings',
       'patchPublishingPolicy',
       'patchAutoPublishing',
+      // CQ-16: postReviewQueueDecision("post"는 정규식에 매치하지 않지만, 검토 결정
+      // 기록은 require_admin 뒤에서 정당하게 추가됨 — 명시적으로 allowlist에 남긴다).
+      'postReviewQueueDecision',
     ])
     const exportedNames = Object.keys(apiClient)
     const forbidden = exportedNames.filter(

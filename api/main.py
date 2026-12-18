@@ -38,6 +38,7 @@ from api.routers.sites import router as sites_router
 from api.routers.topic_reconciliation import router as topic_reconciliation_router
 from api.routers.assistant import router as assistant_router
 from api.routers.workspace import router as workspace_router
+from api.routers.review_queue import router as review_queue_router
 from api.services.worker_manager import get_worker_manager
 
 
@@ -163,3 +164,4 @@ app.include_router(sites_router)
 app.include_router(topic_reconciliation_router)
 app.include_router(assistant_router)
 app.include_router(workspace_router)
+app.include_router(review_queue_router)

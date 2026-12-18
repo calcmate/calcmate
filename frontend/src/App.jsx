@@ -17,6 +17,7 @@ import Blog from './pages/Blog.jsx'
 import Cost from './pages/Cost.jsx'
 import StrategyRoom from './pages/StrategyRoom.jsx'
 import Workboard from './pages/Workboard.jsx'
+import ReviewQueue from './pages/ReviewQueue.jsx'
 import Sites from './pages/Sites.jsx'
 import SiteWizard from './pages/SiteWizard.jsx'
 import AiAssistant from './pages/AiAssistant.jsx'
@@ -50,6 +51,7 @@ export default function App() {
             <Route path="/blog" element={<Blog />} />
             <Route path="/strategy-room" element={<StrategyRoom />} />
             <Route path="/workboard" element={<Workboard />} />
+            <Route path="/review-queue" element={<ReviewQueue />} />
             <Route path="/sites" element={<Sites />} />
             <Route path="/site-wizard" element={<SiteWizard />} />
             <Route path="/assistant" element={<AiAssistant />} />
