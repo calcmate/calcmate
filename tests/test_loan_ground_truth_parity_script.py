@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """tests/test_loan_ground_truth_parity_script.py — CQ-12 loan_ground_truth_parity.py v2 판정 검증
 
-loan_ground_truth_parity.py의 기대값 parity([5]~[6])는 등록된 v2 suite(gt-loan-repayment-v2, 6건)로
+loan_ground_truth_parity.py의 기대값 parity([5]~[6])는 등록된 v2.1.0 suite(gt-loan-repayment-v2-1, 8건)로
 판정하고, 그 결과와 pytest 반환 코드가 최종 종료 판정에 반영되는지 확인한다.
 main()은 pytest 재실행·산출물 작성·포트 확인을 하므로 호출하지 않고, 판정 함수만 검증한다.
 DB·설정은 사용하지 않는다.
@@ -28,6 +28,8 @@ V2_CASE_IDS = [
     "GT4_1200만_0%_1년",
     "GT5_3억_4.5%_40년",
     "GT6_1조_5%_30년",
+    "GT7_1억_1000%_30년",
+    "GT8_1억_5%_100년",
 ]
 
 
@@ -57,16 +59,16 @@ def no_parity_run(monkeypatch):
 
 # ── v2 정상 판정 ────────────────────────────────────────────────
 def test_v2_suite_is_registered_suite(v2_suite):
-    assert v2_suite.suite_id == lgp.GT_V2_SUITE_ID == "gt-loan-repayment-v2"
-    assert lgp.GT_V2_EXPECTED_CASES == 6
+    assert v2_suite.suite_id == lgp.GT_V2_SUITE_ID == "gt-loan-repayment-v2-1"
+    assert lgp.GT_V2_EXPECTED_CASES == 8
     assert [c.case_id for c in v2_suite.cases] == V2_CASE_IDS
 
 
-def test_v2_six_cases_pass(v2_suite):
+def test_v2_eight_cases_pass(v2_suite):
     ref, prod, sem, ctx = _engines()
     ok, report, gate = lgp.evaluate_v2_parity(v2_suite, ref, prod, sem, ctx)
-    assert report.total_cases == 6
-    assert report.passed_cases == 6
+    assert report.total_cases == 8
+    assert report.passed_cases == 8
     assert report.failed_cases == 0 and report.error_cases == 0
     assert report.overall_status() == lgp.ParityStatus.PASS
     assert gate.status == lgp.GateStatus.PASS
@@ -74,14 +76,6 @@ def test_v2_six_cases_pass(v2_suite):
 
 
 # ── fail-closed 거부 ────────────────────────────────────────────
-@pytest.mark.parametrize("quarantined", ["GT7_1억_1000%_30년", "GT8_1억_5%_100년"])
-def test_rejects_quarantined_case(v2_suite, no_parity_run, quarantined):
-    bad = _variant(v2_suite)
-    bad.cases[-1].case_id = quarantined
-    with pytest.raises(RuntimeError, match="격리 대상"):
-        lgp.evaluate_v2_parity(bad, *_engines())
-
-
 def test_rejects_case_count_mismatch(v2_suite, no_parity_run):
     bad = _variant(v2_suite, cases=v2_suite.cases[:5])
     with pytest.raises(RuntimeError, match="사례 5건"):
