@@ -157,6 +157,7 @@ TOLERANCE_TABLE = {
     "연말정산_환급액_계산기/v1.json": {("tolerance", 10.0)},
 }
 LOAN_RECALC_TARGET = "loan-repayment-calculator/v2.0.0.json"  # D73: 근거 없는 큰 허용오차 → 재산정 대상
+LOAN_V21_TARGET = "loan-repayment-calculator/v2.1.0.json"  # CQ-10: GT7/GT8 정정본 포함
 
 
 def _tolerances(path: Path):
@@ -174,12 +175,13 @@ def test_c5_statutory_gt_tolerances_match_contract_table(rel):
     assert _tolerances(GT_DIR / rel) == TOLERANCE_TABLE[rel]
 
 
-def test_c5_loan_gt_has_unjustified_tolerances_flagged_for_recalc():
-    tol = _tolerances(GT_DIR / LOAN_RECALC_TARGET)
+@pytest.mark.parametrize("target", [LOAN_RECALC_TARGET, LOAN_V21_TARGET])
+def test_c5_loan_gt_tolerances_one_won(target):
+    tol = _tolerances(GT_DIR / target)
+    # 재산정 완료(2026-12-17): 모든 필드 허용오차가 1원 이하(GT4는 0원).
     over_one = {t for t in tol if t[1] > 1.0}
-    # 재산정 전까지 큰 값이 남아 있음을 고정한다. 재산정하면 이 테스트와 계약 문서 §4를 함께 갱신.
-    assert ("tolerance_interest", 500.0) in over_one
-    assert ("tolerance_interest", 5000.0) in over_one
+    assert over_one == set(), over_one
+    assert ("tolerance", 1.0) in tol
 
 
 def test_c5_compare_values_is_absolute_only():
@@ -190,3 +192,36 @@ def test_c5_compare_values_is_absolute_only():
     assert compare_values(1.0, 2.5, 1.0).passed is False
     big = compare_values(1e12, 1e12 + 2, 1.0)
     assert big.passed is False  # 상대오차 2e-12여도 절대오차 2 > 1 이라 FAIL
+
+
+def test_c5_d74_caveat_present_in_components_for_gt_calculators():
+    src = COMPONENTS.read_text(encoding="utf-8")
+    gt_slugs = ["severance-pay", "unemployment-benefit", "four-insurances", "연말정산_환급액_계산기", "loan-repayment-calculator"]
+    for slug in gt_slugs:
+        assert slug in src, slug
+    assert "법정 절사 미적용" in src
+    assert "_D74_SLUGS" in src
+
+
+def test_d74_gating_list_is_exactly_gt_slugs():
+    """D74 notice must be gated to exactly the 5 GT-holding slugs (no more, no less)."""
+    src = COMPONENTS.read_text(encoding="utf-8")
+    m = re.search(r"var _D74_SLUGS = \[(.*?)\];", src, re.S)
+    assert m, "_D74_SLUGS array not found in components.js"
+    slugs = re.findall(r'"([^"]+)"', m.group(1))
+    expected = ["severance-pay", "unemployment-benefit", "four-insurances", "연말정산_환급액_계산기", "loan-repayment-calculator"]
+    assert slugs == expected, (slugs, expected)
+    assert "if (_D74_SLUGS.indexOf(CFG.slug) >= 0)" in src
+    # notice push must sit inside the guard block
+    guard_idx = src.index("if (_D74_SLUGS.indexOf(CFG.slug) >= 0)")
+    push_idx = src.index('outputs.notices.push("본 계산 결과는 반올림')
+    assert push_idx > guard_idx, "D74 notice push is not gated by _D74_SLUGS"
+
+
+def test_c5_loan_gt_v21_has_eight_cases():
+    import json
+    data = json.loads((GT_DIR / LOAN_V21_TARGET).read_text(encoding="utf-8"))
+    case_ids = [c["case_id"] for c in data["cases"]]
+    assert len(case_ids) == 8
+    assert "GT7_1억_1000%_30년" in case_ids
+    assert "GT8_1억_5%_100년" in case_ids
