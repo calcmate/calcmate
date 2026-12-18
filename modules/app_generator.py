@@ -1402,6 +1402,7 @@ def _compute_js(calc) -> str:
             '    if (rule.active) { active_rules.push(rule); }\n'
             '    else { out.notices.push(rule.label + " 취득세 감면은 " + rule.ends + "에 종료되었습니다."); }\n'
             '  }\n'
+            '  out.notices.push("2027년 1월 1일 이후 전기자동차 취득세 감면을 70만원 한도로 2029년 12월 31일까지 연장하는 정부안(행정안전부 2026년 지방세제 개편안)이 국회 심의 중입니다. 통과 전에는 감면이 적용되지 않으니 최신 법령을 확인하세요.");\n'
             '  var overlap = active_rules.length > 1;\n'
             '  if (overlap) {\n'
             '    out.notices.push("경형자동차와 친환경자동차 감면이 중복되는 경우에는 감면액이 큰 하나만 적용합니다(지방세특례제한법 제180조).");\n'
