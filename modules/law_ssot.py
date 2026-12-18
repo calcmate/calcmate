@@ -55,6 +55,29 @@ def get_slug_ssot(slug: str) -> dict:
     return get_slug_entry(slug).get("content_ssot", {})
 
 
+def get_ssot_version(slug: str) -> str | None:
+    """U-2: content_ssot.version의 권위 있는 출처. 비어 있지 않은 문자열만 반환하고,
+    없거나 형식이 잘못되면 None을 반환한다(값을 지어내지 않음)."""
+    if not slug:
+        return None
+    try:
+        entry = get_slug_entry(slug)
+    except Exception:
+        return None
+    if not isinstance(entry, dict):
+        return None
+    cs = entry.get("content_ssot")
+    if not isinstance(cs, dict):
+        return None
+    value = cs.get("version")
+    if not isinstance(value, str):
+        return None
+    value = value.strip()
+    if not value:
+        return None
+    return value
+
+
 def get_forbidden_in_content(slug: str) -> list[dict]:
     """
     slug에서 콘텐츠 본문에 등장해서는 안 되는 항목 목록 반환.

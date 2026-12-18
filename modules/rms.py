@@ -611,6 +611,19 @@ def _promote_precheck(slug: str) -> dict:
                                f"누락 {len(missing)}개: {shown}")}
         if old_entry == clean_entry:
             return {"reject": f"'{slug}' draft 내용이 master와 이미 같음 — 반복 승격 거부"}
+        # U-2c: content_ssot 변경 시 version bump 필수 (값을 지어내지 않음; 변경 없으면 통과)
+        old_cs = _strip_rms_fields(old_entry).get("content_ssot") if isinstance(old_entry, dict) else None
+        new_cs = clean_entry.get("content_ssot") if isinstance(clean_entry, dict) else None
+        if isinstance(new_cs, dict):
+            def _cs_without_version(d):
+                return {k: v for k, v in d.items() if k != "version"}
+            content_changed = (not isinstance(old_cs, dict)) or (_cs_without_version(old_cs) != _cs_without_version(new_cs))
+            if content_changed:
+                old_ver = old_cs.get("version") if isinstance(old_cs, dict) else None
+                new_ver = new_cs.get("version")
+                if not (isinstance(new_ver, str) and new_ver.strip() and new_ver != old_ver):
+                    return {"reject": (f"'{slug}' content_ssot 변경이 감지되었으나 version bump가 없음 — "
+                                       "U-2c 거부 (content_ssot.version을 증가시켜 다시 시도)")}
     # 방식 ③: 대상 slug 블록만 교체한 master 바이트(검증 실패면 RmsIntegrityError → 쓰기 전 ERROR)
     new_master_raw = _replace_top_level_block(master_raw, slug, clean_entry)
     return {"draft": draft, "master": master, "draft_hash": _sha256(draft_raw),
