@@ -261,9 +261,9 @@ def test_unemployment_generated_script_has_appended_blocks():
     assert any(("\n" + m) in script for m in fp.ENGINE_END_MARKERS)
 
 
-def test_loan_generated_differs_from_deployed_snapshot():
+def test_loan_generated_matches_deployed_snapshot():
     from modules import app_generator as AG
     deployed = (ROOT / "data" / "workspace" / "_site" / "loan-repayment-calculator" / "script.js").read_text(encoding="utf-8")
     out = fp.engine_fingerprints(AG._compute_js({"slug": "loan-repayment-calculator"}), None, deployed)
     assert out["engine_generated_hash"] and out["engine_deployed_hash"]
-    assert out["engine_generated_hash"] != out["engine_deployed_hash"]
+    assert out["engine_generated_hash"] == out["engine_deployed_hash"]

@@ -7,6 +7,7 @@ from .mortgagemath_adapter import MortgageMathAdapter, register_mortgagemath_ada
 from .formualizer_adapter import FormualizerAdapter, register_formualizer_adapter
 from .reference_engine_adapter import ReferenceEngineAdapter, register_reference_engine_adapter
 from .production_js_adapter import ProductionJSAdapter, register_production_js_adapter
+from .independent_decimal_loan_adapter import IndependentDecimalLoanAdapter, register_independent_decimal_loan_adapter
 
 __all__ = [
     "MortgageMathAdapter",
@@ -17,4 +18,6 @@ __all__ = [
     "register_formualizer_adapter",
     "register_reference_engine_adapter",
     "register_production_js_adapter",
+    "IndependentDecimalLoanAdapter",
+    "register_independent_decimal_loan_adapter",
 ]

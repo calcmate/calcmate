@@ -18,3 +18,5 @@ resvg-py>=0.4.0              # 로컬 Windows 등 cairo DLL 미설치 환경 폴
 rembg>=2.0.50                # AI Asset 배경 제거 (세션: u2netp 경량모델)
 onnxruntime>=1.17.0          # rembg 백엔드 (OOM 시 OMP_NUM_THREADS=1 권장)
 scipy>=1.11.0                # halo 제거(binary_erosion) 및 QA
+# ── CalcMate factory (MortgageMath reference engine) ────────────────
+mortgagemath==0.7.1          # CQ-12 ADAPT item 6: 버전 고정 (외부 라이브러리 회귀 방지)

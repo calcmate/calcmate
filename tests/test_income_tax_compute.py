@@ -185,9 +185,10 @@ class TestYearEndSettlement:
         assert r["determined_tax"] > 0
 
     def test_extra_payment_case(self):
-        # 총급여 7000만, 1인, 기납부 200만 → 추가납부 3,347,174원 (2026 요율 기준, 장기요양 13.14%)
+        # 총급여 7000만, 1인, 기납부 200만 → 추가납부 3,347,175원 (2026 요율 기준, 장기요양 13.14%)
+        # 정수 원 반올림은 JS Math.round(CQ-12 C1) 기준 — Python int() 절삭 아님.
         r = compute_year_end_settlement(70_000_000, 1, 2_000_000)
-        assert r["estimated_refund"] == -3_347_174
+        assert r["estimated_refund"] == -3_347_175
         assert r["labor_deduction"] == 13_250_000
 
     def test_zero_paid_tax(self):
@@ -227,5 +228,6 @@ class TestYearEndSettlement:
         assert r["determined_tax"] == max(0, r["gross_tax"] - r["tax_credit"])
         # 세액공제 ≤ 산출세액
         assert r["tax_credit"] <= r["gross_tax"]
-        # 지방소득세 = 결정세액 × 10% (반올림)
-        assert r["local_income_tax"] == int(r["determined_tax"] * 0.10)
+        # 지방소득세 = 결정세액 × 10% (JS Math.round 반올림, CQ-12 C1)
+        from modules.formula_engine import contract_round
+        assert r["local_income_tax"] == int(contract_round(r["determined_tax"] * 0.10, 0))
