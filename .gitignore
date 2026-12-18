@@ -33,3 +33,8 @@ data/workspace/*
 evidence/sources/
 # Hypothesis 테스트 로컬 캐시 (D153)
 .hypothesis/
+# 로컬 보존 백업·도구 설정·테스트 생성 로그 (커밋 금지)
+docs/_backup_ca1b/
+docs/legal_basis.backup/
+.claude/
+logs/content_pipeline/pipeline_p_safety-*.json
