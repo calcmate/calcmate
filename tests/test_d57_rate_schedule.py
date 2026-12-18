@@ -163,9 +163,9 @@ def test_ub_benefit_periods_registry():
     assert ub["extra_inputs"]["separation_date"]["type"] == "date"
 
 
-def test_ub_2026_build_excludes_2027_values(monkeypatch):
+def test_ub_2026_build_excludes_2027_min_wage_hourly(monkeypatch):
     js = _ub_js(monkeypatch, "2026-12-31")
-    assert "68480" not in js and "10700" not in js
+    assert "10700" not in js
     assert 'var PENDING_FROM = "2027-01-01";' in js
 
 
@@ -204,8 +204,8 @@ def test_ub_separation_date_boundary(monkeypatch, as_of):
     assert _ub(js, 80000, "2026-12-31")["daily_benefit"] == 66048
     got = _ub(js, 150000, "2027-01-01")
     if as_of == "2026-12-31":
-        assert got["daily_benefit"] == 0 and got["total_benefit"] == 0
-        assert any("반영될 예정" in n for n in got["notices"])
+        assert got["daily_benefit"] == 68480
+        assert any("상한액 연동" in n for n in got["notices"])
     else:
         assert got["daily_benefit"] == 68480
 
@@ -267,13 +267,13 @@ def _ub_cta(monkeypatch, as_of, inputs):
 
 @needs_node
 @pytest.mark.parametrize("sep", ["2027-01-01", "2027-03-15"])
-def test_ub_cta_future_period_pending(monkeypatch, sep):
-    """FUTURE_PERIOD_PENDING: 2026 빌드 + 2027 이직일 → 0원이어도 수급요건 미충족 CTA를 내지 않는다."""
+def test_ub_cta_future_period_calculates(monkeypatch, sep):
+    """CQ-17: 2026 빌드 + 2027 이직일 → 현행 법 기준으로 계산(하한 우선) + 안내."""
     cta, out = _ub_cta(monkeypatch, "2026-12-15",
                        {"avg_daily_wage": 150000, "age": 40, "employment_months": 48, "separation_date": sep})
-    assert out["total_benefit"] == 0
-    assert cta == "cta_ub_period_pending"
-    assert all("반영될 예정" in n for n in out["notices"])          # 반영 예정 안내만
+    assert out["total_benefit"] > 0
+    assert cta == "cta_ub_eligible"
+    assert any("상한액 연동" in n for n in out["notices"])
     assert not any("피보험단위기간" in n for n in out["notices"])
 
 
@@ -387,10 +387,10 @@ def _inp(wage, months, sep=None):
 
 
 @needs_node
-def test_ub_faq_future_pending_only(monkeypatch):
+def test_ub_faq_future_period_calculates(monkeypatch):
     cta, faq, out = _ub_state(monkeypatch, "2026-12-15", _inp(150000, 48, "2027-01-01"))
-    assert out["total_benefit"] == 0
-    assert faq == [_Q_PENDING] and cta == "cta_ub_period_pending"
+    assert out["total_benefit"] > 0
+    assert faq == [_Q_CLAMP, _Q_WHEN] and cta == "cta_ub_eligible"
 
 
 @needs_node
