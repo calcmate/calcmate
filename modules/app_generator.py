@@ -605,8 +605,8 @@ def _compute_js(calc) -> str:
             '    out._formula = employment_months + "개월 — 6개월 미만으로 수급 불가";\n'
             '    return out;\n'
             '  }\n'
-            # D167: 이직일 기준 구간 선택(고용보험법 제45조제4항 — 이직일 당시 최저임금). 빌드 기준일 이후 구간은
-            # PERIODS에 없고 PENDING_FROM(시작일)만 남긴다 → 그 이후 이직일은 계산하지 않고 반영 예정 안내.
+            # D167/CQ-17: 이직일 기준 구간 선택(고용보험법 제45조제4항 — 이직일 당시 최저임금). 빌드 기준일 이후 구간은
+            # PERIODS에 없고 PENDING_FROM(시작일)만 남긴다 → 그 이후 이직일은 현행 법 기준으로 계산하고 안내.
             # 요율 변경 감지(pre_build_qa 8단계)가 읽을 수 있게 최신 유효 구간 값을 리터럴 상수로 둔다.
             f'  var DAILY_MAX = {ub_periods[-1]["max"]};\n'
             f'  var DAILY_MIN = {ub_periods[-1]["min"]};\n'
@@ -1868,18 +1868,12 @@ def _dynamic_faq_js(calc: dict) -> str:
              "a": "연차수당은 근로소득에 해당하므로 소득세와 4대보험이 공제됩니다. 실수령액은 세후 금액으로 계산하세요."},
         ],
         "unemployment-benefit": [
-            # D169: 0원·안내 유무로 상태를 추론하지 않는다 — CTA(docs/cta_rules.yaml, D168)와 같은 판정.
+            # D169/CQ-17: 0원·안내 유무로 상태를 추론하지 않는다 — CTA(docs/cta_rules.yaml, D168)와 같은 판정.
             #   수급요건 미충족 = employment_months < 6 (computeResult가 이직일 구간 판정보다 먼저 판정)
-            #   반영 예정      = 0원 + 이직일 입력 + 6개월 이상(빌드에 반영된 기준 구간 밖의 이직일)
             {"priority": 1, "condition": "outputs.total_benefit === 0 && inputs.employment_months < 6",
              "q": "피보험단위기간 6개월 미만이라 실업급여를 받을 수 없나요?",
              "a": "고용보험법 제40조에 따라 이직 전 18개월 이내에 피보험단위기간이 합산 180일(약 6개월) 이상이어야 구직급여를 수급할 수 있습니다. "
                   "복수의 직장에서 근무한 기간을 합산할 수 있습니다."},
-            {"priority": 1, "condition": "outputs.total_benefit === 0 && !!inputs.separation_date && !(inputs.employment_months < 6)",
-             "q": "입력한 이직일로는 왜 금액이 계산되지 않나요?",
-             "a": "이 계산기는 법령·고시로 확정되어 계산기에 반영된 기준 구간만 계산합니다. "
-                  "입력한 이직일에 적용할 기준(최저임금·구직급여 상한액 등)이 아직 반영되지 않았으면 금액을 계산하지 않고 "
-                  "반영 예정 안내만 표시합니다. 기준이 반영된 뒤 다시 계산해 주세요."},
             # D169: 상·하한이 실제로 적용됐다는 안내("…적용됩니다")에만 반응한다. D167의 "하한액은 1일 소정근로시간
             #   8시간 기준…" 안내는 적용 여부와 무관하므로 제외(정상 계산 상태의 기존 FAQ 동작 유지).
             {"priority": 2, "condition": "(outputs.notices||[]).some(function(n){return (n.indexOf('상한')>=0 || n.indexOf('하한')>=0) && n.indexOf('적용됩니다')>=0;})",

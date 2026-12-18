@@ -245,7 +245,7 @@ def test_draft_yaml_marked_unused():
     assert "미사용" in t and "계산과 연결되지 않는다" in t and "STALE" in t
 
 
-# ── D168: 실업급여 CTA 상태 구분(반영 예정 ≠ 수급요건 미충족) ─────────────
+# ── D168: 실업급여 CTA 상태 구분(수급요건 미충족) ──────────────────────
 
 def _cta_pick(rules_data, inputs, outputs):
     """components.js renderCta와 같은 규칙: rules를 순서대로 평가해 첫 매칭, 없으면 default."""
@@ -346,7 +346,6 @@ def test_cta_other_calculator_zero_result_unchanged():
 # ── D169: 실업급여 동적 FAQ 상태 구분(CTA와 같은 판정) ─────────────────────
 
 _Q_INELIGIBLE = "피보험단위기간 6개월 미만이라 실업급여를 받을 수 없나요?"
-_Q_PENDING = "입력한 이직일로는 왜 금액이 계산되지 않나요?"
 _Q_CLAMP = "구직급여 상한액/하한액이 적용됐는데 왜 그런가요?"
 _Q_WHEN = "실업급여는 언제부터 받을 수 있나요?"
 
@@ -394,7 +393,7 @@ def test_ub_faq_future_period_calculates(monkeypatch):
 
 
 @needs_node
-def test_ub_faq_ineligible_precedes_future_pending(monkeypatch):
+def test_ub_faq_ineligible_priority_with_separation_date(monkeypatch):
     """판정 순서 고정: computeResult는 6개월 미만을 이직일 구간보다 먼저 판정 → 수급요건 미충족이 우선."""
     cta, faq, out = _ub_state(monkeypatch, "2026-12-15", _inp(100000, 5, "2027-01-01"))
     assert out["total_benefit"] == 0 and any("180일" in n for n in out["notices"])
@@ -437,9 +436,8 @@ def test_ub_cta_faq_consistent(monkeypatch, as_of):
                 cta, faq, out = _ub_state(monkeypatch, as_of, _inp(wage, months, sep))
                 key = (as_of, wage, months, sep)
                 assert (cta == "cta_ub_ineligible") == (_Q_INELIGIBLE in faq), key
-                assert (cta == "cta_ub_period_pending") == (_Q_PENDING in faq), key
+                assert cta != "cta_ub_period_pending", key
                 assert (cta == "cta_ub_eligible") == (out["total_benefit"] > 0), key
-                assert not (_Q_INELIGIBLE in faq and _Q_PENDING in faq), key
 
 
 @pytest.mark.parametrize("slug", ["weekly-holiday-allowance", "severance-pay", "annual-leave-allowance",
