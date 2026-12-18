@@ -792,11 +792,22 @@ window.computeResult = function(inputs){
   if (gross_income <= 0) { return null; }
   var out = {};
   out.notices = [];
-  var withholding = Math.round(gross_income * 0.033);
+  var INCOME_TAX_RATE = 0.03;
+  var LOCAL_TAX_RATE = 0.1;
+  var ROUND_UNIT = 10;
+  function floorToUnit(value, unit) {
+    return Math.floor((value + 1e-9) / unit) * unit;
+  }
+  var income_tax = floorToUnit(gross_income * INCOME_TAX_RATE, ROUND_UNIT);
+  var local_income_tax = floorToUnit(income_tax * LOCAL_TAX_RATE, ROUND_UNIT);
+  var withholding = income_tax + local_income_tax;
   var net = gross_income - withholding;
   out["withholding_tax"] = withholding;
   out["net_income"] = net;
   out.notices.push("원천징수액은 최종 세액이 아닙니다. 매년 5월 종합소득세 신고 시 실제 세액으로 정산됩니다 (소득세법 제127조).");
-  out._formula = "총수입 " + gross_income.toLocaleString() + "원 × 3.3% = 원천징수 " + withholding.toLocaleString() + "원 | 실수령액 " + net.toLocaleString() + "원";
+  out.notices.push("본 계산은 인적용역 사업소득 기준입니다. 근로소득이나 일시적 인적용역 기타소득(8.8%)에는 적용되지 않습니다. 인적용역 사업소득은 원천징수세액이 1,000원 미만이어도 원천징수합니다.");
+  out.notices.push("소득세(3%)와 지방소득세(소득세의 10%)를 각각 계산한 뒤 10원 미만은 절사했습니다(국고금 관리법 제47조).");
+  out.notices.push("2027-01-01 이후 지급분은 소득세법 개정으로 원천징수세율이 2.2%로 인하될 예정입니다(국회 본회의 의결(2026-12-02) — 공포·부칙 확인 전). 지급일 기준 최신 법령·국세청 안내를 확인하세요.");
+  out._formula = "총수입 " + gross_income.toLocaleString() + "원 | 소득세 " + income_tax.toLocaleString() + "원(" + "3%" + "·" + ROUND_UNIT + "원 미만 절사) + 지방소득세 " + local_income_tax.toLocaleString() + "원 = 원천징수 " + withholding.toLocaleString() + "원 | 실수령액 " + net.toLocaleString() + "원";
   return out;
 };

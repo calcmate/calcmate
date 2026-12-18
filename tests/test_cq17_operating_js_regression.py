@@ -150,14 +150,15 @@ def test_car_tax_sunset_by_build_date(monkeypatch):
         assert out["acquisition_tax"] == expected, (asof, inputs, out)
 
 
-def test_freelancer_operating_js_unchanged_p1():
+def test_freelancer_operating_js_p1():
+    # CQ-17-05: 소득세·지방소득세 각각 10원 미만 절사(국고금 관리법 제47조)
     cases = [
         {"gross_income": 1000000}, {"gross_income": 1050}, {"gross_income": 100500},
         {"gross_income": 1000000.5}, {"gross_income": 0}, {"gross_income": -1},
     ]
     r = _run_operating("freelancer-tax-3p3", cases)
     assert (r[0]["withholding_tax"], r[0]["net_income"]) == (33000, 967000)
-    assert (r[1]["withholding_tax"], r[1]["net_income"]) == (35, 1015)
-    assert (r[2]["withholding_tax"], r[2]["net_income"]) == (3317, 97183)
+    assert (r[1]["withholding_tax"], r[1]["net_income"]) == (30, 1020)
+    assert (r[2]["withholding_tax"], r[2]["net_income"]) == (3310, 97190)
     assert (r[3]["withholding_tax"], r[3]["net_income"]) == (33000, 967000.5)
     assert r[4] is None and r[5] is None
