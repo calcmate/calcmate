@@ -114,6 +114,9 @@ def test_annual_leave_remaining_boundary_values():
     assert _run("annual-leave-remaining", {"months_of_service": 11, "used_days": 0})["total_days"] == 11
     assert _run("annual-leave-remaining", {"months_of_service": 12, "used_days": 0})["total_days"] == 15
     assert _run("annual-leave-remaining", {"months_of_service": 24, "used_days": 5})["remaining_days"] == 10
+    _over = _run("annual-leave-remaining", {"months_of_service": 12, "used_days": 20})
+    assert _over["remaining_days"] == -5
+    assert any("초과" in n for n in _over["notices"])
     assert _run("annual-leave-remaining", {"months_of_service": 252, "used_days": 0})["total_days"] == 25
 
 

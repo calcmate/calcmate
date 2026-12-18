@@ -92,6 +92,14 @@ def test_negative_used_days_returns_null():
     assert _run(12, used_days=-1) is None
 
 
+def test_overuse_produces_notice():
+    """사용한 연차일수가 총 연차일수를 초과하면 notice가 추가된다."""
+    out = _run(12, used_days=20)
+    assert out["total_days"] == 15
+    assert out["remaining_days"] == -5
+    assert any("초과" in n for n in out["notices"])
+
+
 def test_25_day_cap_holds_beyond_21_years():
     out_21y = _run(252)
     out_30y = _run(360)
