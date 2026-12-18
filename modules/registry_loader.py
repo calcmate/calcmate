@@ -422,6 +422,18 @@ def run_regression_for_impacted(slugs, compare_fn, approved_versions=None) -> li
         })
     return results
 
+def run_regression_with_engine_parity(slugs, js_texts, approved_versions=None) -> list[dict]:
+    """CQ-15: 엔진 패리티 어드바이저리를 승인 비교로 사용하는 통합 회귀 실행."""
+    from modules.engine_parity import run_engine_parity_advisory, MATCH
+    js_texts = js_texts or {}
+
+    def _compare(slug):
+        rep = run_engine_parity_advisory(slug, js_texts.get(slug, ""))
+        status = rep.get("status") if isinstance(rep, dict) else None
+        return (status == MATCH, status)
+
+    return run_regression_for_impacted(slugs, _compare, approved_versions=approved_versions)
+
 
 # ── 법률 분류(legal_requirement) — needs_human_legal 게이트와 분리 ──────────
 # v3 App Factory 엔트리(docs/registry/*_af.yaml)에 명시적으로 기록된 경우에만 적용한다.
