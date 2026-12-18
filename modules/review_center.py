@@ -972,9 +972,27 @@ def pre_build_qa(calc: dict, cfg: dict, prev_files: dict = None, files: dict = N
     반환: [{"step": int, "label": str, "passed": bool, "skipped": bool, "detail": str}]
     """
     from modules.app_generator import generate_calculator, _validation_mode
-    from modules.registry_loader import load_registry_v3
+    from modules.registry_loader import (load_registry_v3, load_legal_master,
+                                         legal_basis_effective, validate_legal_master_schema)
 
     results = []
+
+    # CQ-13: 만료된 법적 근거 또는 스키마 오류가 있으면 Build 차단.
+    try:
+        _lm = load_legal_master() or {}
+        _expired = [eid for eid, ent in _lm.items()
+                    if isinstance(ent, dict) and legal_basis_effective(ent)[1] == "expired"]
+        _schema_errors = validate_legal_master_schema()
+    except Exception as _e:
+        _expired = []
+        _schema_errors = [str(_e)]
+    if _expired or _schema_errors:
+        results.append({"step": 0, "label": "법적 근거 유효성",
+                        "passed": False, "skipped": False,
+                        "detail": (f"만료된 법적 근거: {_expired}" if _expired else "") +
+                                  ("; " if _expired and _schema_errors else "") +
+                                  (f"스키마 오류: {_schema_errors}" if _schema_errors else "")})
+        return results
 
     # DB record 자체의 compute_type/date_fields는 비어있는 경우가 많아(확인됨) 불안정.
     # _validation_mode()는 app_generator.py가 실제 생성 시 쓰는 동일한 판별 기준(registry
