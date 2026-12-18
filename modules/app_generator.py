@@ -788,7 +788,10 @@ def _compute_js(calc) -> str:
             '    _np_notices.push("월급여(" + monthly_salary.toLocaleString() + "원)가 기준소득월액 상한(" + NP_MAX.toLocaleString() + "원)을 초과하여 국민연금은 상한 기준으로 계산됩니다 (국민연금법 제88조).");\n'
             '  }\n'
             '  _si_notices.push("산재보험은 사업주가 전액 부담합니다 — 근로자 급여에서 공제되지 않습니다 (산업재해보상보험법 제13조).");\n'
-            '  out.notices = [].concat(_np_notices, _si_notices);\n'
+            '  var _pending_notices = [];\n'
+            '  _pending_notices.push("장기요양보험료율 13.90%(건강보험료 대비) 인상안이 발표되었으나 시행령 개정 전이라 현행 13.14%를 적용합니다. 최신 법령을 확인하세요.");\n'
+            '  _pending_notices.push("고용보험 근로자 요율 2.0% 인상안이 정부안으로 발표되었으나 법 개정 확인 전이라 현행 0.9%를 적용합니다. 최신 법령을 확인하세요.");\n'
+            '  out.notices = [].concat(_np_notices, _pending_notices, _si_notices);\n'
             # FI-8: _formula — 5단계 순서 표시 (장기요양 단계에 건강보험료 금액 명시)
             # ARCH-X2: 국민연금은 끝수 처리한 기준소득월액을 표시하고, 끝수 처리 기준을 안내한다
             f'  out._formula = "국민연금 " + np_base.toLocaleString() + "원 × {np_pct}% = " + national_pension.toLocaleString() + "원 | 건강보험 " + monthly_salary.toLocaleString() + "원 × {hi_pct}% = " + health_insurance.toLocaleString() + "원 | 장기요양 건강보험료 " + health_insurance.toLocaleString() + "원 × {ltc_pct}% = " + long_term_care.toLocaleString() + "원 | 고용보험 " + monthly_salary.toLocaleString() + "원 × {ei_pct}% = " + employment_insurance.toLocaleString() + "원 (국민연금 기준소득월액은 천원 미만, 4대보험료는 각각 10원 미만을 버림)";\n'
