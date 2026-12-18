@@ -158,7 +158,10 @@ def test_real_jeonse_context_values_preserved_through_faq_prompt():
 
     system, _ = PM.get_faq_prompt(calc, 6, 8, "", ctx)
     import json
-    assert json.dumps(ctx, ensure_ascii=False) in system
+    from content.calculator.prompt import serialize_example_context_for_prompt
+    assert serialize_example_context_for_prompt(ctx) in system
+    # engine_provenance 등 메타데이터는 프롬프트에 노출되지 않는다(D-5).
+    assert "engine_provenance" not in system
     # 직렬화된 블록 안에 실제 숫자가 그대로 문자열로 보존되는지도 확인.
     assert "708333" in system.replace(".0", "") or "708333.0" in system or str(result["jeonse_opp_cost"]) in system
     assert str(result["wolse_to_jeonse_equiv"]) in system

@@ -93,6 +93,22 @@ def _ctx(calc: dict) -> str:
             f"{FORMULA_PRESENTATION_RULE}")
 
 
+def serialize_example_context_for_prompt(example_context) -> str:
+    """프롬프트 직렬화 범위 필터링(D-5): 허용 키(verified_examples, facts)만 직렬화.
+
+    engine_provenance 등 메타데이터는 LLM 프롬프트에서 제외한다. None·허용 키가
+    없으면 기존 placeholder를 반환한다. input_hash는 이 필터링의 영향을 받지 않는다."""
+    if not isinstance(example_context, dict):
+        return "제공된 계산 데이터 없음"
+    filtered = {}
+    for _key in ("verified_examples", "facts"):
+        if _key in example_context:
+            filtered[_key] = example_context[_key]
+    if not filtered:
+        return "제공된 계산 데이터 없음"
+    return json.dumps(filtered, ensure_ascii=False)
+
+
 def get_seo_prompt(calc: dict) -> tuple:
     system = ("너는 SEO 전문가다. 계산기에 대한 검색 최적화 제목과 메타설명을 작성한다.\n"
               f"제목 28~40자(연도가 필요하면 {CURRENT_YEAR}만 사용, 고정 연도 금지), 메타설명 70~120자.\n"
@@ -104,7 +120,7 @@ def get_seo_prompt(calc: dict) -> tuple:
 def get_faq_prompt(calc: dict, n_min: int = 6, n_max: int = 8, law_ssot_block: str = "",
                     example_context: dict = None) -> tuple:
     ssot_prefix = (law_ssot_block.strip() + "\n\n") if law_ssot_block.strip() else ""
-    example_str = json.dumps(example_context, ensure_ascii=False) if example_context else "제공된 계산 데이터 없음"
+    example_str = serialize_example_context_for_prompt(example_context)
     # intent 결정: category 기반 자동 결정
     intent = _get_intent_from_category(calc)
     
@@ -220,7 +236,7 @@ _HTML_OUTPUT_RULE = (
 
 def get_article_prompt(calc: dict, seo: dict = None, faq: list = None, example_context: dict = None, intent: str = None, law_ssot_block: str = "", valid_calculators: str = None) -> tuple:
     seo = seo or {}
-    example_str = json.dumps(example_context, ensure_ascii=False) if example_context else "제공된 계산 데이터 없음"
+    example_str = serialize_example_context_for_prompt(example_context)
 
     # intent 결정: 명시적 intent > category 기반 자동 결정
     if intent is None:

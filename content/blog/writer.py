@@ -11,7 +11,7 @@ import re
 from datetime import datetime, timezone
 
 from content.calculator.writer import generate_article
-from content.calculator.prompt import get_article_prompt, QUALITY
+from content.calculator.prompt import get_article_prompt, QUALITY, serialize_example_context_for_prompt
 from content.blog.template import build_blog_html
 from modules.logger import get_logger
 from modules.content_integrity import _strip_html
@@ -41,7 +41,7 @@ def _mock_generate_intent(post: dict, seo: dict, faq: list, intent: str) -> str:
     확정론적 mock을 사용한다.
     """
     name = post.get("name", "")
-    example_str = json.dumps(post.get("example_context", {}), ensure_ascii=False)
+    example_str = serialize_example_context_for_prompt(post.get("example_context"))
 
     faq_html = ""
     if faq:

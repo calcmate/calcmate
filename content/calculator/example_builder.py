@@ -176,11 +176,13 @@ def _provide_annual_leave_allowance(calc: dict) -> dict:
 def _provide_bmi_calculator(calc: dict) -> dict:
     """bmi-calculator: S6-2 — 운영 JS(script.js computeResult) 결과를 소비한다.
     Node 실패 시 Python으로 대체하지 않는다."""
-    inputs = {"height_cm": 170, "weight_kg": 65}
-    results, _engine_hash = _node_results("bmi-calculator", [inputs])
-    r = results[0]
-    result = {"bmi": r["bmi"]}
-    return _context([_example(inputs, result, formula=calc.get("formula"))], engine_hash=_engine_hash)
+    cases = [(170, 65), (170, 70)]
+    inputs_list = [{"height_cm": h, "weight_kg": w} for h, w in cases]
+    results, _engine_hash = _node_results("bmi-calculator", inputs_list)
+    examples = []
+    for (h, w), r in zip(cases, results):
+        examples.append(_example({"height_cm": h, "weight_kg": w}, {"bmi": r["bmi"]}, formula=calc.get("formula")))
+    return _context(examples, engine_hash=_engine_hash)
 
 
 def _provide_freelancer_tax_3p3(calc: dict) -> dict:
@@ -547,22 +549,25 @@ def _provide_military_discharge_date(calc: dict) -> dict:
 
 def _provide_loan_repayment_calculator(calc: dict) -> dict:
     """loan-repayment-calculator: 원리금균등상환 0% 금리 단일 예시 (D1-B: Node 러너 경유)."""
-    inputs = {
-        "principal": 12_000_000,
-        "annual_rate": 0,
-        "term_years": 1,
-    }
-    results, _engine_hash = _node_results("loan-repayment-calculator", [inputs])
-    r = results[0]
-    result = {
-        "monthly_payment": r["monthly_payment"],
-        "total_payment": r["total_payment"],
-        "total_interest": r["total_interest"],
-    }
-    return _context(
-        [_example(inputs, result, formula="원리금균등상환: 월상환액 = 원금 ÷ (상환기간 × 12) (0% 금리)")],
-        engine_hash=_engine_hash,
-    )
+    cases = [
+        (12_000_000, 0, 1),
+        (10_000_000, 5, 3),
+    ]
+    inputs_list = [{"principal": p, "annual_rate": rate, "term_years": term} for p, rate, term in cases]
+    results, _engine_hash = _node_results("loan-repayment-calculator", inputs_list)
+    examples = []
+    for (p, rate, term), r in zip(cases, results):
+        result = {
+            "monthly_payment": r["monthly_payment"],
+            "total_payment": r["total_payment"],
+            "total_interest": r["total_interest"],
+        }
+        examples.append(_example(
+            {"principal": p, "annual_rate": rate, "term_years": term},
+            result,
+            formula="원리금균등상환: 월상환액 = 원금 ÷ (상환기간 × 12) (0% 금리)" if rate == 0 else None,
+        ))
+    return _context(examples, engine_hash=_engine_hash)
 
 
 # ---------------------------------------------------------------------------
