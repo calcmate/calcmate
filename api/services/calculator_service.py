@@ -210,10 +210,157 @@ def promote_calculator_to_ready(slug: str) -> dict:
     # 같은 잠금 안에서 해 formula PATCH와 엇갈리지 않게 한다(RLock — promote_to_ready도 같은 잠금).
     with app_factory._SAVE_APP_LOCK:
         calc, _v3_reg, _cfg = _get_calc_or_raise(slug)
-        ok, msg = app_factory.promote_to_ready(slug, current_formula=calc.get("formula"))
+        ok, msg = app_factory.promote_to_ready(
+            slug, current_formula=calc.get("formula"),
+            current_fp_hash=_compute_current_fp_hash(calc, _cfg))
     if not ok:
         raise CalculatorPromoteError(msg)
     return {"slug": slug, "status": "READY", "message": msg}
+
+
+def _compute_current_fp_hash(calc: dict, cfg: dict | None = None) -> str | None:
+    """현재 저장된 본문·FAQ·예시로부터 content gate 입력 지문 해시를 계산한다(읽기 전용, best-effort).
+    계산 실패·예시 없음·provenance 없음이면 None을 반환해 기존 verdict-only 경로로 폴백한다."""
+    try:
+        article = calc.get("article_content") or ""
+        faq = calc.get("faq")
+        if isinstance(faq, str):
+            try:
+                faq = json.loads(faq)
+            except (ValueError, TypeError):
+                faq = []
+        if not isinstance(faq, list):
+            faq = []
+        from content.calculator.example_builder import build_example_context
+        try:
+            example_context = build_example_context(calc)
+        except Exception:
+            example_context = None
+        from content.calculator.writer import build_content_observation
+        obs = build_content_observation(calc, article, faq, example_context)
+        if not isinstance(obs, dict):
+            return None
+        fp = obs.get("input_fingerprint")
+        if not isinstance(fp, dict):
+            return None
+        from modules.content_gate import fingerprint as FP
+        h = FP.input_fp_hash(fp)
+        return h if isinstance(h, str) else None
+    except Exception:
+        return None
+
+
+def _persist_content_gate_run(slug: str, content_verdict, cfg: dict | None = None) -> None:
+    """관찰 결과를 content_gate_runs에 append-only로 저장한다(W5 wiring, best-effort).
+    writer는 호출하지 않는다. DB가 없거나 저장 실패해도 생성·저장 흐름을 막지 않는다."""
+    # Config-gated: 운영 DB 쓰기는 설정에서 명시적으로 켠 경우에만 수행한다.
+    # (테스트/기본 환경에서는 꺼져 있어 conftest 운영 DB 가드를 회피한다.)
+    persist_enabled = False
+    try:
+        if isinstance(cfg, dict):
+            persist_enabled = bool(cfg.get("content_gate_persist_runs", False))
+        else:
+            from modules.config_loader import load_config
+            persist_enabled = bool(load_config().get("content_gate_persist_runs", False))
+    except Exception:
+        persist_enabled = False
+    if not persist_enabled:
+        return
+    try:
+        if not isinstance(content_verdict, dict) or content_verdict.get("mode") != "observe":
+            return
+        from pathlib import Path
+        db_path = None
+        if isinstance(cfg, dict):
+            db_path = cfg.get("db_path")
+        if not db_path:
+            db_path = "data/blog_auto.db"
+        if not Path(db_path).exists():
+            return
+        from modules.content_gate import storage as CGS
+        run_row = CGS.run_from_observation(content_verdict, slug=slug)
+        CGS.write_run(db_path, run_row)
+    except Exception:
+        pass
+
+
+def seed_content_gate_initial_runs(cfg: dict | None = None, *, force: bool = False) -> int:
+    """기존 계산기들의 초기 content_gate_runs 행을 1회 시드한다(append-only, 멱등).
+    이미 해당 slug의 run이 존재하면 건너뛴다. 운영자 명시 호출 전용이며,
+    force=True이면 config flag와 무관하게 저장한다. 반환: 새로 시드된 run 수."""
+    if cfg is None:
+        from modules.config_loader import load_config
+        cfg = load_config()
+    # force flag actually gates writes: unless force, respect content_gate_persist_runs (default False).
+    if not force:
+        _persist_enabled = False
+        try:
+            if isinstance(cfg, dict):
+                _persist_enabled = bool(cfg.get("content_gate_persist_runs", False))
+            else:
+                from modules.config_loader import load_config as _lc
+                _persist_enabled = bool(_lc().get("content_gate_persist_runs", False))
+        except Exception:
+            _persist_enabled = False
+        if not _persist_enabled:
+            return 0
+    try:
+        from adapters.db.factory import get_db_adapter
+        from repositories.calculator_repository import CalculatorRepository
+        from modules.content_gate import storage as CGS
+        db = get_db_adapter(cfg)
+        repo = CalculatorRepository(db)
+        calcs = repo.get_all()
+        # resolve db path once from the adapter
+        db_path = getattr(db, "_path", None)
+        if db_path is None and isinstance(cfg, dict):
+            db_path = cfg.get("db_path") or cfg.get("SQLITE_PATH")
+        if not db_path:
+            db_path = "data/blog_auto.db"
+        db_path = str(db_path)
+    except Exception:
+        return 0
+    count = 0
+    for calc in calcs:
+        slug = calc.get("slug")
+        if not slug:
+            continue
+        try:
+            existing = CGS.get_runs(db_path, slug)
+        except Exception:
+            existing = []
+        if existing:
+            continue
+        # compute observation (read-only)
+        try:
+            article = calc.get("article_content") or ""
+            faq = calc.get("faq")
+            if isinstance(faq, str):
+                try:
+                    faq = json.loads(faq)
+                except (ValueError, TypeError):
+                    faq = []
+            if not isinstance(faq, list):
+                faq = []
+            from content.calculator.example_builder import build_example_context
+            try:
+                example_context = build_example_context(calc)
+            except Exception:
+                example_context = None
+            from content.calculator.writer import build_content_observation
+            obs = build_content_observation(calc, article, faq, example_context)
+            if not isinstance(obs, dict):
+                continue
+        except Exception:
+            continue
+        # persist
+        try:
+            run_row = CGS.run_from_observation(obs, slug=slug)
+            CGS.write_run(db_path, run_row)
+            count += 1
+        except Exception:
+            continue
+    return count
 
 
 def get_calculator_checklist(slug: str) -> dict:
@@ -932,6 +1079,15 @@ def deploy_calculator(slug: str) -> dict:
             "build_result": None, "published_url": None,
         }
 
+    # CQ-09: 성공한 Build 스냅샷이 없으면 배포 차단 (Build 먼저).
+    from modules.app_factory import _has_successful_build
+    if not _has_successful_build(slug):
+        return {
+            "ok": False, "slug": slug, "stage": "gate",
+            "blocked_reason": "🔒 CQ-09: 성공한 Build 스냅샷이 없습니다 — Build를 먼저 실행하세요.",
+            "build_result": None, "published_url": None,
+        }
+
     build_result = build_calculator(slug)
     if not build_result["ok"]:
         return {
@@ -1176,6 +1332,7 @@ def generate_calculator_content_body(slug: str) -> dict:
             skip_policy=_load_skip_policy(calc.get("slug") or calc.get("id")),
         ),
     }
+    _persist_content_gate_run(slug, result.get("content_verdict"), cfg)
     if ok:
         from modules.content_integrity import build_content_tracking_fields
         try:
@@ -1269,6 +1426,7 @@ def generate_calculator_content_full(slug: str) -> dict:
               ("review_status", "review_score", "review_reason", "review_attempts", "reviewed_at")
               if k in gen}
     content_verdict = gen.get("_content_verdict")   # CQ24-D3 W3 관찰 모드 — 저장 판단에 쓰지 않음
+    _persist_content_gate_run(slug, content_verdict, cfg)
 
     from modules.content_qa import run_generation_qa
     qa_ok, qa_fails = run_generation_qa(

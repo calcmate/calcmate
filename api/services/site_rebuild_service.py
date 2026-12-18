@@ -144,6 +144,13 @@ def rebuild_site(slug: str, current_fp_hash: str | None = None) -> dict:
     if not (v3e.get("source") == "app_factory" and v3e.get("status") == "READY"):
         raise SiteRebuildError("VALIDATION_ERROR", "READY 상태의 App Factory 계산기에서만 전체 Build를 실행할 수 있습니다.")
     # W7: content gate verdict가 ACCEPTED여야 Build 허용 (실행 이력 없으면 하위 호환).
+    # current_fp_hash가 공급되지 않으면 저장된 본문·예시에서 계산해 게이트를 실제 동작시킨다.
+    if current_fp_hash is None:
+        try:
+            from api.services import calculator_service as CS
+            current_fp_hash = CS._compute_current_fp_hash(calc, cfg)
+        except Exception:
+            current_fp_hash = None
     try:
         from modules.content_gate import storage as CGS
         # current_fp_hash는 호출자가 현재 콘텐츠 지문을 넘겨야 한다.

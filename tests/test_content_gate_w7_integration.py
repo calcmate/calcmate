@@ -9,6 +9,12 @@ sys.path.insert(0, str(ROOT))
 import pytest
 
 
+@pytest.fixture(autouse=True)
+def _cq09_snapshot_available(monkeypatch):
+    import modules.app_factory as _af
+    monkeypatch.setattr(_af, "_has_successful_build", lambda slug: True)
+
+
 def _write_af_yaml(tmp_path, yaml_name, slug, entry):
     import yaml
     data = {slug: entry}

@@ -70,6 +70,12 @@ non-app-factory-calc:
 
 
 @pytest.fixture(autouse=True)
+def _cq09_snapshot_available(monkeypatch):
+    import modules.app_factory as _af
+    monkeypatch.setattr(_af, "_has_successful_build", lambda slug: True)
+
+
+@pytest.fixture(autouse=True)
 def _isolated_tokens(monkeypatch):
     monkeypatch.setenv("CALCMATE_DASHBOARD_AUTH_TOKEN_VIEWER", VIEWER_TOKEN)
     monkeypatch.setenv("CALCMATE_DASHBOARD_AUTH_TOKEN_ADMIN", ADMIN_TOKEN)

@@ -212,6 +212,21 @@ def test_engine_basis():
     assert not v.engine_basis_allowed("READY", "deployed") and not v.engine_basis_allowed("BUILD", "deployed")
 
 
+def test_engine_basis_deployed_returns_diagnostic_only():
+    """deployed basis is diagnostic-only: valid hash passes format checks but returns NOT_CHECKED/DIAGNOSTIC_ONLY."""
+    g = v.evaluate_engine_basis(basis="deployed", engine_hash=H1)
+    assert g["status"] == v.NOT_CHECKED
+    assert g["reason_code"] == "DIAGNOSTIC_ONLY"
+    assert g.get("basis") == "deployed"
+    # deployed is never an allowed stage basis
+    assert not v.engine_basis_allowed("READY", "deployed")
+    assert not v.engine_basis_allowed("BUILD", "deployed")
+    # hash validation still runs: missing/invalid/format errors are still errors
+    assert v.evaluate_engine_basis(basis="deployed", engine_hash=None)["status"] == v.ERROR
+    assert v.evaluate_engine_basis(basis="deployed", engine_hash="X" * 64)["status"] == v.ERROR
+    assert v.evaluate_engine_basis(basis="deployed", engine_hash=H1 + "\n")["reason_code"] == "HASH_FORMAT"
+
+
 # ── STALE · 사람 승인 ──
 
 def test_effective_status_stale():
