@@ -834,6 +834,8 @@ def _compute_js(calc) -> str:
         # AL-1: 입력 검증 — 음수/0 → null
         # AL-5: notices — 법정 상한(25일) 초과 경고
         # AL-6: _formula — "통상임금(일급) N원 × M일 = Y원"
+        # CQ-17-02: 제60조제5항의 지급 기준(취업규칙 등에서 정한 통상임금 또는 평균임금)과
+        # 제61조 사용 촉진(1년 미만 제2항 휴가는 촉진 대상 제외) 안내 보강
         return (
             _js_open()
             + _js_read("daily_wage")
@@ -843,9 +845,10 @@ def _compute_js(calc) -> str:
             + '  out["annual_leave_allowance"] = (daily_wage * unused_days);\n'
             + '  var notices = [];\n'
             + '  if (unused_days > 25) {\n'
-            + '    notices.push("입력하신 미사용 연차(" + unused_days + "일)가 법정 상한(25일)을 초과합니다. 사용자가 추가로 부여한 약정 연차가 있는 경우 25일을 초과할 수 있습니다(근로기준법 제60조제4항).");\n'
+            + '    notices.push("입력하신 미사용 연차(" + unused_days + "일)가 법정 연차 상한(25일)을 초과합니다. 25일을 초과하는 연차는 취업규칙·근로계약 등으로 추가 부여한 약정 연차이므로, 초과분의 지급 기준은 약정 내용을 확인하세요(근로기준법 제60조제4항).");\n'
             + '  }\n'
-            + '  notices.push("연차 사용 촉진제도(근로기준법 제61조)가 적법하게 시행된 경우 미사용 연차수당 지급 의무가 면제될 수 있습니다.");\n'
+            + '  notices.push("연차수당은 취업규칙 등에서 정한 통상임금 또는 평균임금을 기준으로 합니다. 별도 규정이 없으면 통상임금을 기준으로 합니다(근로기준법 제60조제5항, 2027년 6월 10일 시행 개정으로 제6항).");\n'
+            + '  notices.push("연차 사용 촉진제도(근로기준법 제61조)가 적법하게 시행된 경우 미사용 연차수당 지급 의무가 면제될 수 있습니다. 다만 1년 미만 근로자의 월별 연차(근로기준법 제60조제2항)는 사용 촉진 대상에서 제외됩니다.");\n'
             + '  out.notices = notices;\n'
             + '  out._formula = "통상임금(일급) " + daily_wage.toLocaleString() + "원 × " + unused_days + "일 = " + Math.round(daily_wage * unused_days).toLocaleString() + "원";\n'
             + '  return out;\n'

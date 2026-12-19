@@ -150,6 +150,32 @@ def test_car_tax_sunset_by_build_date(monkeypatch):
         assert out["acquisition_tax"] == expected, (asof, inputs, out)
 
 
+def test_annual_leave_allowance_operating_js_p2():
+    # CQ-17-02: 제60조제4항 25일 경계, 소수 일수, 제60조제5항·제61조 안내
+    cases = [
+        {"daily_wage": 100000, "unused_days": 5},
+        {"daily_wage": 100000, "unused_days": 25},
+        {"daily_wage": 100000, "unused_days": 26},
+        {"daily_wage": 80001, "unused_days": 0.5},
+        {"daily_wage": 136364, "unused_days": 12.5},
+        {"daily_wage": 0, "unused_days": 5},
+        {"daily_wage": 100000, "unused_days": -1},
+    ]
+    r = _run_operating("annual-leave-allowance", cases)
+    assert r[0]["annual_leave_allowance"] == 500000
+    assert not any("초과" in n for n in r[0]["notices"])
+    assert any("통상임금 또는 평균임금" in n and "제60조제5항" in n for n in r[0]["notices"])
+    assert any("제61조" in n and "촉진 대상에서 제외" in n for n in r[0]["notices"])
+    assert r[1]["annual_leave_allowance"] == 2500000
+    assert not any("초과" in n for n in r[1]["notices"])
+    assert r[2]["annual_leave_allowance"] == 2600000
+    assert any("25일" in n and "초과" in n and "제60조제4항" in n for n in r[2]["notices"])
+    assert r[3]["annual_leave_allowance"] == 40000.5
+    assert r[3]["_formula"] == "통상임금(일급) 80,001원 × 0.5일 = 40,001원"
+    assert r[4]["annual_leave_allowance"] == 1704550
+    assert r[5] is None and r[6] is None
+
+
 def test_freelancer_operating_js_p1():
     # CQ-17-05: 소득세·지방소득세 각각 10원 미만 절사(국고금 관리법 제47조)
     cases = [
