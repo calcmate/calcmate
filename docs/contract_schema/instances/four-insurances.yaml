@@ -1,0 +1,48 @@
+slug: four-insurances
+output_fields:
+  - national_pension
+  - health_insurance
+  - long_term_care
+  - employment_insurance
+  - total
+test_cases:
+  - input:
+      monthly_salary: 3000000
+    expected:
+      national_pension: 142500
+      health_insurance: 107850
+      long_term_care: 14170
+      employment_insurance: 27000
+      total: 291520
+  - input:
+      monthly_salary: 1000000
+    expected:
+      national_pension: 47500
+      health_insurance: 35950
+      long_term_care: 4720
+      employment_insurance: 9000
+      total: 97170
+  - input:
+      monthly_salary: 10000000
+    expected:
+      national_pension: 313020
+      health_insurance: 359500
+      long_term_care: 47230
+      employment_insurance: 90000
+      total: 809750
+  - input:
+      monthly_salary: 500000
+    expected:
+      national_pension: 23750
+      health_insurance: 17970
+      long_term_care: 2360
+      employment_insurance: 4500
+      total: 48580
+  - input:
+      monthly_salary: 7000000
+    expected:
+      national_pension: 313020
+      health_insurance: 251650
+      long_term_care: 33060
+      employment_insurance: 63000
+      total: 660730

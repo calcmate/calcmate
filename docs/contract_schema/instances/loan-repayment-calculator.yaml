@@ -1,0 +1,46 @@
+slug: loan-repayment-calculator
+output_fields:
+  - monthly_payment
+  - total_payment
+  - total_interest
+test_cases:
+  - input:
+      principal: 100000000
+      annual_rate: 5.0
+      term_years: 30
+    expected:
+      monthly_payment: 536821.6230121398
+      total_payment: 193255784.28437033
+      total_interest: 93255784.28437033
+  - input:
+      principal: 12000000
+      annual_rate: 0.0
+      term_years: 1
+    expected:
+      monthly_payment: 1000000
+      total_payment: 12000000
+      total_interest: 0
+  - input:
+      principal: 10000000
+      annual_rate: 6.0
+      term_years: 1
+    expected:
+      monthly_payment: 860664.2970708235
+      total_payment: 10327971.564849881
+      total_interest: 327971.56484988146
+  - input:
+      principal: 50000000
+      annual_rate: 15.0
+      term_years: 5
+    expected:
+      monthly_payment: 1189496.5043179393
+      total_payment: 71369790.25907636
+      total_interest: 21369790.259076357
+  - input:
+      principal: 300000000
+      annual_rate: 4.5
+      term_years: 40
+    expected:
+      monthly_payment: 1348688.5120346772
+      total_payment: 647370485.7766451
+      total_interest: 347370485.77664506

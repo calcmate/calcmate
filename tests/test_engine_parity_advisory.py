@@ -176,7 +176,7 @@ def _no_node(monkeypatch):
 
 def test_unregistered_slug_is_undetermined_and_does_not_run_node(monkeypatch):
     _no_node(monkeypatch)
-    r = EP.evaluate_engine_parity("loan-repayment-calculator", "window.computeResult=function(){};")
+    r = EP.evaluate_engine_parity("weekly-holiday-allowance", "window.computeResult=function(){};")
     assert r["status"] == EP.UNDETERMINED and r["reason"] == "NO_GT_REGISTERED" and r["cases"] == []
 
 
@@ -321,7 +321,7 @@ def test_advisory_never_changes_build_decision_or_snapshot(monkeypatch, tmp_path
     if variant == "mismatch":
         js = _mutate(good, BMI_LINE, BMI_LINE.replace("** 2), 2)", "** 2), 1)"))
     elif variant == "unregistered":
-        slug = "loan-repayment-calculator"
+        slug = "weekly-holiday-allowance"
     elif variant == "formula_blocked":
         kw = {"formula_ok": False}
     elif variant == "html_blocked":
