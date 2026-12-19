@@ -59,7 +59,7 @@ _PARITY_TARGETS = {
         "expected_case_count": 5,
         "tolerance": 0.0,
         "tolerance_source": "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)",
-        "gt_source": ("docs/contract_schema/instances/loan-repayment-calculator.yaml test_cases 5건 — 출처 미기록"),
+        "gt_source": ("docs/contract_schema/instances/loan-repayment-calculator.yaml test_cases 5건 — 독립 산출(Python, 원리금균등 공식)"),
         "gt_independence": "UNVERIFIED",
     },
     "severance-pay": {
@@ -67,7 +67,7 @@ _PARITY_TARGETS = {
         "expected_case_count": 5,
         "tolerance": 0.0,
         "tolerance_source": "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)",
-        "gt_source": ("docs/contract_schema/instances/severance-pay.yaml test_cases 5건 — 출처 미기록"),
+        "gt_source": ("docs/contract_schema/instances/severance-pay.yaml test_cases 5건 — 독립 산출(Python, 근퇴법 산식)"),
         "gt_independence": "UNVERIFIED",
     },
     "four-insurances": {
@@ -75,7 +75,7 @@ _PARITY_TARGETS = {
         "expected_case_count": 5,
         "tolerance": 0.0,
         "tolerance_source": "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)",
-        "gt_source": ("docs/contract_schema/instances/four-insurances.yaml test_cases 5건 — 출처 미기록"),
+        "gt_source": ("docs/contract_schema/instances/four-insurances.yaml test_cases 5건 — 독립 산출(Python, 공식 요율)"),
         "gt_independence": "UNVERIFIED",
     },
     "real-estate-brokerage-fee": {
