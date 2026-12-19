@@ -35,8 +35,8 @@
   "weekly-holiday-allowance/index.html": "59fd0f55714bfd1cb9a362f1df2e5f96f9d85771",
   "weekly-holiday-allowance/script.js": "10c22318c8ddb4d68b895f90cd4d352dace7f89f",
   "weekly-holiday-allowance/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
-  "연말정산_환급액_계산기/index.html": "b7ea6719af988894fe014bbbb1c8ab9a57ae176e",
-  "연말정산_환급액_계산기/script.js": "fc31709825de2f9b52295cf6bca781808a0251a9",
+  "연말정산_환급액_계산기/index.html": "02260b7d04d7534a72f4957f5c8cb2486b536ef2",
+  "연말정산_환급액_계산기/script.js": "60b40d453a42022f031b3bb6a502cb0048c10f79",
   "연말정산_환급액_계산기/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
   "육아휴직_급여_계산기/index.html": "409a632c69cf6f5ab83dc87bf03fd5528679facd",
   "육아휴직_급여_계산기/script.js": "b847acc44d34f648ce66eef5f42f2de3a5389e95",
@@ -45,6 +45,6 @@
   "자동차_취등록세_계산기/script.js": "db62edec14c5e02195ea765aac67aa36a0f4ffc6",
   "자동차_취등록세_계산기/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a"
  },
- "commit": "df7a609595a2aa428e3f833fa6ebda308d54f06a",
+ "commit": "43d9727c0acbaa28b5420a8db5670d2cfa2164fa",
  "schema": 1
 }
