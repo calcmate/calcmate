@@ -499,7 +499,7 @@ def test_single_build_syncs_stale_military_template(tmp_path, monkeypatch):
         lambda calc, cfg, prev_files=None, files=None: [
             {"step": 1, "label": "s", "passed": True, "skipped": False, "detail": "OK"}])
     monkeypatch.setattr("modules.engine_parity.run_engine_parity_advisory",
-                        lambda slug, js: {"mode": "ADVISORY", "blocking": False})
+                        lambda slug, js: {"mode": "ENFORCED", "blocking": False})
 
     res = svc.build_calculator("military-discharge-date")
     assert res["ok"] is True, res
@@ -733,7 +733,7 @@ def _build_setup(tmp_path, monkeypatch):
         lambda calc, cfg, prev_files=None, files=None: [
             {"step": 1, "label": "s", "passed": True, "skipped": False, "detail": "OK"}])
     monkeypatch.setattr("modules.engine_parity.run_engine_parity_advisory",
-                        lambda slug, js: {"mode": "ADVISORY", "blocking": False})
+                        lambda slug, js: {"mode": "ENFORCED", "blocking": False})
     return svc, cfg, tpl_repo, tpl_id
 
 

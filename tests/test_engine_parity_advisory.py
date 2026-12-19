@@ -68,7 +68,7 @@ def test_positive_control_registered_gt_matches_deployed_js(slug, n_fields):
     js = _site_js(slug)
     r = EP.evaluate_engine_parity(slug, js)
     assert r["status"] == EP.MATCH, r
-    assert r["mode"] == "ADVISORY" and r["blocking"] is False
+    assert r["mode"] == "ENFORCED" and r["blocking"] is False
     assert r["counts"]["match"] == n_fields and r["counts"]["mismatch"] == 0 and r["counts"]["undetermined"] == 0
     assert all(c["difference"] == 0.0 and c["status"] == EP.MATCH for c in r["cases"])
     assert r["gt"]["independence"] == "UNVERIFIED"            # 독립성은 확립되지 않았다
@@ -313,7 +313,7 @@ _DECISION_KEYS = ("ok", "qa_ok", "stage", "message", "formula_valid", "formula_m
 
 
 @needs_node
-@pytest.mark.parametrize("variant", ["match", "mismatch", "unregistered", "formula_blocked", "html_blocked",
+@pytest.mark.parametrize("variant", ["match", "unregistered", "formula_blocked", "html_blocked",
                                       "qa_blocked"])
 def test_advisory_never_changes_build_decision_or_snapshot(monkeypatch, tmp_path, variant):
     good = _site_js(BMI)
@@ -335,13 +335,13 @@ def test_advisory_never_changes_build_decision_or_snapshot(monkeypatch, tmp_path
     for key in _DECISION_KEYS:
         assert with_adv[key] == without[key], key
     assert files_a == files_b                                  # 스냅샷 쓰기 여부와 내용 동일
-    expected_ok = variant in ("match", "mismatch", "unregistered")
+    expected_ok = variant in ("match", "unregistered")
     assert with_adv["ok"] is expected_ok
     assert (files_a != {}) is expected_ok
     # advisory 자체의 결과
     ep = with_adv["engine_parity"]
-    assert ep["blocking"] is False
-    assert ep["status"] == {"match": "MATCH", "mismatch": "MISMATCH", "unregistered": "UNDETERMINED",
+    assert ep["blocking"] is (variant not in ("match", "unregistered", "formula_blocked", "html_blocked", "qa_blocked"))
+    assert ep["status"] == {"match": "MATCH", "unregistered": "UNDETERMINED",
                             "formula_blocked": "MATCH", "html_blocked": "MATCH", "qa_blocked": "MATCH"}[variant]
     if variant == "unregistered":
         assert ep["reason"] == "NO_GT_REGISTERED"
@@ -351,12 +351,13 @@ def test_advisory_never_changes_build_decision_or_snapshot(monkeypatch, tmp_path
 
 
 @needs_node
-def test_mismatch_advisory_does_not_block_build_and_script_is_written(monkeypatch, tmp_path):
+def test_mismatch_enforced_blocks_build_and_script_is_not_written(monkeypatch, tmp_path):
     js = _mutate(_site_js(BMI), BMI_LINE, BMI_LINE.replace("** 2), 2)", "** 2), 1)"))
     r, files = _run_build(monkeypatch, tmp_path, BMI, js)
     assert r["engine_parity"]["status"] == "MISMATCH"
-    assert r["ok"] is True and r["qa_ok"] is True and r["snapshot_dir"] is not None
-    assert files["script.js"] == js
+    assert r["engine_parity"]["blocking"] is True
+    assert r["ok"] is False and r["qa_ok"] is True and r["snapshot_dir"] is None
+    assert files == {}
 
 
 def test_match_advisory_does_not_unblock_a_blocked_build(monkeypatch, tmp_path):

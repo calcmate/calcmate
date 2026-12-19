@@ -155,7 +155,7 @@ def test_build_calculator_passes_same_object_to_qa_and_snapshot(monkeypatch, tmp
     monkeypatch.setattr(RC, "pre_build_qa", _qa)
     monkeypatch.setattr(SS, "write_site_snapshot", lambda cfg_, calc_, files: seen.setdefault("write", files) and str(tmp_path))
     monkeypatch.setattr("modules.engine_parity.run_engine_parity_advisory",
-                        lambda slug, js: {"mode": "ADVISORY", "blocking": False})
+                        lambda slug, js: {"mode": "ENFORCED", "blocking": False})
     result = svc.build_calculator(SLUG)
     assert result["ok"] is True
     assert seen["qa"] is g1 and seen["write"] is g1
@@ -173,7 +173,7 @@ def test_build_calculator_qa_failure_still_blocks_snapshot(monkeypatch, tmp_path
         {"step": 3, "label": "s", "passed": False, "skipped": False, "detail": "x"}])
     monkeypatch.setattr(SS, "write_site_snapshot", lambda *a: writes.append(a))
     monkeypatch.setattr("modules.engine_parity.run_engine_parity_advisory",
-                        lambda slug, js: {"mode": "ADVISORY", "blocking": False})
+                        lambda slug, js: {"mode": "ENFORCED", "blocking": False})
     assert svc.build_calculator(SLUG)["ok"] is False
     assert writes == []
 

@@ -915,16 +915,18 @@ def build_calculator(slug: str) -> dict:
     # 미분류/사유 불명 SKIPPED·자료형 오류·결과 누락(빈 목록/list 아님/dict 아닌 항목)은 차단.
     qa_ok, non_blocking_skips = evaluate_build_qa_gate(qa_steps, snapshot_dir_absent)
 
-    # CQ-07 ADVISORY: 방금 생성한 script.js를 등록된 GT와 비교한다. 결과는 반환 dict의 "engine_parity"로만
-    # 노출하며 ok/qa_ok/all_ok·스냅샷 쓰기 판단에는 쓰지 않는다(내부 예외·import 실패도 Build를 바꾸지 않는다).
+    # CQ-07 ENFORCED: 방금 생성한 script.js를 등록된 GT와 비교한다. MISMATCH(등록된 GT가 있는 계산기)는
+    # Build를 차단한다. UNDETERMINED(GT 미등록·환경 문제 등)는 차단하지 않는다(신규 계산기 우선 적용).
     try:
         from modules.engine_parity import run_engine_parity_advisory
         engine_parity = run_engine_parity_advisory(slug, files.get("script.js", ""))
     except Exception as e:  # noqa: BLE001
-        engine_parity = {"mode": "ADVISORY", "blocking": False, "slug": slug, "status": "UNDETERMINED",
+        engine_parity = {"mode": "ENFORCED", "blocking": False, "slug": slug, "status": "UNDETERMINED",
                          "reason": "PARITY_INTERNAL_ERROR", "detail": type(e).__name__}
 
-    all_ok = formula_ok and html_ok and qa_ok
+    parity_blocks = (isinstance(engine_parity, dict) and engine_parity.get("status") == "MISMATCH"
+                     and engine_parity.get("blocking") is True)
+    all_ok = formula_ok and html_ok and qa_ok and not parity_blocks
     snapshot_dir = None
     template_sync_error = None
     snapshot_write_error = None

@@ -29,7 +29,7 @@ import tempfile
 import os
 from pathlib import Path
 
-MODE = "ADVISORY"
+MODE = "ENFORCED"
 MATCH = "MATCH"
 MISMATCH = "MISMATCH"
 UNDETERMINED = "UNDETERMINED"
@@ -39,7 +39,7 @@ NODE_TIMEOUT_SEC = 30
 _ROOT = Path(__file__).resolve().parent.parent
 CONTRACT_DIR = _ROOT / "docs" / "contract_schema" / "instances"
 
-DISCLAIMER = ("ADVISORY — Build를 차단하지 않는다. GT 독립성 UNVERIFIED, 허용오차는 임시 정책이므로 "
+DISCLAIMER = ("ENFORCED — MISMATCH는 Build를 차단한다. GT 독립성 UNVERIFIED, 허용오차는 임시 정책이므로 "
               "MATCH는 계산 정확성의 증명이 아니다.")
 
 # CQ-18(Contract Spec 확장) 전까지의 임시 등록부. 대상은 BMI·부동산 중개보수뿐이다.
@@ -137,7 +137,7 @@ def _report(slug, status, reason=None, detail="", js_text=None, gt=None, toleran
         raw = js_text.encode("utf-8")
         js_source = {"kind": "generated", "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)}
     return {
-        "mode": MODE, "blocking": False, "slug": slug, "status": status, "reason": reason, "detail": detail,
+        "mode": MODE, "blocking": (status == MISMATCH), "slug": slug, "status": status, "reason": reason, "detail": detail,
         "js_source": js_source, "gt": gt or {"source": None, "independence": "UNVERIFIED", "case_count": 0},
         "tolerance": tolerance or {"value": None, "source": None, "provisional": True},
         "counts": counts, "uncovered_fields": uncovered or [], "cases": cases, "disclaimer": DISCLAIMER,

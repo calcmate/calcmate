@@ -299,7 +299,7 @@ def manual(monkeypatch, tmp_path):
     monkeypatch.setattr(AG, "generate_calculator", lambda calc, cfg_=None: copy.deepcopy(G1))
     monkeypatch.setattr(RC, "validate_html_js_completeness", lambda html: (True, "ok", []))
     monkeypatch.setattr("modules.engine_parity.run_engine_parity_advisory",
-                        lambda slug, js: {"mode": "ADVISORY", "blocking": False})
+                        lambda slug, js: {"mode": "ENFORCED", "blocking": False})
     site = tmp_path / "data" / "workspace" / "_site" / SLUG
     return {"svc": svc, "site": site}
 
