@@ -52,7 +52,7 @@ def test_example_context_builder_uses_verified_examples_schema():
 
     built = ExampleContextBuilder().build("weekly-holiday-allowance")
     assert built == build_example_context({"slug": "weekly-holiday-allowance"})
-    assert set(built.keys()) == {"verified_examples", "facts"}
+    assert set(built.keys()) == {"verified_examples", "facts", "engine_provenance"}
     assert built["verified_examples"][0]["result"]["weekly_holiday_pay"] == 10320 * (40 / 40) * 8
     # 기존 레거시 스키마 키는 남지 않는다.
     for legacy_key in ("calculator", "calculation_result", "example_type", "source"):
