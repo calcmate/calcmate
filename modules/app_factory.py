@@ -1013,13 +1013,17 @@ _MILITARY_BRANCH_NAMES = {"army": "육군", "marine": "해병대", "navy": "해�
 
 
 def _ref_military_discharge(enlistment_iso: str, branch: str) -> str:
-    """관행 계산식: 입영일 + N개월(말일 클램프) - 1일. 'YYYY년 M월 D일' 텍스트로 반환."""
+    """관행 계산식: 입영일 + N개월 (민법 제160조 — 해당일 존재 시 전날, 없으면 말일). 'YYYY년 M월 D일' 텍스트로 반환."""
     import calendar
     from datetime import date, timedelta
     y, m, d = (int(x) for x in enlistment_iso.split("-"))
     tm = m - 1 + _MILITARY_DUTY_MONTHS[branch]
     ty, nm = y + tm // 12, tm % 12 + 1
-    dc = date(ty, nm, min(d, calendar.monthrange(ty, nm)[1])) - timedelta(days=1)
+    last = calendar.monthrange(ty, nm)[1]
+    if d <= last:
+        dc = date(ty, nm, d) - timedelta(days=1)
+    else:
+        dc = date(ty, nm, last)
     return f"{dc.year}년 {dc.month}월 {dc.day}일"
 
 

@@ -363,11 +363,15 @@ def test_military_discharge_matches_known_test_vectors():
         (date(2025, 1, 15), "army", date(2026, 7, 14)),
         (date(2025, 1, 15), "navy", date(2026, 9, 14)),
         (date(2025, 1, 15), "air_force", date(2026, 10, 14)),
-        (date(2025, 1, 31), "navy", date(2026, 9, 29)),
+        (date(2025, 1, 31), "navy", date(2026, 9, 30)),
         (date(2024, 2, 29), "army", date(2025, 8, 28)),
     ]
     for enlistment, branch, expected in cases:
-        discharge = enlistment + relativedelta(months=_MONTHS[branch]) - relativedelta(days=1)
+        import calendar
+        from datetime import timedelta
+        candidate = enlistment + relativedelta(months=_MONTHS[branch])
+        last = calendar.monthrange(candidate.year, candidate.month)[1]
+        discharge = (candidate - timedelta(days=1)) if enlistment.day <= last else candidate
         assert discharge == expected
 
 

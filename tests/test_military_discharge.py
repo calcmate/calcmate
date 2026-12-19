@@ -37,8 +37,14 @@ _DUTY_MONTHS = {
 
 
 def calc_discharge_date(enlistment: date, branch: str) -> date:
+    import calendar
+    from datetime import timedelta
     months = _DUTY_MONTHS[branch]
-    return enlistment + relativedelta(months=months) - relativedelta(days=1)
+    candidate = enlistment + relativedelta(months=months)
+    last = calendar.monthrange(candidate.year, candidate.month)[1]
+    if enlistment.day <= last:
+        return candidate - timedelta(days=1)
+    return candidate
 
 
 # ─── 1. 전역일 계산 정확성 ──────────────────────────────────────────────────────
@@ -49,10 +55,10 @@ def calc_discharge_date(enlistment: date, branch: str) -> date:
     (date(2025, 1, 15), "air_force",      date(2026, 10, 14)),  # TC-3: 공군 21개월
     (date(2025, 1, 15), "marine",         date(2026, 7, 14)),   # TC-4: 해병대 18개월
     (date(2025, 1, 15), "social_service", date(2026, 10, 14)),  # TC-5: 사복요원 21개월
-    (date(2025, 1, 31), "navy",           date(2026, 9, 29)),   # TC-6: 월말 입대 (Sep=30일 → clamp)
+    (date(2025, 1, 31), "navy",           date(2026, 9, 30)),   # TC-6: 월말 입대 (Sep=30일 → clamp, 말일)
     (date(2027, 6,  1), "army",           date(2028, 11, 30)),  # TC-7: 미래 입대
     (date(2024, 2, 29), "army",           date(2025, 8, 28)),   # TC-윤년: 2월29일 입대
-    (date(2025, 5, 31), "air_force",      date(2027, 2, 27)),   # TC-말일: Feb=28일 clamp
+    (date(2025, 5, 31), "air_force",      date(2027, 2, 28)),   # TC-말일: Feb=28일 clamp(해당일 없음 → 말일)
 ])
 def test_calc_discharge_date(enlistment, branch, expected):
     assert calc_discharge_date(enlistment, branch) == expected
@@ -197,8 +203,15 @@ def test_build_tier2b_app_html_inline_equals_js():
 
 def _py_reference(enlistment, branch, reference_date=None):
     """Python 레퍼런스 계산 (dateutil.relativedelta). JS와 바이트 단위 일치해야 한다."""
+    import calendar
+    from datetime import timedelta
     months = _DUTY_MONTHS[branch]
-    discharge = enlistment + relativedelta(months=months) - relativedelta(days=1)
+    candidate = enlistment + relativedelta(months=months)
+    last = calendar.monthrange(candidate.year, candidate.month)[1]
+    if enlistment.day <= last:
+        discharge = candidate - timedelta(days=1)
+    else:
+        discharge = candidate
     total = (discharge - enlistment).days + 1
     out = {"discharge_date": discharge.isoformat(), "total_days": total}
     if reference_date is not None:
@@ -216,10 +229,10 @@ def _py_reference(enlistment, branch, reference_date=None):
     (date(2025, 1, 15), "air_force",      date(2026, 10, 14)),
     (date(2025, 1, 15), "marine",         date(2026, 7, 14)),
     (date(2025, 1, 15), "social_service", date(2026, 10, 14)),
-    (date(2025, 1, 31), "navy",           date(2026, 9, 29)),
+    (date(2025, 1, 31), "navy",           date(2026, 9, 30)),
     (date(2027, 6,  1), "army",           date(2028, 11, 30)),
     (date(2024, 2, 29), "army",           date(2025, 8, 28)),
-    (date(2025, 5, 31), "air_force",      date(2027, 2, 27)),
+    (date(2025, 5, 31), "air_force",      date(2027, 2, 28)),
 ])
 def test_military_node_js_matches_python_reference(enlistment, branch, expected):
     """운영 _site/script.js를 Node로 실행한 결과가 Python 레퍼런스와 일치해야 한다.

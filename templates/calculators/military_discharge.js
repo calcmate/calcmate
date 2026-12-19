@@ -25,8 +25,16 @@ window.computeResult = function(inputs) {
   var en = parseDate(enlistmentStr);
   if (!en) { return {_error: "invalid_date"}; }
   var m = MONTHS[branch];
-  var dc = addMonths(en, m);
-  dc.setUTCDate(dc.getUTCDate() - 1);
+  var cand = addMonths(en, m);
+  var dc;
+  if (cand.getUTCDate() === en.getUTCDate()) {
+    // 해당일이 존재하는 경우: 만료일 = 해당일의 전날 (민법 제160조 제2항)
+    dc = new Date(cand.getTime());
+    dc.setUTCDate(dc.getUTCDate() - 1);
+  } else {
+    // 해당일이 없는 경우(말일 클램프): 만료일 = 해당 월의 말일 (민법 제160조 제3항)
+    dc = cand;
+  }
   var total = Math.round((dc.getTime() - en.getTime()) / 86400000) + 1;
   var out = {
     discharge_date: fmt(dc),

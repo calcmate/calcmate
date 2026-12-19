@@ -32,9 +32,9 @@ def _t2b_html(months_army=18, drop_id=None):
 
 @pytest.mark.parametrize("en,br,want", [
     ("2025-01-15", "army", "2026년 7월 14일"),
-    ("2025-01-31", "navy", "2026년 9월 29일"),
+    ("2025-01-31", "navy", "2026년 9월 30일"),
     ("2024-02-29", "army", "2025년 8월 28일"),
-    ("2025-05-31", "air_force", "2027년 2월 27일"),
+    ("2025-05-31", "air_force", "2027년 2월 28일"),
     ("2027-06-01", "army", "2028년 11월 30일"),
 ])
 def test_reference_matches_existing_military_cases(en, br, want):
