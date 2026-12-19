@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-Loan Ground Truth Migration Script
-Migrates the 8 hardcoded Loan Ground Truth cases from loan_ground_truth_parity.py
-to the new JSON persistence format.
+DEPRECATED: one-time migration script. Do not run; loan ground truth is now
+maintained as versioned JSON under ground_truth/loan-repayment-calculator/.
+Kept for historical reference only.
 """
 
 import json

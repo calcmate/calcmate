@@ -221,7 +221,6 @@ def validate_ground_truth_case(case: GroundTruthCase) -> tuple[bool, list[str]]:
 from modules.factory.ground_truth.loader import load_suite, load_latest, LoaderError
 from modules.factory.ground_truth.repository import PersistenceGroundTruthRegistry, RepositoryError, get_ground_truth_registry
 from modules.factory.ground_truth.validator import validate_suite_file, validate_all, ValidationError
-from modules.factory.ground_truth.migrate_loan import migrate_loan_ground_truth, verify_migration
 
 __all__ = [
     "GroundTruthSource",
@@ -240,6 +239,4 @@ __all__ = [
     "validate_suite_file",
     "validate_all",
     "ValidationError",
-    "migrate_loan_ground_truth",
-    "verify_migration",
 ]

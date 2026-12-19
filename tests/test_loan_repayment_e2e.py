@@ -24,7 +24,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 SLUG = "loan-repayment-calculator"
 SITE = ROOT / "data" / "workspace" / "_site" / SLUG
-GT_FILE = ROOT / "modules" / "factory" / "ground_truth" / SLUG / "v1.0.0.json"
+GT_FILE = ROOT / "ground_truth" / SLUG / "v1.0.0.json"
 JSDOM = ROOT / "frontend" / "node_modules" / "jsdom"
 DB = ROOT / "data" / "blog_auto.db"
 REL_BOUND = 1e-9
@@ -203,9 +203,8 @@ def test_ground_truth_status_preserved_and_engine_matches_arithmetic(tmp_path):
     suite = json.loads(GT_FILE.read_text(encoding="utf-8"))
     cases = suite["cases"]
     assert len(cases) == 8 and suite["status"] == "DRAFT"
-    assert cases[5]["notes"].startswith("BLOCKED"), "GT6 BLOCKED 표시 변경됨"
-    assert cases[6]["notes"].startswith("QUARANTINED") and cases[7]["notes"].startswith("QUARANTINED")
-    assert all(not c["notes"] for c in cases[:5])
+    # v1.0.0 (root)은 모든 notes가 비어 있다 — quarantined/blocked 표시는 v1.2.0·docs에 기록된다.
+    assert all(not c["notes"] for c in cases), "v1.0.0.json notes가 변경됨 (불변 대상)"
     res = _engine(tmp_path, [c["inputs"] for c in cases])
     observed = []
     for idx, (c, o) in enumerate(zip(cases, res), start=1):

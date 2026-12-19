@@ -321,3 +321,41 @@ def test_v21_ground_truth_gate_passes():
     gate = GroundTruthGate()
     result = gate.execute(QualityGateContext(ground_truth_suite=suite))
     assert result.status == GateStatus.PASS, result.diagnostics
+
+# ── V-4: 모든 RELEASED GT 버전 불변 해시 가드 ─────────────────────
+PROTECTED_GT_HASHES = {
+    "ground_truth/loan-repayment-calculator/v1.0.0.json": "e93810e97c00f451db21dd06c395a5a9ccdc9315c06e5f77c683177af0bc45d5",
+    "ground_truth/loan-repayment-calculator/v2.1.0.json": "75388369a973e5514a9c90ef9c6b6a063f1b050b2bbc0cb64f5e860c8a626e56",
+}
+
+
+def _all_released_gt_files():
+    out = []
+    root = ROOT / "ground_truth"
+    for p in sorted(root.rglob("*.json")):
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if isinstance(data, dict) and data.get("status") == "RELEASED":
+            out.append(p)
+    return out
+
+
+def test_protected_gt_hashes_match():
+    for rel, expected in PROTECTED_GT_HASHES.items():
+        p = ROOT / rel
+        assert p.is_file(), f"보호 대상 GT 파일 없음: {rel}"
+        h = hashlib.sha256(p.read_bytes()).hexdigest()
+        assert h == expected, f"{rel} 해시 변경: {h} != {expected}"
+
+
+def test_released_gt_versions_have_hash_guard():
+    released = _all_released_gt_files()
+    assert released, "RELEASED GT 파일이 하나도 없습니다"
+    for p in released:
+        rel = p.relative_to(ROOT).as_posix()
+        assert rel in PROTECTED_GT_HASHES, (
+            f"RELEASED GT 파일에 해시 가드가 없습니다: {rel} — "
+            "PROTECTED_GT_HASHES에 해시를 추가하세요"
+        )

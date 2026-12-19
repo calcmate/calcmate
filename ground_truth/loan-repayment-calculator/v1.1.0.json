@@ -3,7 +3,7 @@
   "calculator_id": "loan-repayment-calculator",
   "version": "1.1.0",
   "spec_version": "1.0.0",
-  "status": "DRAFT",
+  "status": "DEPRECATED",
   "created_at": "2026-10-19",
   "updated_at": "2026-10-19",
   "cases": [
