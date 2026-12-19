@@ -82,10 +82,9 @@ def test_settings_has_only_the_general_write_endpoint():
     POST로 수정할 수 없어야 한다."""
     from api.main import app
     write_paths = write_routes(app, prefix="/api/settings")
-    assert write_paths == [
-        ("/api/settings/general", "PATCH"),
-        ("/api/settings/image-google", "PATCH"),
-    ], (
+    from test_fastapi_route_security import EXPECTED_WRITE_ROUTES as CANONICAL_WRITE_ROUTES
+    expected = sorted(r for r in CANONICAL_WRITE_ROUTES if r[0].startswith("/api/settings"))
+    assert write_paths == expected, (
         f"/api/settings 하위 쓰기 endpoint가 예상과 다름: {write_paths}"
     )
 
@@ -112,15 +111,8 @@ def test_blog_scheduler_settings_and_calculator_formula_are_the_only_patch_paths
     추가되어 이제 7개다."""
     from api.main import app
     patch_paths = sorted(r.path for r in collect_routes(app) if "PATCH" in r.methods)
-    assert patch_paths == [
-        "/api/calculators/{slug}/checklist",
-        "/api/calculators/{slug}/formula",
-        "/api/scheduler/auto-publishing",
-        "/api/scheduler/blog/config",
-        "/api/scheduler/publishing-policy",
-        "/api/settings/general",
-        "/api/settings/image-google",
-    ]
+    from test_fastapi_route_security import EXPECTED_WRITE_ROUTES as CANONICAL_WRITE_ROUTES
+    assert patch_paths == sorted(p for p, m in CANONICAL_WRITE_ROUTES if m == "PATCH")
 
 
 def test_only_the_known_post_endpoints_exist():
@@ -151,45 +143,8 @@ def test_only_the_known_post_endpoints_exist():
     37개가 맞다 — 그 외 예기치 않은 POST가 없는지만 확인한다."""
     from api.main import app
     post_paths = {r.path for r in collect_routes(app) if "POST" in r.methods}
-    assert post_paths == {
-        "/api/scheduler/blog/run-once",
-        "/api/publish/{article_id}/edit",
-        "/api/trash/{article_id}",
-        "/api/trash/{article_id}/restore",
-        "/api/calculators/{slug}/promote",
-        "/api/calculators/generate",
-        "/api/calculators/{slug}/build",
-        "/api/calculators/{slug}/deploy",
-        "/api/calculators/{slug}/content/seo",
-        "/api/calculators/{slug}/content/faq",
-        "/api/calculators/{slug}/content/body",
-        "/api/calculators/{slug}/content/image",
-        "/api/calculators/{slug}/content/generate",
-        "/api/calculators/generate/contract",
-        "/api/calculators/generate/contract/slug-check",
-        "/api/calculators/generate/contract/validate",
-        "/api/calculators/generate/contract/{job_id}/save",
-        "/api/calculators/{slug}/review/approve",
-        "/api/calculators/{slug}/review/unapprove",
-        "/api/health/external/run",
-        "/api/costs/resume",
-        "/api/costs/retry",
-        "/api/costs/remove",
-        "/api/strategy-room/run",
-        "/api/scheduler/content-sync/run-once",
-        "/api/scheduler/calculator/run-once",
-        "/api/scheduler/pipeline/run-once",
-        "/api/scheduler/integrated/run-once",
-        "/api/sites",
-        "/api/sites/import",
-        "/api/sites/{site_id}/override",
-        "/api/sites/{site_id}/override/reset",
-        "/api/sites/{site_id}/activate",
-        "/api/sites/{site_id}/deactivate",
-        "/api/sites/{site_id}/archive",
-        "/api/sites/{site_id}/restore",
-        "/api/sites/{site_id}/clone",
-    }
+    from test_fastapi_route_security import EXPECTED_WRITE_ROUTES as CANONICAL_WRITE_ROUTES
+    assert post_paths == {p for p, m in CANONICAL_WRITE_ROUTES if m == "POST"}
 
 
 # ── Health ───────────────────────────────────────────────────────────────
@@ -209,7 +164,7 @@ def test_get_health_details():
     assert body["success"] is True
     data = body["data"]
     assert data["application"]["fastapi"] == "healthy"
-    for name in ("blog", "calculator", "content_sync"):
+    for name in ("blog", "oneoff", "content_sync", "publishing_planner", "wp_blog_sync", "calc_webapp"):
         assert name in data["schedulers"]
         for key in ("enabled", "running", "thread_alive"):
             assert key in data["schedulers"][name]

@@ -155,6 +155,14 @@ EXPECTED_WRITE_ROUTES = frozenset({
     ("/api/sites/pages/preview", "POST"),
     ("/api/sites/pages/save", "POST"),
     ("/api/sites/rebuild", "POST"),
+    # CQ05: 계산기 품질강화 쓰기 route 5개 (require_admin)
+    ("/api/calculators/generate/preview/{job_id}/confirm-formula", "POST"),
+    ("/api/calculators/orphan-recovery/prepare/{slug}", "POST"),
+    ("/api/calculators/orphan-recovery/confirm/{slug}", "POST"),
+    ("/api/calculators/{slug}/formula/confirm", "POST"),
+    ("/api/calculators/{slug}/checklist/regenerate", "POST"),
+    # CQ-16: 사람 검토·승인 큐 결정 기록 POST (require_admin)
+    ("/api/review-queue/{item_id}/decision", "POST"),
 })
 # STEP 18-P 조회 3종 외에 이 STEP에서 정당하게 존재하는 Publish/Trash write route.
 KNOWN_PUBLISH_TRASH_WRITE_ROUTES = frozenset({

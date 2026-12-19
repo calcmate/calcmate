@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _route_utils import collect_routes
 from api.services.config_service import ConfigService
-from api.services.worker_manager import WorkerManager, get_worker_manager, _THREAD_NAMES
+from api.services.worker_manager import WorkerManager, get_worker_manager, _THREAD_NAMES, _WORKER_NAMES
 
 
 def _client():
@@ -70,15 +70,18 @@ def test_no_real_worker_thread_running_by_default():
 def test_thread_alive_detection_reflects_real_named_thread():
     """blog-scheduler-loop라는 이름의 더미(무동작) 스레드를 잠깐 띄워 real detection이
     True로 바뀌는지 확인한 뒤 join하여 정리한다. run_scheduler_loop()는 호출하지 않는다."""
+    import api.services.worker_manager as wm_mod
     dummy = threading.Thread(target=lambda: time.sleep(0.4), name=_THREAD_NAMES["blog"], daemon=True)
     dummy.start()
     try:
         time.sleep(0.05)  # 스레드가 확실히 alive 상태가 되도록 짧게 대기
+        wm_mod._worker_threads["blog"] = dummy  # 실제 WorkerManager 레지스트리에 등록
         r = _client().get("/api/scheduler/blog/status")
         body = r.json()["data"]
         assert body["running"] is True
         assert body["thread_alive"] is True
     finally:
+        wm_mod._worker_threads.pop("blog", None)
         dummy.join(timeout=2)
 
     assert not dummy.is_alive()
@@ -92,7 +95,7 @@ def test_thread_alive_detection_reflects_real_named_thread():
 
 def test_running_and_thread_alive_share_the_same_signal():
     wm = WorkerManager()
-    for name in ("blog", "calculator", "content_sync"):
+    for name in _WORKER_NAMES:
         status = wm.get_status(name)
         assert status["running"] == status["thread_alive"]
 
@@ -106,18 +109,20 @@ def test_worker_manager_is_process_singleton():
 def test_get_status_without_name_returns_all_three():
     wm = WorkerManager()
     all_status = wm.get_status()
-    assert set(all_status.keys()) == {"blog", "calculator", "content_sync"}
+    assert set(all_status.keys()) == set(_WORKER_NAMES)
 
 
 # ── start/stop는 여전히 미구현(실제 기동/정지는 이번 STEP 범위 밖) ───────────────
 
-def test_start_stop_still_not_implemented():
+def test_start_stop_handles_disabled_or_stopped_worker(monkeypatch):
+    import api.services.worker_manager as wm_mod
+    monkeypatch.setattr(wm_mod, "_worker_enabled", lambda name: False)
     wm = WorkerManager()
+    assert wm.start_worker("blog") is False   # disabled -> not started
+    assert wm.stop_worker("blog") is False    # not running -> nothing to stop
     import pytest
-    with pytest.raises(NotImplementedError):
-        wm.start_worker("blog")
-    with pytest.raises(NotImplementedError):
-        wm.stop_worker("blog")
+    with pytest.raises(KeyError):
+        wm.start_worker("no-such-worker")
 
 
 # ── 쓰기 endpoint가 여전히 없는지(§17: config/today/history/run-once 보호, status만 변경) ──

@@ -167,6 +167,9 @@ def writer_fakes(monkeypatch):
     monkeypatch.setattr("modules.content_integrity.build_content_tracking_fields",
                         lambda article, slug, source: {"content_hash": "h"})
     monkeypatch.setattr("content.blog.is_golden10", lambda slug: False)
+    # CQ-11 저장 차단 게이트는 이 파일의 검증 대상이 아니므로 통과 처리한다.
+    monkeypatch.setattr("modules.review_center._content_example_engine_parity_check",
+                        lambda calc, html="": (True, "skipped: test"))
 
     def _review(cfg, gen, max_rewrites=2, example_context=None):
         seen["ctx"] = example_context
@@ -418,6 +421,8 @@ def test_f05_observation_hashes_final_rewritten_content(monkeypatch, fake_db):
                         lambda article, slug, source: {"content_hash": "h"})
     monkeypatch.setattr("content.blog.is_golden10", lambda slug: False)
     # 실제 auto_review_and_fix/_rewrite를 쓰고, 채점·재작성 생성기만 가짜로 둔다: 1차 REWRITE → 재작성 → PASS
+    monkeypatch.setattr("modules.review_center._content_example_engine_parity_check",
+                        lambda calc, html="": (True, "skipped: test"))
     verdicts = iter(["REWRITE", "PASS"])
     monkeypatch.setattr(R, "review_calculator",
                         lambda cfg, gen: {"review_status": next(verdicts), "review_score": 85, "review_reason": "r"})

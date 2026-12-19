@@ -313,6 +313,7 @@ def test_promote_to_ready_is_blocked_after_checklist_fallback(tmp_path, monkeypa
     # 않으면 실제 운영 docs/registry_auto.yaml에 테스트 데이터가 그대로 기록된다
     # (이 STEP에서 실제로 재현되어 즉시 수정함). _REG_DIR과 동일하게 tmp_path로 격리한다.
     monkeypatch.setattr(registry_loader, "_AUTO_PATH", tmp_path / "registry_auto.yaml")
+    monkeypatch.setattr(af, "_has_successful_build", lambda slug: True)  # CQ-09 선행조건
     registry_loader.invalidate()
 
     fake_db = _FakeDb()
@@ -374,6 +375,7 @@ def test_promote_to_ready_rejects_empty_checklist(tmp_path, monkeypatch):
     )
     monkeypatch.setattr(registry_loader, "_REG_DIR", reg_dir)
     monkeypatch.setattr(af, "_REG_DIR", reg_dir)
+    monkeypatch.setattr(af, "_has_successful_build", lambda slug: True)  # CQ-09 선행조건
     registry_loader.invalidate()
 
     before = (reg_dir / "labor_af.yaml").read_bytes()

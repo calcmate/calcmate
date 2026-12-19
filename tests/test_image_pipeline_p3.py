@@ -29,6 +29,12 @@ from image_pipeline.content_connector import (  # noqa: E402
 REQ_JSON = BASE / "data" / "phase5-c" / "requests" / "08_연말정산_환급액_계산기_calculator.json"
 
 
+def _require_svg_renderer():
+    import importlib.util
+    if importlib.util.find_spec("cairosvg") is None and importlib.util.find_spec("resvg_py") is None:
+        pytest.skip("SVG renderer not installed (cairosvg/resvg_py)")
+
+
 def _fake_png_bytes(size: int = 512) -> bytes:
     img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     img.paste(Image.new("RGBA", (size // 2, size // 2), (30, 120, 200, 255)), (size // 4, size // 4))
@@ -109,6 +115,7 @@ def test_pending_topic_blocked(tmp_path, monkeypatch):
 
 def test_content_to_pollinations_adapter(tmp_path, monkeypatch):
     """generate_assets=True → P2 Provider 호출 → raw 생성."""
+    _require_svg_renderer()
     _mock_requests(monkeypatch, [("character", 200, _fake_png_bytes())])
     job = build_image_job("yearend_tax", generate_assets=True,
                           raw_assets_dir=tmp_path / "raw", assets_dir=tmp_path / "assets",
@@ -124,6 +131,7 @@ def test_asset_reuse_no_api_call(tmp_path, monkeypatch):
     raw = tmp_path / "raw" / "yearend_tax"
     raw.mkdir(parents=True)
     (raw / "character.png").write_bytes(_fake_png_bytes())
+    _require_svg_renderer()
     state = _mock_requests(monkeypatch, [])  # 호출 금지
     job = build_image_job("yearend_tax", generate_assets=True,
                           raw_assets_dir=tmp_path / "raw", assets_dir=tmp_path / "assets",
@@ -139,6 +147,7 @@ def test_force_assets_regenerates(tmp_path, monkeypatch):
     raw = tmp_path / "raw" / "yearend_tax"
     raw.mkdir(parents=True)
     (raw / "character.png").write_bytes(_fake_png_bytes())
+    _require_svg_renderer()
     state = _mock_requests(monkeypatch, [("character", 200, _fake_png_bytes())])
     job = build_image_job("yearend_tax", generate_assets=True, force_assets=True,
                           raw_assets_dir=tmp_path / "raw", assets_dir=tmp_path / "assets",
@@ -152,6 +161,7 @@ def test_force_assets_regenerates(tmp_path, monkeypatch):
 
 def test_image_pipeline_call_ready(tmp_path, monkeypatch):
     """run_image_job → Master/Body/Thumbnail + QA → IMAGE_READY."""
+    _require_svg_renderer()
     _mock_requests(monkeypatch, [("character", 200, _fake_png_bytes())])
     job = build_image_job("yearend_tax", generate_assets=True,
                           raw_assets_dir=tmp_path / "raw", assets_dir=tmp_path / "assets",
@@ -169,6 +179,7 @@ def test_image_pipeline_call_ready(tmp_path, monkeypatch):
 def test_qa_failure_propagates(tmp_path, monkeypatch):
     """final QA 실패는 IMAGE_FAILED로 전파 (성공으로 기록 금지)."""
     import image_pipeline.pipeline as pipe_mod
+    _require_svg_renderer()
 
     def broken_qa(path, expect_size):
         return {"path": str(path), "size": (0, 0), "size_ok": False}
@@ -206,6 +217,7 @@ def test_no_wordpress_usage(tmp_path, monkeypatch):
     import했을 수 있어 신뢰할 수 없으므로, 커넥터 실행 경로 모듈들의
     소스에 content_pipeline/wp 관련 호출이 없는지 검증한다.
     """
+    _require_svg_renderer()
     for fname in ("content_connector.py", "pipeline.py", "pollinations_provider.py",
                   "svg_template.py", "compositor.py", "asset_processor.py"):
         src = (BASE / "image_pipeline" / fname).read_text(encoding="utf-8")
@@ -230,6 +242,7 @@ def test_no_wordpress_usage(tmp_path, monkeypatch):
 @pytest.mark.skipif(not REQ_JSON.exists(), reason="콘텐츠 request JSON 없음")
 def test_real_content_request_e2e(tmp_path, monkeypatch):
     """data/phase5-c/requests의 실제 콘텐츠 1건 → 이미지 생산 전체 체인."""
+    _require_svg_renderer()
     data = __import__("json").loads(REQ_JSON.read_text(encoding="utf-8"))
     topic = extract_topic_from_content(data)
     assert topic == "yearend_tax"
@@ -254,7 +267,7 @@ def test_real_content_request_e2e(tmp_path, monkeypatch):
 def test_content_connector_cli_help():
     proc = subprocess.run(
         [sys.executable, "-m", "image_pipeline.content_connector", "--help"],
-        capture_output=True, text=True, cwd=BASE,
+        capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=BASE,
     )
     assert proc.returncode == 0
     for flag in ("--request", "--slug", "--out", "--assets", "--raw-assets",

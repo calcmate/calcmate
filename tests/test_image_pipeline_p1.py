@@ -23,6 +23,12 @@ from image_pipeline.pipeline import CalcImagePipeline  # noqa: E402
 REF_ASSETS = BASE / "calcmate_v1_reference" / "assets"
 
 
+def _require_svg_renderer():
+    import importlib.util
+    if importlib.util.find_spec("cairosvg") is None and importlib.util.find_spec("resvg_py") is None:
+        pytest.skip("SVG renderer not installed (cairosvg/resvg_py)")
+
+
 def _make_raw_rgba_with_halo(path: Path, halo_alpha: int = 60) -> Path:
     """반투명 halo 잔상이 있는 RGBA 에셋 생성 (rembg 없이 halo 정리 경로 검증).
 
@@ -84,7 +90,7 @@ def test_cli_has_raw_assets_flag():
     """--raw-assets가 CLI에 노출되고 기존 옵션이 유지된다."""
     proc = subprocess.run(
         [sys.executable, "-m", "image_pipeline.pipeline", "--help"],
-        capture_output=True, text=True, cwd=BASE,
+        capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=BASE,
     )
     assert proc.returncode == 0
     assert "--raw-assets" in proc.stdout
@@ -101,6 +107,9 @@ def test_raw_asset_auto_normalization_end_to_end(tmp_path):
     - character만 raw에서 정규화(퇴직금 override 90/4/0.55 적용),
     - hero는 검증된 정규화 에셋 복사본(read 경로) 사용 — 혼합 경로 검증.
     """
+    if not (REF_ASSETS / "severance_trophy_normalized.png").exists():
+        pytest.skip("reference asset missing: calcmate_v1_reference/assets/severance_trophy_normalized.png")
+    _require_svg_renderer()
     # raw_assets/<topic>/character.png convention
     raw_dir = tmp_path / "raw"
     topic_dir = raw_dir / "severance"
@@ -154,6 +163,7 @@ def test_flat_raw_convention_fallback(tmp_path):
 
     기본 임계값 40으로 halo(alpha 20)가 제거되는 기본값 경로도 함께 검증.
     """
+    _require_svg_renderer()
     raw_dir = tmp_path / "raw"
     raw_dir.mkdir(parents=True)
     _make_raw_rgba_with_halo(raw_dir / "yearend_tax_character_male_normalized.png", halo_alpha=20)

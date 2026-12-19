@@ -158,6 +158,14 @@ EXPECTED_WRITE_ROUTES = frozenset({
     ("/api/sites/pages/preview", "POST"),
     ("/api/sites/pages/save", "POST"),
     ("/api/sites/rebuild", "POST"),
+    # CQ05: 계산기 품질강화 쓰기 route 5개 (require_admin)
+    ("/api/calculators/generate/preview/{job_id}/confirm-formula", "POST"),
+    ("/api/calculators/orphan-recovery/prepare/{slug}", "POST"),
+    ("/api/calculators/orphan-recovery/confirm/{slug}", "POST"),
+    ("/api/calculators/{slug}/formula/confirm", "POST"),
+    ("/api/calculators/{slug}/checklist/regenerate", "POST"),
+    # CQ-16: 사람 검토·승인 큐 결정 기록 POST (require_admin)
+    ("/api/review-queue/{item_id}/decision", "POST"),
 })
 
 

@@ -106,6 +106,8 @@ def _patch_common(monkeypatch, *, v3_entry=None, needs_human_legal=False,
     monkeypatch.setattr(svc, "_repo_and_cfg", lambda: (fake_repo, {"GITHUB_REPO": "x"}))
     monkeypatch.setattr(svc, "_registry", lambda: {FAKE_CALC["slug"]: (v3_entry or {"status": "READY", "source": "app_factory"})})
     monkeypatch.setattr(svc, "read_site_snapshot", fs.read)
+    # CQ-09 Build 스냅샷 선행조건 — 이 파일은 사람 검수 승인 게이트를 검증한다.
+    monkeypatch.setattr("modules.app_factory._has_successful_build", lambda slug: True)
     monkeypatch.setattr("modules.site_snapshot.write_site_snapshot", fs.write)
     monkeypatch.setattr(
         "modules.registry_loader.load_registry",

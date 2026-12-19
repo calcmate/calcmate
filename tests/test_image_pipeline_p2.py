@@ -29,6 +29,12 @@ from image_pipeline.pipeline import CalcImagePipeline  # noqa: E402
 REF_ASSETS = BASE / "calcmate_v1_reference" / "assets"
 
 
+def _require_svg_renderer():
+    import importlib.util
+    if importlib.util.find_spec("cairosvg") is None and importlib.util.find_spec("resvg_py") is None:
+        pytest.skip("SVG renderer not installed (cairosvg/resvg_py)")
+
+
 def _fake_png_bytes(size: int = 512, core_alpha: int = 255) -> bytes:
     """불투명 코어 + 투명 배경의 RGBA PNG 바이트 (mock 응답용)."""
     img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
@@ -179,6 +185,7 @@ def test_unverified_topic_not_generated(tmp_path, monkeypatch):
 
 def test_provider_to_pipeline_connection(tmp_path, monkeypatch):
     """Pollinations(mock) → raw → rembg/필요시 → DNA 정규화 → 합성 → QA."""
+    _require_svg_renderer()
     _mock_requests(monkeypatch, [("character", 200, _fake_png_bytes())])
     raw_dir = tmp_path / "raw"
     provider = PollinationsProvider(raw_assets_dir=raw_dir)
@@ -201,7 +208,7 @@ def test_provider_to_pipeline_connection(tmp_path, monkeypatch):
 def test_cli_has_generate_and_existing_flags():
     proc = subprocess.run(
         [sys.executable, "-m", "image_pipeline.pipeline", "--help"],
-        capture_output=True, text=True, cwd=BASE,
+        capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=BASE,
     )
     assert proc.returncode == 0
     for flag in ("--keys", "--assets", "--out", "--raw-assets",

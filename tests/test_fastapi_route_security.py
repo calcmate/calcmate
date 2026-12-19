@@ -192,6 +192,8 @@ EXPECTED_WRITE_ROUTES = frozenset({
     ("/api/sites/pages/preview", "POST"),
     ("/api/sites/pages/save", "POST"),
     ("/api/sites/rebuild", "POST"),
+    # CQ-16: 사람 검토·승인 큐 결정 기록 POST(require_admin)
+    ("/api/review-queue/{item_id}/decision", "POST"),
 })
 
 # 참고용 read endpoint(§4의 명시 금지 목록에 대응하는 실제 존재 경로들).
@@ -259,7 +261,7 @@ def test_actual_write_surface_matches_expected_exactly():
 
 
 def test_exactly_ten_write_routes_exist():
-    assert len(write_routes(_app())) == 97  # CQ05 쓰기 route 5개 추가(92 → 97)
+    assert len(write_routes(_app())) == 98  # CQ05 5개 + CQ-16 review-queue 1개 추가(92 → 98)
 
 
 # ── §4: PUT/DELETE는 전체 API에 단 하나도 없어야 한다 ───────────────────────

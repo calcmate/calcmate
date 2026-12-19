@@ -235,7 +235,7 @@ def test_run_once_calls_resolved_engine_function_exactly_once(monkeypatch):
         raise AssertionError("실제 run_blog_once가 호출되면 안 된다 — resolve_blog_publish_fn을 통해서만 호출되어야 함")
 
     monkeypatch.setattr(svc, "_blog_cfg", _enabled_cfg)
-    monkeypatch.setattr(svc, "resolve_blog_publish_fn", lambda cfg: _fake_run_once_fn)
+    monkeypatch.setattr("main.resolve_blog_publish_fn", lambda cfg: _fake_run_once_fn)
     monkeypatch.setattr(adapter, "run_blog_once", _boom)
     monkeypatch.setattr(svc.scheduler_engine, "_acquire_lock", lambda cfg: True)
     released = []
@@ -260,7 +260,7 @@ def test_run_once_releases_lock_even_on_exception(monkeypatch):
         raise RuntimeError("simulated engine failure")
 
     monkeypatch.setattr(svc, "_blog_cfg", _enabled_cfg)
-    monkeypatch.setattr(svc, "resolve_blog_publish_fn", lambda cfg: _boom_fn)
+    monkeypatch.setattr("main.resolve_blog_publish_fn", lambda cfg: _boom_fn)
     monkeypatch.setattr(svc.scheduler_engine, "_acquire_lock", lambda cfg: True)
     released = []
     monkeypatch.setattr(svc.scheduler_engine, "_release_lock", lambda cfg: released.append(cfg))

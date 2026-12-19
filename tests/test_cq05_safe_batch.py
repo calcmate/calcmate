@@ -72,6 +72,8 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(af, "_CALC_INDEX_PATH", root / "docs" / "calculator_index.json")
     monkeypatch.setattr(rl, "_REG_DIR", reg_dir)
     monkeypatch.setattr(rl, "_AUTO_PATH", root / "docs" / "registry_auto.yaml")
+    # CQ-09 Build 스냅샷 선행조건 — 이 파일은 체크리스트/formula 확정 게이트를 검증한다.
+    monkeypatch.setattr(af, "_has_successful_build", lambda slug: True)
     monkeypatch.setattr(rl, "_CURATED_PATH", root / "docs" / "legal_basis.master.yaml")
     monkeypatch.setattr(dual, "_SYNC_QUEUE_PATH", root / "data" / "sync" / "pending_sync.json")
     monkeypatch.setenv("CALCMATE_DASHBOARD_LOCAL_MODE", "1")

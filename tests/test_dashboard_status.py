@@ -260,4 +260,4 @@ def test_total_post_route_count_unchanged():
     from _route_utils import write_routes
     from api.main import app
     # C-TEST-CONTRACT-FIX-02: Streamlit→FastAPI 이관(A 커밋)으로 46개 추가 → 92개(route_security와 동일).
-    assert len(write_routes(app)) == 92
+    assert len(write_routes(app)) == 98
