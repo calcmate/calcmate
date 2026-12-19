@@ -27,6 +27,7 @@ GitHub Actions `deploy.yml`(GitHub Pages)은 `www.calcmate.kr`·`calcmate.github
 | 10-15~12-14 | master 18건 모두 Cloudflare 운영 배포 스킵. PR 미리보기 빌드는 계속 동작 | GitHub check-runs, D89 보고 |
 | 12-14 23:42 | PR #20 병합 `ec23827`. `deploy.yml` 성공(가드 OK)했으나 calcmate.kr 변화 없음 → 원인이 위 일시정지임을 확인 | 공개 응답 폴링 |
 | 12-15 | D89: Cloudflare Pages에 가드·감시 경로 설정, 운영 자동 배포 재개, `ec23827` 운영 배포(Retry) 성공 | D89 보고, §4 |
+| 12-18 | CQ-17·D74 `_site` 변경으로 `abf7389` 동결 가드 실패 → `deploy_freeze_guard.py update`로 기준선 44개 갱신(`4d46d1c`), `deploy.yml` 경로에 기준선 추가(`35b4eb6`), GitHub Pages·Cloudflare Pages 배포 성공 | §4.1 |
 
 **교훈:** 동결 기록은 실경로를 GitHub Pages로 잘못 알고 가드를 `deploy.yml`에만 달았다. 동결이 실제로 지켜진 것은 Cloudflare 운영 자동 배포를 따로 일시정지했기 때문이다.
 
@@ -39,13 +40,13 @@ GitHub Actions `deploy.yml`(GitHub Pages)은 `www.calcmate.kr`·`calcmate.github
 | Build command | (비어 있음) | `python3 scripts/deploy_freeze_guard.py check --baseline .github/deploy_freeze_baseline.json` |
 | Build output directory | `data/workspace/_site` | 동일 |
 | Root directory | (비어 있음) | 동일 |
-| Build watch paths — Include | `*` | `data/workspace/_site/*`, `.github/deploy_freeze_baseline.json` |
+| Build watch paths — Include | `*` | `data/workspace/_site/*`, `.github/deploy_freeze_baseline.json` (GitHub `deploy.yml` push 경로는 `data/workspace/_site/**`, `.github/deploy_freeze_baseline.json`, `.github/workflows/deploy.yml` — 2026-12-18 추가) |
 | Build watch paths — Exclude | (비어 있음) | 동일 |
 | Production 자동 배포 | 일시정지 | Enabled |
 | Preview | All non-Production branches | 동일 |
 | Build system / cache | Version 3 / Disabled | 동일 |
 
-- 가드는 `git ls-tree`로 커밋된 `_site` 계산기 파일 43개를 기준선과 비교한다. 다르면 빌드가 실패해 배포되지 않는다(fail-closed).
+- 가드는 `git ls-tree`로 커밋된 `_site` 계산기 파일을 기준선과 비교한다(2026-12-18 현재 44개). 다르면 빌드가 실패해 배포되지 않는다(fail-closed).
 - 감시 경로 때문에 `_site`나 기준선이 바뀌지 않는 커밋은 운영 빌드를 만들지 않는다(알림 메일도 이때만 온다).
 
 ## 4. 첫 배포 확인 (2026-12-15)
@@ -57,10 +58,18 @@ GitHub Actions `deploy.yml`(GitHub Pages)은 `www.calcmate.kr`·`calcmate.github
   - `*/index.html` 직접 경로는 `/`로 308 리다이렉트(디렉터리 경로로 받으면 일치), 404 페이지는 없는 경로에서 일치
 - 퇴직금 `script.js` 공개본 = `727c4ad9622b` = 저장소. 법정 GT 퇴직금 계열 28 passed(SP-06·SP-08 포함).
 
+## 4.1 기준선 갱신과 12-18 배포 확인
+
+- 2026-12-18: CQ-17·D74에서 `_site` 계산기 파일 17개가 바뀌어 기존 기준선(`aec1ffc`, 43개)과 달라졌다. `abf7389`의 동결 가드가 실패했다(GitHub Pages `50353206843` 실패, Cloudflare Pages 빌드 실패).
+- `python scripts/deploy_freeze_guard.py update --baseline .github/deploy_freeze_baseline.json`로 기준선을 `abf7389` 기준 44개로 갱신했다(`4d46d1c`). 변경은 추가 1개(`military-discharge-date/script.js`), 변경 16개, 삭제 0개이며 모두 그 전 커밋의 `_site` 변경이다. `check` 결과 `FREEZE_GUARD_OK 44 calculator files identical`.
+- `deploy.yml` push 경로에 `.github/deploy_freeze_baseline.json`을 추가했다(`35b4eb6`). 기준선만 바뀌는 커밋도 GitHub Pages 배포와 가드가 실행된다.
+- 결과: GitHub Pages `50400405452` success(2026-12-18 22:19~22:20 UTC), Cloudflare Pages `4d46d1c` 배포 success(2026-12-18 22:18 UTC, “Deploy successful!”).
+- 공개 `calcmate.kr` 응답 해시가 `HEAD`의 `_site`와 일치 확인(`unemployment-benefit/script.js`, `four-insurances/script.js`, `military-discharge-date/script.js`, `weekly-holiday-allowance/index.html`).
+
 ## 5. 운영 규칙
 
 1. **계산기 배포 = master에 `_site` 변경 병합.** 병합 즉시 Cloudflare Pages가 calcmate.kr에 배포한다. `deploy.yml`은 www용 보조로 함께 돈다.
-2. `_site` 계산기 파일을 바꿀 때는 같은 변경에서 기준선을 다시 만든다(`deploy_freeze_guard.py export`). 안 하면 두 경로 모두 가드에서 막힌다.
+2. `_site` 계산기 파일을 바꿀 때는 `_site` 변경을 먼저 커밋하고 `python scripts/deploy_freeze_guard.py update --baseline .github/deploy_freeze_baseline.json`로 기준선을 갱신한다. 안 하면 두 경로 모두 가드에서 막힌다.
 3. **동결은 두 겹으로 건다:** 로컬 표식 `data/workspace/DEPLOY_FREEZE` + Cloudflare Pages 운영 자동 배포 일시정지(대시보드, 사용자).
 4. 블로그 연결은 Worker Route만 사용한다. Pages 프로젝트의 도메인·DNS를 블로그 작업 때 바꾸지 않는다.
 5. 배포 확인은 calcmate.kr 공개 응답 해시를 커밋된 `_site`와 대조한다.
@@ -72,7 +81,7 @@ GitHub Actions `deploy.yml`(GitHub Pages)은 `www.calcmate.kr`·`calcmate.github
 
 | 항목 | 내용 |
 |---|---|
-| 자동 배포 실제 동작 | Retry 확인창에 "이후 커밋은 자동 배포되지 않는다"는 문구가 있었다. 설정은 Enabled이므로 다음 `_site` 커밋에서 운영 빌드가 자동으로 생기는지 확인한다 |
+| 자동 배포 실제 동작 | 2026-12-18 `4d46d1c`(기준선 갱신) push에서 Cloudflare Pages 빌드가 자동으로 실행되어 success. 확인 완료 |
 | 빌드 시간 | 저장소 루트 `requirements.txt` 때문에 빌드마다 pip 설치 약 60초. 정적 사이트에는 불필요 — 줄일지 결정(예: Pages 환경 변수로 Python 설치 생략 가능 여부 확인) |
 | `deploy.yml` 역할 | www·github.io용으로 유지할지, 끌지 결정 |
 | 블로그 Worker | `/blog/*`가 WordPress로 연결되어 운영 중(D91=A 유지). 점검 결과는 §7 — `bmi-calculator` canonical·og:url은 2026-12-15 수정 완료(§7) |

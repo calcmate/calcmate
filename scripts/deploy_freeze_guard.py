@@ -18,6 +18,7 @@ Blob ids come from `git ls-tree` (committed bytes), so working-tree line endings
 
 Usage:
   python scripts/deploy_freeze_guard.py check  --baseline .github/deploy_freeze_baseline.json
+  python scripts/deploy_freeze_guard.py update --baseline .github/deploy_freeze_baseline.json [--stage]  # re-export from HEAD
   python scripts/deploy_freeze_guard.py export --commit <sha> --out <file>   # baseline creation (manual, approved)
 """
 import argparse
