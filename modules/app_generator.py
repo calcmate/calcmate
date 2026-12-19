@@ -737,18 +737,48 @@ def _compute_js(calc) -> str:
             )
         )
     if str(calc.get("slug", "")) == "four-insurances":
+        from datetime import date as _date
         fi_reg = (_registry().get("four-insurances") or {})
         ir = fi_reg.get("insurance_rates") or {}
-        NP_RATE  = float(ir.get("np_rate",  0.045))
-        NP_MIN   = int(ir.get("np_min",   390000))
-        NP_MAX   = int(ir.get("np_max",   6170000))
-        HI_RATE  = float(ir.get("hi_rate",  0.03545))
-        LTC_RATE = float(ir.get("ltc_rate", 0.1296))
+        NP_RATE  = float(ir.get("np_rate",  0.0475))
+        NP_MIN   = int(ir.get("np_min",   410000))
+        NP_MAX   = int(ir.get("np_max",   6590000))
+        HI_RATE  = float(ir.get("hi_rate",  0.03595))
+        LTC_RATE = float(ir.get("ltc_rate", 0.1314))
         EI_RATE  = float(ir.get("ei_rate",  0.009))
         np_pct   = f"{NP_RATE  * 100:g}"
         hi_pct   = f"{HI_RATE  * 100:g}"
         ltc_pct  = f"{LTC_RATE * 100:g}"
         ei_pct   = f"{EI_RATE  * 100:g}"
+        # CQ-17-08: 직장가입자 보수월액보험료 월 상·하한(노사 합계). 근로자 부담은 50%다.
+        HI_MIN_TOTAL = _require_positive_int(
+            ir.get("hi_min_premium", 20160), "four-insurances insurance_rates.hi_min_premium")
+        HI_MAX_TOTAL = _require_positive_int(
+            ir.get("hi_max_premium", 9183480), "four-insurances insurance_rates.hi_max_premium")
+        if HI_MIN_TOTAL % 2 or HI_MAX_TOTAL % 2:
+            raise ValueError("four-insurances 보험료 상·하한(노사 합계)은 근로자 50% 분담을 위해 짝수여야 함")
+        HI_MIN, HI_MAX = HI_MIN_TOTAL // 2, HI_MAX_TOTAL // 2
+        HI_SOURCE = str(ir.get("hi_premium_source") or "보건복지부고시 제2025-222호(2026-01-01 시행)")
+        REF_YEAR = int(ir.get("reference_year", 2026))
+        # 2027 장기요양 인상안(announced_not_applied)은 시행령 공포 전이라 계산에 쓰지 않는다.
+        # 해당 연도 빌드(기준일 >= announced_effective_from)에서만 보류 안내를 붙인다.
+        from .registry_loader import rate_as_of as _rate_as_of
+        ltc_pending_note = None
+        for _a in (fi_reg.get("announced_not_applied") or []):
+            if _a.get("key") == "insurance_rates.ltc_rate" and _a.get("announced_effective_from"):
+                if _rate_as_of() >= _date.fromisoformat(str(_a["announced_effective_from"])):
+                    ltc_pending_note = (
+                        f"장기요양보험료율 인상안(건강보험료의 {float(_a.get('announced_value', 0)) * 100:.2f}%)은 "
+                        f"시행령 개정·공포 전이어서 현행 {ltc_pct}%로 계산했습니다. 시행령 공포 후 최신 기준을 확인하세요."
+                    )
+        basis_notice = (
+            f"{REF_YEAR}년 기준 요율(국민연금 {np_pct}%, 건강보험 {hi_pct}%, 장기요양 건강보험료의 {ltc_pct}%, 고용보험 {ei_pct}%)로 계산했습니다. "
+            f"국민연금 기준소득월액 상·하한({NP_MIN:,}원·{NP_MAX:,}원)은 2026년 7월~2027년 6월 고시 기준이며, "
+            "2026년 6월 이전 귀속분은 종전 상·하한(400,000원·6,370,000원)이 적용됩니다. "
+            f"건강보험 월 보험료는 최근 고시인 {HI_SOURCE} 기준(노사 합계 상한 {HI_MAX_TOTAL:,}원·하한 {HI_MIN_TOTAL:,}원)이며 근로자는 절반을 부담합니다(국민건강보험법 제69조제6항·시행령 제32조). "
+            "장기요양보험료는 건강보험료에 비율을 곱해 산정하며, 2026년 11월분부터 비율을 소수점 다섯째 자리에서 반올림합니다(노인장기요양보험법 제9조제1항·부칙 제3조). "
+            "요율과 상·하한은 매년 고시·시행령으로 바뀌므로 최신 기준을 확인하세요."
+        )
         # ARCH-X2(D181): 법정 끝수 처리. 요율을 100만분율 정수로 바꿔 정수 연산으로 10원 미만을 버린다
         # (부동소수점 오차로 경계에서 10원이 틀어지는 것을 막음). 고용보험(D184): 고용보험기금은 국고금이므로
         # 국고금 관리법 제47조①(제2조·제3조, 고용보험법 제79조)에 따라 10원 미만을 버린다.
@@ -772,9 +802,14 @@ def _compute_js(calc) -> str:
             # ARCH-X2: 기여금 10원 미만 버림 (국민연금법 제117조, 국고금 관리법 제47조)
             f'  var national_pension = Math.floor(np_base * {NP_PPM} / 10000000) * 10;\n'
             # FI-1: 건강보험 먼저 계산 → 장기요양은 반드시 health_insurance에 곱 (급여 직접 곱 금지)
+            # CQ-17-08: 직장가입자 보수월액보험료 월 상·하한(고시 제2025-222호, 근로자 부담 50%)을 적용한다.
             # ARCH-X2: 건강보험료·장기요양보험료 10원 미만 버림 (4대사회보험 정보연계센터 공식 계산식)
             '  var hi_base = Math.floor(monthly_salary);\n'
-            f'  var health_insurance = Math.floor(hi_base * {HI_PPM} / 10000000) * 10;\n'
+            f'  var HI_MIN = {HI_MIN};\n'
+            f'  var HI_MAX = {HI_MAX};\n'
+            f'  var HI_SOURCE = {json.dumps(HI_SOURCE)};\n'
+            f'  var health_raw = Math.floor(hi_base * {HI_PPM} / 10000000) * 10;\n'
+            '  var health_insurance = Math.min(Math.max(health_raw, HI_MIN), HI_MAX);\n'
             f'  var long_term_care = Math.floor(health_insurance * {LTC_PPM} / 10000000) * 10;\n'
             f'  var employment_insurance = Math.floor(hi_base * {EI_PPM} / 10000000) * 10;\n'
             # FI-3: total에 4종 모두 합산
@@ -784,20 +819,29 @@ def _compute_js(calc) -> str:
             '  out["long_term_care"] = long_term_care;\n'
             '  out["employment_insurance"] = employment_insurance;\n'
             '  out["total"] = total;\n'
-            # FI-9: notices — 우선순위별 별도 배열 → concat으로 명시적 순서 확정
-            # 순서: [1] 국민연금 상·하한, [2] 산재보험 안내
+            # FI-9/CQ-17-08: notices — 순서: [1] 국민연금 상·하한, [2] 건강보험 상·하한, [3] 기준·가정, [4] 산재보험(항상 마지막)
             '  var _np_notices = [];\n'
+            '  var _hi_notices = [];\n'
+            '  var _basis_notices = [];\n'
             '  var _si_notices = [];\n'
-            '  if (monthly_salary < NP_MIN) {\n'
-            '    _np_notices.push("월급여(" + monthly_salary.toLocaleString() + "원)가 기준소득월액 하한(" + NP_MIN.toLocaleString() + "원)보다 낮아 국민연금은 하한 기준으로 계산됩니다 (국민연금법 제88조).");\n'
-            '  } else if (monthly_salary > NP_MAX) {\n'
-            '    _np_notices.push("월급여(" + monthly_salary.toLocaleString() + "원)가 기준소득월액 상한(" + NP_MAX.toLocaleString() + "원)을 초과하여 국민연금은 상한 기준으로 계산됩니다 (국민연금법 제88조).");\n'
+            '  if (np_income < NP_MIN) {\n'
+            '    _np_notices.push("기준소득월액(천원 미만 버림 " + np_income.toLocaleString() + "원)이 하한(" + NP_MIN.toLocaleString() + "원)보다 낮아 국민연금은 하한 기준으로 계산됩니다 (국민연금법 제88조).");\n'
+            '  } else if (np_income > NP_MAX) {\n'
+            '    _np_notices.push("기준소득월액(천원 미만 버림 " + np_income.toLocaleString() + "원)이 상한(" + NP_MAX.toLocaleString() + "원)을 초과하여 국민연금은 상한 기준으로 계산됩니다 (국민연금법 제88조).");\n'
             '  }\n'
-            '  _si_notices.push("산재보험은 사업주가 전액 부담합니다 — 근로자 급여에서 공제되지 않습니다 (산업재해보상보험법 제13조).");\n'
-            '  out.notices = [].concat(_np_notices, _si_notices);\n'
+            '  if (health_raw < HI_MIN) {\n'
+            '    _hi_notices.push("보수월액 기준 건강보험료(" + health_raw.toLocaleString() + "원)가 월 보험료 하한(근로자 " + HI_MIN.toLocaleString() + "원, 노사 합계 " + (HI_MIN * 2).toLocaleString() + "원)보다 낮아 하한이 적용됩니다 (국민건강보험법 제69조제6항·시행령 제32조, " + HI_SOURCE + ").");\n'
+            '  } else if (health_raw > HI_MAX) {\n'
+            '    _hi_notices.push("보수월액 기준 건강보험료(" + health_raw.toLocaleString() + "원)가 월 보험료 상한(근로자 " + HI_MAX.toLocaleString() + "원, 노사 합계 " + (HI_MAX * 2).toLocaleString() + "원)을 초과하여 상한이 적용됩니다 (국민건강보험법 제69조제6항·시행령 제32조, " + HI_SOURCE + ").");\n'
+            '  }\n'
+            f'  _basis_notices.push({json.dumps(basis_notice)});\n'
+            + (f'  _basis_notices.push({json.dumps(ltc_pending_note)});\n' if ltc_pending_note else '')
+            + '  _si_notices.push("산재보험은 사업주가 전액 부담합니다 — 근로자 급여에서 공제되지 않습니다 (고용보험 및 산재보험의 보험료징수 등에 관한 법률 제13조제5항).");\n'
+            '  out.notices = [].concat(_np_notices, _hi_notices, _basis_notices, _si_notices);\n'
             # FI-8: _formula — 5단계 순서 표시 (장기요양 단계에 건강보험료 금액 명시)
             # ARCH-X2: 국민연금은 끝수 처리한 기준소득월액을 표시하고, 끝수 처리 기준을 안내한다
-            f'  out._formula = "국민연금 " + np_base.toLocaleString() + "원 × {np_pct}% = " + national_pension.toLocaleString() + "원 | 건강보험 " + monthly_salary.toLocaleString() + "원 × {hi_pct}% = " + health_insurance.toLocaleString() + "원 | 장기요양 건강보험료 " + health_insurance.toLocaleString() + "원 × {ltc_pct}% = " + long_term_care.toLocaleString() + "원 | 고용보험 " + monthly_salary.toLocaleString() + "원 × {ei_pct}% = " + employment_insurance.toLocaleString() + "원 (국민연금 기준소득월액은 천원 미만, 4대보험료는 각각 10원 미만을 버림)";\n'
+            f'  var _hi_formula = (health_raw === health_insurance) ? ("건강보험 " + monthly_salary.toLocaleString() + "원 × {hi_pct}% = " + health_insurance.toLocaleString() + "원") : ("건강보험 보수월액 " + monthly_salary.toLocaleString() + "원 × {hi_pct}% 산정 " + health_raw.toLocaleString() + "원 → " + (health_raw < HI_MIN ? "하한" : "상한") + " 적용 " + health_insurance.toLocaleString() + "원");\n'
+            f'  out._formula = "국민연금 " + np_base.toLocaleString() + "원 × {np_pct}% = " + national_pension.toLocaleString() + "원 | " + _hi_formula + " | 장기요양 건강보험료 " + health_insurance.toLocaleString() + "원 × {ltc_pct}% = " + long_term_care.toLocaleString() + "원 | 고용보험 " + monthly_salary.toLocaleString() + "원 × {ei_pct}% = " + employment_insurance.toLocaleString() + "원 (국민연금 기준소득월액은 천원 미만, 국민연금·건강보험·장기요양·고용보험 보험료는 각각 10원 미만을 버림)";\n'
             '  return out;\n};\n'
         )
     if str(calc.get("slug", "")) == "real-estate-brokerage-fee":

@@ -90,6 +90,9 @@ def unemployment_benefit(avg_daily_wage: float, age: int, employment_months: int
 NP_RATE_EMP = 0.0475
 NP_BASE_MIN, NP_BASE_MAX = 410000, 6590000
 HI_RATE_EMP = 0.03595
+# CQ-17-08: 직장가입자 보수월액보험료 월 상·하한(보건복지부고시 제2025-222호, 노사 합계).
+# 근로자 부담은 50%(하한 10,080원·상한 4,591,740원)이며, 장기요양보험료는 이 값으로 조정한 건강보험료에 곱한다.
+HI_PREM_MIN_TOTAL, HI_PREM_MAX_TOTAL = 20160, 9183480
 LTC_RATIO = 0.1314
 EI_RATE_EMP = 0.009
 
@@ -123,7 +126,8 @@ def four_insurances(monthly_salary: float, year: int = 2026, legal_rounding: boo
                 "employment_insurance": ei, "total": npv + hi + ltc + ei}
     np_base = min(max(int(monthly_salary) // 1000 * 1000, r["np_min"]), r["np_max"])
     npv = _floor10(Fraction(np_base) * Fraction(str(r["np"])))
-    hi = _floor10(Fraction(int(monthly_salary)) * Fraction(str(r["hi"])))
+    hi_raw = _floor10(Fraction(int(monthly_salary)) * Fraction(str(r["hi"])))
+    hi = min(max(hi_raw, HI_PREM_MIN_TOTAL // 2), HI_PREM_MAX_TOTAL // 2)
     ltc = _floor10(Fraction(hi) * Fraction(str(r["ltc"])))
     # D184: 고용보험기금 납입액은 국고금 → 국고금 관리법 제47조① 10원 미만 버림
     ei = _floor10(Fraction(int(monthly_salary)) * Fraction(str(r["ei"])))

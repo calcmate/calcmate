@@ -803,7 +803,11 @@ window.computeResult = function(inputs){
   var np_base = Math.min(Math.max(np_income, NP_MIN), NP_MAX);
   var national_pension = Math.floor(np_base * 47500 / 10000000) * 10;
   var hi_base = Math.floor(monthly_salary);
-  var health_insurance = Math.floor(hi_base * 35950 / 10000000) * 10;
+  var HI_MIN = 10080;
+  var HI_MAX = 4591740;
+  var HI_SOURCE = "\ubcf4\uac74\ubcf5\uc9c0\ubd80\uace0\uc2dc \uc81c2025-222\ud638(2026-01-01 \uc2dc\ud589)";
+  var health_raw = Math.floor(hi_base * 35950 / 10000000) * 10;
+  var health_insurance = Math.min(Math.max(health_raw, HI_MIN), HI_MAX);
   var long_term_care = Math.floor(health_insurance * 131400 / 10000000) * 10;
   var employment_insurance = Math.floor(hi_base * 9000 / 10000000) * 10;
   var total = national_pension + health_insurance + long_term_care + employment_insurance;
@@ -813,15 +817,24 @@ window.computeResult = function(inputs){
   out["employment_insurance"] = employment_insurance;
   out["total"] = total;
   var _np_notices = [];
+  var _hi_notices = [];
+  var _basis_notices = [];
   var _si_notices = [];
-  if (monthly_salary < NP_MIN) {
-    _np_notices.push("월급여(" + monthly_salary.toLocaleString() + "원)가 기준소득월액 하한(" + NP_MIN.toLocaleString() + "원)보다 낮아 국민연금은 하한 기준으로 계산됩니다 (국민연금법 제88조).");
-  } else if (monthly_salary > NP_MAX) {
-    _np_notices.push("월급여(" + monthly_salary.toLocaleString() + "원)가 기준소득월액 상한(" + NP_MAX.toLocaleString() + "원)을 초과하여 국민연금은 상한 기준으로 계산됩니다 (국민연금법 제88조).");
+  if (np_income < NP_MIN) {
+    _np_notices.push("기준소득월액(천원 미만 버림 " + np_income.toLocaleString() + "원)이 하한(" + NP_MIN.toLocaleString() + "원)보다 낮아 국민연금은 하한 기준으로 계산됩니다 (국민연금법 제88조).");
+  } else if (np_income > NP_MAX) {
+    _np_notices.push("기준소득월액(천원 미만 버림 " + np_income.toLocaleString() + "원)이 상한(" + NP_MAX.toLocaleString() + "원)을 초과하여 국민연금은 상한 기준으로 계산됩니다 (국민연금법 제88조).");
   }
-  _si_notices.push("산재보험은 사업주가 전액 부담합니다 — 근로자 급여에서 공제되지 않습니다 (산업재해보상보험법 제13조).");
-  out.notices = [].concat(_np_notices, _si_notices);
-  out._formula = "국민연금 " + np_base.toLocaleString() + "원 × 4.75% = " + national_pension.toLocaleString() + "원 | 건강보험 " + monthly_salary.toLocaleString() + "원 × 3.595% = " + health_insurance.toLocaleString() + "원 | 장기요양 건강보험료 " + health_insurance.toLocaleString() + "원 × 13.14% = " + long_term_care.toLocaleString() + "원 | 고용보험 " + monthly_salary.toLocaleString() + "원 × 0.9% = " + employment_insurance.toLocaleString() + "원 (국민연금 기준소득월액은 천원 미만, 4대보험료는 각각 10원 미만을 버림)";
+  if (health_raw < HI_MIN) {
+    _hi_notices.push("보수월액 기준 건강보험료(" + health_raw.toLocaleString() + "원)가 월 보험료 하한(근로자 " + HI_MIN.toLocaleString() + "원, 노사 합계 " + (HI_MIN * 2).toLocaleString() + "원)보다 낮아 하한이 적용됩니다 (국민건강보험법 제69조제6항·시행령 제32조, " + HI_SOURCE + ").");
+  } else if (health_raw > HI_MAX) {
+    _hi_notices.push("보수월액 기준 건강보험료(" + health_raw.toLocaleString() + "원)가 월 보험료 상한(근로자 " + HI_MAX.toLocaleString() + "원, 노사 합계 " + (HI_MAX * 2).toLocaleString() + "원)을 초과하여 상한이 적용됩니다 (국민건강보험법 제69조제6항·시행령 제32조, " + HI_SOURCE + ").");
+  }
+  _basis_notices.push("2026\ub144 \uae30\uc900 \uc694\uc728(\uad6d\ubbfc\uc5f0\uae08 4.75%, \uac74\uac15\ubcf4\ud5d8 3.595%, \uc7a5\uae30\uc694\uc591 \uac74\uac15\ubcf4\ud5d8\ub8cc\uc758 13.14%, \uace0\uc6a9\ubcf4\ud5d8 0.9%)\ub85c \uacc4\uc0b0\ud588\uc2b5\ub2c8\ub2e4. \uad6d\ubbfc\uc5f0\uae08 \uae30\uc900\uc18c\ub4dd\uc6d4\uc561 \uc0c1\u00b7\ud558\ud55c(410,000\uc6d0\u00b76,590,000\uc6d0)\uc740 2026\ub144 7\uc6d4~2027\ub144 6\uc6d4 \uace0\uc2dc \uae30\uc900\uc774\uba70, 2026\ub144 6\uc6d4 \uc774\uc804 \uadc0\uc18d\ubd84\uc740 \uc885\uc804 \uc0c1\u00b7\ud558\ud55c(400,000\uc6d0\u00b76,370,000\uc6d0)\uc774 \uc801\uc6a9\ub429\ub2c8\ub2e4. \uac74\uac15\ubcf4\ud5d8 \uc6d4 \ubcf4\ud5d8\ub8cc\ub294 \ucd5c\uadfc \uace0\uc2dc\uc778 \ubcf4\uac74\ubcf5\uc9c0\ubd80\uace0\uc2dc \uc81c2025-222\ud638(2026-01-01 \uc2dc\ud589) \uae30\uc900(\ub178\uc0ac \ud569\uacc4 \uc0c1\ud55c 9,183,480\uc6d0\u00b7\ud558\ud55c 20,160\uc6d0)\uc774\uba70 \uadfc\ub85c\uc790\ub294 \uc808\ubc18\uc744 \ubd80\ub2f4\ud569\ub2c8\ub2e4(\uad6d\ubbfc\uac74\uac15\ubcf4\ud5d8\ubc95 \uc81c69\uc870\uc81c6\ud56d\u00b7\uc2dc\ud589\ub839 \uc81c32\uc870). \uc7a5\uae30\uc694\uc591\ubcf4\ud5d8\ub8cc\ub294 \uac74\uac15\ubcf4\ud5d8\ub8cc\uc5d0 \ube44\uc728\uc744 \uacf1\ud574 \uc0b0\uc815\ud558\uba70, 2026\ub144 11\uc6d4\ubd84\ubd80\ud130 \ube44\uc728\uc744 \uc18c\uc218\uc810 \ub2e4\uc12f\uc9f8 \uc790\ub9ac\uc5d0\uc11c \ubc18\uc62c\ub9bc\ud569\ub2c8\ub2e4(\ub178\uc778\uc7a5\uae30\uc694\uc591\ubcf4\ud5d8\ubc95 \uc81c9\uc870\uc81c1\ud56d\u00b7\ubd80\uce59 \uc81c3\uc870). \uc694\uc728\uacfc \uc0c1\u00b7\ud558\ud55c\uc740 \ub9e4\ub144 \uace0\uc2dc\u00b7\uc2dc\ud589\ub839\uc73c\ub85c \ubc14\ub00c\ubbc0\ub85c \ucd5c\uc2e0 \uae30\uc900\uc744 \ud655\uc778\ud558\uc138\uc694.");
+  _si_notices.push("산재보험은 사업주가 전액 부담합니다 — 근로자 급여에서 공제되지 않습니다 (고용보험 및 산재보험의 보험료징수 등에 관한 법률 제13조제5항).");
+  out.notices = [].concat(_np_notices, _hi_notices, _basis_notices, _si_notices);
+  var _hi_formula = (health_raw === health_insurance) ? ("건강보험 " + monthly_salary.toLocaleString() + "원 × 3.595% = " + health_insurance.toLocaleString() + "원") : ("건강보험 보수월액 " + monthly_salary.toLocaleString() + "원 × 3.595% 산정 " + health_raw.toLocaleString() + "원 → " + (health_raw < HI_MIN ? "하한" : "상한") + " 적용 " + health_insurance.toLocaleString() + "원");
+  out._formula = "국민연금 " + np_base.toLocaleString() + "원 × 4.75% = " + national_pension.toLocaleString() + "원 | " + _hi_formula + " | 장기요양 건강보험료 " + health_insurance.toLocaleString() + "원 × 13.14% = " + long_term_care.toLocaleString() + "원 | 고용보험 " + monthly_salary.toLocaleString() + "원 × 0.9% = " + employment_insurance.toLocaleString() + "원 (국민연금 기준소득월액은 천원 미만, 국민연금·건강보험·장기요양·고용보험 보험료는 각각 10원 미만을 버림)";
   return out;
 };
 

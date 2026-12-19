@@ -277,3 +277,52 @@ def test_unemployment_benefit_operating_js_cq17_p7():
     # 모든 수급 가능 결과에 고용센터 심사·별표1(장애인) 안내
     for out in (r[0], r[1], r[5], r[16]):
         assert any("고용센터" in n and "별표1" in n and "장애인" in n for n in out["notices"])
+
+
+def test_four_insurances_operating_js_cq17_p8():
+    # CQ-17-08: 건강보험 월 상·하한, NP 천원 절사 후 판정, 기준·가정 notice, 산재 인용
+    cases = [
+        {"monthly_salary": 2000000},
+        {"monthly_salary": 200000},
+        {"monthly_salary": 280389},
+        {"monthly_salary": 280390},
+        {"monthly_salary": 409999},
+        {"monthly_salary": 6590999},
+        {"monthly_salary": 6591000},
+        {"monthly_salary": 200000000},
+        {"monthly_salary": 0},
+    ]
+    r = _run_operating("four-insurances", cases)
+    assert (r[0]["national_pension"], r[0]["health_insurance"], r[0]["long_term_care"],
+            r[0]["employment_insurance"], r[0]["total"]) == (95000, 71900, 9440, 18000, 194340)
+    assert len(r[0]["notices"]) == 2
+    assert "2026년 기준 요율" in r[0]["notices"][0]
+    assert "2026년 7월~2027년 6월" in r[0]["notices"][0]
+    assert "9,183,480원" in r[0]["notices"][0] and "20,160원" in r[0]["notices"][0]
+    assert "2026년 11월분부터" in r[0]["notices"][0] and "부칙 제3조" in r[0]["notices"][0]
+    assert "제13조제5항" in r[0]["notices"][-1]
+    assert "산업재해보상보험법 제13조" not in " ".join(r[0]["notices"])
+    assert r[1]["national_pension"] == 19470 and r[1]["health_insurance"] == 10080
+    assert r[1]["long_term_care"] == 1320 and r[1]["employment_insurance"] == 1800
+    assert r[1]["total"] == 32670
+    assert len(r[1]["notices"]) == 4
+    assert "국민연금은 하한" in r[1]["notices"][0]
+    assert "보수월액 기준 건강보험료" in r[1]["notices"][1] and "하한이 적용" in r[1]["notices"][1]
+    assert "2026년 기준 요율" in r[1]["notices"][2]
+    assert "산재보험" in r[1]["notices"][3]
+    assert "하한 적용 10,080원" in r[1]["_formula"]
+    assert r[2]["health_insurance"] == 10080
+    assert any("보수월액 기준 건강보험료" in n and "10,070원" in n for n in r[2]["notices"])
+    assert r[3]["health_insurance"] == 10080
+    assert not any("보수월액 기준 건강보험료" in n for n in r[3]["notices"])
+    assert r[4]["national_pension"] == 19470
+    assert any("국민연금은 하한" in n and "409,000원" in n for n in r[4]["notices"])
+    assert r[5]["national_pension"] == 313020
+    assert not any("국민연금은 상한" in n for n in r[5]["notices"])
+    assert r[6]["national_pension"] == 313020
+    assert any("국민연금은 상한" in n and "6,591,000원" in n for n in r[6]["notices"])
+    assert r[7]["health_insurance"] == 4591740 and r[7]["long_term_care"] == 603350
+    assert r[7]["total"] == 313020 + 4591740 + 603350 + 1800000
+    assert any("보수월액 기준 건강보험료" in n and "상한이 적용" in n and "제32조" in n for n in r[7]["notices"])
+    assert "상한 적용 4,591,740원" in r[7]["_formula"]
+    assert r[8] is None
