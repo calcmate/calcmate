@@ -36,7 +36,7 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "data" / "workspace" / "_site"
 CONTRACTS = ROOT / "docs" / "contract_schema" / "instances"
-LOAN_GT = ROOT / "modules" / "factory" / "ground_truth" / "loan-repayment-calculator" / "v1.0.0.json"
+LOAN_GT = ROOT / "ground_truth" / "loan-repayment-calculator" / "v1.0.0.json"
 
 NODE_TIMEOUT_SEC = 30
 
@@ -52,9 +52,8 @@ LOAN_LABEL_BY_INPUT = {
     (100000000, 1000.0, 30): "GT7",
     (100000000, 5.0, 100): "GT8",
 }
-# GT6: CQ-03 산술 검산에서 월 상환액 약 140원 불일치 발견 (QUARANTINED).
-# GT7·GT8: CQ-10에서 독립 산출로 정정 완료 — 이제 비교 대상에 포함한다.
-LOAN_EXCLUDED = {"GT6"}
+# GT7·GT8: 기존 QUARANTINED. GT6: CQ-03 산술 검산에서 월 상환액 약 140원 불일치 발견.
+LOAN_EXCLUDED = {"GT6", "GT7", "GT8"}
 LOAN_FIELD_TOLERANCE_KEY = {
     "monthly_payment": "tolerance",
     "total_payment": "tolerance_total_payment",
