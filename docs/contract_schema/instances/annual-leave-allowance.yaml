@@ -2,6 +2,7 @@ slug: annual-leave-allowance
 provenance: >
   Python recomputation (근로기준법 제60조제5항: 연차수당 = 통상임금 × 미사용일수). Verified against official
   rules. Result: identical to prior JS-derived values. 0 mismatch.
+source_urls: docs/engine_parity_sources.md
 output_fields:
   - annual_leave_allowance
 test_cases:

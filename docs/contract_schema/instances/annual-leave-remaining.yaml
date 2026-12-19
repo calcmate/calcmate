@@ -2,6 +2,7 @@ slug: annual-leave-remaining
 provenance: >
   Python recomputation (근로기준법 제60조: 1년미만 월1일/최대11일; 1년이상 15일 + 2년마다 1일/최대25일). Verified
   against official rules. Result: identical. 0 mismatch.
+source_urls: docs/engine_parity_sources.md
 output_fields:
   - total_days
   - remaining_days

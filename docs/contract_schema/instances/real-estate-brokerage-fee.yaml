@@ -8,6 +8,7 @@ tier: Tier2-A
 input_fields:
 - deal_type
 - deal_amount
+source_urls: docs/engine_parity_sources.md
 output_fields:
 - brokerage_fee
 - applied_rate_pct

@@ -11,6 +11,7 @@ V-2: 실제 생성 JS(modules/app_generator.py::_compute_js)를 실제 표시 �
 V-3: v1.0.0.json이 HEAD 그대로 보존되는지 확인한다.
 DB·설정은 사용하지 않는다.
 """
+import hashlib
 import json
 import os
 import re
@@ -200,6 +201,13 @@ def test_v1_suite_preserved():
         pytest.skip("git 저장소 정보 없음 — blob 비교 스킵")
     assert work.returncode == 0
     assert work.stdout.strip() == head.stdout.strip(), "v1.0.0.json이 HEAD와 달라짐"
+
+
+def test_v1_immutable_hash():
+    """v1.0.0.json 불변 해시 가드 — 내용 변경 시 실패."""
+    expected = "e93810e97c00f451db21dd06c395a5a9ccdc9315c06e5f77c683177af0bc45d5"
+    h = hashlib.sha256(V1_PATH.read_bytes()).hexdigest()
+    assert h == expected, f"v1.0.0.json 해시 변경: {h} != {expected}"
 
 
 # ── v2.1.0 (GT7/GT8 정정본) ─────────────────────────────────────

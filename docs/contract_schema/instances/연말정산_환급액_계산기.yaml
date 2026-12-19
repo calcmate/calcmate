@@ -2,6 +2,7 @@ slug: 연말정산_환급액_계산기
 provenance: >
   Python recomputation (소득세법: 근로소득공제, 인적공제, 4대보험공제, 세율표, 근로소득세액공제). Verified against
   official rules. Result: identical. 0 mismatch.
+source_urls: docs/engine_parity_sources.md
 output_fields:
   - estimated_refund
 test_cases:

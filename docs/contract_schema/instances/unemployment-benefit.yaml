@@ -2,6 +2,7 @@ slug: unemployment-benefit
 provenance: >
   Python recomputation (고용보험법 제40조/제46조/별표1: 기초일액 60%, 상한 68,100원, 하한 66,048원, 소정급여일수 by
   age/disability and tenure). Verified against official rules. Result: identical. 0 mismatch.
+source_urls: docs/engine_parity_sources.md
 output_fields:
   - daily_benefit
   - benefit_days

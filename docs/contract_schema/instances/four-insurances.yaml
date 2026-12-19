@@ -2,6 +2,7 @@ slug: four-insurances
 provenance: >
   Python recomputation (국민연금/건강보험/장기요양/고용보험 공식 요율). Verified against official rules.
   Result: identical to prior JS-derived values. 0 mismatch.
+source_urls: docs/engine_parity_sources.md
 output_fields:
   - national_pension
   - health_insurance
