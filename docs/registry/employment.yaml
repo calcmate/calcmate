@@ -12,12 +12,14 @@ unemployment-benefit:
     avg_daily_wage: "평균 일임금(원)"
     age: "나이"
     employment_months: "고용 개월수"
+    is_disabled: "장애인 여부 (해당 시 체크)"
     daily_benefit: "1일 구직급여"
     total_benefit: "예상 총액"
   input_labels:
     - avg_daily_wage
     - age
     - employment_months
+    - is_disabled
   output_labels:
     - daily_benefit
     - total_benefit

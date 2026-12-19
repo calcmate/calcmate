@@ -797,6 +797,7 @@ window.computeResult = function(inputs){
   var avg_daily_wage = inputs["avg_daily_wage"] || 0;
   var age = inputs["age"] || 0;
   var employment_months = inputs["employment_months"] || 0;
+  var is_disabled = Number(inputs["is_disabled"]) || 0;
   if (avg_daily_wage <= 0 || age <= 0 || employment_months <= 0) { return null; }
   var out = {};
   out.notices = [];
@@ -804,7 +805,7 @@ window.computeResult = function(inputs){
     out["daily_benefit"] = 0;
     out["benefit_days"] = 0;
     out["total_benefit"] = 0;
-    out.notices.push("피보험단위기간이 180일(약 6개월) 미만이면 구직급여를 받을 수 없습니다 (고용보험법 제40조).");
+    out.notices.push("입력한 고용 개월 수가 6개월 미만입니다. 구직급여는 이직일 이전 18개월 동안 피보험단위기간(보수 지급의 기초가 된 날)이 180일 이상이어야 합니다 (고용보험법 제40조). 6개월은 180일의 근사치이므로 실제 수급 여부는 고용센터 심사로 확인하세요.");
     out._formula = employment_months + "개월 — 6개월 미만으로 수급 불가";
     return out;
   }
@@ -812,12 +813,13 @@ window.computeResult = function(inputs){
   var DAILY_MIN = 66048;
   var PERIODS = [{from:"2026-01-01",max:68100,min:66048}];
   var PENDING_FROM = "2027-01-01";
+  var PENDING_PERIOD = {"from": "2027-01-01", "max": 68100, "min": 68480};
   var separation_date = inputs["separation_date"] || "";
   var period = PERIODS[PERIODS.length - 1];
   if (separation_date) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(separation_date)) { return null; }
     if (PENDING_FROM && separation_date >= PENDING_FROM) {
-      period = {from: "2027-01-01", max: 68100, min: 68480};
+      period = PENDING_PERIOD;
       DAILY_MAX = period.max;
       DAILY_MIN = period.min;
       out.notices.push("상한액 연동 시행령 개정안(입법예고, 공포 전)이 통과되면 상한액이 약 70,568원으로 상향될 수 있습니다. 최신 법령을 확인하세요.");
@@ -838,7 +840,7 @@ window.computeResult = function(inputs){
   var daily_benefit = Math.max(Math.min(raw_daily, DAILY_MAX), DAILY_MIN);
   var under50 = [{lo:0,hi:12,d:120},{lo:12,hi:36,d:150},{lo:36,hi:60,d:180},{lo:60,hi:120,d:210},{lo:120,hi:Infinity,d:240}];
   var age50p = [{lo:0,hi:12,d:120},{lo:12,hi:36,d:180},{lo:36,hi:60,d:210},{lo:60,hi:120,d:240},{lo:120,hi:Infinity,d:270}];
-  var table = (age >= 50) ? age50p : under50;
+  var table = ((age >= 50) || is_disabled >= 1) ? age50p : under50;
   var benefit_days = table[table.length - 1].d;
   for (var i = 0; i < table.length; i++) {
     if (employment_months >= table[i].lo && employment_months < table[i].hi) {
@@ -850,22 +852,23 @@ window.computeResult = function(inputs){
   out["benefit_days"] = benefit_days;
   out["total_benefit"] = total_benefit;
   if (raw_daily < DAILY_MIN) {
-    out.notices.push("기초일액(" + Math.round(raw_daily).toLocaleString() + "원)이 하한액보다 낮아 하한액(" + DAILY_MIN.toLocaleString() + "원)이 적용됩니다 (고용보험법 제46조 제2항).");
+    out.notices.push("평균임금의 60% 산정액(" + Math.round(raw_daily).toLocaleString() + "원)이 하한액(최저구직급여일액 " + DAILY_MIN.toLocaleString() + "원)보다 낮아 하한액이 적용됩니다 (고용보험법 제45조제4항·제46조 제2항).");
   } else if (raw_daily > DAILY_MAX && DAILY_MIN > DAILY_MAX) {
-    out.notices.push("하한액(" + DAILY_MIN.toLocaleString() + "원)이 상한액(" + DAILY_MAX.toLocaleString() + "원)보다 높아 하한액이 적용됩니다 (고용보험법 제46조 제2항).");
+    out.notices.push("하한액(" + DAILY_MIN.toLocaleString() + "원)이 상한액(" + DAILY_MAX.toLocaleString() + "원)보다 높아 하한액이 적용됩니다 (고용보험법 제45조제4항·제46조 제2항).");
   } else if (raw_daily > DAILY_MAX) {
-    out.notices.push("기초일액(" + Math.round(raw_daily).toLocaleString() + "원)이 상한액을 초과하여 상한액(" + DAILY_MAX.toLocaleString() + "원)이 적용됩니다 (고용노동부 고시).");
+    out.notices.push("평균임금의 60% 산정액(" + Math.round(raw_daily).toLocaleString() + "원)이 상한액(" + DAILY_MAX.toLocaleString() + "원)을 초과하여 상한액이 적용됩니다 (고용보험법 시행령 제68조제1항).");
   }
   var _ub_formula;
   if (raw_daily < DAILY_MIN || (raw_daily > DAILY_MAX && DAILY_MIN > DAILY_MAX)) {
-    _ub_formula = "기초일액 " + Math.round(raw_daily).toLocaleString() + "원 → 하한액 적용(" + DAILY_MIN.toLocaleString() + "원) → " + Math.round(daily_benefit).toLocaleString() + "원/일 × " + benefit_days + "일 = " + Math.round(total_benefit).toLocaleString() + "원";
+    _ub_formula = "기초일액의 60% " + Math.round(raw_daily).toLocaleString() + "원 → 하한액 적용(" + DAILY_MIN.toLocaleString() + "원) → " + Math.round(daily_benefit).toLocaleString() + "원/일 × " + benefit_days + "일 = " + Math.round(total_benefit).toLocaleString() + "원";
   } else if (raw_daily > DAILY_MAX) {
-    _ub_formula = "기초일액 " + Math.round(raw_daily).toLocaleString() + "원 → 상한액 적용(" + DAILY_MAX.toLocaleString() + "원) → " + Math.round(daily_benefit).toLocaleString() + "원/일 × " + benefit_days + "일 = " + Math.round(total_benefit).toLocaleString() + "원";
+    _ub_formula = "기초일액의 60% " + Math.round(raw_daily).toLocaleString() + "원 → 상한액 적용(" + DAILY_MAX.toLocaleString() + "원) → " + Math.round(daily_benefit).toLocaleString() + "원/일 × " + benefit_days + "일 = " + Math.round(total_benefit).toLocaleString() + "원";
   } else {
-    _ub_formula = "기초일액 " + Math.round(raw_daily).toLocaleString() + "원/일 × " + benefit_days + "일 = " + Math.round(total_benefit).toLocaleString() + "원";
+    _ub_formula = "기초일액의 60% " + Math.round(raw_daily).toLocaleString() + "원/일 × " + benefit_days + "일 = " + Math.round(total_benefit).toLocaleString() + "원";
   }
   out._formula = _ub_formula;
   out.notices.push((period.from ? period.from + " 이후 이직자 기준" + (separation_date ? "" : "(이직일 미입력 시 최신 기준)") + "으로 계산했습니다. " : "") + "하한액은 1일 소정근로시간 8시간 기준이며, 단시간 근로자는 소정근로시간에 비례해 낮아집니다.");
+  out.notices.push("실제 수급 여부는 이직일 이전 18개월간 피보험단위기간 180일 이상·비자발적 이직 등 요건을 고용센터가 심사해 정합니다 (고용보험법 제40조·제58조). 고용 개월 수는 180일을 약 6개월로 본 근사치입니다. 소정급여일수는 이직일 현재 만 나이와 피보험기간으로 정하며, 장애인은 나이와 관계없이 50세 이상 구간이 적용됩니다 (고용보험법 별표1).");
   return out;
 };
 

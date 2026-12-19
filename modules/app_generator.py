@@ -212,7 +212,7 @@ def _input_schema(calc: dict) -> dict:
 
 def _ub_periods(ub_reg: dict):
     """D167: 실업급여 이직일 구간. 빌드 기준일(rate_as_of) 이후 구간은 제외해 미래 값이 빌드 산출물에
-    들어가지 않게 한다. 반환: (활성 구간 [{from,max,min}] 오름차순, 제외된 가장 이른 구간 시작일 또는 None).
+    들어가지 않게 한다. 반환: (활성 구간 [{from,max,min}] 오름차순, 제외된 가장 이른 구간 {from,max,min} 또는 None).
     benefit_periods가 없으면 benefit_amounts 단일 구간(from=None)으로 기존 동작을 유지한다."""
     from datetime import date as _date
     from .registry_loader import rate_as_of
@@ -238,7 +238,8 @@ def _ub_periods(ub_reg: dict):
     if not active:
         raise ValueError(f"unemployment-benefit: 빌드 기준일 {today}에 유효한 benefit_periods 구간이 없습니다")
     active.sort(key=lambda x: x["from"])
-    return active, (min(x["from"] for x in pending) if pending else None)
+    pending.sort(key=lambda x: x["from"])
+    return active, (pending[0] if pending else None)
 
 
 def _rewrite_two_arg_round(expr: str) -> str:
@@ -593,31 +594,33 @@ def _compute_js(calc) -> str:
             + _js_read("avg_daily_wage")
             + _js_read("age")
             + _js_read("employment_months")
+            + '  var is_disabled = Number(inputs["is_disabled"]) || 0;\n'
             + '  if (avg_daily_wage <= 0 || age <= 0 || employment_months <= 0) { return null; }\n'
             + _js_init_out()
             + (
-            # UB-3: 피보험단위기간 6개월(약 180일) 미만 → 수급 불가 (고용보험법 제40조)
+            # UB-3/CQ-17: 피보험단위기간 6개월(약 180일) 미만 → 수급 불가 (고용보험법 제40조)
             '  if (employment_months < 6) {\n'
             '    out["daily_benefit"] = 0;\n'
             '    out["benefit_days"] = 0;\n'
             '    out["total_benefit"] = 0;\n'
-            '    out.notices.push("피보험단위기간이 180일(약 6개월) 미만이면 구직급여를 받을 수 없습니다 (고용보험법 제40조).");\n'
+            '    out.notices.push("입력한 고용 개월 수가 6개월 미만입니다. 구직급여는 이직일 이전 18개월 동안 피보험단위기간(보수 지급의 기초가 된 날)이 180일 이상이어야 합니다 (고용보험법 제40조). 6개월은 180일의 근사치이므로 실제 수급 여부는 고용센터 심사로 확인하세요.");\n'
             '    out._formula = employment_months + "개월 — 6개월 미만으로 수급 불가";\n'
             '    return out;\n'
             '  }\n'
             # D167/CQ-17: 이직일 기준 구간 선택(고용보험법 제45조제4항 — 이직일 당시 최저임금). 빌드 기준일 이후 구간은
-            # PERIODS에 없고 PENDING_FROM(시작일)만 남긴다 → 그 이후 이직일은 현행 법 기준으로 계산하고 안내.
+            # PERIODS에 없고 PENDING_FROM(시작일)·PENDING_PERIOD(레지스트리 값 그대로)만 남긴다 → 그 이후 이직일은 현행 법 기준으로 계산하고 안내.
             # 요율 변경 감지(pre_build_qa 8단계)가 읽을 수 있게 최신 유효 구간 값을 리터럴 상수로 둔다.
             f'  var DAILY_MAX = {ub_periods[-1]["max"]};\n'
             f'  var DAILY_MIN = {ub_periods[-1]["min"]};\n'
             f'  var PERIODS = {periods_js};\n'
-            f'  var PENDING_FROM = {json.dumps(ub_pending)};\n'
+            f'  var PENDING_FROM = {json.dumps(ub_pending["from"] if ub_pending else None)};\n'
+            f'  var PENDING_PERIOD = {json.dumps(ub_pending) if ub_pending else "null"};\n'
             '  var separation_date = inputs["separation_date"] || "";\n'
             '  var period = PERIODS[PERIODS.length - 1];\n'
             '  if (separation_date) {\n'
             '    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(separation_date)) { return null; }\n'
             '    if (PENDING_FROM && separation_date >= PENDING_FROM) {\n'
-            '      period = {from: "2027-01-01", max: 68100, min: 68480};\n'
+            '      period = PENDING_PERIOD;\n'
             '      DAILY_MAX = period.max;\n'
             '      DAILY_MIN = period.min;\n'
             '      out.notices.push("상한액 연동 시행령 개정안(입법예고, 공포 전)이 통과되면 상한액이 약 70,568원으로 상향될 수 있습니다. 최신 법령을 확인하세요.");\n'
@@ -640,7 +643,8 @@ def _compute_js(calc) -> str:
             '  var daily_benefit = Math.max(Math.min(raw_daily, DAILY_MAX), DAILY_MIN);\n'
             f'  var under50 = {u50_js};\n'
             f'  var age50p = {a50_js};\n'
-            '  var table = (age >= 50) ? age50p : under50;\n'
+            # CQ-17: 별표1 '50세 이상 및 장애인' 열 — 장애인은 나이와 관계없이 50세 이상 구간 적용
+            '  var table = ((age >= 50) || is_disabled >= 1) ? age50p : under50;\n'
             '  var benefit_days = table[table.length - 1].d;\n'
             '  for (var i = 0; i < table.length; i++) {\n'
             '    if (employment_months >= table[i].lo && employment_months < table[i].hi) {\n'
@@ -653,25 +657,27 @@ def _compute_js(calc) -> str:
             '  out["total_benefit"] = total_benefit;\n'
             # UB-7: notices — 수급 가능 케이스에서만 상한/하한 안내 (180일 미만은 이미 return됨)
             '  if (raw_daily < DAILY_MIN) {\n'
-            '    out.notices.push("기초일액(" + Math.round(raw_daily).toLocaleString() + "원)이 하한액보다 낮아 하한액(" + DAILY_MIN.toLocaleString() + "원)이 적용됩니다 (고용보험법 제46조 제2항).");\n'
+            '    out.notices.push("평균임금의 60% 산정액(" + Math.round(raw_daily).toLocaleString() + "원)이 하한액(최저구직급여일액 " + DAILY_MIN.toLocaleString() + "원)보다 낮아 하한액이 적용됩니다 (고용보험법 제45조제4항·제46조 제2항).");\n'
             '  } else if (raw_daily > DAILY_MAX && DAILY_MIN > DAILY_MAX) {\n'
-            '    out.notices.push("하한액(" + DAILY_MIN.toLocaleString() + "원)이 상한액(" + DAILY_MAX.toLocaleString() + "원)보다 높아 하한액이 적용됩니다 (고용보험법 제46조 제2항).");\n'
+            '    out.notices.push("하한액(" + DAILY_MIN.toLocaleString() + "원)이 상한액(" + DAILY_MAX.toLocaleString() + "원)보다 높아 하한액이 적용됩니다 (고용보험법 제45조제4항·제46조 제2항).");\n'
             '  } else if (raw_daily > DAILY_MAX) {\n'
-            '    out.notices.push("기초일액(" + Math.round(raw_daily).toLocaleString() + "원)이 상한액을 초과하여 상한액(" + DAILY_MAX.toLocaleString() + "원)이 적용됩니다 (고용노동부 고시).");\n'
+            '    out.notices.push("평균임금의 60% 산정액(" + Math.round(raw_daily).toLocaleString() + "원)이 상한액(" + DAILY_MAX.toLocaleString() + "원)을 초과하여 상한액이 적용됩니다 (고용보험법 시행령 제68조제1항).");\n'
             '  }\n'
             # UB-6: _formula — 케이스별(하한/상한/정상) 단계 표시
             '  var _ub_formula;\n'
             '  if (raw_daily < DAILY_MIN || (raw_daily > DAILY_MAX && DAILY_MIN > DAILY_MAX)) {\n'
-            '    _ub_formula = "기초일액 " + Math.round(raw_daily).toLocaleString() + "원 → 하한액 적용(" + DAILY_MIN.toLocaleString() + "원) → " + Math.round(daily_benefit).toLocaleString() + "원/일 × " + benefit_days + "일 = " + Math.round(total_benefit).toLocaleString() + "원";\n'
+            '    _ub_formula = "기초일액의 60% " + Math.round(raw_daily).toLocaleString() + "원 → 하한액 적용(" + DAILY_MIN.toLocaleString() + "원) → " + Math.round(daily_benefit).toLocaleString() + "원/일 × " + benefit_days + "일 = " + Math.round(total_benefit).toLocaleString() + "원";\n'
             '  } else if (raw_daily > DAILY_MAX) {\n'
-            '    _ub_formula = "기초일액 " + Math.round(raw_daily).toLocaleString() + "원 → 상한액 적용(" + DAILY_MAX.toLocaleString() + "원) → " + Math.round(daily_benefit).toLocaleString() + "원/일 × " + benefit_days + "일 = " + Math.round(total_benefit).toLocaleString() + "원";\n'
+            '    _ub_formula = "기초일액의 60% " + Math.round(raw_daily).toLocaleString() + "원 → 상한액 적용(" + DAILY_MAX.toLocaleString() + "원) → " + Math.round(daily_benefit).toLocaleString() + "원/일 × " + benefit_days + "일 = " + Math.round(total_benefit).toLocaleString() + "원";\n'
             '  } else {\n'
-            '    _ub_formula = "기초일액 " + Math.round(raw_daily).toLocaleString() + "원/일 × " + benefit_days + "일 = " + Math.round(total_benefit).toLocaleString() + "원";\n'
+            '    _ub_formula = "기초일액의 60% " + Math.round(raw_daily).toLocaleString() + "원/일 × " + benefit_days + "일 = " + Math.round(total_benefit).toLocaleString() + "원";\n'
             '  }\n'
             '  out._formula = _ub_formula;\n'
             # D167: 적용 기준 안내(이직일 기준 구간, 1일 8시간 하한 전제)
             '  out.notices.push((period.from ? period.from + " 이후 이직자 기준" + (separation_date ? "" : "(이직일 미입력 시 최신 기준)") + "으로 계산했습니다. " : "")'
             ' + "하한액은 1일 소정근로시간 8시간 기준이며, 단시간 근로자는 소정근로시간에 비례해 낮아집니다.");\n'
+            # CQ-17: 공식 기준 대조에서 확인한 안내 — 수급 요건 심사·근사치·연령 기준·장애인 열
+            '  out.notices.push("실제 수급 여부는 이직일 이전 18개월간 피보험단위기간 180일 이상·비자발적 이직 등 요건을 고용센터가 심사해 정합니다 (고용보험법 제40조·제58조). 고용 개월 수는 180일을 약 6개월로 본 근사치입니다. 소정급여일수는 이직일 현재 만 나이와 피보험기간으로 정하며, 장애인은 나이와 관계없이 50세 이상 구간이 적용됩니다 (고용보험법 별표1).");\n'
             '  return out;\n};\n'
             )
         )

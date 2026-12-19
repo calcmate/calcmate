@@ -274,7 +274,8 @@ def test_ub_cta_future_period_calculates(monkeypatch, sep):
     assert out["total_benefit"] > 0
     assert cta == "cta_ub_eligible"
     assert any("상한액 연동" in n for n in out["notices"])
-    assert not any("피보험단위기간" in n for n in out["notices"])
+    # CQ-17-07: 수급 요건 심사 안내에는 피보험단위기간이 들어가지만, 미충족(수급 불가) 안내는 나오면 안 된다.
+    assert not any("받을 수 없습니다" in n for n in out["notices"])
 
 
 @needs_node

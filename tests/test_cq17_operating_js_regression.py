@@ -226,3 +226,54 @@ def test_freelancer_operating_js_p1():
     assert (r[2]["withholding_tax"], r[2]["net_income"]) == (3310, 97190)
     assert (r[3]["withholding_tax"], r[3]["net_income"]) == (33000, 967000.5)
     assert r[4] is None and r[5] is None
+
+
+def test_unemployment_benefit_operating_js_cq17_p7():
+    # CQ-17-07: 별표1 경계·장애인 열·상하한 notice·조항 인용·2026/2027 이직일 경계
+    cases = [
+        {"avg_daily_wage": 80000, "age": 30, "employment_months": 24},
+        {"avg_daily_wage": 150000, "age": 40, "employment_months": 24},
+        {"avg_daily_wage": 112000, "age": 35, "employment_months": 72},
+        {"avg_daily_wage": 100000, "age": 49, "employment_months": 24},
+        {"avg_daily_wage": 100000, "age": 50, "employment_months": 24},
+        {"avg_daily_wage": 100000, "age": 35, "employment_months": 24, "is_disabled": 1},
+        {"avg_daily_wage": 100000, "age": 35, "employment_months": 24, "is_disabled": 0},
+        {"avg_daily_wage": 100000, "age": 40, "employment_months": 5},
+        {"avg_daily_wage": 100000, "age": 40, "employment_months": 6},
+        {"avg_daily_wage": 100000, "age": 40, "employment_months": 11.9},
+        {"avg_daily_wage": 100000, "age": 40, "employment_months": 12},
+        {"avg_daily_wage": 100000, "age": 40, "employment_months": 36},
+        {"avg_daily_wage": 100000, "age": 40, "employment_months": 60},
+        {"avg_daily_wage": 100000, "age": 40, "employment_months": 120},
+        {"avg_daily_wage": 100000, "age": 55, "employment_months": 120},
+        {"avg_daily_wage": 150000, "age": 40, "employment_months": 48, "separation_date": "2026-12-31"},
+        {"avg_daily_wage": 150000, "age": 40, "employment_months": 48, "separation_date": "2027-01-01"},
+        {"avg_daily_wage": 150000, "age": 40, "employment_months": 48, "separation_date": "2027-03-15"},
+        {"avg_daily_wage": 100000, "age": 40, "employment_months": 48, "separation_date": "2025-12-31"},
+        {"avg_daily_wage": 100000, "age": 40, "employment_months": 48, "separation_date": "2026/12/01"},
+        {"avg_daily_wage": 100000, "age": 40, "employment_months": 0},
+    ]
+    r = _run_operating("unemployment-benefit", cases)
+    assert r[0]["daily_benefit"] == 66048 and r[0]["total_benefit"] == 66048 * 150
+    assert any("제45조제4항" in n and "제46조 제2항" in n for n in r[0]["notices"])
+    assert r[1]["daily_benefit"] == 68100 and r[1]["benefit_days"] == 150
+    assert any("제68조제1항" in n for n in r[1]["notices"])
+    assert "고용노동부 고시" not in " ".join(r[1]["notices"])
+    assert r[2]["daily_benefit"] == 67200 and r[2]["benefit_days"] == 210
+    assert r[3]["benefit_days"] == 150 and r[4]["benefit_days"] == 180
+    assert r[5]["benefit_days"] == 180 and r[6]["benefit_days"] == 150
+    assert r[7]["total_benefit"] == 0 and r[7]["benefit_days"] == 0
+    assert any("18개월" in n and "근사치" in n and "제40조" in n for n in r[7]["notices"])
+    assert r[8]["benefit_days"] == 120
+    assert r[9]["benefit_days"] == 120 and r[10]["benefit_days"] == 150
+    assert r[11]["benefit_days"] == 180 and r[12]["benefit_days"] == 210
+    assert r[13]["benefit_days"] == 240 and r[14]["benefit_days"] == 270
+    assert r[15]["daily_benefit"] == 68100 and r[16]["daily_benefit"] == 68480
+    assert any("상한액 연동" in n for n in r[16]["notices"])
+    assert any("하한액이 적용" in n and "제46조 제2항" in n for n in r[16]["notices"])
+    assert r[17]["daily_benefit"] == 68480
+    assert r[18]["total_benefit"] == 0 and any("2026-01-01 이후" in n for n in r[18]["notices"])
+    assert r[19] is None and r[20] is None
+    # 모든 수급 가능 결과에 고용센터 심사·별표1(장애인) 안내
+    for out in (r[0], r[1], r[5], r[16]):
+        assert any("고용센터" in n and "별표1" in n and "장애인" in n for n in out["notices"])

@@ -1,16 +1,16 @@
 # -*- coding: utf-8 -*-
 """tests/test_unemployment_benefit_compute.py — 실업급여 computeResult 회귀 테스트 (영구 등록)
 
-Phase 1 (2026-07-19) 구현 내용:
+Phase 1 (2026-07-19) 구현 + CQ-17-07 (2026-12-19) 2026 기준 동기화:
   UB-1(major): avg_daily_wage ≤ 0 → None
-  UB-3(critical): employment_months < 6 → 수급 불가 (고용보험법 제40조 피보험단위기간 180일)
-  UB-4(critical): 상한 클램프 = 66,000원/일 (고용노동부 고시)
-  UB-5(critical): 하한 클램프 = 최저임금 × 8 × 0.8 (고용보험법 제46조 제2항)
-  소정급여일수 2차원 테이블 (고용보험법 별표1, 2019년 개정 이후 현행)
+  UB-3(critical): employment_months < 6 → 수급 불가 (고용보험법 제40조 피보험단위기간 180일 근사치)
+  UB-4(critical): 상한 클램프 = 68,100원/일 (고용보험법 시행령 제68조제1항, 2026)
+  UB-5(critical): 하한 클램프 = 최저임금 × 8 × 0.8 = 66,048원/일 (고용보험법 제46조 제2항, 2026)
+  소정급여일수 2차원 테이블 (고용보험법 별표1, 2019년 개정 이후 현행) — 장애인은 나이와 관계없이 50세 이상 열
   total_benefit 출력
 
 수치 갱신 방법:
-  DAILY_MAX, MIN_WAGE_HOURLY → docs/legal_basis.draft.yaml unemployment-benefit.benefit_amounts
+  DAILY_MAX, MIN_WAGE_HOURLY → docs/legal_basis.master.yaml unemployment-benefit.benefit_periods
   갱신 후 이 파일의 DAILY_MAX, MIN_WAGE_HOURLY, DAILY_MIN 상수도 동기화.
 
 패턴 참고: tests/test_severance_compute.py (퇴직금 동일 구조)
@@ -21,10 +21,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.stdout.reconfigure(encoding="utf-8")
 
-# ── 상수: legal_basis.draft.yaml unemployment-benefit.benefit_amounts와 동기화 필요 ──
-DAILY_MAX = 66_000            # 고용노동부 고시 (2025년 기준)
-MIN_WAGE_HOURLY = 10_030      # 최저임금 시간급 (2025년 기준)
-DAILY_MIN = round(MIN_WAGE_HOURLY * 8 * 0.8)   # = 64,192원
+# ── 상수: docs/legal_basis.master.yaml unemployment-benefit.benefit_periods(2026-01-01)와 동기화 ──
+DAILY_MAX = 68_100            # 고용보험법 시행령 제68조제1항 (2026년 기준)
+MIN_WAGE_HOURLY = 10_320      # 최저임금 시간급 (2026년 기준, 고용노동부 고시 제2025-47호)
+DAILY_MIN = round(MIN_WAGE_HOURLY * 8 * 0.8)   # = 66,048원
 
 # 소정급여일수 테이블 (고용보험법 별표1, 2019년 개정 이후)
 _UNDER50 = [
@@ -43,15 +43,15 @@ _AGE50P = [
 ]
 
 
-def _benefit_days(employment_months: int, age: int) -> int:
-    table = _AGE50P if age >= 50 else _UNDER50
+def _benefit_days(employment_months: int, age: int, is_disabled: int = 0) -> int:
+    table = _AGE50P if (age >= 50 or is_disabled >= 1) else _UNDER50
     for lo, hi, days in table:
         if employment_months >= lo and (hi is None or employment_months < hi):
             return days
     return table[-1][2]
 
 
-def compute_ub(avg_daily_wage: float, age: int, employment_months: int) -> dict | None:
+def compute_ub(avg_daily_wage: float, age: int, employment_months: int, is_disabled: int = 0) -> dict | None:
     """JS computeResult(unemployment-benefit) Python 미러.
     반환 None → JS null → "입력값을 확인해주세요" alert."""
     if avg_daily_wage <= 0 or age <= 0 or employment_months <= 0:
@@ -65,16 +65,16 @@ def compute_ub(avg_daily_wage: float, age: int, employment_months: int) -> dict 
         out["benefit_days"] = 0
         out["total_benefit"] = 0
         out["notices"].append(
-            "피보험단위기간이 180일(약 6개월) 미만이면 구직급여를 받을 수 없습니다 (고용보험법 제40조)."
+            "입력한 고용 개월 수가 6개월 미만입니다. 구직급여는 이직일 이전 18개월 동안 피보험단위기간(보수 지급의 기초가 된 날)이 180일 이상이어야 합니다 (고용보험법 제40조). 6개월은 180일의 근사치이므로 실제 수급 여부는 고용센터 심사로 확인하세요."
         )
         out["_formula"] = f"{employment_months}개월 — 6개월 미만으로 수급 불가"
         return out
 
     raw_daily = avg_daily_wage * 0.6
-    # UB-4/UB-5: 상한/하한 클램프
-    daily_benefit = min(max(raw_daily, DAILY_MIN), DAILY_MAX)
+    # UB-4/UB-5: 상한 적용 후 하한 우선 (고용보험법 제46조 제2항)
+    daily_benefit = max(min(raw_daily, DAILY_MAX), DAILY_MIN)
 
-    benefit_days = _benefit_days(employment_months, age)
+    benefit_days = _benefit_days(employment_months, age, is_disabled)
     total_benefit = daily_benefit * benefit_days
 
     out["daily_benefit"] = daily_benefit
@@ -84,28 +84,32 @@ def compute_ub(avg_daily_wage: float, age: int, employment_months: int) -> dict 
     # UB-7: notices — 수급 가능 케이스에서만 상한/하한 안내
     if raw_daily < DAILY_MIN:
         out["notices"].append(
-            f"기초일액({round(raw_daily):,}원)이 하한액보다 낮아 하한액({DAILY_MIN:,}원)이 적용됩니다 (고용보험법 제46조 제2항)."
+            f"평균임금의 60% 산정액({round(raw_daily):,}원)이 하한액(최저구직급여일액 {DAILY_MIN:,}원)보다 낮아 하한액이 적용됩니다 (고용보험법 제45조제4항·제46조 제2항)."
         )
     elif raw_daily > DAILY_MAX:
         out["notices"].append(
-            f"기초일액({round(raw_daily):,}원)이 상한액을 초과하여 상한액({DAILY_MAX:,}원)이 적용됩니다 (고용노동부 고시)."
+            f"평균임금의 60% 산정액({round(raw_daily):,}원)이 상한액({DAILY_MAX:,}원)을 초과하여 상한액이 적용됩니다 (고용보험법 시행령 제68조제1항)."
         )
 
     # UB-6: _formula — 케이스별 단계 표시
     if raw_daily < DAILY_MIN:
         out["_formula"] = (
-            f"기초일액 {round(raw_daily):,}원 → 하한액 적용({DAILY_MIN:,}원) → "
+            f"기초일액의 60% {round(raw_daily):,}원 → 하한액 적용({DAILY_MIN:,}원) → "
             f"{round(daily_benefit):,}원/일 × {benefit_days}일 = {round(total_benefit):,}원"
         )
     elif raw_daily > DAILY_MAX:
         out["_formula"] = (
-            f"기초일액 {round(raw_daily):,}원 → 상한액 적용({DAILY_MAX:,}원) → "
+            f"기초일액의 60% {round(raw_daily):,}원 → 상한액 적용({DAILY_MAX:,}원) → "
             f"{round(daily_benefit):,}원/일 × {benefit_days}일 = {round(total_benefit):,}원"
         )
     else:
         out["_formula"] = (
-            f"기초일액 {round(raw_daily):,}원/일 × {benefit_days}일 = {round(total_benefit):,}원"
+            f"기초일액의 60% {round(raw_daily):,}원/일 × {benefit_days}일 = {round(total_benefit):,}원"
         )
+    # CQ-17: 수급 요건 심사·근사치·연령 기준·장애인 열 안내
+    out["notices"].append(
+        "실제 수급 여부는 이직일 이전 18개월간 피보험단위기간 180일 이상·비자발적 이직 등 요건을 고용센터가 심사해 정합니다 (고용보험법 제40조·제58조). 고용 개월 수는 180일을 약 6개월로 본 근사치입니다. 소정급여일수는 이직일 현재 만 나이와 피보험기간으로 정하며, 장애인은 나이와 관계없이 50세 이상 구간이 적용됩니다 (고용보험법 별표1)."
+    )
     return out
 
 
@@ -168,11 +172,12 @@ def test_over_ceiling_clamps_to_max():
 
 
 def test_normal_no_clamp():
-    """정상: raw_daily = DAILY_MAX → 클램프 없음, notice 없음."""
+    """정상: raw_daily = DAILY_MAX → 클램프 없음, 상한/하한 notice 없음."""
     r = compute_ub(DAILY_MAX / 0.6, 40, 24)
     assert r is not None
     assert r["daily_benefit"] == DAILY_MAX
-    assert len(r["notices"]) == 0
+    assert not any("상한액이 적용" in n or "하한액이 적용" in n for n in r["notices"])
+    assert any("고용센터" in n and "별표1" in n for n in r["notices"])
 
 
 def test_days_table_under50_12to36():
@@ -263,21 +268,30 @@ def test_ineligible_no_clamp_notice():
 
 
 def test_eligible_ceiling_notice_only():
-    """UB-7: 수급 가능 + 상한 초과 → 상한 notice만 (수급불가 notice 없음)."""
+    """UB-7: 수급 가능 + 상한 초과 → 상한 notice + 기준 안내 (수급불가 notice 없음)."""
     r = compute_ub(200_000, 40, 24)  # 수급 가능, 상한 초과
     assert r is not None
     assert r["benefit_days"] > 0
-    assert len(r["notices"]) == 1
-    assert "상한액" in r["notices"][0]
+    assert any("상한액" in n and "제68조제1항" in n for n in r["notices"])
+    assert not any("받을 수 없습니다" in n for n in r["notices"])
 
 
 def test_eligible_floor_notice_only():
-    """UB-7: 수급 가능 + 하한 미만 → 하한 notice만 (수급불가 notice 없음)."""
+    """UB-7: 수급 가능 + 하한 미만 → 하한 notice + 기준 안내 (수급불가 notice 없음)."""
     r = compute_ub(50_000, 40, 24)   # 수급 가능, 하한 미만
     assert r is not None
     assert r["benefit_days"] > 0
-    assert len(r["notices"]) == 1
-    assert "하한액" in r["notices"][0]
+    assert any("하한액" in n and "제46조 제2항" in n for n in r["notices"])
+    assert not any("받을 수 없습니다" in n for n in r["notices"])
+
+
+def test_disability_uses_age50_plus_column():
+    """CQ-17: 별표1 '50세 이상 및 장애인' — 49세 이하 장애인도 50세 이상 열."""
+    r = compute_ub(100_000, 35, 24, is_disabled=1)
+    assert r is not None
+    assert r["benefit_days"] == 180
+    assert compute_ub(100_000, 35, 24)["benefit_days"] == 150
+    assert compute_ub(100_000, 35, 24, is_disabled=0)["benefit_days"] == 150
 
 
 # ── 독립 실행 (run_tests 요약 출력) ──────────────────────────────────────────
