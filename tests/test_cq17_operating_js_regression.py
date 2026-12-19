@@ -363,3 +363,39 @@ def test_severance_operating_js_cq17_p9():
     assert abs(r[5]["severance_pay"] - 3000000 * 366 / 365) < 0.01
     assert r[6] is None and r[7] is None
     assert r[8] is None and r[9] is None
+
+
+def test_yearend_operating_js_cq17_p10():
+    # CQ-17-10: 건강보험 월 상·하한, 입력 오류 null, 인원 보정, 공통 notice·조문
+    cases = [
+        {"total_salary": 40000000, "family_count": 3, "paid_tax": 1200000},
+        {"total_salary": 80000000, "family_count": 1, "paid_tax": 9000000},
+        {"total_salary": 30000000, "family_count": 1, "paid_tax": 500000},
+        {"total_salary": 3000000, "family_count": 1, "paid_tax": 0},
+        {"total_salary": 2000000000, "family_count": 1, "paid_tax": 0},
+        {"total_salary": 0, "family_count": 1, "paid_tax": 0},
+        {"total_salary": 30000000, "family_count": 1, "paid_tax": -1},
+        {"total_salary": 40000000, "family_count": 0, "paid_tax": 0},
+        {"total_salary": 40000000, "family_count": 2.5, "paid_tax": 0},
+    ]
+    r = _run_operating("연말정산_환급액_계산기", cases)
+    assert r[0]["estimated_refund"] == 89543
+    assert r[1]["estimated_refund"] == 1575249
+    assert r[2]["estimated_refund"] == -1848  # GT YT-01
+    assert len(r[0]["notices"]) == 8
+    joined = " ".join(r[0]["notices"])
+    assert "2026년 귀속 기준 요율로" in joined
+    assert "소득세법 제137조" in joined and "제47조" in joined and "제50조" in joined and "제59조" in joined
+    assert "지방소득세" in joined and "포함하지 않습니다" in joined
+    assert "기납부 세액에는" in joined
+    assert "인적공제는 본인을 포함한 인원수" in joined
+    assert r[3]["estimated_refund"] == 0 and len(r[3]["notices"]) == 9
+    assert "월 하한(10,080원)" in r[3]["notices"][0] and "제2025-222호" in r[3]["notices"][0]
+    assert r[4]["estimated_refund"] == -786341154 and len(r[4]["notices"]) == 9
+    assert "월 상한(4,591,740원)" in r[4]["notices"][0] and "제2025-222호" in r[4]["notices"][0]
+    assert r[5] is None and r[6] is None
+    assert r[7]["estimated_refund"] == -1560457
+    assert r[8]["estimated_refund"] == -1110457
+    assert "(1명, 본인 포함)" in r[7]["_detail"][3]["value"]
+    assert "(3명, 본인 포함)" in r[8]["_detail"][3]["value"]
+    assert "지방소득세(10%, 환급액 미반영)" in r[0]["_detail"][9]["label"]

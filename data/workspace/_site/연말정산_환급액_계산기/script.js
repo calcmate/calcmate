@@ -797,12 +797,13 @@ window.computeResult = function(inputs){
   var total_salary = inputs["total_salary"] || 0;
   var family_count  = inputs["family_count"]  || 1;
   var paid_tax = inputs["paid_tax"] || 0;
-  if (total_salary <= 0) { return null; }
+  if (!(total_salary > 0) || !isFinite(total_salary) || paid_tax < 0 || !isFinite(paid_tax)) { return null; }
   family_count = Math.max(1, Math.round(family_count));
   var out = {};
   out.notices = [];
   var NP_RATE=0.0475; var NP_MIN=410000; var NP_MAX=6590000;
   var HI_RATE=0.03595; var LTC_RATE=0.1314; var EI_RATE=0.009;
+  var HI_MIN=10080; var HI_MAX=4591740;
   var LD_MAX=20000000; var PER_PERSON=1500000;
   var CREDIT_THRESHOLD=1300000;
   var CREDIT_RATE_LOW=0.55; var CREDIT_RATE_HIGH=0.3;
@@ -847,7 +848,9 @@ window.computeResult = function(inputs){
   var monthly = gross / 12;
   var np_base = Math.min(Math.max(monthly, NP_MIN), NP_MAX);
   var np_m  = np_base  * NP_RATE;
-  var hi_m  = monthly  * HI_RATE;
+  var hi_raw = monthly * HI_RATE;
+  var hi_m  = Math.min(Math.max(hi_raw, HI_MIN), HI_MAX);
+  var hi_cap = (hi_raw < HI_MIN) ? "min" : ((hi_raw > HI_MAX) ? "max" : "");
   var ltc_m = hi_m     * LTC_RATE;
   var ei_m  = monthly  * EI_RATE;
   var ins_ded = Math.round((np_m + hi_m + ltc_m + ei_m) * 12);
@@ -864,17 +867,26 @@ window.computeResult = function(inputs){
     {label:"①총급여",                value:gross.toLocaleString()+"원"},
     {label:"②근로소득공제",           value:labor_ded.toLocaleString()+"원 차감"},
     {label:"③근로소득금액",           value:labor_income.toLocaleString()+"원"},
-    {label:"④인적공제",              value:(-personal_ded).toLocaleString()+"원 ("+family_count+"명)"},
+    {label:"④인적공제",              value:(-personal_ded).toLocaleString()+"원 ("+family_count+"명, 본인 포함)"},
     {label:"⑤4대보험공제(연간)",      value:(-ins_ded).toLocaleString()+"원"},
     {label:"⑥과세표준",              value:Math.round(taxable).toLocaleString()+"원"},
     {label:"⑦산출세액",              value:gross_tax.toLocaleString()+"원"},
     {label:"⑧근로소득세액공제",       value:(-tax_credit).toLocaleString()+"원"},
     {label:"⑨결정세액",              value:determined.toLocaleString()+"원"},
-    {label:"⑩지방소득세(10%)",       value:local_tax.toLocaleString()+"원"},
+    {label:"⑩지방소득세(10%, 환급액 미반영)", value:local_tax.toLocaleString()+"원"},
     {label:"⑪기납부세액",            value:Math.round(paid_tax).toLocaleString()+"원"},
   ];
+  if (hi_cap === "min") {
+    out.notices.push("2026년 보수월액 기준 건강보험료(" + Math.round(hi_raw).toLocaleString() + "원)가 월 하한(" + HI_MIN.toLocaleString() + "원)보다 낮아 하한을 적용했습니다(보건복지부고시 제2025-222호).");
+  } else if (hi_cap === "max") {
+    out.notices.push("2026년 보수월액 기준 건강보험료(" + Math.round(hi_raw).toLocaleString() + "원)가 월 상한(" + HI_MAX.toLocaleString() + "원)보다 높아 상한을 적용했습니다(보건복지부고시 제2025-222호).");
+  }
   out.notices.push("4대보험료는 2026년 귀속 기준 요율로 자동 계산한 예상값이며 실제 원천징수영수증과 차이가 있을 수 있습니다.");
-  out.notices.push("본 계산은 근로소득공제·인적공제·4대보험공제·근로소득세액공제만 반영하며, 의료비·교육비·신용카드·연금저축 등 추가 공제는 반영하지 않습니다.");
+  out.notices.push("4대보험료 공제는 소득세법 제51조의3(연금보험료)·제52조(보험료)에 따라 근로자 부담분을 반영했으며, 국민연금은 2026년 7월~2027년 6월 기준소득월액 상·하한(410,000원~6,590,000원)을 월평균 급여에 적용한 예상치입니다. 2026년 1~6월 종전 상·하한(400,000원~6,370,000원)과는 차이가 날 수 있습니다.");
+  out.notices.push("본 계산은 소득세법 제137조에 따른 연말정산 중 근로소득공제(제47조)·기본공제(제50조)·4대보험공제(제51조의3·제52조)·근로소득세액공제(제59조)만 반영하며, 의료비·교육비·신용카드·연금저축·자녀세액공제·표준세액공제 등 추가 공제는 반영하지 않습니다.");
+  out.notices.push("인적공제는 본인을 포함한 인원수 1명당 연 150만원(소득세법 제50조)으로 계산하며, 경로우대·장애인·부녀자·한부모 추가공제는 반영하지 않습니다.");
+  out.notices.push("지방소득세(결정세액의 10%)는 계산 내역에 표시하며 예상 환급액에는 포함하지 않습니다. 실제 연말정산에서는 소득세와 지방소득세를 함께 정산합니다.");
+  out.notices.push("기납부 세액에는 근로소득에 대해 이미 원천징수된 소득세를 입력하세요(지방소득세 제외).");
   out.notices.push("본 계산 결과는 참고용 예상치이며, 실제 연말정산 결과는 국세청 홈택스 및 회사 정산 결과와 다를 수 있습니다.");
   if (refund >= 0) {
     out.notices.push("환급 예상: 기납부세액이 결정세액보다 " + refund.toLocaleString() + "원 많아 환급될 것으로 보입니다.");

@@ -120,10 +120,13 @@ def compute_insurance_deduction(total_salary: int) -> dict:
     HI_RATE  = float(ir.get("hi_rate",  0.03545))
     LTC_RATE = float(ir.get("ltc_rate", 0.1296))
     EI_RATE  = float(ir.get("ei_rate",  0.009))
+    # CQ-17-10: 건강보험료 월 상·하한(노사 합계 고시값의 근로자 절반)
+    HI_MIN   = int(ir.get("hi_min_premium", 20_160)) / 2
+    HI_MAX   = int(ir.get("hi_max_premium", 9_183_480)) / 2
     monthly  = total_salary / 12
     np_base  = min(max(monthly, NP_MIN), NP_MAX)
     np_m     = np_base * NP_RATE
-    hi_m     = monthly * HI_RATE
+    hi_m     = min(max(monthly * HI_RATE, HI_MIN), HI_MAX)
     ltc_m    = hi_m * LTC_RATE
     ei_m     = monthly * EI_RATE
     annual   = (np_m + hi_m + ltc_m + ei_m) * 12
@@ -141,7 +144,14 @@ def compute_year_end_settlement(
     family_count: int,
     paid_tax: int,
 ) -> dict:
-    """연말정산 전체 계산 (v1). 11단계 _detail 반환."""
+    """연말정산 전체 계산 (v1). 11단계 _detail 반환.
+
+    total_salary <= 0 또는 paid_tax < 0이면 None(입력 오류, 운영 JS와 동일).
+    """
+    if not isinstance(total_salary, (int, float)) or isinstance(total_salary, bool) or total_salary <= 0:
+        return None
+    if not isinstance(paid_tax, (int, float)) or isinstance(paid_tax, bool) or paid_tax < 0:
+        return None
     per_person = int(
         _get_yt_reg().get("personal_deduction", {}).get("per_person", 1_500_000)
     )
@@ -151,8 +161,8 @@ def compute_year_end_settlement(
     labor_deduction = compute_labor_income_deduction(gross)
     # ③근로소득금액
     labor_income = gross - labor_deduction
-    # ④인적공제
-    n = max(1, int(family_count))
+    # ④인적공제 (JS Math.round와 동일한 정수 반올림, 최소 1명)
+    n = max(1, _round_int(family_count))
     personal_deduction = min(n * per_person, labor_income)
     # ⑤4대보험공제 — int() 먼저 확정 후 ⑥ 계산 (float 누적 오차 방지)
     ins = compute_insurance_deduction(gross)
