@@ -31,6 +31,9 @@ ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "data" / "workspace" / "_site"
 BMI = "bmi-calculator"
 RE = "real-estate-brokerage-fee"
+FI = "four-insurances"
+SEV = "severance-pay"
+LOAN = "loan-repayment-calculator"
 
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="Node.js 없음 — SKIPPED(PASS 아님)")
 
@@ -63,7 +66,7 @@ BMI_LINE = 'out["bmi"] = (pyRound(weight_kg / ((height_cm / 100) ** 2), 2));'
 
 # ── 1. positive control ────────────────────────────────────────────────────────────────────────
 @needs_node
-@pytest.mark.parametrize("slug,n_fields", [(BMI, 5), (RE, 5)])
+@pytest.mark.parametrize("slug,n_fields", [(BMI, 5), (RE, 5), (FI, 25), (SEV, 5), (LOAN, 15)])
 def test_positive_control_registered_gt_matches_deployed_js(slug, n_fields):
     js = _site_js(slug)
     r = EP.evaluate_engine_parity(slug, js)
