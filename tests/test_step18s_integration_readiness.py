@@ -20,74 +20,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from fastapi.testclient import TestClient
 
-from _route_utils import collect_routes, write_routes
+from _route_utils import EXPECTED_WRITE_ROUTES, write_routes
 
 # RFC 2606 예약 TLD(.test/.example/.invalid/.localhost) + 사설/루프백 호스트.
 RESERVED_TEST_SUFFIXES = (".test", ".example", ".invalid", ".localhost")
 LOOPBACK_HOSTS = ("localhost", "127.0.0.1", "::1")
 
-EXPECTED_WRITE_ROUTES = frozenset({
-    ("/api/scheduler/blog/config", "PATCH"),
-    ("/api/scheduler/blog/run-once", "POST"),
-    ("/api/publish/{article_id}/edit", "POST"),
-    ("/api/trash/{article_id}", "POST"),
-    ("/api/trash/{article_id}/restore", "POST"),
-    # STEP 4-F: Settings General PATCH가 require_admin() 뒤에서 정당하게 추가됨.
-    ("/api/settings/general", "PATCH"),
-    ("/api/settings/image-google", "PATCH"),
-    # STEP 4-G: Calculator Formula PATCH가 require_admin() 뒤에서 정당하게 추가됨.
-    ("/api/calculators/{slug}/formula", "PATCH"),
-    # STEP 4-H-1: Calculator promote POST가 require_admin() 뒤에서 정당하게 추가됨.
-    ("/api/calculators/{slug}/promote", "POST"),
-    # STEP 4-H-2: Calculator checklist PATCH가 require_admin() 뒤에서 정당하게 추가됨.
-    ("/api/calculators/{slug}/checklist", "PATCH"),
-    # STEP 4-H-5: Calculator 생성(Mode A) POST가 require_admin() 뒤에서 정당하게 추가됨.
-    ("/api/calculators/generate", "POST"),
-    # P0-2: Calculator build/deploy POST가 require_admin() 뒤에서 정당하게 추가됨.
-    ("/api/calculators/{slug}/build", "POST"),
-    ("/api/calculators/{slug}/deploy", "POST"),
-    # P0-4: Calculator 콘텐츠 생성(SEO/FAQ/본문/이미지/전체) POST 5개가 require_admin()
-    # 뒤에서 정당하게 추가됨.
-    ("/api/calculators/{slug}/content/seo", "POST"),
-    ("/api/calculators/{slug}/content/faq", "POST"),
-    ("/api/calculators/{slug}/content/body", "POST"),
-    ("/api/calculators/{slug}/content/image", "POST"),
-    ("/api/calculators/{slug}/content/generate", "POST"),
-    # P0-5: Mode B(Contract 기반 생성) POST 4개가 require_admin() 뒤에서 정당하게 추가됨.
-    ("/api/calculators/generate/contract", "POST"),
-    ("/api/calculators/generate/contract/slug-check", "POST"),
-    ("/api/calculators/generate/contract/validate", "POST"),
-    ("/api/calculators/generate/contract/{job_id}/save", "POST"),
-    # STEP S1: Human Review Approval POST 2개가 require_admin() 뒤에서 정당하게 추가됨.
-    ("/api/calculators/{slug}/review/approve", "POST"),
-    ("/api/calculators/{slug}/review/unapprove", "POST"),
-    # STEP S3: 실질 헬스체크(외부 서비스) 재실행 POST가 require_admin() 뒤에서 정당하게 추가됨.
-    ("/api/health/external/run", "POST"),
-    ("/api/costs/resume", "POST"),
-    ("/api/costs/retry", "POST"),
-    ("/api/costs/remove", "POST"),
-    ("/api/strategy-room/run", "POST"),
-    ("/api/scheduler/content-sync/run-once", "POST"),
-    ("/api/scheduler/calculator/run-once", "POST"),
-    ("/api/scheduler/pipeline/run-once", "POST"),
-    ("/api/scheduler/integrated/run-once", "POST"),
-    ("/api/sites", "POST"),
-    ("/api/sites/import", "POST"),
-    ("/api/sites/{site_id}", "PUT"),
-    ("/api/sites/{site_id}/override", "POST"),
-    ("/api/sites/{site_id}/override/reset", "POST"),
-    ("/api/sites/{site_id}/activate", "POST"),
-    ("/api/sites/{site_id}/deactivate", "POST"),
-    ("/api/sites/{site_id}/archive", "POST"),
-    ("/api/sites/{site_id}/restore", "POST"),
-    ("/api/sites/{site_id}", "DELETE"),
-    ("/api/sites/{site_id}/clone", "POST"),
-    # CALCMATE-BLOG-PUBLISHING-POLICY-FASTAPI-REACT-CONNECTION-IMPLEMENT-01:
-    # Publishing Policy/Auto Publishing PATCH 2개가 require_admin() 뒤에서
-    # 정당하게 추가됨(§WRITE-SURFACE-FIX-01).
-    ("/api/scheduler/publishing-policy", "PATCH"),
-    ("/api/scheduler/auto-publishing", "PATCH"),
-})
 
 FAKE_PUBLISHED_ROW = {
     "ID": "s18s-published-1", "최종추천제목": "진단용 발행글", "상태값": "발행완료",
@@ -328,10 +266,9 @@ def test_confirmation_mismatch_zero_side_effects(monkeypatch, fake_articles):
 # §11: Write surface — 이번 STEP에서 추가/삭제 없음
 # ══════════════════════════════════════════════════════════════════════════
 
-def test_write_surface_unchanged_at_five():
+def test_write_surface_matches_canonical_routes():
     app = __import__("api.main", fromlist=["app"]).app
-    from test_fastapi_route_security import EXPECTED_WRITE_ROUTES as CANONICAL_WRITE_ROUTES
-    assert frozenset(write_routes(app)) == CANONICAL_WRITE_ROUTES
+    assert frozenset(write_routes(app)) == EXPECTED_WRITE_ROUTES
 
 
 # ══════════════════════════════════════════════════════════════════════════

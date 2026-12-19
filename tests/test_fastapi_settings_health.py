@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 
 # STEP 18-N: route 순회 로직은 tests/_route_utils.py 하나에만 두고 재사용한다
 # (여러 테스트 파일에 중복 구현하지 않는다).
-from _route_utils import collect_routes, write_routes
+from _route_utils import EXPECTED_WRITE_ROUTES, write_routes
 
 
 def _client():
@@ -82,8 +82,7 @@ def test_settings_has_only_the_general_write_endpoint():
     POST로 수정할 수 없어야 한다."""
     from api.main import app
     write_paths = write_routes(app, prefix="/api/settings")
-    from test_fastapi_route_security import EXPECTED_WRITE_ROUTES as CANONICAL_WRITE_ROUTES
-    expected = sorted(r for r in CANONICAL_WRITE_ROUTES if r[0].startswith("/api/settings"))
+    expected = sorted(r for r in EXPECTED_WRITE_ROUTES if r[0].startswith("/api/settings"))
     assert write_paths == expected, (
         f"/api/settings 하위 쓰기 endpoint가 예상과 다름: {write_paths}"
     )
@@ -97,54 +96,6 @@ def test_settings_does_not_leak_secret_suffixed_keys():
     import api.routers.settings as settings_module
     assert settings_module.ConfigService is ConfigService
 
-
-# ── Blog Scheduler 설정 기능 유지(회귀) ─────────────────────────────────
-
-def test_blog_scheduler_settings_and_calculator_formula_are_the_only_patch_paths():
-    """STEP 4-F 이전엔 PATCH가 /api/scheduler/blog/config 하나였다. STEP 4-F에서
-    /api/settings/general PATCH가, STEP 4-G에서 /api/calculators/{slug}/formula
-    PATCH가, STEP 4-H-2에서 /api/calculators/{slug}/checklist PATCH가 각각
-    require_admin() 뒤에서 정당하게 추가되어 4개, STEP P2-14에서 /api/settings/
-    image-google PATCH가 추가되어 5개, CALCMATE-BLOG-PUBLISHING-POLICY-FASTAPI-
-    REACT-CONNECTION-IMPLEMENT-01에서 /api/scheduler/publishing-policy,
-    /api/scheduler/auto-publishing PATCH 2개가 require_admin() 뒤에서 정당하게
-    추가되어 이제 7개다."""
-    from api.main import app
-    patch_paths = sorted(r.path for r in collect_routes(app) if "PATCH" in r.methods)
-    from test_fastapi_route_security import EXPECTED_WRITE_ROUTES as CANONICAL_WRITE_ROUTES
-    assert patch_paths == sorted(p for p, m in CANONICAL_WRITE_ROUTES if m == "PATCH")
-
-
-def test_only_the_known_post_endpoints_exist():
-    """STEP 18-M 시점엔 POST가 blog run-once 하나뿐이었다. STEP 18-R에서
-    Publish/Trash/Restore 3개가 정당하게 추가되어 4개, STEP 4-H-1에서
-    Calculator promote POST가 정당하게 추가되어 5개, STEP 4-H-5에서
-    Calculator 생성(Mode A) POST가 정당하게 추가되어 6개, P0-2에서 Calculator
-    build/deploy POST 2개가 정당하게 추가되어 8개, P0-4에서 Calculator 콘텐츠
-    생성(SEO/FAQ/본문/이미지/전체) POST 5개가 정당하게 추가되어 13개, P0-5에서
-    Mode B(Contract 기반 생성) POST 4개가 정당하게 추가되어 17개, STEP S1에서
-    Human Review Approval POST 2개가 정당하게 추가되어 19개, STEP S3에서
-    실질 헬스체크 재실행 POST 1개가 require_admin() 뒤에서 정당하게 추가되어 20개,
-    STEP S5에서 Cost Manager 수동 재개 / Retry Queue 수동 재시도 POST 2개가
-    require_admin() 뒤에서 정당하게 추가되어 22개, STEP S6에서 Retry Queue
-    수동 제거 POST 1개가 require_admin() 뒤에서 정당하게 추가되어 23개, STEP S8에서
-    Strategy Room 실행 POST 1개가 require_admin() 뒤에서 정당하게 추가되어 24개,
-    STEP S10에서 Content Sync 수동 실행 POST 1개가 require_admin() 뒤에서
-    정당하게 추가되어 25개, STEP S11에서 Dashboard Quick Action 「계산기 생성」
-    수동 실행 POST 1개가 추가되어 26개, STEP S12에서 Dashboard Quick Action
-    「파이프라인 실행(전량)」 수동 실행 POST 1개가 추가되어 27개, STEP S13에서
-    Dashboard Quick Action 「▶ 실행」(통합 실행) 수동 실행 POST 1개가 추가되어
-    28개, STEP P2-06에서 Site Management 생성/Import POST 2개가 추가되어 30개,
-    STEP P2-07에서 Site Settings Override 저장/초기화 POST 2개가(PUT은 이
-    테스트가 세지 않음) require_admin() 뒤에서 정당하게 추가되어 32개, STEP
-    P2-08에서 Activate/Deactivate/Archive/Restore POST 4개가 require_admin()
-    뒤에서 정당하게 추가되어 36개, STEP P2-09에서 Clone POST 1개가(DELETE는
-    이 테스트가 세지 않음) require_admin() 뒤에서 정당하게 추가되어 이제
-    37개가 맞다 — 그 외 예기치 않은 POST가 없는지만 확인한다."""
-    from api.main import app
-    post_paths = {r.path for r in collect_routes(app) if "POST" in r.methods}
-    from test_fastapi_route_security import EXPECTED_WRITE_ROUTES as CANONICAL_WRITE_ROUTES
-    assert post_paths == {p for p, m in CANONICAL_WRITE_ROUTES if m == "POST"}
 
 
 # ── Health ───────────────────────────────────────────────────────────────
@@ -164,7 +115,8 @@ def test_get_health_details():
     assert body["success"] is True
     data = body["data"]
     assert data["application"]["fastapi"] == "healthy"
-    for name in ("blog", "oneoff", "content_sync", "publishing_planner", "wp_blog_sync", "calc_webapp"):
+    from api.services.worker_manager import _WORKER_NAMES
+    for name in _WORKER_NAMES:
         assert name in data["schedulers"]
         for key in ("enabled", "running", "thread_alive"):
             assert key in data["schedulers"][name]

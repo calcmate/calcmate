@@ -10,6 +10,8 @@ import threading
 import time
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -106,13 +108,13 @@ def test_worker_manager_is_process_singleton():
     assert get_worker_manager() is get_worker_manager()
 
 
-def test_get_status_without_name_returns_all_three():
+def test_get_status_without_name_returns_all_workers():
     wm = WorkerManager()
     all_status = wm.get_status()
     assert set(all_status.keys()) == set(_WORKER_NAMES)
 
 
-# ── start/stop는 여전히 미구현(실제 기동/정지는 이번 STEP 범위 밖) ───────────────
+# ── start/stop: disabled 워커는 시작하지 않고, 미실행 워커 정지는 no-op ───────────
 
 def test_start_stop_handles_disabled_or_stopped_worker(monkeypatch):
     import api.services.worker_manager as wm_mod
@@ -120,7 +122,6 @@ def test_start_stop_handles_disabled_or_stopped_worker(monkeypatch):
     wm = WorkerManager()
     assert wm.start_worker("blog") is False   # disabled -> not started
     assert wm.stop_worker("blog") is False    # not running -> nothing to stop
-    import pytest
     with pytest.raises(KeyError):
         wm.start_worker("no-such-worker")
 

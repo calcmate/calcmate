@@ -210,14 +210,13 @@ def test_unknown_topic():
 
 # ── Test 10: WordPress 호출 미발생 ─────────────────────────────────
 
-def test_no_wordpress_usage(tmp_path, monkeypatch):
+def test_no_wordpress_usage():
     """커넥터는 WordPress/Publisher/Gutenberg에 연결하지 않는다.
 
     sys.modules는 다른 테스트가 content_pipeline(wordpress 계열)을 이미
     import했을 수 있어 신뢰할 수 없으므로, 커넥터 실행 경로 모듈들의
     소스에 content_pipeline/wp 관련 호출이 없는지 검증한다.
     """
-    _require_svg_renderer()
     for fname in ("content_connector.py", "pipeline.py", "pollinations_provider.py",
                   "svg_template.py", "compositor.py", "asset_processor.py"):
         src = (BASE / "image_pipeline" / fname).read_text(encoding="utf-8")
@@ -226,15 +225,6 @@ def test_no_wordpress_usage(tmp_path, monkeypatch):
         assert "upload_media" not in src
         assert "wp/v2" not in src.lower()
         assert "gutenberg" not in src.lower()
-
-    # 커넥터 E2E가 정상 동작하는지 (WordPress 경유 없이 로컬 파일+QA까지만)
-    _mock_requests(monkeypatch, [("character", 200, _fake_png_bytes())])
-    job = build_image_job("yearend_tax", generate_assets=True,
-                          raw_assets_dir=tmp_path / "raw", assets_dir=tmp_path / "assets",
-                          output_dir=tmp_path / "out")
-    result = run_image_job(job)
-    assert result.status == ImageStatus.IMAGE_READY
-    assert set(result.files) == {"master", "body", "thumb"}
 
 
 # ── E2E: 실제 콘텐츠 request 1건 ───────────────────────────────────
