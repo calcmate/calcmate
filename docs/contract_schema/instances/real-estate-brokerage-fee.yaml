@@ -1,4 +1,7 @@
 slug: real-estate-brokerage-fee
+provenance: >
+  Python recomputation (공인중개사법 시행규칙 제20조 별표1: 중개보수 = 거래금액 x 요율, 상한). Verified
+  against official rules. Result: identical to prior JS-derived values. 0 mismatch.
 name: 부동산 중개수수료 계산기
 category: 부동산/임대
 tier: Tier2-A

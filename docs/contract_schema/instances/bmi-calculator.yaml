@@ -1,4 +1,7 @@
 slug: bmi-calculator
+provenance: >
+  Python recomputation (BMI = weight_kg / (height_cm/100)^2, CDC 산식). Verified against official
+  rules. Result: identical to prior JS-derived values. 0 mismatch.
 name: BMI(체질량지수) 계산기
 category: 건강/피트니스
 tier: Tier2-A

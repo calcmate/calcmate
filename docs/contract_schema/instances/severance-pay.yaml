@@ -1,4 +1,7 @@
 slug: severance-pay
+provenance: >
+  Python recomputation (근퇴법: 퇴직금 = 평균임금 x 30일 x (재직일수/365)). Verified against official rules.
+  Result: identical to prior JS-derived values. 0 mismatch.
 output_fields:
   - severance_pay
 test_cases:

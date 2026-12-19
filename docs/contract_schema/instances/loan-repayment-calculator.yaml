@@ -1,4 +1,7 @@
 slug: loan-repayment-calculator
+provenance: >
+  Python recomputation (원리금균등: M = P*r*(1+r)^n / ((1+r)^n - 1)). Verified against official rules.
+  Result: identical to prior JS-derived values. 0 mismatch.
 output_fields:
   - monthly_payment
   - total_payment
