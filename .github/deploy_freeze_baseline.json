@@ -3,8 +3,8 @@
   "annual-leave-allowance/index.html": "1942b7d7c72807ca1b6830f034482e5ed31cbf3d",
   "annual-leave-allowance/script.js": "db2f447c5030707a333df27a92c3f2be3a9e2283",
   "annual-leave-allowance/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
-  "annual-leave-remaining/index.html": "1ed9b461a9073e789e70d3594157bd14ce0b2bf9",
-  "annual-leave-remaining/script.js": "e2f881ce519d647b50e328c528ffaab1f6620f79",
+  "annual-leave-remaining/index.html": "24d36b1f667cae180573bac71459d98f5086c1cc",
+  "annual-leave-remaining/script.js": "9d1c972f30e39879e3b53a0939bd773affcf39e7",
   "annual-leave-remaining/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
   "bmi-calculator/index.html": "94a14524abe38013d08e40dbb6f06e6ab4dfd33a",
   "bmi-calculator/script.js": "3108bb40334073f274fca6873b89f0b3d9ac978d",
@@ -45,6 +45,6 @@
   "자동차_취등록세_계산기/script.js": "db62edec14c5e02195ea765aac67aa36a0f4ffc6",
   "자동차_취등록세_계산기/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a"
  },
- "commit": "445c3d2dd5cfa3994a03b0d019fc9dcf1623d47c",
+ "commit": "974b01ed460162c0b139f22933317cc9dbd037b6",
  "schema": 1
 }
