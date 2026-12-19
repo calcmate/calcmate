@@ -181,10 +181,10 @@
       },
       "expected_outputs": {
         "monthly_payment": 83333333,
-        "total_payment": 3000000000000,
-        "total_interest": 2990000000000
+        "total_payment": 30000000000,
+        "total_interest": 29900000000
       },
-      "source": "VERIFIED_CALCULATOR",
+      "source": "MATHEMATICAL_KNOWN_VALUE",
       "source_reference": "test_loan_calculator.py::test_compute_result_extreme_values Case 2",
       "evidence_ref": null,
       "tolerance": 100.0,
@@ -194,7 +194,7 @@
       "effective_from": "2026-10-09",
       "effective_to": null,
       "semantic_class": "B",
-      "notes": ""
+      "notes": "Reconciled (CQ-10): expected values corrected to independent Decimal calculation. No longer quarantined."
     },
     {
       "id": "1f48f0d8-fcd4-4f30-83ff-8b663cf70058",
@@ -207,11 +207,11 @@
         "term_years": 100
       },
       "expected_outputs": {
-        "monthly_payment": 416667,
-        "total_payment": 500000400000,
-        "total_interest": 400000400000
+        "monthly_payment": 419523,
+        "total_payment": 503427488,
+        "total_interest": 403427488
       },
-      "source": "VERIFIED_CALCULATOR",
+      "source": "MATHEMATICAL_KNOWN_VALUE",
       "source_reference": "test_loan_calculator.py::test_compute_result_extreme_values Case 3",
       "evidence_ref": null,
       "tolerance": 10.0,
@@ -221,7 +221,7 @@
       "effective_from": "2026-10-09",
       "effective_to": null,
       "semantic_class": "B",
-      "notes": ""
+      "notes": "Reconciled (CQ-10): expected values corrected to independent Decimal calculation. No longer quarantined."
     }
   ]
 }

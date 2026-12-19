@@ -214,7 +214,7 @@ def main():
         {
             'case_id': 'GT7_1억_1000%_30년',
             'inputs': {'principal': 100000000, 'annual_rate': 1000.0, 'term_years': 30},
-            'expected': {'monthly_payment': 83333333, 'total_payment': 3000000000000, 'total_interest': 2990000000000},
+            'expected': {'monthly_payment': 83333333, 'total_payment': 30000000000, 'total_interest': 29900000000},
             'source': GroundTruthSource.VERIFIED_CALCULATOR,
             'source_reference': 'test_loan_calculator.py::test_compute_result_extreme_values Case 2',
             'tolerance': 100.0,
@@ -225,7 +225,7 @@ def main():
         {
             'case_id': 'GT8_1억_5%_100년',
             'inputs': {'principal': 100000000, 'annual_rate': 5.0, 'term_years': 100},
-            'expected': {'monthly_payment': 416667, 'total_payment': 500000400000, 'total_interest': 400000400000},
+            'expected': {'monthly_payment': 419523, 'total_payment': 503427488, 'total_interest': 403427488},
             'source': GroundTruthSource.VERIFIED_CALCULATOR,
             'source_reference': 'test_loan_calculator.py::test_compute_result_extreme_values Case 3',
             'tolerance': 10.0,

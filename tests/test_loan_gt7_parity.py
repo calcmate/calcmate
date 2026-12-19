@@ -138,8 +138,7 @@ def test_gt7_reference_vs_production_parity():
         print(f"  {comp.field_name}: ref={comp.reference_value}, prod={comp.production_value}, "
               f"tolerance={comp.tolerance}, diff={comp.difference}, passed={comp.passed}")
 
-    # GT7은 QUARANTINED 상태이므로 FAIL이 예상됨 (total_payment, total_interest 약 100배 차이)
-    # 하지만 monthly_payment는 일치할 것으로 예상됨
+    # GT7은 CQ-10에서 정정 완료 — 이제 PASS가 예상됨
     monthly_comp = next(c for c in case_result.comparisons if c.field_name == "monthly_payment")
     total_payment_comp = next(c for c in case_result.comparisons if c.field_name == "total_payment")
     total_interest_comp = next(c for c in case_result.comparisons if c.field_name == "total_interest")
@@ -147,20 +146,19 @@ def test_gt7_reference_vs_production_parity():
     # monthly_payment는 tolerance(100) 내에서 MATCH 예상
     assert monthly_comp.passed, f"monthly_payment mismatch: ref={monthly_comp.reference_value}, prod={monthly_comp.production_value}, diff={monthly_comp.difference}"
 
-    # total_payment, total_interest는 MISMATCH 예상 (QUARANTINED 사유)
-    # 이 테스트는 parity가 FAIL로 드러나는지 확인하는 것이 목적
+    # 정정된 기대값과 Production JS가 허용오차 이내로 일치해야 한다
     print(f"\nCase status: {case_result.status.value}")
     print(f"monthly_payment: {'PASS' if monthly_comp.passed else 'FAIL'} (diff={monthly_comp.difference})")
     print(f"total_payment: {'PASS' if total_payment_comp.passed else 'FAIL'} (diff={total_payment_comp.difference})")
     print(f"total_interest: {'PASS' if total_interest_comp.passed else 'FAIL'} (diff={total_interest_comp.difference})")
 
-    # 케이스 전체는 FAIL이어야 함 (QUARANTINED 검증)
-    assert case_result.status == ParityStatus.FAIL, f"Expected FAIL for GT7 (quarantined), got {case_result.status.value}"
+    # 케이스 전체는 PASS여야 함 (정정 완료)
+    assert case_result.status == ParityStatus.PASS, f"Expected PASS for GT7 (reconciled), got {case_result.status.value}"
 
-    # 전체 리포트도 FAIL
-    assert report.overall_status() == ParityStatus.FAIL, f"Expected overall FAIL, got {report.overall_status().value}"
-    assert report.failed_cases == 1
-    assert report.passed_cases == 0
+    # 전체 리포트도 PASS
+    assert report.overall_status() == ParityStatus.PASS, f"Expected overall PASS, got {report.overall_status().value}"
+    assert report.failed_cases == 0
+    assert report.passed_cases == 1
 
 
 def test_gt7_production_js_outputs_present():
