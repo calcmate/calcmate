@@ -1375,31 +1375,35 @@ def _compute_js(calc) -> str:
             # SP-3: 날짜 미입력/Invalid Date → null (입력 오류)
             + '  if (isNaN(s.getTime()) || isNaN(e.getTime())) { return null; }\n'
             + '  var total_days = Math.floor((e - s) / (1000*60*60*24));\n'
+            # CQ-17-09: 퇴직일이 입사일과 같거나 앞서면 기간 오류 → null (0원 안내로 숨기지 않음)
+            + '  if (total_days <= 0) { return null; }\n'
             + _js_read("avg_monthly_wage")
             # SP-4: 평균임금 0 이하 → null (입력 오류)
             + '  if (avg_monthly_wage <= 0) { return null; }\n'
             + _js_init_out()
-            + (
-            # SP-1: 계속근로 1년 미만 → 0원 + notice (근로자퇴직급여보장법 제8조)
+            # SP-1: 계속근로 1년 미만 → 0원 + notice (근로자퇴직급여보장법 제4조·제8조)
             # D52-a(2026-12-14): 1년은 일수(365)가 아니라 달력으로 판단한다. end_date는 퇴직일
             # (마지막 근무일 다음 날)이므로 입사일의 1년 뒤 같은 날 이상이어야 1년이다.
             # 2/29 입사처럼 대응일이 없으면 민법 제160조 제3항대로 그 달 말일에 만료 → 다음 날(3/1)부터 충족.
             # 날짜 문자열은 UTC 자정으로 파싱되므로 UTC 기준으로 계산한다.
-            '  var _ay = s.getUTCFullYear() + 1, _am = s.getUTCMonth(), _ad = s.getUTCDate();\n'
-            '  var _mlast = new Date(Date.UTC(_ay, _am + 1, 0)).getUTCDate();\n'
-            '  var one_year = (_ad > _mlast) ? new Date(Date.UTC(_ay, _am + 1, 1)) : new Date(Date.UTC(_ay, _am, _ad));\n'
-            '  if (e < one_year) {\n'
-            '    out["severance_pay"] = 0;\n'
-            '    out.notices.push("계속근로기간이 1년 미만이면 퇴직금 지급 의무가 없습니다 (근로자퇴직급여보장법 제8조).");\n'
-            '    out._detail = [{label:"재직일수", value:(total_days > 0 ? total_days : 0) + "일 (1년 미만)"}];\n'
-            '    out._formula = total_days + "일 근무 — 계속근로 1년 미만으로 퇴직금 미발생";\n'
-            '    return out;\n'
-            '  }\n'
-            '  out["severance_pay"] = avg_monthly_wage * (total_days / 365);\n'
-            '  out._detail = [{label:"재직일수", value:total_days + "일"}];\n'
-            '  out._formula = avg_monthly_wage.toLocaleString() + "원 × (" + total_days + "÷365) = " + Math.round(avg_monthly_wage * (total_days / 365)).toLocaleString() + "원";\n'
-            '  return out;\n};\n'
-            )
+            + '  var _ay = s.getUTCFullYear() + 1, _am = s.getUTCMonth(), _ad = s.getUTCDate();\n'
+            + '  var _mlast = new Date(Date.UTC(_ay, _am + 1, 0)).getUTCDate();\n'
+            + '  var one_year = (_ad > _mlast) ? new Date(Date.UTC(_ay, _am + 1, 1)) : new Date(Date.UTC(_ay, _am, _ad));\n'
+            + '  if (e < one_year) {\n'
+            + '    out["severance_pay"] = 0;\n'
+            + '    out.notices.push("계속근로기간이 1년 미만이면 법정 퇴직금 지급 의무가 없습니다 (근로자퇴직급여 보장법 제4조·제8조). 다만 취업규칙이나 근로계약에서 지급하기로 한 경우에는 그에 따릅니다.");\n'
+            + '    out._detail = [{label:"재직일수", value:total_days + "일 (1년 미만)"}];\n'
+            + '    out._formula = total_days + "일 근무 — 계속근로 1년 미만으로 퇴직금 미발생";\n'
+            + '  } else {\n'
+            + '    out["severance_pay"] = avg_monthly_wage * (total_days / 365);\n'
+            + '    out._detail = [{label:"재직일수", value:total_days + "일"}];\n'
+            + '    out._formula = avg_monthly_wage.toLocaleString() + "원(30일분) × (" + total_days + "÷365) = " + Math.round(avg_monthly_wage * (total_days / 365)).toLocaleString() + "원";\n'
+            + '  }\n'
+            # CQ-17-09: 계산 기준·가정 안내 (계산은 막지 않고 notice로 알림)
+            + '  out.notices.push("퇴직금은 1일 평균임금 × 30일 × (재직일수 ÷ 365) 기준입니다. 입력한 평균 월임금은 30일분 평균임금으로 보아 계산했습니다 (근로자퇴직급여 보장법 제8조). 실제 1일 평균임금은 퇴직 사유 발생일 이전 3개월 임금총액 ÷ 3개월 총일수로 산정하며, 평균임금이 통상임금보다 적으면 통상임금을 적용합니다 (근로기준법 제2조).");\n'
+            + '  out.notices.push("퇴직금은 지급사유가 발생한 날부터 14일 이내에 지급해야 합니다 (근로자퇴직급여 보장법 제9조).");\n'
+            + '  out.notices.push("4주간 평균하여 1주 소정근로시간이 15시간 미만인 근로자는 법정 퇴직금 대상에서 제외됩니다 (근로자퇴직급여 보장법 제4조). 이 계산기는 주간 근로시간을 입력받지 않으므로 15시간 이상 여부를 별도로 확인하세요.");\n'
+            + '  return out;\n};\n'
         )
     if str(calc.get("slug", "")) == "자동차_취등록세_계산기":
         # STEP 28-192/193: 2011년 지방세법 개정으로 "등록세"는 취득세에 통합되어

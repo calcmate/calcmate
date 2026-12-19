@@ -326,3 +326,40 @@ def test_four_insurances_operating_js_cq17_p8():
     assert any("보수월액 기준 건강보험료" in n and "상한이 적용" in n and "제32조" in n for n in r[7]["notices"])
     assert "상한 적용 4,591,740원" in r[7]["_formula"]
     assert r[8] is None
+
+
+def test_severance_operating_js_cq17_p9():
+    # CQ-17-09: 달력 1년·2/29·역전 날짜·1년 미만 안내·공통 notice·공식 산식
+    cases = [
+        {"avg_monthly_wage": 3000000, "start_date": "2025-01-01", "end_date": "2025-12-31"},
+        {"avg_monthly_wage": 3000000, "start_date": "2025-01-01", "end_date": "2026-01-01"},
+        {"avg_monthly_wage": 3000000, "start_date": "2024-01-01", "end_date": "2024-12-31"},
+        {"avg_monthly_wage": 3000000, "start_date": "2024-01-01", "end_date": "2025-01-01"},
+        {"avg_monthly_wage": 3000000, "start_date": "2024-02-29", "end_date": "2025-02-28"},
+        {"avg_monthly_wage": 3000000, "start_date": "2024-02-29", "end_date": "2025-03-01"},
+        {"avg_monthly_wage": 3000000, "start_date": "2025-02-01", "end_date": "2025-01-01"},
+        {"avg_monthly_wage": 3000000, "start_date": "2025-01-01", "end_date": "2025-01-01"},
+        {"avg_monthly_wage": 0, "start_date": "2025-01-01", "end_date": "2026-01-01"},
+        {"avg_monthly_wage": 3000000, "start_date": "", "end_date": "2026-01-01"},
+    ]
+    r = _run_operating("severance-pay", cases)
+    assert r[0]["severance_pay"] == 0
+    assert len(r[0]["notices"]) == 4
+    assert "1년 미만" in r[0]["notices"][0]
+    assert "근로자퇴직급여 보장법 제4조·제8조" in r[0]["notices"][0]
+    assert "취업규칙" in r[0]["notices"][0]
+    assert r[1]["severance_pay"] == 3000000
+    assert len(r[1]["notices"]) == 3
+    assert "1일 평균임금 × 30일 × (재직일수 ÷ 365)" in r[1]["notices"][0]
+    assert "근로기준법 제2조" in r[1]["notices"][0]
+    assert "14일 이내" in r[1]["notices"][1] and "제9조" in r[1]["notices"][1]
+    assert "15시간 미만" in r[1]["notices"][2] and "제4조" in r[1]["notices"][2]
+    assert "(30일분)" in r[1]["_formula"] and "365÷365" in r[1]["_formula"]
+    assert "3,000,000원" in r[1]["_formula"]
+    assert r[2]["severance_pay"] == 0
+    assert "1년 미만" in r[2]["notices"][0]
+    assert abs(r[3]["severance_pay"] - 3000000 * 366 / 365) < 0.01
+    assert r[4]["severance_pay"] == 0
+    assert abs(r[5]["severance_pay"] - 3000000 * 366 / 365) < 0.01
+    assert r[6] is None and r[7] is None
+    assert r[8] is None and r[9] is None
