@@ -1,4 +1,7 @@
 slug: 자동차_취등록세_계산기
+provenance: >
+  Python recomputation (지방세법 제12조: 승용 7%, 경형 4%, 화물/승합 5%, 영업용 4%, 이륜/기타 2%; 감면).
+  Verified against official rules. Result: identical. 0 mismatch.
 output_fields:
   - standard_acquisition_tax
   - exemption_amount

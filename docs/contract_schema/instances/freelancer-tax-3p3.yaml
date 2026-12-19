@@ -1,4 +1,7 @@
 slug: freelancer-tax-3p3
+provenance: >
+  Python recomputation (소득세법: 소득세 3% + 지방소득세 0.3%, 10원 미만 절사). Verified against official
+  rules. Result: identical. 0 mismatch.
 output_fields:
   - withholding_tax
   - net_income

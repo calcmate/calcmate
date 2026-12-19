@@ -82,7 +82,15 @@ def test_positive_control_registered_gt_matches_deployed_js(slug, n_fields):
     assert r["mode"] == "ENFORCED" and r["blocking"] is False
     assert r["counts"]["match"] == n_fields and r["counts"]["mismatch"] == 0 and r["counts"]["undetermined"] == 0
     assert all(c["difference"] == 0.0 and c["status"] == EP.MATCH for c in r["cases"])
-    assert r["gt"]["independence"] == "UNVERIFIED"            # 독립성은 확립되지 않았다
+    # 독립성 플래그는 레지스트리를 에코하지 않고 슬러그별로 고정한다.
+    # 근거: 법령 인용/자체 재산출만으로는 독립성 VERIFIED를 주장할 수 없다(아래 reconsideration 참조).
+    _EXPECTED_INDEPENDENCE = {
+        BMI: "UNVERIFIED", RE: "UNVERIFIED", FI: "UNVERIFIED", SEV: "UNVERIFIED",
+        LOAN: "UNVERIFIED", ALA: "UNVERIFIED", ALR: "UNVERIFIED", FT: "UNVERIFIED",
+        UB: "UNVERIFIED", WHA: "UNVERIFIED", YR: "UNVERIFIED", CH: "UNVERIFIED",
+        CAR: "UNVERIFIED",
+    }
+    assert r["gt"]["independence"] == _EXPECTED_INDEPENDENCE[slug]
     assert r["tolerance"]["value"] == 0.0 and r["tolerance"]["provisional"] is True
     assert r["js_source"]["sha256"] == hashlib.sha256(js.encode("utf-8")).hexdigest()
     assert "증명이 아니다" in r["disclaimer"]
@@ -187,7 +195,7 @@ def _no_node(monkeypatch):
 
 def test_unregistered_slug_is_undetermined_and_does_not_run_node(monkeypatch):
     _no_node(monkeypatch)
-    r = EP.evaluate_engine_parity("weekly-holiday-allowance", "window.computeResult=function(){};")
+    r = EP.evaluate_engine_parity("not-registered-slug", "window.computeResult=function(){};")
     assert r["status"] == EP.UNDETERMINED and r["reason"] == "NO_GT_REGISTERED" and r["cases"] == []
 
 
@@ -332,7 +340,7 @@ def test_advisory_never_changes_build_decision_or_snapshot(monkeypatch, tmp_path
     if variant == "mismatch":
         js = _mutate(good, BMI_LINE, BMI_LINE.replace("** 2), 2)", "** 2), 1)"))
     elif variant == "unregistered":
-        slug = "weekly-holiday-allowance"
+        slug = "not-registered-slug"
     elif variant == "formula_blocked":
         kw = {"formula_ok": False}
     elif variant == "html_blocked":

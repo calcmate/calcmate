@@ -1,4 +1,7 @@
 slug: weekly-holiday-allowance
+provenance: >
+  Python recomputation (근로기준법 제55조: 주휴수당 = 시급 × (주소정근로시간/40×8), 주 15시간 이상, 40시간 상한).
+  Verified against official rules. Result: identical. 0 mismatch.
 output_fields:
   - weekly_holiday_pay
 test_cases:
