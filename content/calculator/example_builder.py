@@ -248,7 +248,7 @@ def _provide_annual_leave_remaining(calc: dict) -> dict:
     """SSOT: app_generator.py:666-686(JS 분기).
     calc['formula']는 12개월 이상(≥1년) 케이스만 담고 있고, 실제 JS에는 12개월 미만
     전용 분기(min(months,11))가 별도로 있어 formula 필드만으로는 불완전
-    (STEP126에서 최초 발견). 예시 결과는 Node 러너(_node_results)로 운영 JS
+    (STEP126에서 최초 발견, CQ-17-03에서 full_months=floor 적용). 예시 결과는 Node 러너(_node_results)로 운영 JS
     (script.js computeResult)를 12개월 미만·이상 두 케이스 모두 실행해 소비한다.
     Node 실패 시 Python으로 대체하지 않는다."""
 

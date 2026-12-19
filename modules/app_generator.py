@@ -855,32 +855,38 @@ def _compute_js(calc) -> str:
             + _js_close()
         )
     if str(calc.get("slug", "")) == "annual-leave-remaining":
-        # ALR-1(STEP 15-E): 근로기준법 제60조 제1항(1년 미만, 매월 개근 시 1일, 최대 11일)
-        # + 제4항(3년 이상 계속근로 시 2년마다 1일 가산, 25일 상한) 통합 계산.
+        # ALR-1(STEP 15-E): 근로기준법 제60조 제1항(1년 이상 15일, 80% 이상 출근 가정)
+        # + 제2항(1년 미만, 매월 개근 시 1일, 최대 11일) + 제4항(3년 이상 2년마다 1일 가산, 25일 상한).
+        # CQ-17-03: 1개월 미만 근속은 발생 연차에서 제외(Math.floor), 가정·초과·내림 안내 추가.
         # 입력: months_of_service(총 근속개월수), used_days(이미 사용한 연차일수).
-        # ⚠️ STEP 15-E-R 시점 기준 DB calculators.input_schema는 아직 years_of_service라
-        # 실제 폼 필드가 연결되지 않음 — 이 분기만으로는 완결되지 않고 별도 DB 갱신 필요.
         return (
             _js_open()
             + _js_read("months_of_service")
             + _js_read("used_days")
             + '  if (months_of_service < 0 || used_days < 0) { return null; }\n'
             + _js_init_out()
+            + '  var full_months = Math.floor(months_of_service);\n'
+            + '  var years = (full_months >= 12) ? Math.floor(full_months / 12) : 0;\n'
             + '  var total_days;\n'
-            + '  if (months_of_service < 12) {\n'
-            + '    total_days = Math.min(months_of_service, 11);\n'
+            + '  if (full_months < 12) {\n'
+            + '    total_days = Math.min(full_months, 11);\n'
             + '  } else {\n'
-            + '    var years = Math.floor(months_of_service / 12);\n'
             + '    total_days = 15 + Math.min(Math.max(0, Math.floor((years - 1) / 2)), 10);\n'
             + '  }\n'
             + '  out["total_days"] = total_days;\n'
             + '  out["remaining_days"] = total_days - used_days;\n'
             + '  if (used_days > total_days) {\n'
-            + '    out.notices.push("사용한 연차일수(" + used_days + "일)가 총 연차일수(" + total_days + "일)를 초과합니다. 잔여 연차일수가 음수로 표시됩니다.");\n'
+            + '    out.notices.push("사용한 연차일수(" + used_days + "일)가 총 연차일수(" + total_days + "일)를 초과합니다. 잔여 연차일수가 음수로 표시되며, 초과 사용분의 처리 기준은 취업규칙을 확인하세요.");\n'
             + '  }\n'
-            + '  out._formula = (months_of_service < 12)\n'
+            + '  if (months_of_service !== full_months) {\n'
+            + '    out.notices.push("입력하신 근속개월수(" + months_of_service + "개월) 중 1개월 미만 부분은 연차 발생에서 제외하고 개월 수를 내림 처리했습니다(근로기준법 제60조 제2항).");\n'
+            + '  }\n'
+            + '  out.notices.push("이 계산기는 1년 미만은 매월 개근, 1년 이상은 1년간 80% 이상 출근을 전제로 법정 연차를 계산합니다. 실제 연차는 출근율·회계연도 기준 등에 따라 달라질 수 있습니다(근로기준법 제60조 제1항·제2항).");\n'
+            + '  out._formula = (full_months < 12)\n'
             + '    ? (months_of_service + "개월 근속 — 매월 1일씩 최대 11일(근로기준법 제60조 제2항) = " + total_days + "일")\n'
-            + '    : (months_of_service + "개월(" + Math.floor(months_of_service / 12) + "년) 근속 — 15일 + 2년마다 1일 가산, 25일 상한(근로기준법 제60조 제1항·제4항) = " + total_days + "일");\n'
+            + '    : ((years < 3)\n'
+            + '      ? (months_of_service + "개월(" + years + "년) 근속 — 15일(근로기준법 제60조 제1항) = " + total_days + "일")\n'
+            + '      : (months_of_service + "개월(" + years + "년) 근속 — 15일 + 2년마다 1일 가산, 25일 상한(근로기준법 제60조 제1항·제4항) = " + total_days + "일"));\n'
             + '  return out;\n'
             + _js_close()
         )

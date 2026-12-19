@@ -799,20 +799,27 @@ window.computeResult = function(inputs){
   if (months_of_service < 0 || used_days < 0) { return null; }
   var out = {};
   out.notices = [];
+  var full_months = Math.floor(months_of_service);
+  var years = (full_months >= 12) ? Math.floor(full_months / 12) : 0;
   var total_days;
-  if (months_of_service < 12) {
-    total_days = Math.min(months_of_service, 11);
+  if (full_months < 12) {
+    total_days = Math.min(full_months, 11);
   } else {
-    var years = Math.floor(months_of_service / 12);
     total_days = 15 + Math.min(Math.max(0, Math.floor((years - 1) / 2)), 10);
   }
   out["total_days"] = total_days;
   out["remaining_days"] = total_days - used_days;
   if (used_days > total_days) {
-    out.notices.push("사용한 연차일수(" + used_days + "일)가 총 연차일수(" + total_days + "일)를 초과합니다. 잔여 연차일수가 음수로 표시됩니다.");
+    out.notices.push("사용한 연차일수(" + used_days + "일)가 총 연차일수(" + total_days + "일)를 초과합니다. 잔여 연차일수가 음수로 표시되며, 초과 사용분의 처리 기준은 취업규칙을 확인하세요.");
   }
-  out._formula = (months_of_service < 12)
+  if (months_of_service !== full_months) {
+    out.notices.push("입력하신 근속개월수(" + months_of_service + "개월) 중 1개월 미만 부분은 연차 발생에서 제외하고 개월 수를 내림 처리했습니다(근로기준법 제60조 제2항).");
+  }
+  out.notices.push("이 계산기는 1년 미만은 매월 개근, 1년 이상은 1년간 80% 이상 출근을 전제로 법정 연차를 계산합니다. 실제 연차는 출근율·회계연도 기준 등에 따라 달라질 수 있습니다(근로기준법 제60조 제1항·제2항).");
+  out._formula = (full_months < 12)
     ? (months_of_service + "개월 근속 — 매월 1일씩 최대 11일(근로기준법 제60조 제2항) = " + total_days + "일")
-    : (months_of_service + "개월(" + Math.floor(months_of_service / 12) + "년) 근속 — 15일 + 2년마다 1일 가산, 25일 상한(근로기준법 제60조 제1항·제4항) = " + total_days + "일");
+    : ((years < 3)
+      ? (months_of_service + "개월(" + years + "년) 근속 — 15일(근로기준법 제60조 제1항) = " + total_days + "일")
+      : (months_of_service + "개월(" + years + "년) 근속 — 15일 + 2년마다 1일 가산, 25일 상한(근로기준법 제60조 제1항·제4항) = " + total_days + "일"));
   return out;
 };

@@ -44,6 +44,8 @@ annual-leave-remaining:
   writer_context:
     emphasize:
     - 1년 미만도 매월 개근 시 1일씩, 최대 11일 발생(근로기준법 제60조 제2항)
+    - 1년 이상은 1년간 80% 이상 출근 시 15일, 3년 이상은 2년마다 1일 가산, 총 25일 상한(근로기준법 제60조 제1항·제4항)
+    - 1개월 미만 근속은 발생 일수에서 제외(개월 수 내림)
     example_patterns:
     - '입력: months_of_service(근속개월수, 0 이상 정수), used_days(이미 사용한 연차일수, 0 '
     calculation_story: []
@@ -52,7 +54,7 @@ annual-leave-remaining:
     severity: critical
     label: 계산 공식 정확성
     display_value: 'JS 전용 분기(modules/app_generator.py, slug=="annual-leave-remaining"):
-      months_of_service<12 → min(months_of_service,11); months_of_service>=12 → 15+min(max(0,(floor(months_of_service/12)-1)//2),10).
+      full_months=floor(months_of_service); full_months<12 → min(full_months,11); full_months>=12 → 15+min(max(0,(floor(full_months/12)-1)//2),10).
       DB formula(steady-state, 1년 이상 구간): {"total_days": "15 + min(max(0, (months_of_service
       // 12 - 1) // 2), 10)"}'
     auto_source: formula_field

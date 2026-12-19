@@ -176,6 +176,44 @@ def test_annual_leave_allowance_operating_js_p2():
     assert r[5] is None and r[6] is None
 
 
+def test_annual_leave_remaining_operating_js_p3():
+    # CQ-17-03: 1개월 미만 내림, 경계값, 초과 사용, 가정 안내, 조항 인용
+    cases = [
+        {"months_of_service": 0, "used_days": 0},
+        {"months_of_service": 6.5, "used_days": 2},
+        {"months_of_service": 11.9, "used_days": 0},
+        {"months_of_service": 12, "used_days": 0},
+        {"months_of_service": 24, "used_days": 5},
+        {"months_of_service": 35.9, "used_days": 0},
+        {"months_of_service": 36, "used_days": 0},
+        {"months_of_service": 60, "used_days": 0},
+        {"months_of_service": 252, "used_days": 0},
+        {"months_of_service": 300, "used_days": 0},
+        {"months_of_service": 12, "used_days": 20},
+        {"months_of_service": -1, "used_days": 0},
+        {"months_of_service": 12, "used_days": -1},
+    ]
+    r = _run_operating("annual-leave-remaining", cases)
+    assert r[0]["total_days"] == 0 and r[0]["remaining_days"] == 0
+    assert r[1]["total_days"] == 6 and r[1]["remaining_days"] == 4
+    assert any("내림" in n and "1개월 미만" in n for n in r[1]["notices"])
+    assert r[2]["total_days"] == 11
+    assert "제60조 제2항" in r[2]["_formula"] and "제1항" not in r[2]["_formula"]
+    assert r[3]["total_days"] == 15
+    assert "제60조 제1항" in r[3]["_formula"] and "제4항" not in r[3]["_formula"]
+    assert r[4]["total_days"] == 15 and r[4]["remaining_days"] == 10
+    assert "제60조 제1항" in r[4]["_formula"] and "제4항" not in r[4]["_formula"]
+    assert r[5]["total_days"] == 15
+    assert r[6]["total_days"] == 16
+    assert "제60조 제1항·제4항" in r[6]["_formula"]
+    assert r[7]["total_days"] == 17
+    assert r[8]["total_days"] == 25 and r[9]["total_days"] == 25
+    assert any("매월 개근" in n and "80% 이상 출근" in n for n in r[6]["notices"])
+    assert r[10]["remaining_days"] == -5
+    assert any("초과" in n and "취업규칙" in n for n in r[10]["notices"])
+    assert r[11] is None and r[12] is None
+
+
 def test_freelancer_operating_js_p1():
     # CQ-17-05: 소득세·지방소득세 각각 10원 미만 절사(국고금 관리법 제47조)
     cases = [

@@ -5,12 +5,10 @@ STEP 15-C에서 발견된 회귀(1년 미만 구간에서 15일을 반환하던 
 전용 테스트. modules.app_generator._compute_js()가 실제로 생성하는 JS를 Node.js로
 직접 실행해 검증한다(DB row와 무관 — mock calc dict만 사용, DB 읽기/쓰기 없음).
 
-근로기준법 제60조 제1항(1년 미만, 매월 개근 시 1일, 최대 11일) +
+근로기준법 제60조 제1항(1년 이상 80% 이상 출근 시 15일) +
+제2항(1년 미만, 매월 개근 시 1일, 최대 11일) +
 제4항(3년 이상 계속근로 시 2년마다 1일 가산, 25일 상한) 기준.
-
-⚠️ STEP 15-E-R 시점 기준: 이 테스트는 계산 엔진(_compute_js 분기) 자체만 검증한다.
-실제 DB calculators.input_schema는 아직 years_of_service 기준이라 화면 폼과
-이 계산 엔진(months_of_service 기준)이 아직 연결되지 않은 상태다(별도 DB 갱신 필요).
+CQ-17-03: 1개월 미만 근속은 발생 일수에서 제외(개월 수 내림).
 """
 import json
 import os
@@ -105,6 +103,48 @@ def test_25_day_cap_holds_beyond_21_years():
     out_30y = _run(360)
     assert out_21y["total_days"] == 25
     assert out_30y["total_days"] == 25
+
+
+@pytest.mark.parametrize("months,expected", [
+    (0.5, 0),
+    (1.9, 1),
+    (6.5, 6),
+    (11.5, 11),
+    (12.5, 15),
+    (35.9, 15),
+    (36.9, 16),
+])
+def test_fractional_months_are_floored(months, expected):
+    """1개월 미만 근속 기간은 발생 연차에서 제외한다(1개월 개근 시 1일)."""
+    out = _run(months)
+    assert out["total_days"] == expected
+    assert float(out["total_days"]).is_integer()
+    assert any("내림" in n and "1개월 미만" in n for n in out["notices"])
+
+
+def test_assumption_notice_present_for_integer_months():
+    out = _run(36)
+    assert any(
+        "매월 개근" in n and "80% 이상 출근" in n and "제60조 제1항·제2항" in n
+        for n in out["notices"]
+    )
+    assert not any("내림" in n for n in out["notices"])
+
+
+def test_overuse_notice_mentions_employment_rules():
+    out = _run(12, used_days=20)
+    assert out["remaining_days"] == -5
+    assert any("초과" in n and "취업규칙" in n for n in out["notices"])
+
+
+def test_formula_does_not_cite_article_4_before_three_years():
+    for months in (12, 24, 35):
+        out = _run(months)
+        assert "제60조 제1항" in out["_formula"]
+        assert "제4항" not in out["_formula"], out["_formula"]
+    for months in (36, 60, 252):
+        out = _run(months)
+        assert "제60조 제1항·제4항" in out["_formula"], out["_formula"]
 
 
 @pytest.mark.parametrize("months", [1, 6, 11])
