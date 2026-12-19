@@ -399,3 +399,28 @@ def test_yearend_operating_js_cq17_p10():
     assert "(1명, 본인 포함)" in r[7]["_detail"][3]["value"]
     assert "(3명, 본인 포함)" in r[8]["_detail"][3]["value"]
     assert "지방소득세(10%, 환급액 미반영)" in r[0]["_detail"][9]["label"]
+
+
+def test_loan_operating_js_cq17_p11():
+    # CQ-17-11: 원리금균등 공식·0% 분기·표시 반올림(299,709원)·고금리 경고 인용·가정 안내·입력 오류
+    cases = [
+        {"principal": 10000000, "annual_rate": 5, "term_years": 3},
+        {"principal": 12000000, "annual_rate": 0, "term_years": 1},
+        {"principal": 100000000, "annual_rate": 20, "term_years": 30},
+        {"principal": 100000000, "annual_rate": 20.01, "term_years": 30},
+        {"principal": 10000000, "annual_rate": "", "term_years": 3},
+        {"principal": 10000000, "annual_rate": 5, "term_years": 0.1},
+        {"principal": 10000000.5, "annual_rate": 5, "term_years": 3},
+    ]
+    r = _run_operating("loan-repayment-calculator", cases)
+    assert round(r[0]["monthly_payment"]) == 299709
+    assert round(r[0]["total_payment"]) == 10789523
+    assert round(r[0]["total_interest"]) == 789523
+    assert r[0]["notices"] == []
+    assert "명목 연이율" in r[0]["_disclaimer"] and "월복리" in r[0]["_disclaimer"]
+    assert r[1]["monthly_payment"] == 1000000 and r[1]["total_interest"] == 0
+    assert "경고" not in r[2]["_disclaimer"]
+    assert "경고" in r[3]["_disclaimer"] and "대통령령 제31593호" in r[3]["_disclaimer"]
+    assert r[4]["_error"] == "invalid_input" and r[5]["_error"] == "non_integer_term"
+    assert r[6]["monthly_payment"] == 0
+    assert "대출 원금은 1원 단위의 정수로 입력해 주세요." in r[6]["notices"]

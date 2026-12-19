@@ -407,8 +407,8 @@ loan-repayment-calculator:
       loan-repayment-calculator 분기 — 원리금균등상환 월상환액 = P×r×(1+r)^n ÷ ((1+r)^n − 1), r
       = 연이율÷12÷100, n = 대출기간(년)×12(Math.pow 사용). 연이율 0%이면 월상환액 = P÷n, 총이자 0. 총상환액
       = 월상환액×n, 총이자 = 총상환액 − P. DB formula 값(principal)은 placeholder이며 계산에 쓰이지 않음(modules/formula_engine.py
-      CUSTOM_COMPUTE_SLUGS). ⚠️ 공식 산식 출처 미확인(CQ-17·18). 이 항목의 checked는 코드 구현과 설명의
-      일치에 관한 기존 검수 기록이며, 공식 출처 검증을 의미하지 않음. GT6–GT8은 UNRESOLVED.'
+      CUSTOM_COMPUTE_SLUGS). CQ-17-11(2026-12-19) 공식 기준 대조 완료: 원리금균등 공식·월이율(연이율÷12÷100)·0% 분기·표시 반올림·총상환액 정의(TP-B)·총이자 정의(I-1)는 CQ-12/CQ-13/CQ-14 계약 및 GT v2.1.0 8건(RELEASED)과 일치. 법적 근거는 민법 제598조(소비대차)·제600조(이자 계산 시기)·제387조(이행지체), 이자제한법 제2조제1항·대통령령 제31593호(최고이자율 연 20%)이며 계산기는 법정 계산식이 아닌 수학 공식 계산기임. 이 항목의 checked는 코드 구현과 설명의
+      일치에 관한 기존 검수 기록이며, 공식 출처 검증을 의미하지 않음. GT6–GT8은 CQ-10 정정본(v2.1.0)에서 검증 완료.'
     auto_source: custom_compute_handler
     checked: true
     checked_by: operator

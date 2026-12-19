@@ -800,7 +800,7 @@ window.computeResult = function(inputs){
   if (!Number.isFinite(principal) || !Number.isFinite(annual_rate) || !Number.isFinite(term_years)) { return {_error: "invalid_input"}; }
   if (principal <= 0 || annual_rate < 0 || term_years <= 0) { return {_error: "invalid_input"}; }
   var rate_warning = "";
-  if (annual_rate > 20) { rate_warning = "경고: 입력하신 연이율(" + annual_rate.toFixed(2) + "%)이 법정 최고이자율(연 20%)을 초과합니다. 실제 대출 계약 시 이자제한법 등 관련 법령을 확인하시기 바랍니다. 이 경고는 법률 자문이 아닙니다.\n\n"; }
+  if (annual_rate > 20) { rate_warning = "경고: 입력하신 연이율(" + annual_rate.toFixed(2) + "%)이 법정 최고이자율(연 20%)을 초과합니다. 「이자제한법」 제2조제1항과 「이자제한법 제2조제1항의 최고이자율에 관한 규정」(대통령령 제31593호, 2021. 7. 7. 시행)은 금전소비대차 계약의 최고이자율을 연 20%로 정하고 초과 부분의 이자 약정은 무효로 합니다. 다만 금융회사 대출 등 일부 계약에는 다른 법령이 적용될 수 있고, 원금 10만 원 미만 개인 간 대차 등은 적용 제외입니다. 실제 대출 계약 시 관련 법령을 확인하시기 바랍니다. 이 경고는 법률 자문이 아닙니다.\n\n"; }
   var out = {};
   out.notices = [];
   if (!Number.isInteger(principal)) {
@@ -829,7 +829,7 @@ window.computeResult = function(inputs){
   out["monthly_payment"] = monthly_payment;
   out["total_payment"] = total_payment;
   out["total_interest"] = total_interest;
-  out._disclaimer = rate_warning + "※ 이 계산기는 원리금균등상환(매월 동일 금액 상환) 기준으로 내부 정밀도 월상환액 × 납부횟수(n)로 총상환액을 산출합니다. 표시용 반올림된 월상환액을 다시 곱해 총상환액을 산출하지 않습니다. 총상환액과 총이자는 추정값이며, 실제 금융기관의 상환 스케줄(회차별 원금·이자·잔액)과 차이가 발생할 수 있습니다. 거치기간·원금상환유예 등은 현재 지원하지 않습니다. 실제 대출 조건은 금융기관별 상품 약관 및 관련 법령에 따라 달라질 수 있습니다.";
+  out._disclaimer = rate_warning + "※ 이 계산기는 연이율을 명목 연이율로 보고 월복리(월이율 = 연이율 ÷ 12)로 계산하는 고정금리·원리금균등상환(매월 동일 금액 상환) 기준입니다. 거치기간·원금상환유예·중도상환수수료·연체이자·세금은 반영하지 않았습니다. 총상환액은 내부 정밀도 월상환액 × 납부횟수(n)로 산출하며(총이자 = 총상환액 − 원금), 표시용 반올림된 월상환액을 다시 곱해 산출하지 않습니다. 총상환액과 총이자는 추정값이며, 실제 금융기관의 상환 스케줄(회차별 원금·이자·잔액)과 차이가 발생할 수 있습니다. 실제 대출 조건은 금융기관별 상품 약관 및 관련 법령에 따라 달라질 수 있습니다.";
   out._formula = "원리금균등상환: 월이율 " + (r * 100).toFixed(4) + "%, 상환횟수 " + n + "회 → 월상환액 " + Math.round(monthly_payment).toLocaleString() + "원, 총상환액 " + Math.round(total_payment).toLocaleString() + "원, 총이자 " + Math.round(total_interest).toLocaleString() + "원";
   return out;
 };
