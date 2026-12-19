@@ -1,0 +1,14 @@
+slug: 연말정산_환급액_계산기
+output_fields:
+  - estimated_refund
+test_cases:
+  - input: { total_salary: 50000000, family_count: 1, paid_tax: 5000000 }
+    expected: { estimated_refund: 2211304 }
+  - input: { total_salary: 30000000, family_count: 3, paid_tax: 2000000 }
+    expected: { estimated_refund: 1653461 }
+  - input: { total_salary: 80000000, family_count: 2, paid_tax: 10000000 }
+    expected: { estimated_refund: 2935249 }
+  - input: { total_salary: 20000000, family_count: 1, paid_tax: 1000000 }
+    expected: { estimated_refund: 775724 }
+  - input: { total_salary: 100000000, family_count: 4, paid_tax: 20000000 }
+    expected: { estimated_refund: 9333684 }

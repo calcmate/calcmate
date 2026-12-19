@@ -1,0 +1,16 @@
+slug: unemployment-benefit
+output_fields:
+  - daily_benefit
+  - benefit_days
+  - total_benefit
+test_cases:
+  - input: { avg_daily_wage: 100000, age: 35, employment_months: 12, is_disabled: 0, separation_date: "2026-06-01" }
+    expected: { daily_benefit: 66048, benefit_days: 150, total_benefit: 9907200 }
+  - input: { avg_daily_wage: 50000, age: 55, employment_months: 24, is_disabled: 0, separation_date: "2026-06-01" }
+    expected: { daily_benefit: 66048, benefit_days: 180, total_benefit: 11888640 }
+  - input: { avg_daily_wage: 200000, age: 40, employment_months: 6, is_disabled: 0, separation_date: "2026-06-01" }
+    expected: { daily_benefit: 68100, benefit_days: 120, total_benefit: 8172000 }
+  - input: { avg_daily_wage: 80000, age: 30, employment_months: 3, is_disabled: 0, separation_date: "2026-06-01" }
+    expected: { daily_benefit: 0, benefit_days: 0, total_benefit: 0 }
+  - input: { avg_daily_wage: 120000, age: 45, employment_months: 60, is_disabled: 1, separation_date: "2026-06-01" }
+    expected: { daily_benefit: 68100, benefit_days: 240, total_benefit: 16344000 }

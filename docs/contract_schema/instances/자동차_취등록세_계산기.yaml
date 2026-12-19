@@ -1,0 +1,16 @@
+slug: 자동차_취등록세_계산기
+output_fields:
+  - standard_acquisition_tax
+  - exemption_amount
+  - acquisition_tax
+test_cases:
+  - input: { car_price: 30000000, car_type: 1, eco_type: 0 }
+    expected: { standard_acquisition_tax: 2100000, exemption_amount: 0, acquisition_tax: 2100000 }
+  - input: { car_price: 15000000, car_type: 2, eco_type: 0 }
+    expected: { standard_acquisition_tax: 600000, exemption_amount: 600000, acquisition_tax: 0 }
+  - input: { car_price: 50000000, car_type: 4, eco_type: 1 }
+    expected: { standard_acquisition_tax: 2500000, exemption_amount: 1400000, acquisition_tax: 1100000 }
+  - input: { car_price: 100000, car_type: 3, eco_type: 0 }
+    expected: { standard_acquisition_tax: 0, exemption_amount: 0, acquisition_tax: 0 }
+  - input: { car_price: 40000000, car_type: 5, eco_type: 2 }
+    expected: { standard_acquisition_tax: 800000, exemption_amount: 800000, acquisition_tax: 0 }

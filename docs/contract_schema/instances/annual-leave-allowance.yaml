@@ -1,0 +1,14 @@
+slug: annual-leave-allowance
+output_fields:
+  - annual_leave_allowance
+test_cases:
+  - input: { daily_wage: 100000, unused_days: 10 }
+    expected: { annual_leave_allowance: 1000000 }
+  - input: { daily_wage: 50000, unused_days: 5 }
+    expected: { annual_leave_allowance: 250000 }
+  - input: { daily_wage: 200000, unused_days: 25 }
+    expected: { annual_leave_allowance: 5000000 }
+  - input: { daily_wage: 80000, unused_days: 1 }
+    expected: { annual_leave_allowance: 80000 }
+  - input: { daily_wage: 150000, unused_days: 15 }
+    expected: { annual_leave_allowance: 2250000 }

@@ -1,0 +1,14 @@
+slug: weekly-holiday-allowance
+output_fields:
+  - weekly_holiday_pay
+test_cases:
+  - input: { weekly_hours: 40, hourly_wage: 10000, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 80000 }
+  - input: { weekly_hours: 20, hourly_wage: 12000, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 48000 }
+  - input: { weekly_hours: 10, hourly_wage: 15000, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 0 }
+  - input: { weekly_hours: 40, hourly_wage: 10000, four_week_hours: 160 }
+    expected: { weekly_holiday_pay: 80000 }
+  - input: { weekly_hours: 30, hourly_wage: 11000, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 66000 }

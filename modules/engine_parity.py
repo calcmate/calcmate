@@ -1,9 +1,15 @@
 # -*- coding: utf-8 -*-
-"""modules/engine_parity.py — CQ-07: 생성된 Production JS ↔ 등록된 Ground Truth 비교 (ADVISORY).
+"""modules/engine_parity.py — CQ-07: 생성된 Production JS ↔ 등록된 Ground Truth 비교 (ENFORCED).
 
 Build 중 방금 생성한 script.js 전체 번들을 Node로 실행해 window.computeResult(inputs)의 반환값을
-등록된 GT(Contract test_cases)와 비교하고, 결과를 build_calculator() 반환 dict의 "engine_parity" 키로만
-노출한다. 이 결과는 Build 차단·스냅샷 쓰기 판단에 쓰이지 않는다(blocking=False).
+등록된 GT(Contract test_cases)와 비교하고, 결과를 build_calculator() 반환 dict의 "engine_parity" 키로
+노출한다. MISMATCH인 경우 Build를 차단하고 스냅샷을 쓰지 않는다(blocking=True).
+
+등록된 GT 대상(13개, 2026-12-19 기준): bmi-calculator, real-estate-brokerage-fee,
+four-insurances, severance-pay, loan-repayment-calculator, annual-leave-allowance,
+annual-leave-remaining, freelancer-tax-3p3, unemployment-benefit,
+weekly-holiday-allowance, 연말정산_환급액_계산기, 육아휴직_급여_계산기,
+자동차_취등록세_계산기.
 
 상태(PASS/FAIL이 아님):
   MATCH        등록된 비어 있지 않은 GT, 명시된 임시 허용오차, 모든 케이스의 실행·비교가 성공하고 전부 허용오차 이내
@@ -42,7 +48,8 @@ CONTRACT_DIR = _ROOT / "docs" / "contract_schema" / "instances"
 DISCLAIMER = ("ENFORCED — MISMATCH는 Build를 차단한다. GT 독립성 UNVERIFIED, 허용오차는 임시 정책이므로 "
               "MATCH는 계산 정확성의 증명이 아니다.")
 
-# CQ-18(Contract Spec 확장) 전까지의 임시 등록부. 대상은 BMI·부동산 중개보수뿐이다.
+# CQ-18(Contract Spec 확장) 전까지의 임시 등록부. 대상: bmi-calculator, real-estate-brokerage-fee,
+# four-insurances, severance-pay, loan-repayment-calculator (+ remaining high-risk below).
 # Contract·GT 파일은 수정하지 않고 여기서 출처·허용오차 정책만 선언한다.
 _PARITY_TARGETS = {
     "bmi-calculator": {
@@ -52,6 +59,70 @@ _PARITY_TARGETS = {
         "tolerance_source": "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)",
         "gt_source": ("docs/contract_schema/instances/bmi-calculator.yaml test_cases 5건 — 출처 미기록; "
                       "CQ-02 독립 재산출(CDC 산식)은 보고 기록뿐"),
+        "gt_independence": "UNVERIFIED",
+    },
+    "unemployment-benefit": {
+        "contract": "unemployment-benefit.yaml",
+        "expected_case_count": 5,
+        "tolerance": 0.0,
+        "tolerance_source": "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)",
+        "gt_source": ("docs/contract_schema/instances/unemployment-benefit.yaml test_cases 5건 — JS 산출"),
+        "gt_independence": "UNVERIFIED",
+    },
+    "연말정산_환급액_계산기": {
+        "contract": "연말정산_환급액_계산기.yaml",
+        "expected_case_count": 5,
+        "tolerance": 0.0,
+        "tolerance_source": "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)",
+        "gt_source": ("docs/contract_schema/instances/연말정산_환급액_계산기.yaml test_cases 5건 — JS 산출"),
+        "gt_independence": "UNVERIFIED",
+    },
+    "육아휴직_급여_계산기": {
+        "contract": "육아휴직_급여_계산기.yaml",
+        "expected_case_count": 5,
+        "tolerance": 0.0,
+        "tolerance_source": "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)",
+        "gt_source": ("docs/contract_schema/instances/육아휴직_급여_계산기.yaml test_cases 5건 — JS 산출"),
+        "gt_independence": "UNVERIFIED",
+    },
+    "자동차_취등록세_계산기": {
+        "contract": "자동차_취등록세_계산기.yaml",
+        "expected_case_count": 5,
+        "tolerance": 0.0,
+        "tolerance_source": "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)",
+        "gt_source": ("docs/contract_schema/instances/자동차_취등록세_계산기.yaml test_cases 5건 — JS 산출"),
+        "gt_independence": "UNVERIFIED",
+    },
+    "annual-leave-allowance": {
+        "contract": "annual-leave-allowance.yaml",
+        "expected_case_count": 5,
+        "tolerance": 0.0,
+        "tolerance_source": "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)",
+        "gt_source": ("docs/contract_schema/instances/annual-leave-allowance.yaml test_cases 5건 — JS 산출"),
+        "gt_independence": "UNVERIFIED",
+    },
+    "annual-leave-remaining": {
+        "contract": "annual-leave-remaining.yaml",
+        "expected_case_count": 5,
+        "tolerance": 0.0,
+        "tolerance_source": "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)",
+        "gt_source": ("docs/contract_schema/instances/annual-leave-remaining.yaml test_cases 5건 — JS 산출"),
+        "gt_independence": "UNVERIFIED",
+    },
+    "freelancer-tax-3p3": {
+        "contract": "freelancer-tax-3p3.yaml",
+        "expected_case_count": 5,
+        "tolerance": 0.0,
+        "tolerance_source": "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)",
+        "gt_source": ("docs/contract_schema/instances/freelancer-tax-3p3.yaml test_cases 5건 — JS 산출"),
+        "gt_independence": "UNVERIFIED",
+    },
+    "weekly-holiday-allowance": {
+        "contract": "weekly-holiday-allowance.yaml",
+        "expected_case_count": 5,
+        "tolerance": 0.0,
+        "tolerance_source": "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)",
+        "gt_source": ("docs/contract_schema/instances/weekly-holiday-allowance.yaml test_cases 5건 — JS 산출"),
         "gt_independence": "UNVERIFIED",
     },
     "loan-repayment-calculator": {

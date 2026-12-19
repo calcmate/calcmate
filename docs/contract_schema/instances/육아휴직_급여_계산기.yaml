@@ -1,0 +1,14 @@
+slug: 육아휴직_급여_계산기
+output_fields:
+  - monthly_allowance
+test_cases:
+  - input: { monthly_wage: 3000000, insured_days: 365, use_6plus6: 0, leave_month: 1, child_age_months: 6, both_parents_used: 0 }
+    expected: { monthly_allowance: 2500000 }
+  - input: { monthly_wage: 4000000, insured_days: 365, use_6plus6: 1, leave_month: 3, child_age_months: 4, both_parents_used: 1 }
+    expected: { monthly_allowance: 3000000 }
+  - input: { monthly_wage: 2000000, insured_days: 100, use_6plus6: 0, leave_month: 2, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 0 }
+  - input: { monthly_wage: 5000000, insured_days: 365, use_6plus6: 0, leave_month: 5, child_age_months: 12, both_parents_used: 0 }
+    expected: { monthly_allowance: 2000000 }
+  - input: { monthly_wage: 3500000, insured_days: 365, use_6plus6: 1, leave_month: 6, child_age_months: 3, both_parents_used: 1 }
+    expected: { monthly_allowance: 3500000 }

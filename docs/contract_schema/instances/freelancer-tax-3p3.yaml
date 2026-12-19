@@ -1,0 +1,15 @@
+slug: freelancer-tax-3p3
+output_fields:
+  - withholding_tax
+  - net_income
+test_cases:
+  - input: { gross_income: 1000000 }
+    expected: { withholding_tax: 33000, net_income: 967000 }
+  - input: { gross_income: 500000 }
+    expected: { withholding_tax: 16500, net_income: 483500 }
+  - input: { gross_income: 3000000 }
+    expected: { withholding_tax: 99000, net_income: 2901000 }
+  - input: { gross_income: 100000 }
+    expected: { withholding_tax: 3300, net_income: 96700 }
+  - input: { gross_income: 10000000 }
+    expected: { withholding_tax: 330000, net_income: 9670000 }

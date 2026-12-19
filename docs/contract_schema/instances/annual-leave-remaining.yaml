@@ -1,0 +1,15 @@
+slug: annual-leave-remaining
+output_fields:
+  - total_days
+  - remaining_days
+test_cases:
+  - input: { months_of_service: 6, used_days: 3 }
+    expected: { total_days: 6, remaining_days: 3 }
+  - input: { months_of_service: 12, used_days: 5 }
+    expected: { total_days: 15, remaining_days: 10 }
+  - input: { months_of_service: 24, used_days: 10 }
+    expected: { total_days: 15, remaining_days: 5 }
+  - input: { months_of_service: 36, used_days: 15 }
+    expected: { total_days: 16, remaining_days: 1 }
+  - input: { months_of_service: 11, used_days: 2 }
+    expected: { total_days: 11, remaining_days: 9 }
