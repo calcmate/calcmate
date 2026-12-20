@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """Contract parity-schema lint.
 
-Reject contract files missing test_cases, tolerance, or gt_independence so
-parity discovery cannot silently skip them.
+Reject contract files missing test_cases, tolerance, or gt_independence, and
+require non-empty gt_source evidence with gt_independence=VERIFIED.
 """
 import argparse
 from pathlib import Path
@@ -36,6 +36,18 @@ def has_explicit_exemption(data):
     return isinstance(reason, str) and reason.strip() != ""
 
 
+def contract_problems(data):
+    problems = missing_fields(data)
+    if not isinstance(data, dict):
+        return problems
+    source = data.get("gt_source")
+    if not isinstance(source, str) or not source.strip():
+        problems.append("gt_source")
+    if "gt_independence" not in problems and data.get("gt_independence") != "VERIFIED":
+        problems.append(f"gt_independence={data.get('gt_independence')}")
+    return problems
+
+
 def lint_contracts(contract_dir=CONTRACT_DIR):
     errors = {}
     checked = 0
@@ -46,9 +58,9 @@ def lint_contracts(contract_dir=CONTRACT_DIR):
             errors[path.name] = [f"invalid YAML: {exc}"]
             continue
         checked += 1
-        missing = missing_fields(data)
-        if missing and not has_explicit_exemption(data):
-            errors[path.name] = missing
+        problems = contract_problems(data)
+        if problems and not has_explicit_exemption(data):
+            errors[path.name] = problems
     return errors, checked
 
 
