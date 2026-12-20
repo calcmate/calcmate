@@ -467,7 +467,7 @@ flowchart TD
 | AP-2.2 | military 생성 경로 수정 | CODE·GIT | DONE | freebuff (ap-2.2-military-qa) | | 2026-12-20 | script.js 분리 + canonical/GA/meta head 추가; 테스트 51 pass |
 | AP-2.3 | QA 구조 검사 보강 | CODE·GIT | DONE | freebuff (ap-2.2-military-qa) | | 2026-12-20 | Step 11-15 구조 검사 추가; 신규 military PASS, 구버전 FAIL |
 | AP-2.4 | jeonse·military 독립 검증 | DATA·CODE·GIT | DONE | freebuff (ap-2.2-military-qa) | | 2026-12-20 | 계약 test_cases 5건씩 추가, verify 함수 추가, 비수치 정확 일치 규칙 적용; verify 78/78, engine_parity 2 slug MATCH |
-| AP-2.5 | UNDETERMINED 통과 정책 보완 | CODE·GIT | BLOCKED | | | 2026-12-20 | AP-2.4 선행 |
+| AP-2.5 | UNDETERMINED 통과 정책 보완 | CODE·GIT | DONE | freebuff (ap-2.2-military-qa) | | 2026-12-20 | build 허용 유지, promote_to_ready/deploy_calculator에서 UNDETERMINED 차단; 환경 사유는 HOLD 유지; 관련 테스트 2건 추가 |
 | AP-2.6 | 15개 재빌드 검증과 반영 | GIT | BLOCKED | | | 2026-12-20 | AP-2.1·2.3·2.5 선행 |
 | AP-3.1 | 공식 자료 수집 자동화 | CODE·ENV·EXT·GIT | BLOCKED | | | 2026-12-20 | AP-1.5, Open API 신청 상태 확인 |
 | AP-3.2 | 자료 분석 자동화 | CODE·EXT | BLOCKED | | | 2026-12-20 | AP-3.1 선행 |

@@ -347,3 +347,54 @@ def test_calculators_has_exactly_formula_promote_checklist_and_generate_write_ro
         ("/api/calculators/{slug}/review/unapprove", "POST"),
         ("/api/calculators/{slug}/status", "POST"),  # C-TEST-CONTRACT-FIX-02: 이관 추가분
     ]
+
+
+# ══════════════════════════════════════════════════════════════════════════
+# AP-2.5 UNDETERMINED 엔진 패리티 승격 차단
+# ══════════════════════════════════════════════════════════════════════════
+
+def test_promote_blocked_when_engine_parity_undetermined(fake_registry, monkeypatch):
+    _block_external_http(monkeypatch)
+    # 패리티 검증이 UNDETERMINED를 반환하도록 고정한다.
+    monkeypatch.setattr("modules.config_loader.load_config", lambda: {})
+    monkeypatch.setattr("modules.site_snapshot.read_site_snapshot",
+                        lambda cfg, calc: {"script.js": "x"})
+    monkeypatch.setattr("modules.engine_parity.run_engine_parity_advisory",
+                        lambda slug, js: {"status": "UNDETERMINED", "reason": "NO_GT_REGISTERED",
+                                          "blocking": False})
+    class _FakeRepo:
+        def get_by_slug(self, slug):
+            return {"slug": slug}
+    monkeypatch.setattr("repositories.calculator_repository.CalculatorRepository",
+                        lambda adapter: _FakeRepo())
+    monkeypatch.setattr("adapters.db.factory.get_calculator_storage_adapter",
+                        lambda cfg: object())
+
+    r = _client().post("/api/calculators/test-calculator/promote",
+                       headers=_auth(ADMIN_TOKEN))
+    assert r.status_code == 400
+    assert "UNDETERMINED" in r.json()["detail"]
+    assert _read_status(fake_registry, "test-calculator") == "HOLD"
+
+
+def test_promote_blocked_when_engine_parity_environment_undetermined(fake_registry, monkeypatch):
+    _block_external_http(monkeypatch)
+    monkeypatch.setattr("modules.config_loader.load_config", lambda: {})
+    monkeypatch.setattr("modules.site_snapshot.read_site_snapshot",
+                        lambda cfg, calc: {"script.js": "x"})
+    monkeypatch.setattr("modules.engine_parity.run_engine_parity_advisory",
+                        lambda slug, js: {"status": "UNDETERMINED", "reason": "NODE_UNAVAILABLE",
+                                          "blocking": False})
+    class _FakeRepo:
+        def get_by_slug(self, slug):
+            return {"slug": slug}
+    monkeypatch.setattr("repositories.calculator_repository.CalculatorRepository",
+                        lambda adapter: _FakeRepo())
+    monkeypatch.setattr("adapters.db.factory.get_calculator_storage_adapter",
+                        lambda cfg: object())
+
+    r = _client().post("/api/calculators/test-calculator/promote",
+                       headers=_auth(ADMIN_TOKEN))
+    assert r.status_code == 400
+    assert "HOLD" in r.json()["detail"] or "환경" in r.json()["detail"]
+    assert _read_status(fake_registry, "test-calculator") == "HOLD"
