@@ -1098,6 +1098,23 @@ def deploy_calculator(slug: str) -> dict:
             "build_result": build_result, "published_url": None,
         }
 
+    # AP-2.5: UNDETERMINED 엔진 패리티(GT 미등록 또는 환경 문제)는 배포를 차단한다.
+    _parity = build_result.get("engine_parity") if isinstance(build_result, dict) else None
+    if isinstance(_parity, dict) and _parity.get("status") == "UNDETERMINED":
+        _reason = _parity.get("reason") or ""
+        _env_reasons = {"NODE_UNAVAILABLE", "NODE_TIMEOUT", "NODE_NONZERO_EXIT",
+                        "RESULT_MARKER_MISSING", "RESULT_PARSE_ERROR",
+                        "RESULT_COUNT_MISMATCH", "PARITY_INTERNAL_ERROR"}
+        if _reason in _env_reasons:
+            _blocked = (f"🔒 HOLD 유지 — 환경 문제로 엔진 패리티를 검증할 수 없습니다 ({_reason}).")
+        else:
+            _blocked = (f"🔒 엔진 패리티 UNDETERMINED — GT/검증이 완료되지 않아 배포할 수 없습니다 ({_reason}).")
+        return {
+            "ok": False, "slug": slug, "stage": "parity",
+            "blocked_reason": _blocked,
+            "build_result": build_result, "published_url": None,
+        }
+
     # Human Review Approval — 클라이언트가 보내는 값을 신뢰하지 않고, 서버가 기억하는
     # 승인이 "방금 확정한 이 스냅샷"과 정확히 일치하는지 재확인한다.
     files_for_review = read_site_snapshot(cfg, calc)

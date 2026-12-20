@@ -451,6 +451,34 @@ def promote_to_ready(slug: str, current_formula=_FORMULA_NOT_PROVIDED,
     except Exception:
         pass
 
+    # AP-2.5: UNDETERMINED 엔진 패리티(GT 미등록 또는 환경 문제)는 READY 승격을 차단한다.
+    # 환경 문제(node 누락 등)는 HOLD 상태를 유지한다.
+    try:
+        from modules.config_loader import load_config
+        from modules.site_snapshot import read_site_snapshot
+        from modules.engine_parity import run_engine_parity_advisory
+        from repositories.calculator_repository import CalculatorRepository
+        from adapters.db.factory import get_calculator_storage_adapter
+        _cfg = load_config()
+        _calc = CalculatorRepository(get_calculator_storage_adapter(_cfg)).get_by_slug(slug)
+        if _calc:
+            _files = read_site_snapshot(_cfg, _calc)
+            _js = _files.get("script.js", "")
+            if _js:
+                _parity = run_engine_parity_advisory(slug, _js)
+                if isinstance(_parity, dict) and _parity.get("status") == "UNDETERMINED":
+                    _reason = _parity.get("reason") or ""
+                    _env_reasons = {"NODE_UNAVAILABLE", "NODE_TIMEOUT", "NODE_NONZERO_EXIT",
+                                    "RESULT_MARKER_MISSING", "RESULT_PARSE_ERROR",
+                                    "RESULT_COUNT_MISMATCH", "PARITY_INTERNAL_ERROR"}
+                    if _reason in _env_reasons:
+                        return False, (f"🔒 HOLD 유지 — 환경 문제로 엔진 패리티를 검증할 수 없습니다 "
+                                       f"({_reason}).")
+                    return False, (f"🔒 엔진 패리티 UNDETERMINED — GT/검증이 완료되지 않아 READY로 "
+                                   f"승격할 수 없습니다 ({_reason}).")
+    except Exception:
+        pass
+
     # 법률 분류가 명시된 엔트리만 검사(필드가 없는 기존 엔트리는 기존 동작 그대로).
     # 체크리스트(기술 QA) 통과 후: REVIEW·REQUIRED+유효 legal_refs 없음 → 승격 차단.
     if "legal_requirement" in entry:

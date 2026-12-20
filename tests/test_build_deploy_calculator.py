@@ -118,6 +118,12 @@ def _patch_common(monkeypatch, v3_entry, *, needs_human_legal=False,
     # CQ-09 Build 스냅샷 선행조건 — 이 파일은 배포 게이트를 검증하므로 통과 상태로 둔다
     # (CQ-09 차단 자체는 tests/test_cq09_block_policy.py가 검증한다).
     monkeypatch.setattr("modules.app_factory._has_successful_build", lambda slug: True)
+    # AP-2.5: 엔진 패리티 UNDETERMINED가 배포를 차단하므로, 기존 게이트 테스트는
+    # 패리티 PASS 상태로 고정한다(UNDETERMINED 차단 자체는 별도 테스트가 검증).
+    monkeypatch.setattr(
+        "modules.engine_parity.run_engine_parity_advisory",
+        lambda slug, js: {"status": "MATCH", "reason": None, "blocking": False},
+    )
 
     monkeypatch.setattr(
         "modules.registry_loader.load_registry",
