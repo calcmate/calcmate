@@ -16,3 +16,9 @@ test_cases:
     expected: { annual_leave_allowance: 80000 }
   - input: { daily_wage: 150000, unused_days: 15 }
     expected: { annual_leave_allowance: 2250000 }
+
+tolerance: 0.0
+tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
+gt_independence: VERIFIED
+expected_case_count: 5
+gt_source: "docs/contract_schema/instances/annual-leave-allowance.yaml test_cases 5건 — 재산출(Python; 근로기준법 제60조 제5항, MOEL 1350)"

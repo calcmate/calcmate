@@ -61,3 +61,9 @@ test_cases:
     progress_pct: 28
 test_cases_status: generated
 desc: 입영일과 군별을 선택하면 예상 전역일을 계산합니다.
+
+tolerance: 0.0
+tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
+gt_independence: VERIFIED
+expected_case_count: 5
+gt_source: "docs/contract_schema/instances/military-discharge-date.yaml test_cases 5건 — 재산출(Python; 민법 제160조, 병역법)"

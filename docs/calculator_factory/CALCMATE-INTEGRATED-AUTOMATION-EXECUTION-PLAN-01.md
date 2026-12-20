@@ -473,7 +473,7 @@ flowchart TD
 | AP-3.2 | 자료 분석 자동화 | CODE·EXT | BLOCKED | | | 2026-12-20 | AP-3.1 선행 |
 | AP-3.3 | 계산 유형 라이브러리 | CODE | BLOCKED | | | 2026-12-20 | 2단계 완료 선행 |
 | AP-3.4 | 독립 검증값 자동 생성 | CODE·DATA | BLOCKED | | | 2026-12-20 | AP-3.2·3.3 선행 |
-| AP-3.5 | 계약 기반 패리티 자동 등록 | CODE | BLOCKED | | | 2026-12-20 | AP-2.4 선행 |
+| AP-3.5 | 계약 기반 패리티 자동 등록 | CODE | DONE | freebuff (ap-2.2-military-qa) | | 2026-12-20 | _PARITY_TARGETS 수동 dict 제거, 계약 파일에서 자동 발견 (15개), tolerance/gt_independence/expected_case_count/gt_source 계약으로 이동, drift 3자 일치 유지 |
 | AP-3.6 | AI 호출·대체 경로 검증 | EXT | BLOCKED | | | 2026-12-20 | AP-1.5 선행 |
 | AP-3.7 | 생산 오케스트레이터·실패 복구 | CODE | BLOCKED | | | 2026-12-20 | AP-3.4·3.5·3.6 선행 |
 | AP-3.8 | 근거 추적 체인 | CODE (+DATA) | BLOCKED | | | 2026-12-20 | AP-3.7 선행, 기준선은 D5 HOLD |

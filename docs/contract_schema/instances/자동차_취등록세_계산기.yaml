@@ -18,3 +18,9 @@ test_cases:
     expected: { standard_acquisition_tax: 0, exemption_amount: 0, acquisition_tax: 0 }
   - input: { car_price: 40000000, car_type: 5, eco_type: 2 }
     expected: { standard_acquisition_tax: 800000, exemption_amount: 800000, acquisition_tax: 0 }
+
+tolerance: 0.0
+tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
+gt_independence: VERIFIED
+expected_case_count: 5
+gt_source: "docs/contract_schema/instances/자동차_취등록세_계산기.yaml test_cases 5건 — 재산출(Python; 지방세법 제12조)"
