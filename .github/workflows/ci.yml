@@ -85,6 +85,8 @@ jobs:
       env:
         PYTHONPATH: .
       run: "python -m pytest \\\n  tests/test_e2_np_contribution_calc.py \\\n  tests/test_e2_np_manual_gazette_record.py \\\n  tests/test_e2_np_rate_lookup.py \\\n  tests/test_e2_np_snapshot.py \\\n  -q --tb=short -rs"
+    - name: Lint Contract Parity Schema
+      run: python scripts/lint_contract_schema.py
     - name: Run Independent Engine Parity Verification (13 calculators x 5 cases)
       env:
         PYTHONPATH: .
