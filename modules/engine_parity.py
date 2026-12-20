@@ -315,6 +315,13 @@ def evaluate_engine_parity(slug, js_text, *, targets=None, contract_dir=None, gt
         return _report(slug, UNDETERMINED, reason, detail, js_text, gt, tolerance, cases, uncovered)
 
     uncovered = []
+    source = gt.get("source")
+    if not isinstance(source, str) or not source.strip():
+        return undetermined("GT_SOURCE_MISSING", "GT 출처(gt_source) 증거가 없음")
+    independence = gt.get("independence")
+    if independence != "VERIFIED":
+        return undetermined("GT_INDEPENDENCE_UNVERIFIED",
+                            f"GT 독립성 {independence!r} — VERIFIED가 아님")
     if gt_cases is None:
         contract, problem = _load_contract(Path(contract_dir or CONTRACT_DIR) / str(target.get("contract", "")))
         if problem:
