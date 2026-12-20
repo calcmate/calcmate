@@ -94,7 +94,7 @@ jobs:
     - name: Run Engine Parity Verification Unit Tests
       env:
         PYTHONPATH: .
-      run: python -m pytest tests/test_verify_engine_parity_gt.py tests/test_engine_parity_advisory.py -q --tb=short
+      run: python -m pytest tests/test_verify_engine_parity_gt.py tests/test_engine_parity_advisory.py tests/test_js_engine_expected_parity.py -q --tb=short
     - name: Byte-identical _site freeze guard (PR gate)
       if: ${{ !cancelled() }}
       run: python scripts/deploy_freeze_guard.py check --baseline .github/deploy_freeze_baseline.json
