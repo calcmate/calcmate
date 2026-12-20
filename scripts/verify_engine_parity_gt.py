@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""Engine parity GT 독립 검증 — Contract test_cases expected 값을
-공식 출처 기반 Python 독립 계산으로 다시 계산해 비교한다. JS transcript를 쓰지 않는다.
+"""Contract test_cases expected 값을 공식 출처 기반 Python 독립 계산으로
+다시 계산해 비교한다. JS transcript를 쓰지 않는다.
 
 사용법: PYTHONPATH=. python scripts/verify_engine_parity_gt.py
 """
@@ -36,7 +36,7 @@ def _clamp(v, lo, hi):
     return min(max(v, lo), hi)
 
 
-# ── 1. BMI ────────────────────────────────────────────────────────────────────
+# ── BMI ────────────────────────────────────────────────────────────────────
 def verify_bmi():
     out = []
     for tc in _load("bmi-calculator"):
@@ -48,7 +48,7 @@ def verify_bmi():
     return out
 
 
-# ── 2. 부동산 중개보수 (공인중개사법 시행규칙 제20조 별표1) ─────────────────────
+# ── 부동산 중개보수 (공인중개사법 시행규칙 제20조 별표1) ─────────────────────
 def _real_estate_rate(deal_type, amount):
     if deal_type == 1:  # 매매·교환
         if amount < 50_000_000:
@@ -87,7 +87,7 @@ def verify_real_estate():
     return out
 
 
-# ── 3. 대출 상환 (원리금균등) ──────────────────────────────────────────────────
+# ── 대출 상환 (원리금균등) ──────────────────────────────────────────────────
 def verify_loan():
     out = []
     for tc in _load("loan-repayment-calculator"):
@@ -102,7 +102,7 @@ def verify_loan():
     return out
 
 
-# ── 4. 4대보험 ────────────────────────────────────────────────────────────────
+# ── 4대보험 ────────────────────────────────────────────────────────────────
 def verify_four_insurances():
     out = []
     for tc in _load("four-insurances"):
@@ -121,7 +121,7 @@ def verify_four_insurances():
     return out
 
 
-# ── 5. 퇴직금 ─────────────────────────────────────────────────────────────────
+# ── 퇴직금 ─────────────────────────────────────────────────────────────────
 def verify_severance():
     from datetime import date
     out = []
@@ -142,7 +142,7 @@ def verify_severance():
     return out
 
 
-# ── 6. 실업급여 (고용보험법 제40조·제46조·별표1) ───────────────────────────────
+# ── 실업급여 (고용보험법 제40조·제46조·별표1) ───────────────────────────────
 _UB_UNDER50 = [(0, 12, 120), (12, 36, 150), (36, 60, 180), (60, 120, 210), (120, None, 240)]
 _UB_AGE50 = [(0, 12, 120), (12, 36, 180), (36, 60, 210), (60, 120, 240), (120, None, 270)]
 
@@ -166,7 +166,7 @@ def verify_unemployment():
     return out
 
 
-# ── 7. 연차수당 ───────────────────────────────────────────────────────────────
+# ── 연차수당 ───────────────────────────────────────────────────────────────
 def verify_annual_leave_allowance():
     out = []
     for tc in _load("annual-leave-allowance"):
@@ -176,7 +176,7 @@ def verify_annual_leave_allowance():
     return out
 
 
-# ── 8. 연차 잔여일 (근로기준법 제60조) ────────────────────────────────────────
+# ── 연차 잔여일 (근로기준법 제60조) ────────────────────────────────────────
 def verify_annual_leave_remaining():
     out = []
     for tc in _load("annual-leave-remaining"):
@@ -192,7 +192,7 @@ def verify_annual_leave_remaining():
     return out
 
 
-# ── 9. 프리랜서 3.3% 원천징수 ─────────────────────────────────────────────────
+# ── 프리랜서 3.3% 원천징수 ─────────────────────────────────────────────────
 def verify_freelancer():
     out = []
     for tc in _load("freelancer-tax-3p3"):
@@ -206,7 +206,7 @@ def verify_freelancer():
     return out
 
 
-# ── 10. 주휴수당 (근로기준법 제55조) ──────────────────────────────────────────
+# ── 주휴수당 (근로기준법 제55조) ──────────────────────────────────────────
 def verify_weekly_holiday():
     out = []
     for tc in _load("weekly-holiday-allowance"):
@@ -222,7 +222,7 @@ def verify_weekly_holiday():
     return out
 
 
-# ── 11. 연말정산 환급액 (소득세법 제47·50·51조의3·52·55·59·137조) ─────────────
+# ── 연말정산 환급액 (소득세법 제47·50·51조의3·52·55·59·137조) ─────────────
 def _labor_deduction(s):
     if s <= 5_000_000:
         d = s * Decimal("0.7")
@@ -296,7 +296,7 @@ def verify_year_end():
     return out
 
 
-# ── 12. 육아휴직 급여 (고용보험법 시행령 제95조·제95조의3) ─────────────────────
+# ── 육아휴직 급여 (고용보험법 시행령 제95조·제95조의3) ─────────────────────
 _PL_CEILINGS = [2_500_000, 2_500_000, 3_000_000, 3_500_000, 4_000_000, 4_500_000]
 
 
@@ -326,7 +326,7 @@ def verify_parental_leave():
     return out
 
 
-# ── 13. 자동차 취등록세 (지방세법 제12조·제17조, 지방세특례제한법 제66조의4·67·180) ──
+# ── 자동차 취등록세 (지방세법 제12조·제17조, 지방세특례제한법 제66조의4·67·180) ──
 _CAR_RATES = {1: "0.07", 2: "0.04", 3: "0.04", 4: "0.05", 5: "0.02"}
 
 
