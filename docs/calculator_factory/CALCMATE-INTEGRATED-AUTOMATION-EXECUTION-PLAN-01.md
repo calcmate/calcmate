@@ -466,7 +466,7 @@ flowchart TD
 | AP-2.1 | DB 정본화 | DATA | DONE | freebuff | docs/calculator_factory/AP-2.1_DB_정본화_결과.md | 2026-12-20 | 메타데이터 3건 + 빈 본문 3건 역반영 완료 |
 | AP-2.2 | military 생성 경로 수정 | CODE·GIT | DONE | freebuff (ap-2.2-military-qa) | | 2026-12-20 | script.js 분리 + canonical/GA/meta head 추가; 테스트 51 pass |
 | AP-2.3 | QA 구조 검사 보강 | CODE·GIT | DONE | freebuff (ap-2.2-military-qa) | | 2026-12-20 | Step 11-15 구조 검사 추가; 신규 military PASS, 구버전 FAIL |
-| AP-2.4 | jeonse·military 독립 검증 | DATA·CODE·GIT | TODO | | | 2026-12-20 | 비수치 비교 규칙 필요 |
+| AP-2.4 | jeonse·military 독립 검증 | DATA·CODE·GIT | DONE | freebuff (ap-2.2-military-qa) | | 2026-12-20 | 계약 test_cases 5건씩 추가, verify 함수 추가, 비수치 정확 일치 규칙 적용; verify 78/78, engine_parity 2 slug MATCH |
 | AP-2.5 | UNDETERMINED 통과 정책 보완 | CODE·GIT | BLOCKED | | | 2026-12-20 | AP-2.4 선행 |
 | AP-2.6 | 15개 재빌드 검증과 반영 | GIT | BLOCKED | | | 2026-12-20 | AP-2.1·2.3·2.5 선행 |
 | AP-3.1 | 공식 자료 수집 자동화 | CODE·ENV·EXT·GIT | BLOCKED | | | 2026-12-20 | AP-1.5, Open API 신청 상태 확인 |
