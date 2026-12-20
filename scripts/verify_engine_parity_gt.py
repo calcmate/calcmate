@@ -375,18 +375,17 @@ def verify_jeonse():
     out = []
     for tc in _load("jeonse-vs-monthly"):
         inp = tc["input"]
-        jd = Decimal(str(inp["jeonse_deposit"]))
-        wd = Decimal(str(inp["wolse_deposit"]))
-        wa = Decimal(str(inp["wolse_amount"]))
-        rate = Decimal(str(inp["rate"]))
+        jd = float(inp["jeonse_deposit"])
+        wd = float(inp["wolse_deposit"])
+        wa = float(inp["wolse_amount"])
+        rate = float(inp["rate"])
         if rate <= 0:
             got = None
         else:
-            jd_f = float(jd); wd_f = float(wd); wa_f = float(wa); rate_f = float(rate)
             got = {
-                "jeonse_opp_cost": (jd_f - wd_f) * rate_f / 100.0 / 12.0,
-                "wolse_to_jeonse_equiv": wd_f + wa_f * 1200.0 / rate_f,
-                "monthly_savings": wa_f - (jd_f - wd_f) * rate_f / 100.0 / 12.0,
+                "jeonse_opp_cost": (jd - wd) * rate / 100.0 / 12.0,
+                "wolse_to_jeonse_equiv": wd + wa * 1200.0 / rate,
+                "monthly_savings": wa - (jd - wd) * rate / 100.0 / 12.0,
             }
         exp = tc["expected"]
         out.append((tc, got, exp, got == exp))
