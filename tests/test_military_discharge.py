@@ -182,9 +182,9 @@ def test_military_html_inline_script_equals_script_js():
     assert inline == js, "HTML 인라인 스크립트와 script.js가 일치하지 않음"
 
 
-def test_build_tier2b_app_html_inline_equals_js():
-    """_build_tier2b_app이 생성한 HTML 인라인 스크립트가 js 필드와 동일해야 한다."""
-    from modules.app_factory import _build_tier2b_app, _extract_military_inline_script
+def test_build_tier2b_app_html_references_script_js():
+    """_build_tier2b_app이 생성한 HTML은 script.js를 참조하고 js 필드와 원천 파일이 동일해야 한다."""
+    from modules.app_factory import _build_tier2b_app, _MILITARY_DISCHARGE_JS_FILE
 
     contract = {
         "name": "군인 전역일 계산기",
@@ -194,9 +194,8 @@ def test_build_tier2b_app_html_inline_equals_js():
         "tier": "Tier2-B",
     }
     app = _build_tier2b_app(contract)
-    inline = _extract_military_inline_script(app["html"])
-    assert inline is not None
-    assert inline == app["js"]
+    assert 'src="script.js"' in app["html"]
+    assert app["js"] == _MILITARY_DISCHARGE_JS_FILE.read_text(encoding="utf-8")
 
 
 # ─── 7. Node JS 결과 패리티 (실제 JS 실행 vs Python 레퍼런스) ────────────────────
@@ -316,8 +315,7 @@ def test_military_js_single_source_file():
         "tier": "Tier2-B",
     })
     assert app["js"] == file_text
-    inline = _extract_military_inline_script(app["html"])
-    assert inline == file_text
+    assert 'src="script.js"' in app["html"]
 
 
 def test_military_site_reads_single_source_file():
@@ -446,7 +444,8 @@ def test_generate_tier2b_reads_source_js_without_writing_db(tmp_path):
 
     out = AG._generate_tier2b({"slug": "military-discharge-date", "template_id": tpl_id}, cfg)
     assert out["index.html"] == build_military_discharge_html()
-    assert out["script.js"] == ""          # 기존 Tier2-B 계약 유지
+    from modules.app_factory import _load_military_discharge_js
+    assert out["script.js"] == _load_military_discharge_js()
     assert "원천 JS" in out["_formula_msg"]
     assert tpl_repo.get_by_id(tpl_id)["html_template"] == "<html>stale</html>"
 

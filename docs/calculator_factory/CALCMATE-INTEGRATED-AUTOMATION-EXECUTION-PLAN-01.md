@@ -464,8 +464,8 @@ flowchart TD
 | AP-1.4 | 기준 데이터 v2·v3·엔진 매핑표 | RO·DOC | DONE | freebuff | docs/calculator_factory/AP-1.4_기준데이터_v2_v3_엔진_매핑표.md | 2026-12-20 | 15 slugs × 3 소스 매핑; 충돌 17건, 누락 3건(bmi/jeonse/loan) 기록 |
 | AP-1.5 | 외부 의존성 실호출 점검 계획 | RO·DOC | DONE | freebuff | docs/calculator_factory/AP-1.5_외부의존성_실호출_점검계획.md | 2026-12-20 | 11개 서비스 최소 호출 목록·비용·노출 범위 기록; 실호출 없음 |
 | AP-2.1 | DB 정본화 | DATA | DONE | freebuff | docs/calculator_factory/AP-2.1_DB_정본화_결과.md | 2026-12-20 | 메타데이터 3건 + 빈 본문 3건 역반영 완료 |
-| AP-2.2 | military 생성 경로 수정 | CODE·GIT | TODO | | | 2026-12-20 | AP-2.3과 한 PR 권장 |
-| AP-2.3 | QA 구조 검사 보강 | CODE·GIT | TODO | | | 2026-12-20 | |
+| AP-2.2 | military 생성 경로 수정 | CODE·GIT | DONE | freebuff (ap-2.2-military-qa) | | 2026-12-20 | script.js 분리 + canonical/GA/meta head 추가; 테스트 51 pass |
+| AP-2.3 | QA 구조 검사 보강 | CODE·GIT | DONE | freebuff (ap-2.2-military-qa) | | 2026-12-20 | Step 11-15 구조 검사 추가; 신규 military PASS, 구버전 FAIL |
 | AP-2.4 | jeonse·military 독립 검증 | DATA·CODE·GIT | TODO | | | 2026-12-20 | 비수치 비교 규칙 필요 |
 | AP-2.5 | UNDETERMINED 통과 정책 보완 | CODE·GIT | BLOCKED | | | 2026-12-20 | AP-2.4 선행 |
 | AP-2.6 | 15개 재빌드 검증과 반영 | GIT | BLOCKED | | | 2026-12-20 | AP-2.1·2.3·2.5 선행 |
