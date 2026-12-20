@@ -90,7 +90,8 @@ def test_cli_has_raw_assets_flag():
     """--raw-assets가 CLI에 노출되고 기존 옵션이 유지된다."""
     proc = subprocess.run(
         [sys.executable, "-m", "image_pipeline.pipeline", "--help"],
-        capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=BASE,
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
+        stdin=subprocess.DEVNULL, timeout=180, cwd=BASE,
     )
     assert proc.returncode == 0
     assert "--raw-assets" in proc.stdout

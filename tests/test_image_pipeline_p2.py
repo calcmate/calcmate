@@ -208,7 +208,8 @@ def test_provider_to_pipeline_connection(tmp_path, monkeypatch):
 def test_cli_has_generate_and_existing_flags():
     proc = subprocess.run(
         [sys.executable, "-m", "image_pipeline.pipeline", "--help"],
-        capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=BASE,
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
+        stdin=subprocess.DEVNULL, timeout=180, cwd=BASE,
     )
     assert proc.returncode == 0
     for flag in ("--keys", "--assets", "--out", "--raw-assets",

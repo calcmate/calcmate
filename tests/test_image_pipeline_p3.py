@@ -257,7 +257,8 @@ def test_real_content_request_e2e(tmp_path, monkeypatch):
 def test_content_connector_cli_help():
     proc = subprocess.run(
         [sys.executable, "-m", "image_pipeline.content_connector", "--help"],
-        capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=BASE,
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
+        stdin=subprocess.DEVNULL, timeout=180, cwd=BASE,
     )
     assert proc.returncode == 0
     for flag in ("--request", "--slug", "--out", "--assets", "--raw-assets",
