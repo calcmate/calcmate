@@ -13,8 +13,6 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 CONTRACT_DIR = ROOT / "docs" / "contract_schema" / "instances"
 REQUIRED = ("test_cases", "tolerance", "gt_independence")
-# Known contract outside the production JS parity scope.
-EXEMPT_SLUGS = frozenset({"irp-tax-credit-v2"})
 
 
 def missing_fields(data):
@@ -31,7 +29,7 @@ def missing_fields(data):
     return missing
 
 
-def lint_contracts(contract_dir=CONTRACT_DIR, exempt_slugs=EXEMPT_SLUGS):
+def lint_contracts(contract_dir=CONTRACT_DIR):
     errors = {}
     checked = 0
     for path in sorted(Path(contract_dir).glob("*.yaml")):
@@ -39,9 +37,6 @@ def lint_contracts(contract_dir=CONTRACT_DIR, exempt_slugs=EXEMPT_SLUGS):
             data = yaml.safe_load(path.read_text(encoding="utf-8"))
         except Exception as exc:  # noqa: BLE001
             errors[path.name] = [f"invalid YAML: {exc}"]
-            continue
-        slug = data.get("slug") if isinstance(data, dict) else None
-        if slug in exempt_slugs or path.stem in exempt_slugs:
             continue
         checked += 1
         missing = missing_fields(data)
