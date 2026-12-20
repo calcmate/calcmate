@@ -335,6 +335,8 @@ def _actual_value(result, field):
     if field not in out:
         return None, "FIELD_MISSING"
     v = out[field]
+    if isinstance(v, dict) and "__nonfinite__" in v:
+        return None, "NON_FINITE"
     if v is None:
         return None, "NULL_VALUE"
     return v, None
