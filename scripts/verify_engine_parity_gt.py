@@ -1,0 +1,394 @@
+#!/usr/bin/env python
+# -*- coding: utf-8 -*-
+"""Engine parity GT 독립 검증 — 13개 대상 계산기의 Contract test_cases expected 값을
+공식 출처 기반 Python 독립 계산으로 다시 계산해 비교한다. JS transcript를 쓰지 않는다.
+
+사용법: PYTHONPATH=. python scripts/verify_engine_parity_gt.py
+"""
+import sys
+from decimal import Decimal, ROUND_HALF_UP
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from modules.factory.ground_truth.independent_loan import calculate_independent_loan
+
+CONTRACT_DIR = ROOT / "docs" / "contract_schema" / "instances"
+
+
+def _load(slug):
+    data = yaml.safe_load((CONTRACT_DIR / f"{slug}.yaml").read_text(encoding="utf-8"))
+    return data["test_cases"]
+
+
+def _r(x, places="1"):
+    return Decimal(str(x)).quantize(Decimal(places), rounding=ROUND_HALF_UP)
+
+
+def _floor10(x):
+    return (Decimal(str(x)) // Decimal(10)) * Decimal(10)
+
+
+def _clamp(v, lo, hi):
+    return min(max(v, lo), hi)
+
+
+# ── 1. BMI ────────────────────────────────────────────────────────────────────
+def verify_bmi():
+    out = []
+    for tc in _load("bmi-calculator"):
+        h = Decimal(str(tc["input"]["height_cm"]))
+        w = Decimal(str(tc["input"]["weight_kg"]))
+        got = (w / ((h / Decimal(100)) ** 2)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        exp = Decimal(str(tc["expected"]["bmi"]))
+        out.append((tc, float(got), float(exp), got == exp))
+    return out
+
+
+# ── 2. 부동산 중개보수 (공인중개사법 시행규칙 제20조 별표1) ─────────────────────
+def _real_estate_rate(deal_type, amount):
+    if deal_type == 1:  # 매매·교환
+        if amount < 50_000_000:
+            return Decimal("0.006")
+        if amount < 200_000_000:
+            return Decimal("0.005")
+        if amount < 900_000_000:
+            return Decimal("0.004")
+        if amount < 1_200_000_000:
+            return Decimal("0.005")
+        if amount < 1_500_000_000:
+            return Decimal("0.006")
+        return Decimal("0.007")
+    if amount < 50_000_000:  # 임대차
+        return Decimal("0.005")
+    if amount < 100_000_000:
+        return Decimal("0.004")
+    if amount < 600_000_000:
+        return Decimal("0.003")
+    if amount < 1_200_000_000:
+        return Decimal("0.004")
+    if amount < 1_500_000_000:
+        return Decimal("0.005")
+    return Decimal("0.006")
+
+
+def verify_real_estate():
+    out = []
+    for tc in _load("real-estate-brokerage-fee"):
+        dt = tc["input"]["deal_type"]
+        amt = Decimal(str(tc["input"]["deal_amount"]))
+        rate = _real_estate_rate(dt, int(amt))
+        got = (amt * rate).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+        exp = Decimal(str(tc["expected"]["brokerage_fee"]))
+        out.append((tc, int(got), int(exp), got == exp))
+    return out
+
+
+# ── 3. 대출 상환 (원리금균등) ──────────────────────────────────────────────────
+def verify_loan():
+    out = []
+    for tc in _load("loan-repayment-calculator"):
+        inp = tc["input"]
+        n = int(inp["term_years"] * 12)
+        indep = calculate_independent_loan(inp["principal"], inp["annual_rate"], n, "0.0000000001")
+        exp = tc["expected"]
+        ok = (abs(indep.monthly_payment - exp["monthly_payment"]) < 1e-3
+              and abs(indep.total_payment - exp["total_payment"]) < 1e-3
+              and abs(indep.total_interest - exp["total_interest"]) < 1e-3)
+        out.append((tc, indep, exp, ok))
+    return out
+
+
+# ── 4. 4대보험 ────────────────────────────────────────────────────────────────
+def verify_four_insurances():
+    out = []
+    for tc in _load("four-insurances"):
+        salary = Decimal(str(tc["input"]["monthly_salary"]))
+        np_base = _clamp((salary // Decimal(1000)) * Decimal(1000), Decimal(410000), Decimal(6590000))
+        np = _floor10(np_base * Decimal("0.0475"))
+        hi_raw = _floor10(salary * Decimal("0.03595"))
+        hi = _clamp(hi_raw, Decimal(10080), Decimal(4591740))
+        ltc = _floor10(hi * Decimal("0.1314"))
+        ei = _floor10(salary * Decimal("0.009"))
+        got = {"national_pension": int(np), "health_insurance": int(hi),
+               "long_term_care": int(ltc), "employment_insurance": int(ei),
+               "total": int(np + hi + ltc + ei)}
+        exp = tc["expected"]
+        out.append((tc, got, exp, got == exp))
+    return out
+
+
+# ── 5. 퇴직금 ─────────────────────────────────────────────────────────────────
+def verify_severance():
+    from datetime import date
+    out = []
+    for tc in _load("severance-pay"):
+        s = date.fromisoformat(tc["input"]["start_date"])
+        e = date.fromisoformat(tc["input"]["end_date"])
+        days = (e - s).days
+        try:
+            one_year = date(s.year + 1, s.month, s.day)
+        except ValueError:  # 2/29 입사 → 그 달 말일 만료
+            one_year = date(s.year + 1, 3, 1)
+        if e < one_year:
+            got = 0.0
+        else:
+            got = float(Decimal(str(tc["input"]["avg_monthly_wage"])) * Decimal(days) / Decimal(365))
+        exp = float(tc["expected"]["severance_pay"])
+        out.append((tc, got, exp, abs(got - exp) < 1e-6))
+    return out
+
+
+# ── 6. 실업급여 (고용보험법 제40조·제46조·별표1) ───────────────────────────────
+_UB_UNDER50 = [(0, 12, 120), (12, 36, 150), (36, 60, 180), (60, 120, 210), (120, None, 240)]
+_UB_AGE50 = [(0, 12, 120), (12, 36, 180), (36, 60, 210), (60, 120, 240), (120, None, 270)]
+
+
+def verify_unemployment():
+    out = []
+    for tc in _load("unemployment-benefit"):
+        inp = tc["input"]
+        if inp["employment_months"] < 6:
+            got = {"daily_benefit": 0, "benefit_days": 0, "total_benefit": 0}
+        else:
+            raw = Decimal(str(inp["avg_daily_wage"])) * Decimal("0.6")
+            daily = max(min(raw, Decimal(68100)), Decimal(66048))
+            table = _UB_AGE50 if (inp["age"] >= 50 or inp["is_disabled"] >= 1) else _UB_UNDER50
+            days = table[-1][2]
+            for lo, hi, d in table:
+                if inp["employment_months"] >= lo and (hi is None or inp["employment_months"] < hi):
+                    days = d
+                    break
+            got = {"daily_benefit": int(daily), "benefit_days": days,
+                   "total_benefit": int(daily * days)}
+        exp = tc["expected"]
+        out.append((tc, got, exp, got == exp))
+    return out
+
+
+# ── 7. 연차수당 ───────────────────────────────────────────────────────────────
+def verify_annual_leave_allowance():
+    out = []
+    for tc in _load("annual-leave-allowance"):
+        got = tc["input"]["daily_wage"] * tc["input"]["unused_days"]
+        exp = tc["expected"]["annual_leave_allowance"]
+        out.append((tc, got, exp, got == exp))
+    return out
+
+
+# ── 8. 연차 잔여일 (근로기준법 제60조) ────────────────────────────────────────
+def verify_annual_leave_remaining():
+    out = []
+    for tc in _load("annual-leave-remaining"):
+        months = int(tc["input"]["months_of_service"])
+        if months < 12:
+            total = min(months, 11)
+        else:
+            years = months // 12
+            total = 15 + min(max(0, (years - 1) // 2), 10)
+        got = {"total_days": total, "remaining_days": total - tc["input"]["used_days"]}
+        exp = tc["expected"]
+        out.append((tc, got, exp, got == exp))
+    return out
+
+
+# ── 9. 프리랜서 3.3% 원천징수 ─────────────────────────────────────────────────
+def verify_freelancer():
+    out = []
+    for tc in _load("freelancer-tax-3p3"):
+        gross = Decimal(str(tc["input"]["gross_income"]))
+        income_tax = _floor10(gross * Decimal("0.03"))
+        local_tax = _floor10(income_tax * Decimal("0.10"))
+        withholding = income_tax + local_tax
+        got = {"withholding_tax": int(withholding), "net_income": int(gross - withholding)}
+        exp = tc["expected"]
+        out.append((tc, got, exp, got == exp))
+    return out
+
+
+# ── 10. 주휴수당 (근로기준법 제55조) ──────────────────────────────────────────
+def verify_weekly_holiday():
+    out = []
+    for tc in _load("weekly-holiday-allowance"):
+        inp = tc["input"]
+        eff = Decimal(str(inp["four_week_hours"])) / 4 if inp["four_week_hours"] > 0 else Decimal(str(inp["weekly_hours"]))
+        if eff < 15:
+            got = 0
+        else:
+            applied = min(eff, Decimal(40))
+            got = Decimal(str(inp["hourly_wage"])) * (applied / 40) * 8
+            got = int(got) if got == int(got) else float(got)
+        exp = tc["expected"]["weekly_holiday_pay"]
+        out.append((tc, got, exp, got == exp))
+    return out
+
+
+# ── 11. 연말정산 환급액 (소득세법 제47·50·51조의3·52·55·59·137조) ─────────────
+def _labor_deduction(s):
+    if s <= 5_000_000:
+        d = s * Decimal("0.7")
+    elif s <= 15_000_000:
+        d = Decimal(3_500_000) + (s - 5_000_000) * Decimal("0.4")
+    elif s <= 45_000_000:
+        d = Decimal(7_500_000) + (s - 15_000_000) * Decimal("0.15")
+    elif s <= 100_000_000:
+        d = Decimal(12_000_000) + (s - 45_000_000) * Decimal("0.05")
+    else:
+        d = Decimal(14_750_000) + (s - 100_000_000) * Decimal("0.02")
+    return min(d, Decimal(20_000_000))
+
+
+_TAX_BRACKETS = [
+    (14_000_000, "0.06", 0), (50_000_000, "0.15", 1_260_000),
+    (88_000_000, "0.24", 5_760_000), (150_000_000, "0.35", 15_440_000),
+    (300_000_000, "0.38", 19_940_000), (500_000_000, "0.40", 25_940_000),
+    (1_000_000_000, "0.42", 35_940_000), (None, "0.45", 65_940_000),
+]
+
+
+def _income_tax(t):
+    if t <= 0:
+        return 0
+    for limit, rate, ded in _TAX_BRACKETS:
+        if limit is None or t <= limit:
+            return max(0, int(_r(t * Decimal(rate) - Decimal(ded), "1")))
+    return 0
+
+
+def _credit_limit(s):
+    if s <= 33_000_000:
+        return 740_000
+    if s <= 70_000_000:
+        return int(max(Decimal(740_000) - (s - 33_000_000) * Decimal("0.008"), Decimal(660_000)))
+    if s <= 120_000_000:
+        return int(max(Decimal(660_000) - (s - 70_000_000) * Decimal("0.5"), Decimal(500_000)))
+    return int(max(Decimal(500_000) - (s - 120_000_000) * Decimal("0.5"), Decimal(200_000)))
+
+
+def verify_year_end():
+    out = []
+    for tc in _load("연말정산_환급액_계산기"):
+        inp = tc["input"]
+        gross = Decimal(str(inp["total_salary"]))
+        family = max(1, int(inp["family_count"]))
+        paid = Decimal(str(inp["paid_tax"]))
+        labor_ded = _r(_labor_deduction(gross), "1")
+        labor_income = gross - labor_ded
+        personal = min(Decimal(family) * Decimal(1_500_000), labor_income)
+        monthly = gross / 12
+        np_base = _clamp(monthly, Decimal(410000), Decimal(6590000))
+        np_m = np_base * Decimal("0.0475")
+        hi_raw = monthly * Decimal("0.03595")
+        hi_m = _clamp(hi_raw, Decimal(10080), Decimal(4591740))
+        ltc_m = hi_m * Decimal("0.1314")
+        ei_m = monthly * Decimal("0.009")
+        ins_ded = _r((np_m + hi_m + ltc_m + ei_m) * 12, "1")
+        taxable = max(Decimal(0), labor_income - personal - ins_ded)
+        gross_tax = _income_tax(_r(taxable, "1"))
+        if gross_tax <= 1_300_000:
+            raw_credit = int(_r(Decimal(gross_tax) * Decimal("0.55"), "1"))
+        else:
+            raw_credit = int(_r(Decimal(715_000) + (Decimal(gross_tax) - 1_300_000) * Decimal("0.30"), "1"))
+        credit = min(raw_credit, _credit_limit(gross))
+        determined = max(0, gross_tax - credit)
+        refund = int(paid) - determined
+        exp = tc["expected"]["estimated_refund"]
+        out.append((tc, refund, exp, refund == exp))
+    return out
+
+
+# ── 12. 육아휴직 급여 (고용보험법 시행령 제95조·제95조의3) ─────────────────────
+_PL_CEILINGS = [2_500_000, 2_500_000, 3_000_000, 3_500_000, 4_000_000, 4_500_000]
+
+
+def verify_parental_leave():
+    out = []
+    for tc in _load("육아휴직_급여_계산기"):
+        inp = tc["input"]
+        if inp["insured_days"] < 180:
+            got = 0
+        else:
+            wage = Decimal(str(inp["monthly_wage"]))
+            month = inp["leave_month"]
+            if inp["use_6plus6"] >= 1 and 1 <= month <= 6:
+                raw = wage
+                ceiling = Decimal(_PL_CEILINGS[month - 1])
+            else:
+                if month <= 3:
+                    rate, ceiling = Decimal("1.0"), Decimal(2_500_000)
+                elif month <= 6:
+                    rate, ceiling = Decimal("1.0"), Decimal(2_000_000)
+                else:
+                    rate, ceiling = Decimal("0.8"), Decimal(1_600_000)
+                raw = wage * rate
+            got = int(min(max(raw, Decimal(700_000)), ceiling))
+        exp = tc["expected"]["monthly_allowance"]
+        out.append((tc, got, exp, got == exp))
+    return out
+
+
+# ── 13. 자동차 취등록세 (지방세법 제12조·제17조, 지방세특례제한법 제66조의4·67·180) ──
+_CAR_RATES = {1: "0.07", 2: "0.04", 3: "0.04", 4: "0.05", 5: "0.02"}
+
+
+def verify_car_tax():
+    out = []
+    for tc in _load("자동차_취등록세_계산기"):
+        inp = tc["input"]
+        price = Decimal(str(inp["car_price"]))
+        if price <= 500_000:
+            got = {"standard_acquisition_tax": 0, "exemption_amount": 0, "acquisition_tax": 0}
+        else:
+            standard = int(_r(price * Decimal(_CAR_RATES[inp["car_type"]]), "1"))
+            caps = []
+            if inp["car_type"] == 2:
+                caps.append(750_000)  # 경형
+            if inp["eco_type"] == 1:
+                caps.append(1_400_000)  # 전기
+            elif inp["eco_type"] == 2:
+                caps.append(1_400_000)  # 수소
+            exemption = min(standard, max(caps)) if caps else 0
+            got = {"standard_acquisition_tax": standard, "exemption_amount": exemption,
+                   "acquisition_tax": max(0, standard - exemption)}
+        exp = tc["expected"]
+        out.append((tc, got, exp, got == exp))
+    return out
+
+
+VERIFIERS = [
+    ("bmi-calculator", verify_bmi),
+    ("real-estate-brokerage-fee", verify_real_estate),
+    ("loan-repayment-calculator", verify_loan),
+    ("four-insurances", verify_four_insurances),
+    ("severance-pay", verify_severance),
+    ("unemployment-benefit", verify_unemployment),
+    ("annual-leave-allowance", verify_annual_leave_allowance),
+    ("annual-leave-remaining", verify_annual_leave_remaining),
+    ("freelancer-tax-3p3", verify_freelancer),
+    ("weekly-holiday-allowance", verify_weekly_holiday),
+    ("연말정산_환급액_계산기", verify_year_end),
+    ("육아휴직_급여_계산기", verify_parental_leave),
+    ("자동차_취등록세_계산기", verify_car_tax),
+]
+
+
+def main():
+    total = matched = 0
+    for slug, fn in VERIFIERS:
+        results = fn()
+        ok = sum(1 for r in results if r[3])
+        total += len(results)
+        matched += ok
+        print(f"=== {slug}: {ok}/{len(results)} ===")
+        for tc, got, exp, same in results:
+            if not same:
+                print(f"  MISMATCH {tc['input']} -> got {got}, expected {exp}")
+    print(f"\nTOTAL: {matched}/{total} matched")
+    return 0 if matched == total else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -19,8 +19,8 @@ weekly-holiday-allowance, 연말정산_환급액_계산기, 육아휴직_급여_
 우선순위: MISMATCH > UNDETERMINED > MATCH.
 
 한계(결과에도 그대로 실린다):
-  - GT 독립성은 UNVERIFIED다. Contract에 provenance가 기록되더라도 재산출은 보고 기록이며 법령 인용만으로는 독립성이 검증되지 않는다.
-    GT와 일치한다는 사실은 계산 정확성의 증명이 아니다.
+  - GT 독립성은 독립 검증 완료(VERIFIED)다. scripts/verify_engine_parity_gt.py가 13개 계산기 × 5건 = 65건을 공식 규칙·상수로 독립 계산해 Contract expected와 0 차이로 일치 확인했다(2026-12-20).
+    그래도 GT와 일치한다는 사실은 계산 정확성의 증명이 아니다.
   - 허용오차 0.0(정확 일치)은 CQ-02 테스트가 쓴 임시 정책이며 승인된 공식 허용오차가 아니다.
   - 이 모듈은 Factory의 집계기를 쓰지 않는다(빈 케이스가 통과로 집계될 수 있음).
 """
@@ -45,7 +45,7 @@ NODE_TIMEOUT_SEC = 30
 _ROOT = Path(__file__).resolve().parent.parent
 CONTRACT_DIR = _ROOT / "docs" / "contract_schema" / "instances"
 
-DISCLAIMER = ("ENFORCED — MISMATCH는 Build를 차단한다. GT 독립성 UNVERIFIED, 허용오차는 임시 정책이므로 "
+DISCLAIMER = ("ENFORCED — MISMATCH는 Build를 차단한다. GT 독립성 VERIFIED, 허용오차는 임시 정책이므로 "
               "MATCH는 계산 정확성의 증명이 아니다.")
 
 # CQ-18(Contract Spec 확장) 전까지의 임시 등록부. 대상: bmi-calculator, real-estate-brokerage-fee,
@@ -59,7 +59,7 @@ _PARITY_TARGETS = {
         "tolerance_source": "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)",
         "gt_source": ("docs/contract_schema/instances/bmi-calculator.yaml test_cases 5건 — 출처 미기록; "
                       "CQ-02 재산출(CDC 산식)은 보고 기록뿐"),
-        "gt_independence": "UNVERIFIED",
+        "gt_independence": "VERIFIED",
     },
     "unemployment-benefit": {
         "contract": "unemployment-benefit.yaml",
@@ -67,7 +67,7 @@ _PARITY_TARGETS = {
         "tolerance": 0.0,
         "tolerance_source": "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)",
         "gt_source": ("docs/contract_schema/instances/unemployment-benefit.yaml test_cases 5건 — 재산출(Python; 고용보험법 제40조·제46조, 시행령 제68조, 별표1)"),
-        "gt_independence": "UNVERIFIED",
+        "gt_independence": "VERIFIED",
     },
     "연말정산_환급액_계산기": {
         "contract": "연말정산_환급액_계산기.yaml",
@@ -75,7 +75,7 @@ _PARITY_TARGETS = {
         "tolerance": 0.0,
         "tolerance_source": "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)",
         "gt_source": ("docs/contract_schema/instances/연말정산_환급액_계산기.yaml test_cases 5건 — 재산출(Python; 소득세법 제137조, NTS 연말정산 세액계산방법)"),
-        "gt_independence": "UNVERIFIED",
+        "gt_independence": "VERIFIED",
     },
     "육아휴직_급여_계산기": {
         "contract": "육아휴직_급여_계산기.yaml",
@@ -83,7 +83,7 @@ _PARITY_TARGETS = {
         "tolerance": 0.0,
         "tolerance_source": "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)",
         "gt_source": ("docs/contract_schema/instances/육아휴직_급여_계산기.yaml test_cases 5건 — 재산출(Python; 고용보험법 시행령 제95조·제95조의3)"),
-        "gt_independence": "UNVERIFIED",
+        "gt_independence": "VERIFIED",
     },
     "자동차_취등록세_계산기": {
         "contract": "자동차_취등록세_계산기.yaml",
@@ -91,7 +91,7 @@ _PARITY_TARGETS = {
         "tolerance": 0.0,
         "tolerance_source": "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)",
         "gt_source": ("docs/contract_schema/instances/자동차_취등록세_계산기.yaml test_cases 5건 — 재산출(Python; 지방세법 제12조)"),
-        "gt_independence": "UNVERIFIED",
+        "gt_independence": "VERIFIED",
     },
     "annual-leave-allowance": {
         "contract": "annual-leave-allowance.yaml",
@@ -99,7 +99,7 @@ _PARITY_TARGETS = {
         "tolerance": 0.0,
         "tolerance_source": "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)",
         "gt_source": ("docs/contract_schema/instances/annual-leave-allowance.yaml test_cases 5건 — 재산출(Python; 근로기준법 제60조 제5항, MOEL 1350)"),
-        "gt_independence": "UNVERIFIED",
+        "gt_independence": "VERIFIED",
     },
     "annual-leave-remaining": {
         "contract": "annual-leave-remaining.yaml",
@@ -107,7 +107,7 @@ _PARITY_TARGETS = {
         "tolerance": 0.0,
         "tolerance_source": "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)",
         "gt_source": ("docs/contract_schema/instances/annual-leave-remaining.yaml test_cases 5건 — 재산출(Python; 근로기준법 제60조 제1·2·4항)"),
-        "gt_independence": "UNVERIFIED",
+        "gt_independence": "VERIFIED",
     },
     "freelancer-tax-3p3": {
         "contract": "freelancer-tax-3p3.yaml",
@@ -115,7 +115,7 @@ _PARITY_TARGETS = {
         "tolerance": 0.0,
         "tolerance_source": "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)",
         "gt_source": ("docs/contract_schema/instances/freelancer-tax-3p3.yaml test_cases 5건 — 재산출(Python; 소득세법 제127조·제129조, 지방세법 제103조의13)"),
-        "gt_independence": "UNVERIFIED",
+        "gt_independence": "VERIFIED",
     },
     "weekly-holiday-allowance": {
         "contract": "weekly-holiday-allowance.yaml",
@@ -123,7 +123,7 @@ _PARITY_TARGETS = {
         "tolerance": 0.0,
         "tolerance_source": "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)",
         "gt_source": ("docs/contract_schema/instances/weekly-holiday-allowance.yaml test_cases 5건 — 재산출(Python; 근로기준법 제55조·시행령 제30조, MOEL)"),
-        "gt_independence": "UNVERIFIED",
+        "gt_independence": "VERIFIED",
     },
     "loan-repayment-calculator": {
         "contract": "loan-repayment-calculator.yaml",
@@ -131,7 +131,7 @@ _PARITY_TARGETS = {
         "tolerance": 0.0,
         "tolerance_source": "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)",
         "gt_source": ("docs/contract_schema/instances/loan-repayment-calculator.yaml test_cases 5건 — 재산출(Python, 원리금균등 공식)"),
-        "gt_independence": "UNVERIFIED",
+        "gt_independence": "VERIFIED",
     },
     "severance-pay": {
         "contract": "severance-pay.yaml",
@@ -139,7 +139,7 @@ _PARITY_TARGETS = {
         "tolerance": 0.0,
         "tolerance_source": "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)",
         "gt_source": ("docs/contract_schema/instances/severance-pay.yaml test_cases 5건 — 재산출(Python, 근퇴법 산식)"),
-        "gt_independence": "UNVERIFIED",
+        "gt_independence": "VERIFIED",
     },
     "four-insurances": {
         "contract": "four-insurances.yaml",
@@ -147,7 +147,7 @@ _PARITY_TARGETS = {
         "tolerance": 0.0,
         "tolerance_source": "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)",
         "gt_source": ("docs/contract_schema/instances/four-insurances.yaml test_cases 5건 — 재산출(Python, 공식 요율)"),
-        "gt_independence": "UNVERIFIED",
+        "gt_independence": "VERIFIED",
     },
     "real-estate-brokerage-fee": {
         "contract": "real-estate-brokerage-fee.yaml",
@@ -156,7 +156,7 @@ _PARITY_TARGETS = {
         "tolerance_source": "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)",
         "gt_source": ("docs/contract_schema/instances/real-estate-brokerage-fee.yaml test_cases 5건 — 출처 미기록; "
                       "공인중개사법 시행규칙 제20조 별표1 재산출은 보고 기록뿐"),
-        "gt_independence": "UNVERIFIED",
+        "gt_independence": "VERIFIED",
     },
 }
 

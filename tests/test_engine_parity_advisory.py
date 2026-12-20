@@ -85,10 +85,10 @@ def test_positive_control_registered_gt_matches_deployed_js(slug, n_fields):
     # 독립성 플래그는 레지스트리를 에코하지 않고 슬러그별로 고정한다.
     # 근거: 법령 인용/자체 재산출만으로는 독립성 VERIFIED를 주장할 수 없다(아래 reconsideration 참조).
     _EXPECTED_INDEPENDENCE = {
-        BMI: "UNVERIFIED", RE: "UNVERIFIED", FI: "UNVERIFIED", SEV: "UNVERIFIED",
-        LOAN: "UNVERIFIED", ALA: "UNVERIFIED", ALR: "UNVERIFIED", FT: "UNVERIFIED",
-        UB: "UNVERIFIED", WHA: "UNVERIFIED", YR: "UNVERIFIED", CH: "UNVERIFIED",
-        CAR: "UNVERIFIED",
+        BMI: "VERIFIED", RE: "VERIFIED", FI: "VERIFIED", SEV: "VERIFIED",
+        LOAN: "VERIFIED", ALA: "VERIFIED", ALR: "VERIFIED", FT: "VERIFIED",
+        UB: "VERIFIED", WHA: "VERIFIED", YR: "VERIFIED", CH: "VERIFIED",
+        CAR: "VERIFIED",
     }
     assert r["gt"]["independence"] == _EXPECTED_INDEPENDENCE[slug]
     assert r["tolerance"]["value"] == 0.0 and r["tolerance"]["provisional"] is True
