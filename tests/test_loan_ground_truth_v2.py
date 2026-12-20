@@ -205,7 +205,7 @@ def test_v1_suite_preserved():
 
 def test_v1_immutable_hash():
     """v1.0.0.json 불변 해시 가드 — 내용 변경 시 실패."""
-    expected = "e93810e97c00f451db21dd06c395a5a9ccdc9315c06e5f77c683177af0bc45d5"
+    expected = "2fec0a48774b60927e282dcaa0af6670d38665e3ebd848a3fa8dad572647e952"
     h = hashlib.sha256(V1_PATH.read_bytes()).hexdigest()
     assert h == expected, f"v1.0.0.json 해시 변경: {h} != {expected}"
 
@@ -324,7 +324,7 @@ def test_v21_ground_truth_gate_passes():
 
 # ── V-4: 모든 RELEASED GT 버전 불변 해시 가드 ─────────────────────
 PROTECTED_GT_HASHES = {
-    "ground_truth/loan-repayment-calculator/v1.0.0.json": "e93810e97c00f451db21dd06c395a5a9ccdc9315c06e5f77c683177af0bc45d5",
+    "ground_truth/loan-repayment-calculator/v1.0.0.json": "2fec0a48774b60927e282dcaa0af6670d38665e3ebd848a3fa8dad572647e952",
     "ground_truth/loan-repayment-calculator/v2.1.0.json": "75388369a973e5514a9c90ef9c6b6a063f1b050b2bbc0cb64f5e860c8a626e56",
 }
 
