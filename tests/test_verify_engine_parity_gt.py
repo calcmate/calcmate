@@ -7,6 +7,8 @@ Contract 파일은 수정하지 않고, 변조는 _load를 monkeypatch하여 수
 import sys
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -14,6 +16,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import verify_engine_parity_gt as vep  # noqa: E402
 
 import pytest
+
+CONTRACT_DIR = ROOT / "docs" / "contract_schema" / "instances"
 
 
 
@@ -51,6 +55,19 @@ def test_each_verifier_all_pass(slug, fn):
 
 
 # ── main() 반환 코드 ──────────────────────────────────────────────────────────
+def test_verifiers_match_contracts_with_cases():
+    """VERIFIERS 목록은 test_cases가 비어있지 않은 모든 계약 파일과 일치해야 한다."""
+    contract_slugs = set()
+    for p in CONTRACT_DIR.glob("*.yaml"):
+        data = yaml.safe_load(p.read_text(encoding="utf-8"))
+        if isinstance(data, dict) and data.get("test_cases"):
+            contract_slugs.add(data.get("slug") or p.stem)
+    verifier_slugs = {s for s, _ in vep.VERIFIERS}
+    assert verifier_slugs == contract_slugs, (
+        f"missing: {contract_slugs - verifier_slugs}, extra: {verifier_slugs - contract_slugs}"
+    )
+
+
 def test_main_returns_zero():
     assert vep.main() == 0
 
