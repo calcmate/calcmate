@@ -39,16 +39,36 @@ def test_r_round_half_up():
 
 
 # ── 각 계산기: 5건 전부 일치 ───────────────────────────────────────────────────
+EXPECTED_COUNTS = {s: 5 for s, _ in vep.VERIFIERS}
+EXPECTED_COUNTS["irp-tax-credit-v2"] = 3
+
+
 @pytest.mark.parametrize("slug,fn", vep.VERIFIERS)
 def test_each_verifier_all_pass(slug, fn):
     results = fn()
-    assert len(results) == 5, f"{slug}: {len(results)} cases"
+    assert len(results) == EXPECTED_COUNTS.get(slug, 5), f"{slug}: {len(results)} cases"
     assert all(r[3] for r in results), f"{slug}: {[r for r in results if not r[3]]}"
 
 
 # ── main() 반환 코드 ──────────────────────────────────────────────────────────
 def test_main_returns_zero():
     assert vep.main() == 0
+
+
+def test_main_returns_one_on_mismatch(monkeypatch):
+    real_load = vep._load
+
+    def tampered(slug):
+        cases = real_load(slug)
+        if slug == "bmi-calculator":
+            cases = [dict(c) for c in cases]
+            cases[0] = dict(cases[0])
+            cases[0]["expected"] = dict(cases[0]["expected"])
+            cases[0]["expected"]["bmi"] = 99.99
+        return cases
+
+    monkeypatch.setattr(vep, "_load", tampered)
+    assert vep.main() == 1
 
 
 # ── 불일치 감지: _load를 변조해 expected를 바꾸면 ok=False ────────────────────

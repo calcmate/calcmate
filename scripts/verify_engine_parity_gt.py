@@ -157,11 +157,8 @@ def verify_unemployment():
             raw = Decimal(str(inp["avg_daily_wage"])) * Decimal("0.6")
             daily = max(min(raw, Decimal(68100)), Decimal(66048))
             table = _UB_AGE50 if (inp["age"] >= 50 or inp["is_disabled"] >= 1) else _UB_UNDER50
-            days = table[-1][2]
-            for lo, hi, d in table:
-                if inp["employment_months"] >= lo and (hi is None or inp["employment_months"] < hi):
-                    days = d
-                    break
+            days = next(d for lo, hi, d in table
+                        if inp["employment_months"] >= lo and (hi is None or inp["employment_months"] < hi))
             got = {"daily_benefit": int(daily), "benefit_days": days,
                    "total_benefit": int(daily * days)}
         exp = tc["expected"]
@@ -357,6 +354,21 @@ def verify_car_tax():
     return out
 
 
+# ── IRP·연금저축 세액공제 (소득세법 제59조의3) ────────────────────────────────
+def verify_irp_tax_credit():
+    out = []
+    for tc in _load("irp-tax-credit-v2"):
+        inp = tc["input"]
+        pension_capped = min(Decimal(str(inp["pension_contribution"])), Decimal(6_000_000))
+        combined = min(pension_capped + Decimal(str(inp["irp_contribution"])), Decimal(9_000_000))
+        rate = Decimal("0.15") if inp["annual_income"] <= 55_000_000 else Decimal("0.12")
+        credit = combined * rate
+        got = {"deductible_amount": int(combined), "estimated_tax_credit": int(credit)}
+        exp = tc["expected"]
+        out.append((tc, got, exp, got == exp))
+    return out
+
+
 VERIFIERS = [
     ("bmi-calculator", verify_bmi),
     ("real-estate-brokerage-fee", verify_real_estate),
@@ -371,6 +383,7 @@ VERIFIERS = [
     ("연말정산_환급액_계산기", verify_year_end),
     ("육아휴직_급여_계산기", verify_parental_leave),
     ("자동차_취등록세_계산기", verify_car_tax),
+    ("irp-tax-credit-v2", verify_irp_tax_credit),
 ]
 
 
