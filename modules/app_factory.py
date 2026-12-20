@@ -875,6 +875,9 @@ _MILITARY_DISCHARGE_HTML = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>군인 전역일 계산기 — CalcMate</title>
 <meta name="description" content="입영일과 군별(육군·해군·공군·해병대·사회복무요원)을 선택하면 예상 전역일과 남은 복무일을 계산합니다.">
+<link rel="canonical" href="https://calcmate.kr/military-discharge-date/">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-EP2Q8035VF"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","G-EP2Q8035VF");</script>
 <style>
 :root{--primary:#2563eb;--primary-dark:#1d4ed8;--bg:#f8fafc;--card:#fff;--border:#e2e8f0;--text:#1e293b;--sub:#64748b}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -942,7 +945,7 @@ input[type=date]:focus,select:focus{border-color:var(--primary)}
     </div>
   </div>
 </div>
-<script>/*MILITARY_JS*/</script>
+<script src="script.js"></script>
 </body>
 </html>"""
 
@@ -970,10 +973,8 @@ def _load_military_discharge_js() -> str:
 
 
 def build_military_discharge_html() -> str:
-    """JS 원천 파일을 읽어 군인 전역일 HTML 템플릿을 LF로 만든다."""
-    return _normalize_lf(
-        _MILITARY_DISCHARGE_HTML.replace("/*MILITARY_JS*/", _load_military_discharge_js())
-    )
+    """군인 전역일 HTML 템플릿을 LF로 만든다 (JS는 script.js로 분리)."""
+    return _normalize_lf(_MILITARY_DISCHARGE_HTML)
 
 
 def sync_military_template(tpl_repo, template_id: str) -> dict:

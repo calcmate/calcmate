@@ -2543,9 +2543,13 @@ def _generate_tier2b(calc: dict, cfg: dict = None) -> dict:
     slug = str(calc.get("slug", ""))
     from .app_factory import get_tier2b_spec
     spec = get_tier2b_spec(slug)
+    js = ""
     if spec:
         try:
             html = spec["build_html"]()
+            _load_js = spec.get("load_js")
+            if _load_js is not None:
+                js = _load_js()
             msg = "Tier2-B — 원천 JS 파일에서 생성"
         except Exception as e:
             _log.warning("Tier2-B 원천 JS 로드 실패(slug=%s): %s", slug, e)
@@ -2564,7 +2568,7 @@ def _generate_tier2b(calc: dict, cfg: dict = None) -> dict:
         msg = ("Tier2-B — DB 템플릿 직접 사용(재생성 아님)" if html
                else "Tier2-B 템플릿 로드 실패 — template_id 확인 필요")
     return {
-        "index.html": html, "style.css": "", "script.js": "",
+        "index.html": html, "style.css": "", "script.js": js,
         "_formula_valid": bool(html),
         "_formula_msg": msg,
     }
