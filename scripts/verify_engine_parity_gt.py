@@ -44,7 +44,7 @@ def verify_bmi():
         w = Decimal(str(tc["input"]["weight_kg"]))
         got = (w / ((h / Decimal(100)) ** 2)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         exp = Decimal(str(tc["expected"]["bmi"]))
-        out.append((tc, float(got), float(exp), got == exp))
+        out.append((tc, got, exp, got == exp))
     return out
 
 
@@ -83,7 +83,7 @@ def verify_real_estate():
         rate = _real_estate_rate(dt, int(amt))
         got = (amt * rate).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
         exp = Decimal(str(tc["expected"]["brokerage_fee"]))
-        out.append((tc, int(got), int(exp), got == exp))
+        out.append((tc, got, exp, got == exp))
     return out
 
 
