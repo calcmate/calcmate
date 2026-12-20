@@ -6,6 +6,7 @@
 사용법: PYTHONPATH=. python scripts/verify_engine_parity_gt.py
 """
 import sys
+from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
@@ -123,7 +124,6 @@ def verify_four_insurances():
 
 # ── 퇴직금 ─────────────────────────────────────────────────────────────────
 def verify_severance():
-    from datetime import date
     out = []
     for tc in _load("severance-pay"):
         s = date.fromisoformat(tc["input"]["start_date"])
