@@ -144,6 +144,13 @@ _PARITY_TARGETS = {
                       "공인중개사법 시행규칙 제20조 별표1 재산출은 보고 기록뿐"),
         "gt_independence": "VERIFIED",
     },
+    "irp-tax-credit-v2": {
+        "contract": "irp-tax-credit-v2.yaml",
+        "expected_case_count": 3,
+        "tolerance": 0.0,
+        "gt_source": ("docs/contract_schema/instances/irp-tax-credit-v2.yaml test_cases 3건 — 재산출(Python; 소득세법 제59조의3)"),
+        "gt_independence": "VERIFIED",
+    },
 }
 
 _CONTRACT_POLICY_KEYS = ("tolerance", "rounding", "rounding_policy")
