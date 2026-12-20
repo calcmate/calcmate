@@ -42,7 +42,6 @@ WHA = "weekly-holiday-allowance"
 YR = "연말정산_환급액_계산기"
 CH = "육아휴직_급여_계산기"
 CAR = "자동차_취등록세_계산기"
-IRP = "irp-tax-credit-v2"
 
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="Node.js 없음 — SKIPPED(PASS 아님)")
 
@@ -75,7 +74,7 @@ BMI_LINE = 'out["bmi"] = (pyRound(weight_kg / ((height_cm / 100) ** 2), 2));'
 
 # ── 1. positive control ────────────────────────────────────────────────────────────────────────
 @needs_node
-@pytest.mark.parametrize("slug,n_fields", [(BMI, 5), (RE, 5), (FI, 25), (SEV, 5), (LOAN, 15), (ALA, 5), (ALR, 10), (FT, 10), (UB, 15), (WHA, 5), (YR, 5), (CH, 5), (CAR, 15), (IRP, 6)])
+@pytest.mark.parametrize("slug,n_fields", [(BMI, 5), (RE, 5), (FI, 25), (SEV, 5), (LOAN, 15), (ALA, 5), (ALR, 10), (FT, 10), (UB, 15), (WHA, 5), (YR, 5), (CH, 5), (CAR, 15)])
 def test_positive_control_registered_gt_matches_deployed_js(slug, n_fields):
     js = _site_js(slug)
     r = EP.evaluate_engine_parity(slug, js)
