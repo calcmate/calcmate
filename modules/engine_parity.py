@@ -144,6 +144,20 @@ _PARITY_TARGETS = {
                       "공인중개사법 시행규칙 제20조 별표1 재산출은 보고 기록뿐"),
         "gt_independence": "VERIFIED",
     },
+    "jeonse-vs-monthly": {
+        "contract": "jeonse-vs-monthly.yaml",
+        "expected_case_count": 5,
+        "tolerance": 0.0,
+        "gt_source": ("docs/contract_schema/instances/jeonse-vs-monthly.yaml test_cases 5건 — 재산출(Python; 주택임대차보호법 제7조의2·시행령 제9조)"),
+        "gt_independence": "VERIFIED",
+    },
+    "military-discharge-date": {
+        "contract": "military-discharge-date.yaml",
+        "expected_case_count": 5,
+        "tolerance": 0.0,
+        "gt_source": ("docs/contract_schema/instances/military-discharge-date.yaml test_cases 5건 — 재산출(Python; 민법 제160조, 병역법)"),
+        "gt_independence": "VERIFIED",
+    },
 }
 
 _CONTRACT_POLICY_KEYS = ("tolerance", "rounding", "rounding_policy")
@@ -311,6 +325,21 @@ def _actual_number(result, field):
     return v, None
 
 
+def _actual_value(result, field):
+    """(value, None) 또는 (None, 문제 코드). 수치 여부와 관계없이 값을 반환한다."""
+    if not isinstance(result, dict) or not result.get("ok"):
+        return None, "JS_EXCEPTION"
+    if result.get("returned_null"):
+        return None, "RETURNED_NULL"
+    out = result.get("out") or {}
+    if field not in out:
+        return None, "FIELD_MISSING"
+    v = out[field]
+    if v is None:
+        return None, "NULL_VALUE"
+    return v, None
+
+
 def _valid_tolerance(value) -> bool:
     return (isinstance(value, (int, float)) and not isinstance(value, bool)
             and math.isfinite(value) and value >= 0)
@@ -374,16 +403,30 @@ def evaluate_engine_parity(slug, js_text, *, targets=None, contract_dir=None, gt
             row = {"calculator": slug, "case_id": f"{slug}#{i}", "input": tc["input"], "field": field,
                    "expected": expected, "actual": None, "difference": None, "tolerance": tolerance_value,
                    "tolerance_source": tolerance["source"], "status": UNDETERMINED, "reason": None}
-            if isinstance(expected, bool) or not isinstance(expected, (int, float)) or not math.isfinite(expected):
+            if isinstance(expected, bool):
                 row["reason"] = "EXPECTED_NOT_NUMERIC"
+            elif isinstance(expected, (int, float)):
+                if not math.isfinite(expected):
+                    row["reason"] = "EXPECTED_NOT_NUMERIC"
+                else:
+                    actual, why = _actual_number(res, field)
+                    if why:
+                        row["reason"] = why
+                    else:
+                        diff = abs(actual - expected)
+                        row.update(actual=actual, difference=diff,
+                                   status=MATCH if diff <= tolerance_value else MISMATCH)
             else:
-                actual, why = _actual_number(res, field)
+                # 비수치 필드(문자열·날짜 등)는 JS 값도 같은 비수치일 때만 정확 일치로 비교한다.
+                actual, why = _actual_value(res, field)
                 if why:
                     row["reason"] = why
+                elif isinstance(expected, str) and isinstance(actual, str):
+                    same = (actual == expected)
+                    row.update(actual=actual, difference=0.0 if same else 1.0,
+                               status=MATCH if same else MISMATCH)
                 else:
-                    diff = abs(actual - expected)
-                    row.update(actual=actual, difference=diff,
-                               status=MATCH if diff <= tolerance_value else MISMATCH)
+                    row["reason"] = "EXPECTED_NOT_NUMERIC"
             rows.append(row)
 
     if any(r["status"] == MISMATCH for r in rows):
