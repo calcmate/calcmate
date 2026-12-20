@@ -471,9 +471,9 @@ flowchart TD
 | AP-2.6 | 15개 재빌드 검증과 반영 | GIT | DONE | freebuff (ap-2.2-military-qa) | | 2026-12-20 | 15개 생성 3파일 = 운영 byte-identical, build_calculator 15/15 ok (parity MATCH), four-insurances custom compute 등록, freeze baseline 재생성 |
 | AP-3.1 | 공식 자료 수집 자동화 | CODE·ENV·EXT·GIT | BLOCKED | | | 2026-12-20 | AP-1.5, Open API 신청 상태 확인 |
 | AP-3.2 | 자료 분석 자동화 | CODE·EXT | BLOCKED | | | 2026-12-20 | AP-3.1 선행 |
-| AP-3.3 | 계산 유형 라이브러리 | CODE | BLOCKED | | | 2026-12-20 | 2단계 완료 선행 |
+| AP-3.3 | 계산 유형 라이브러리 | CODE | DONE | freebuff (ap-2.2-military-qa) | modules/calculator_archetypes.py, tests/test_calculator_archetypes.py; 18 pass | 2026-12-20 | 유형 3개(loan_amortization, clamped_rate_contributions, hours_prorated_allowance) + 파라미터 스키마, 미지원 유형·잘못된 파라미터는 ArchetypeError. loan-repayment-calculator, four-insurances, weekly-holiday-allowance 생성 JS가 _compute_js와 바이트 동일(각 2525/4910/1466 bytes) + engine parity MATCH. _compute_js 분기 이전은 AP-5.3 범위로 유지 |
 | AP-3.4 | 독립 검증값 자동 생성 | CODE·DATA | BLOCKED | | | 2026-12-20 | AP-3.2·3.3 선행 |
-| AP-3.5 | 계약 기반 패리티 자동 등록 | CODE | DONE | freebuff (ap-2.2-military-qa) | | 2026-12-20 | _PARITY_TARGETS 수동 dict 제거, 계약 파일에서 자동 발견 (15개), tolerance/gt_independence/expected_case_count/gt_source 계약으로 이동, drift 3자 일치 유지 |
+| AP-3.5 | 계약 기반 패리티 자동 등록 | CODE | DONE | freebuff (ap-2.2-military-qa) | 커밋 2d57330, 32552b0; lint 16 contracts OK; parity·regression 136 pass / CI job 109 pass | 2026-12-20 | _PARITY_TARGETS 수동 dict 제거, 계약 파일에서 자동 발견 (15개), tolerance/gt_independence/expected_case_count/gt_source 계약으로 이동, drift 3자 일치 유지. GT 독립성 게이트 추가: gt_source 공백·gt_independence UNVERIFIED를 lint가 거부하고 engine parity는 UNDETERMINED 반환. 회귀 테스트 tests/test_gt_independence_gate.py (14건)를 ground-truth-parity CI job에 연결 |
 | AP-3.6 | AI 호출·대체 경로 검증 | EXT | BLOCKED | | | 2026-12-20 | AP-1.5 선행 |
 | AP-3.7 | 생산 오케스트레이터·실패 복구 | CODE | BLOCKED | | | 2026-12-20 | AP-3.4·3.5·3.6 선행 |
 | AP-3.8 | 근거 추적 체인 | CODE (+DATA) | BLOCKED | | | 2026-12-20 | AP-3.7 선행, 기준선은 D5 HOLD |
