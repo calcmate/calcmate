@@ -38,3 +38,7 @@ docs/_backup_ca1b/
 docs/legal_basis.backup/
 .claude/
 logs/content_pipeline/pipeline_p_safety-*.json
+# 전체 테스트 실행 결과 (scripts/run_full_tests.py)
+logs/full_tests.log
+logs/full_tests_junit.xml
+logs/full_tests_report.txt
