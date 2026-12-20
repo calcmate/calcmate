@@ -13,7 +13,7 @@ window.computeResult(inputs)의 반환값을 JSON으로 받는다. 단, 여러 �
 
 검증 범위의 한계:
 - DOM 스텁이라 화면 표시(toLocaleString, comma(), 렌더링)는 검증하지 않는다. computeResult 반환값만 본다.
-- Contract에는 tolerance가 정의돼 있지 않다 → 임의 허용 오차 없이 정확 일치로 비교한다.
+- Contract에 정의된 tolerance(현재 0.0)를 그대로 비교 기준으로 쓴다.
 - Loan GT의 기대값 출처는 운영 공식의 Python 재현(tests/test_loan_calculator.py)이라 독립성이 약하다.
   여기서 일치하더라도 독립 정답이 확립된 것은 아니다.
 - Loan은 단일 tolerance / 필드별 tolerance 두 방식을 관찰 결과로만 기록하고, 공식 판정에 쓰지 않는다.
@@ -189,12 +189,12 @@ def _compare(expected, actual, tolerance: float, field: str) -> dict:
             "difference": c.difference, "status": "MATCH" if c.passed else "MISMATCH"}
 
 
-def _contract_cases(slug: str) -> list:
+def _contract_cases(slug: str) -> tuple[list, float]:
     path = CONTRACTS / f"{slug}.yaml"
     if not path.is_file():
         pytest.fail(f"INCOMPLETE: Contract 없음 — {path.relative_to(ROOT)}")
     data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    for key in ("tolerance", "rounding", "rounding_policy"):
+    for key in ("rounding", "rounding_policy"):
         assert key not in data, (
             f"{slug} Contract에 '{key}'가 생겼습니다 — 정확 일치 전제가 바뀌었으므로 이 테스트를 재검토하세요.")
     cases = data.get("test_cases") or []
@@ -203,11 +203,12 @@ def _contract_cases(slug: str) -> list:
     for i, tc in enumerate(cases):
         if not tc.get("input") or not tc.get("expected"):
             pytest.fail(f"INCOMPLETE: {slug} test_cases[{i}]에 input/expected가 없습니다.")
-    return cases
+    tolerance = float(data.get("tolerance", 0.0))
+    return cases, tolerance
 
 
 def _run_contract_parity(slug: str, expected_count: int) -> None:
-    cases = _contract_cases(slug)
+    cases, tolerance = _contract_cases(slug)
     assert len(cases) == expected_count, f"{slug} test_cases {len(cases)}건 != 승인 범위 {expected_count}건"
     results = _run_cases(slug, [tc["input"] for tc in cases])
 
@@ -219,7 +220,7 @@ def _run_contract_parity(slug: str, expected_count: int) -> None:
                 row = {"case": i + 1, "input": tc["input"], "field": field, "expected": expected,
                        "actual": None, "status": problem}
             else:
-                row = {"case": i + 1, "input": tc["input"], **_compare(expected, actual, 0.0, field)}
+                row = {"case": i + 1, "input": tc["input"], **_compare(expected, actual, tolerance, field)}
             rows.append(row)
             if row["status"] != "MATCH":
                 failures.append(row)
@@ -227,7 +228,7 @@ def _run_contract_parity(slug: str, expected_count: int) -> None:
     _report(slug, {
         "source": f"data/workspace/_site/{slug}/script.js",
         "expected_source": f"docs/contract_schema/instances/{slug}.yaml test_cases (출처 미기록)",
-        "tolerance_policy": "Contract에 tolerance 없음 → 정확 일치(0.0)",
+        "tolerance_policy": f"Contract tolerance={tolerance}",
         "cases": len(cases), "comparisons": len(rows),
         "matched": len(rows) - len(failures), "not_matched": len(failures),
         "rows": rows,
