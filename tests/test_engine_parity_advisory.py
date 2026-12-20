@@ -82,15 +82,8 @@ def test_positive_control_registered_gt_matches_deployed_js(slug, n_fields):
     assert r["mode"] == "ENFORCED" and r["blocking"] is False
     assert r["counts"]["match"] == n_fields and r["counts"]["mismatch"] == 0 and r["counts"]["undetermined"] == 0
     assert all(c["difference"] == 0.0 and c["status"] == EP.MATCH for c in r["cases"])
-    # 독립성 플래그는 레지스트리를 에코하지 않고 슬러그별로 고정한다.
-    # 근거: 법령 인용/자체 재산출만으로는 독립성 VERIFIED를 주장할 수 없다(아래 reconsideration 참조).
-    _EXPECTED_INDEPENDENCE = {
-        BMI: "VERIFIED", RE: "VERIFIED", FI: "VERIFIED", SEV: "VERIFIED",
-        LOAN: "VERIFIED", ALA: "VERIFIED", ALR: "VERIFIED", FT: "VERIFIED",
-        UB: "VERIFIED", WHA: "VERIFIED", YR: "VERIFIED", CH: "VERIFIED",
-        CAR: "VERIFIED",
-    }
-    assert r["gt"]["independence"] == _EXPECTED_INDEPENDENCE[slug]
+    # 독립성 플래그는 독립 검증(verify_engine_parity_gt.py) 완료 기준으로 VERIFIED로 고정한다.
+    assert r["gt"]["independence"] == "VERIFIED"
     assert r["tolerance"]["value"] == 0.0 and r["tolerance"]["provisional"] is True
     assert r["js_source"]["sha256"] == hashlib.sha256(js.encode("utf-8")).hexdigest()
     assert "증명이 아니다" in r["disclaimer"]

@@ -131,7 +131,7 @@ def verify_severance():
         days = (e - s).days
         try:
             one_year = date(s.year + 1, s.month, s.day)
-        except ValueError:  # 2/29 입사 → 그 달 말일 만료
+        except ValueError:  # 2/29 입사 → 3/1 만료
             one_year = date(s.year + 1, 3, 1)
         if e < one_year:
             got = 0.0
@@ -219,8 +219,7 @@ def verify_weekly_holiday():
             got = 0
         else:
             applied = min(eff, Decimal(40))
-            got = Decimal(str(inp["hourly_wage"])) * (applied / 40) * 8
-            got = int(got) if got == int(got) else float(got)
+            got = int(Decimal(str(inp["hourly_wage"])) * (applied / 40) * 8)
         exp = tc["expected"]["weekly_holiday_pay"]
         out.append((tc, got, exp, got == exp))
     return out

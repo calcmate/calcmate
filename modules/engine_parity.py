@@ -19,7 +19,7 @@ weekly-holiday-allowance, 연말정산_환급액_계산기, 육아휴직_급여_
 우선순위: MISMATCH > UNDETERMINED > MATCH.
 
 한계(결과에도 그대로 실린다):
-  - GT 독립성은 독립 검증 완료(VERIFIED)다. scripts/verify_engine_parity_gt.py가 13개 계산기 × 5건 = 65건을 공식 규칙·상수로 독립 계산해 Contract expected와 0 차이로 일치 확인했다(2026-12-20).
+  - GT 독립성은 VERIFIED다 (scripts/verify_engine_parity_gt.py: 13개 계산기 × 5건 = 65건, 0 차이).
     그래도 GT와 일치한다는 사실은 계산 정확성의 증명이 아니다.
   - 허용오차 0.0(정확 일치)은 CQ-02 테스트가 쓴 임시 정책이며 승인된 공식 허용오차가 아니다.
   - 이 모듈은 Factory의 집계기를 쓰지 않는다(빈 케이스가 통과로 집계될 수 있음).
