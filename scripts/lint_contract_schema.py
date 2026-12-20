@@ -29,6 +29,13 @@ def missing_fields(data):
     return missing
 
 
+def has_explicit_exemption(data):
+    if not isinstance(data, dict) or data.get("parity_exempt") is not True:
+        return False
+    reason = data.get("parity_exempt_reason")
+    return isinstance(reason, str) and reason.strip() != ""
+
+
 def lint_contracts(contract_dir=CONTRACT_DIR):
     errors = {}
     checked = 0
@@ -40,7 +47,7 @@ def lint_contracts(contract_dir=CONTRACT_DIR):
             continue
         checked += 1
         missing = missing_fields(data)
-        if missing:
+        if missing and not has_explicit_exemption(data):
             errors[path.name] = missing
     return errors, checked
 
