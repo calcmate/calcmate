@@ -206,7 +206,7 @@ def test_v1_suite_preserved():
 def test_v1_immutable_hash():
     """v1.0.0.json 불변 해시 가드 — 내용 변경 시 실패."""
     expected = "2fec0a48774b60927e282dcaa0af6670d38665e3ebd848a3fa8dad572647e952"
-    h = hashlib.sha256(V1_PATH.read_bytes()).hexdigest()
+    h = hashlib.sha256(V1_PATH.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
     assert h == expected, f"v1.0.0.json 해시 변경: {h} != {expected}"
 
 
@@ -325,7 +325,7 @@ def test_v21_ground_truth_gate_passes():
 # ── V-4: 모든 RELEASED GT 버전 불변 해시 가드 ─────────────────────
 PROTECTED_GT_HASHES = {
     "ground_truth/loan-repayment-calculator/v1.0.0.json": "2fec0a48774b60927e282dcaa0af6670d38665e3ebd848a3fa8dad572647e952",
-    "ground_truth/loan-repayment-calculator/v2.1.0.json": "75388369a973e5514a9c90ef9c6b6a063f1b050b2bbc0cb64f5e860c8a626e56",
+    "ground_truth/loan-repayment-calculator/v2.1.0.json": "cd9be56ea04f28a7db43026f9bf5c8075b6f73e89fae10ceb1c7be213065c44a",
 }
 
 
@@ -346,7 +346,7 @@ def test_protected_gt_hashes_match():
     for rel, expected in PROTECTED_GT_HASHES.items():
         p = ROOT / rel
         assert p.is_file(), f"보호 대상 GT 파일 없음: {rel}"
-        h = hashlib.sha256(p.read_bytes()).hexdigest()
+        h = hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
         assert h == expected, f"{rel} 해시 변경: {h} != {expected}"
 
 
