@@ -993,20 +993,6 @@ def sync_military_template(tpl_repo, template_id: str) -> dict:
     return {"updated": True, "template_id": template_id, "html": html}
 
 
-def _extract_military_inline_script(html: str):
-    """HTML에서 군인 전역일 계산기의 인라인 스크립트 본문을 추출한다.
-    src 속성이 있는 스크립트와 JSON-LD는 제외하고, computeResult/calculate를
-    포함한 스크립트 본문을 반환한다. 없으면 None.
-    """
-    for attrs, body in re.findall(r"<script(\s[^>]*)?>(.*?)</script>", html or "", flags=re.S):
-        attrs = attrs or ""
-        if "src=" in attrs:
-            continue
-        if "computeResult" in body or "function calculate" in body:
-            return body
-    return None
-
-
 # 병역법 시행령 기준 복무기간(개월). HTML 안의 상수와 독립적으로 관리한다.
 _MILITARY_DUTY_MONTHS = {"army": 18, "marine": 18, "navy": 20, "air_force": 21, "social_service": 21}
 _MILITARY_BRANCH_NAMES = {"army": "육군", "marine": "해병대", "navy": "해군",
@@ -1051,7 +1037,6 @@ _TIER2B_SPECS = {
     MILITARY_DISCHARGE_SLUG: {
         "load_js": _load_military_discharge_js,
         "build_html": build_military_discharge_html,
-        "extract_inline_js": _extract_military_inline_script,
         "sync_template": sync_military_template,
         "qa_cases": _military_qa_cases,
     },
