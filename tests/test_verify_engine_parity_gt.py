@@ -1,0 +1,118 @@
+# -*- coding: utf-8 -*-
+"""tests/test_verify_engine_parity_gt.py — scripts/verify_engine_parity_gt.py 단위 테스트.
+
+독립 검증 스크립트의 헬퍼·각 계산기 검증 함수·main() 반환 코드를 검증한다.
+Contract 파일은 수정하지 않고, 변조는 _load를 monkeypatch하여 수행한다.
+"""
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import verify_engine_parity_gt as vep  # noqa: E402
+
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _reset_load(monkeypatch):
+    # 각 테스트가 _load를 monkeypatch해도 다음 테스트에 영향 없도록 보장.
+    yield
+
+
+SLUGS = [
+    "bmi-calculator",
+    "real-estate-brokerage-fee",
+    "loan-repayment-calculator",
+    "four-insurances",
+    "severance-pay",
+    "unemployment-benefit",
+    "annual-leave-allowance",
+    "annual-leave-remaining",
+    "freelancer-tax-3p3",
+    "weekly-holiday-allowance",
+    "연말정산_환급액_계산기",
+    "육아휴직_급여_계산기",
+    "자동차_취등록세_계산기",
+]
+
+
+# ── 헬퍼 ──────────────────────────────────────────────────────────────────────
+def test_floor10():
+    from decimal import Decimal
+    assert vep._floor10(Decimal("1234.5")) == Decimal("1230")
+    assert vep._floor10(Decimal("10")) == Decimal("10")
+    assert vep._floor10(Decimal("9")) == Decimal("0")
+
+
+def test_clamp():
+    assert vep._clamp(5, 1, 10) == 5
+    assert vep._clamp(0, 1, 10) == 1
+    assert vep._clamp(100, 1, 10) == 10
+
+
+def test_r_round_half_up():
+    from decimal import Decimal
+    assert vep._r(Decimal("2.5"), "1") == Decimal("3")
+    assert vep._r(Decimal("2.4"), "1") == Decimal("2")
+
+
+# ── 각 계산기: 5건 전부 일치 ───────────────────────────────────────────────────
+@pytest.mark.parametrize("slug", SLUGS)
+def test_each_verifier_all_pass(slug):
+    fn = dict(vep.VERIFIERS)[slug]
+    results = fn()
+    assert len(results) == 5, f"{slug}: {len(results)} cases"
+    assert all(r[3] for r in results), f"{slug}: {[r for r in results if not r[3]]}"
+
+
+# ── main() 반환 코드 ──────────────────────────────────────────────────────────
+def test_main_returns_zero():
+    assert vep.main() == 0
+
+
+# ── 불일치 감지: _load를 변조해 expected를 바꾸면 ok=False ────────────────────
+def test_mismatch_detected(monkeypatch):
+    real_load = vep._load
+
+    def tampered(slug):
+        cases = real_load(slug)
+        if slug == "bmi-calculator":
+            cases = [dict(c) for c in cases]
+            cases[0] = dict(cases[0])
+            cases[0]["expected"] = dict(cases[0]["expected"])
+            cases[0]["expected"]["bmi"] = 99.99
+        return cases
+
+    monkeypatch.setattr(vep, "_load", tampered)
+    results = vep.verify_bmi()
+    assert any(not r[3] for r in results)
+
+
+# ── 헬퍼 단위: four-insurances 독립 값 ────────────────────────────────────────
+def test_four_insurances_first_case_values():
+    results = vep.verify_four_insurances()
+    tc, got, exp, ok = results[0]
+    assert ok
+    assert got["national_pension"] == 142500
+    assert got["health_insurance"] == 107850
+    assert got["long_term_care"] == 14170
+    assert got["employment_insurance"] == 27000
+    assert got["total"] == 291520
+
+
+# ── 육아휴직: insured_days < 180 → 0 ───────────────────────────────────────────
+def test_parental_leave_insufficient_days():
+    results = vep.verify_parental_leave()
+    # case 3 has insured_days 100
+    tc, got, exp, ok = results[2]
+    assert ok and got == 0 and exp == 0
+
+
+# ── 자동차: 50만원 이하 → 0 ───────────────────────────────────────────────────
+def test_car_tax_low_price():
+    results = vep.verify_car_tax()
+    tc, got, exp, ok = results[3]
+    assert ok and got["acquisition_tax"] == 0
