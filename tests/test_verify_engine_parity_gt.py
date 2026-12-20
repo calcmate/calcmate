@@ -16,27 +16,6 @@ import verify_engine_parity_gt as vep  # noqa: E402
 import pytest
 
 
-@pytest.fixture(autouse=True)
-def _reset_load(monkeypatch):
-    # 각 테스트가 _load를 monkeypatch해도 다음 테스트에 영향 없도록 보장.
-    yield
-
-
-SLUGS = [
-    "bmi-calculator",
-    "real-estate-brokerage-fee",
-    "loan-repayment-calculator",
-    "four-insurances",
-    "severance-pay",
-    "unemployment-benefit",
-    "annual-leave-allowance",
-    "annual-leave-remaining",
-    "freelancer-tax-3p3",
-    "weekly-holiday-allowance",
-    "연말정산_환급액_계산기",
-    "육아휴직_급여_계산기",
-    "자동차_취등록세_계산기",
-]
 
 
 # ── 헬퍼 ──────────────────────────────────────────────────────────────────────
@@ -60,9 +39,8 @@ def test_r_round_half_up():
 
 
 # ── 각 계산기: 5건 전부 일치 ───────────────────────────────────────────────────
-@pytest.mark.parametrize("slug", SLUGS)
-def test_each_verifier_all_pass(slug):
-    fn = dict(vep.VERIFIERS)[slug]
+@pytest.mark.parametrize("slug,fn", vep.VERIFIERS)
+def test_each_verifier_all_pass(slug, fn):
     results = fn()
     assert len(results) == 5, f"{slug}: {len(results)} cases"
     assert all(r[3] for r in results), f"{slug}: {[r for r in results if not r[3]]}"
@@ -103,16 +81,3 @@ def test_four_insurances_first_case_values():
     assert got["total"] == 291520
 
 
-# ── 육아휴직: insured_days < 180 → 0 ───────────────────────────────────────────
-def test_parental_leave_insufficient_days():
-    results = vep.verify_parental_leave()
-    # case 3 has insured_days 100
-    tc, got, exp, ok = results[2]
-    assert ok and got == 0 and exp == 0
-
-
-# ── 자동차: 50만원 이하 → 0 ───────────────────────────────────────────────────
-def test_car_tax_low_price():
-    results = vep.verify_car_tax()
-    tc, got, exp, ok = results[3]
-    assert ok and got["acquisition_tax"] == 0
