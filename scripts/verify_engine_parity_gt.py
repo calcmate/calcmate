@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""Engine parity GT 독립 검증 — 13개 대상 계산기의 Contract test_cases expected 값을
+"""Engine parity GT 독립 검증 — Contract test_cases expected 값을
 공식 출처 기반 Python 독립 계산으로 다시 계산해 비교한다. JS transcript를 쓰지 않는다.
 
 사용법: PYTHONPATH=. python scripts/verify_engine_parity_gt.py
