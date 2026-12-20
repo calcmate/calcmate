@@ -21,11 +21,16 @@ T2B_OUTS = {"discharge_date": {}, "remaining_days": {}, "progress_pct": {}}
 
 def _t2b_html(months_army=18, drop_id=None):
     html = (ROOT / "data/workspace/_site/military-discharge-date/index.html").read_text(encoding="utf-8")
-    if months_army != 18:
-        html = html.replace("army:18,", f"army:{months_army},")
     if drop_id:
         html = html.replace(f'id="{drop_id}"', 'id="zz_removed"')
     return html
+
+
+def _t2b_js(months_army=18):
+    js = (ROOT / "data/workspace/_site/military-discharge-date/script.js").read_text(encoding="utf-8")
+    if months_army != 18:
+        js = js.replace("army:18,", f"army:{months_army},")
+    return js
 
 
 # ── 기준값 함수 ─────────────────────────────────────────────
@@ -53,7 +58,7 @@ def test_inline_scripts_skip_src_and_jsonld():
 
 @needs_node
 def test_tier2b_live_html_all_steps_pass():
-    res = {r["step"]: r for r in RC._tier2b_steps("military-discharge-date", _t2b_html(), T2B_INS, T2B_OUTS)}
+    res = {r["step"]: r for r in RC._tier2b_steps("military-discharge-date", _t2b_html(), T2B_INS, T2B_OUTS, js=_t2b_js())}
     assert set(res) == {3, 4, 5, 6, 7, 9}
     for s, r in res.items():
         assert r["passed"] and not r["skipped"], (s, r["detail"])
@@ -65,26 +70,26 @@ def test_tier2b_live_html_all_steps_pass():
 @needs_node
 def test_tier2b_wrong_duty_months_fails_step6():
     res = {r["step"]: r for r in RC._tier2b_steps("military-discharge-date", _t2b_html(months_army=21),
-                                                   T2B_INS, T2B_OUTS)}
+                                                   T2B_INS, T2B_OUTS, js=_t2b_js(months_army=21))}
     assert res[6]["passed"] is False and res[6]["skipped"] is False
     assert "기준값 불일치" in res[6]["detail"]
 
 
 def test_tier2b_missing_output_id_fails_step3():
     res = {r["step"]: r for r in RC._tier2b_steps("military-discharge-date", _t2b_html(drop_id="progress_pct"),
-                                                   T2B_INS, T2B_OUTS)}
+                                                   T2B_INS, T2B_OUTS, js=_t2b_js())}
     assert res[3]["passed"] is False and "progress_pct" in res[3]["detail"]
 
 
 @needs_node
 def test_tier2b_script_error_fails_step7():
-    html = _t2b_html().replace("function calculate(){", "function calculate(){ undefinedFn();")
-    res = {r["step"]: r for r in RC._tier2b_steps("military-discharge-date", html, T2B_INS, T2B_OUTS)}
+    js = _t2b_js().replace("function calculate(){", "function calculate(){ undefinedFn();")
+    res = {r["step"]: r for r in RC._tier2b_steps("military-discharge-date", _t2b_html(), T2B_INS, T2B_OUTS, js=js)}
     assert res[7]["passed"] is False and res[6]["passed"] is False
 
 
 def test_tier2b_without_cases_is_blocking_skip():
-    res = {r["step"]: r for r in RC._tier2b_steps("unknown-tier2b", _t2b_html(), T2B_INS, T2B_OUTS)}
+    res = {r["step"]: r for r in RC._tier2b_steps("unknown-tier2b", _t2b_html(), T2B_INS, T2B_OUTS, js=_t2b_js())}
     for s in (5, 6, 7):
         assert res[s]["skipped"] and res[s]["skip_reason"] == "tier2b_cases_missing"
     gate = RC_gate([r for r in res.values()])
@@ -93,7 +98,7 @@ def test_tier2b_without_cases_is_blocking_skip():
 
 def test_tier2b_node_unavailable_is_blocking_skip(monkeypatch):
     monkeypatch.setattr(RC, "_node_run_inline", lambda *a, **k: ("no_node", "Node.js 미설치"))
-    res = {r["step"]: r for r in RC._tier2b_steps("military-discharge-date", _t2b_html(), T2B_INS, T2B_OUTS)}
+    res = {r["step"]: r for r in RC._tier2b_steps("military-discharge-date", _t2b_html(), T2B_INS, T2B_OUTS, js=_t2b_js())}
     for s in (5, 6, 7):
         assert res[s]["skipped"] and res[s]["skip_reason"] == "node_unavailable"
 
