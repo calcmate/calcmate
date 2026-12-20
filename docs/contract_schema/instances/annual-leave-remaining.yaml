@@ -17,3 +17,9 @@ test_cases:
     expected: { total_days: 16, remaining_days: 1 }
   - input: { months_of_service: 11, used_days: 2 }
     expected: { total_days: 11, remaining_days: 9 }
+
+tolerance: 0.0
+tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
+gt_independence: VERIFIED
+expected_case_count: 5
+gt_source: "docs/contract_schema/instances/annual-leave-remaining.yaml test_cases 5건 — 재산출(Python; 근로기준법 제60조 제1·2·4항)"

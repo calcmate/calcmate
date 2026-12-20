@@ -16,3 +16,9 @@ test_cases:
     expected: { weekly_holiday_pay: 80000 }
   - input: { weekly_hours: 30, hourly_wage: 11000, four_week_hours: 0 }
     expected: { weekly_holiday_pay: 66000 }
+
+tolerance: 0.0
+tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
+gt_independence: VERIFIED
+expected_case_count: 5
+gt_source: "docs/contract_schema/instances/weekly-holiday-allowance.yaml test_cases 5건 — 재산출(Python; 근로기준법 제55조·시행령 제30조, MOEL)"

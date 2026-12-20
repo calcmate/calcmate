@@ -104,3 +104,28 @@ def test_four_insurances_first_case_values():
     assert got["total"] == 291520
 
 
+
+
+# ── AP-3.5: 계약 ↔ 검증 함수 ↔ 패리티 대상 3자 일치 ──────────────────────────
+def test_contract_verifier_parity_target_three_way():
+    import modules.engine_parity as EP
+    contract_slugs = set()
+    for p in CONTRACT_DIR.glob("*.yaml"):
+        data = yaml.safe_load(p.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            continue
+        if not data.get("test_cases"):
+            continue
+        if "tolerance" not in data:
+            continue
+        if "gt_independence" not in data:
+            continue
+        contract_slugs.add(data.get("slug") or p.stem)
+    parity_slugs = set(EP._PARITY_TARGETS)
+    verifier_slugs = {s for s, _ in vep.VERIFIERS}
+    assert parity_slugs == contract_slugs, (
+        f"parity vs contract mismatch: {parity_slugs ^ contract_slugs}"
+    )
+    assert parity_slugs.issubset(verifier_slugs), (
+        f"parity targets without verifier: {parity_slugs - verifier_slugs}"
+    )

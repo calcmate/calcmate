@@ -16,3 +16,9 @@ test_cases:
     expected: { estimated_refund: 775724 }
   - input: { total_salary: 100000000, family_count: 4, paid_tax: 20000000 }
     expected: { estimated_refund: 9333684 }
+
+tolerance: 0.0
+tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
+gt_independence: VERIFIED
+expected_case_count: 5
+gt_source: "docs/contract_schema/instances/연말정산_환급액_계산기.yaml test_cases 5건 — 재산출(Python; 소득세법 제137조, NTS 연말정산 세액계산방법)"

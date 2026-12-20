@@ -17,3 +17,9 @@ test_cases:
     expected: { withholding_tax: 3300, net_income: 96700 }
   - input: { gross_income: 10000000 }
     expected: { withholding_tax: 330000, net_income: 9670000 }
+
+tolerance: 0.0
+tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
+gt_independence: VERIFIED
+expected_case_count: 5
+gt_source: "docs/contract_schema/instances/freelancer-tax-3p3.yaml test_cases 5건 — 재산출(Python; 소득세법 제127조·제129조, 지방세법 제103조의13)"

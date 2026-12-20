@@ -59,3 +59,9 @@ test_cases:
     wolse_to_jeonse_equiv: 90000.0
     monthly_savings: -50.0
 test_cases_status: generated
+
+tolerance: 0.0
+tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
+gt_independence: VERIFIED
+expected_case_count: 5
+gt_source: "docs/contract_schema/instances/jeonse-vs-monthly.yaml test_cases 5건 — 재산출(Python; 주택임대차보호법 제7조의2·시행령 제9조)"
