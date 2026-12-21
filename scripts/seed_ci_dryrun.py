@@ -33,7 +33,6 @@ def seed_ci_calculators(cfg: dict, rows: list[dict]) -> int:
 
 
 def main():
-    from modules.calculator_seed import seed_templates
     from modules.config_loader import load_config
     from modules.registry_loader import load_registry_v3
 
@@ -41,13 +40,13 @@ def main():
     rows = load_fixture()
     reg_slugs = set((load_registry_v3() or {}).keys())
     fixture_slugs = {r.get("slug") for r in rows}
-    missing = sorted(reg_slugs - fixture_slugs)
-    extra = sorted(fixture_slugs - reg_slugs)
-    if missing or extra:
-        raise SystemExit(f"[seed_ci_dryrun] slug mismatch: missing={missing} extra={extra}")
-    templates = seed_templates(cfg)
+    if fixture_slugs != reg_slugs:
+        raise SystemExit(
+            f"[seed_ci_dryrun] slug mismatch: missing={sorted(reg_slugs - fixture_slugs)} "
+            f"extra={sorted(fixture_slugs - reg_slugs)}"
+        )
     calculators = seed_ci_calculators(cfg, rows)
-    print(json.dumps({"templates": templates, "calculators": calculators}, ensure_ascii=False))
+    print(json.dumps({"calculators": calculators}, ensure_ascii=False))
 
 
 if __name__ == "__main__":
