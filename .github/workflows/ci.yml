@@ -208,10 +208,10 @@ jobs:
       env:
         PYTHONPATH: .
       run: python scripts/init_ci_db.py
-    - name: Seed default calculators (CI data)
+    - name: Seed dry-run calculators (CI fixture)
       env:
         PYTHONPATH: .
-      run: python -c "import sys; sys.path.insert(0, '.'); from modules.config_loader import load_config; from modules.calculator_seed import seed_all; import json; print(json.dumps(seed_all(load_config())))"
+      run: python scripts/seed_ci_dryrun.py
     - name: Run 2027 Rate Isolation Dry-Run (READ_ONLY)
       env:
         PYTHONPATH: .
