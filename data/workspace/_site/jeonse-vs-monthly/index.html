@@ -21,7 +21,7 @@
       "name": "전월세전환율은 어떻게 설정하나요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "2026년 8월 기준 법정 상한은 4.75%(한국은행 기준금리 2.75% + 주택임대차보호법 시행령 제9조 가산이율 2%)입니다. 단, 법정 상한은 계약갱신 시에만 적용되며 신규계약에는 시장 자율로 결정됩니다. 실제 계약 조건에 맞는 값을 입력해 주세요."
+        "text": "2026년 11월 26일 기준 법정 상한은 5.25%(한국은행 기준금리 3.25% + 주택임대차보호법 시행령 제9조 가산이율 2%)입니다. 단, 법정 상한은 계약갱신 시에만 적용되며 신규계약에는 시장 자율로 결정됩니다. 실제 계약 조건에 맞는 값을 입력해 주세요."
       }
     },
     {
@@ -53,7 +53,7 @@
       "name": "전환율이 0%이면 왜 계산이 안 되나요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "전월세전환율이 0%이면 전세금을 전부 월세로 환산해도 월세가 0원이 되어 의미 있는 비교가 불가능합니다. 실제 전환율(예: 4.75%)을 입력해 주세요."
+        "text": "전월세전환율이 0%이면 전세금을 전부 월세로 환산해도 월세가 0원이 되어 의미 있는 비교가 불가능합니다. 실제 전환율(예: 5.25%)을 입력해 주세요."
       }
     }
   ]
@@ -176,16 +176,7 @@
 
   <!-- ⑧ 본문 -->
   <section class="sm-card sm-article">
-    <section class="sm-card sm-article">
     <h2>전세 vs 월세 비교 계산기</h2><p>전세보증금과 월세 조건을 입력하면 전세 월 기회비용, 월세→전세 환산금액, 월 비용 우위를 즉시 비교합니다. 주택임대차보호법 제7조의2 기준 전월세전환율 적용.</p>
-  </section>
-
-  <!-- Phase C: 본문 중간 CTA -->
-  <div class="sm-inline-cta">
-    <p class="sm-inline-cta-title">지금 바로 전세 vs 월세 비교 계산해 보세요</p>
-    <p class="sm-inline-cta-sub">무료 · 회원가입 불필요 · 결과 즉시 확인</p>
-    <a class="sm-inline-cta-btn" href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">계산 바로 하기 ↑</a>
-  </div>
   </section>
 
   <!-- Phase C: 본문 중간 CTA -->
@@ -201,11 +192,11 @@
   <section class="sm-card" id="faq-card">
     <h2 class="sm-card-title">자주 묻는 질문</h2>
     <div id="sm-dynamic-faq"></div>
-    <div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">전월세전환율은 어떻게 설정하나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">2026년 8월 기준 법정 상한은 4.75%(한국은행 기준금리 2.75% + 주택임대차보호법 시행령 제9조 가산이율 2%)입니다. 단, 법정 상한은 계약갱신 시에만 적용되며 신규계약에는 시장 자율로 결정됩니다. 실제 계약 조건에 맞는 값을 입력해 주세요.</div></div>
+    <div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">전월세전환율은 어떻게 설정하나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">2026년 11월 26일 기준 법정 상한은 5.25%(한국은행 기준금리 3.25% + 주택임대차보호법 시행령 제9조 가산이율 2%)입니다. 단, 법정 상한은 계약갱신 시에만 적용되며 신규계약에는 시장 자율로 결정됩니다. 실제 계약 조건에 맞는 값을 입력해 주세요.</div></div>
 <div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">전세 월 기회비용이란 무엇인가요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">전세보증금과 월세보증금의 차액에 전월세전환율을 적용한 월 비용입니다. 전세를 선택하면 이 금액만큼의 이자비용(대출 시) 또는 투자수익 포기분(자기자금 시)이 발생합니다.</div></div>
 <div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">월세→전세 환산금액이란 무엇인가요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">현재 월세 조건(보증금+월세)을 전세로 환산했을 때 필요한 금액입니다. 이 금액이 실제 전세보증금보다 낮으면 현재 월세 조건이 더 유리함을 의미합니다.</div></div>
 <div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">월 비용 우위가 양수/음수면 어떤 의미인가요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">양수(+)이면 전세의 월 기회비용이 월세금액보다 낮아 전세가 유리하다는 의미입니다. 음수(-)이면 전세 기회비용이 더 높아 월세가 유리합니다. 0이면 두 옵션의 비용이 동일한 손익분기점입니다.</div></div>
-<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">전환율이 0%이면 왜 계산이 안 되나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">전월세전환율이 0%이면 전세금을 전부 월세로 환산해도 월세가 0원이 되어 의미 있는 비교가 불가능합니다. 실제 전환율(예: 4.75%)을 입력해 주세요.</div></div>
+<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">전환율이 0%이면 왜 계산이 안 되나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">전월세전환율이 0%이면 전세금을 전부 월세로 환산해도 월세가 0원이 되어 의미 있는 비교가 불가능합니다. 실제 전환율(예: 5.25%)을 입력해 주세요.</div></div>
   </section>
 
   <!-- ⑩ 관련 계산기 -->
