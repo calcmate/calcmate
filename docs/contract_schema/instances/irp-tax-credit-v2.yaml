@@ -42,3 +42,5 @@ desc: 연금저축과 IRP 납입액, 연간 총급여를 입력하면 세액공�
 legal_refs:
 - income_tax_act_137
 generated_at: '2026-09-07T08:42:21.505486+09:00'
+parity_exempt: true
+parity_exempt_reason: "No production snapshot; excluded from JS parity scope (see tests/test_js_engine_expected_parity.py)."

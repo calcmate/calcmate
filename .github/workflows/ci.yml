@@ -1,8 +1,6 @@
 name: CalcMate CI
 'on':
-  pull_request:
-    branches:
-    - master
+  pull_request: {}
   push:
     branches:
     - master
@@ -87,6 +85,8 @@ jobs:
       env:
         PYTHONPATH: .
       run: "python -m pytest \\\n  tests/test_e2_np_contribution_calc.py \\\n  tests/test_e2_np_manual_gazette_record.py \\\n  tests/test_e2_np_rate_lookup.py \\\n  tests/test_e2_np_snapshot.py \\\n  -q --tb=short -rs"
+    - name: Lint Contract Parity Schema
+      run: python scripts/lint_contract_schema.py
     - name: Run Independent Engine Parity Verification (13 calculators x 5 cases)
       env:
         PYTHONPATH: .
@@ -94,7 +94,10 @@ jobs:
     - name: Run Engine Parity Verification Unit Tests
       env:
         PYTHONPATH: .
-      run: python -m pytest tests/test_verify_engine_parity_gt.py -q --tb=short
+      run: python -m pytest tests/test_verify_engine_parity_gt.py tests/test_engine_parity_advisory.py tests/test_js_engine_expected_parity.py tests/test_gt_independence_gate.py -q --tb=short
+    - name: Byte-identical _site freeze guard (PR gate)
+      if: ${{ !cancelled() }}
+      run: python scripts/deploy_freeze_guard.py check --baseline .github/deploy_freeze_baseline.json
     - name: Upload Parity Report
       if: always()
       uses: actions/upload-artifact@v4
