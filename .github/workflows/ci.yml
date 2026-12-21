@@ -186,6 +186,53 @@ jobs:
         name: regression-summary
         path: test-results.xml
         retention-days: 7
+  dryrun-2027:
+    name: 2027 Rate Isolation Dry-Run
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: github.event_name == 'workflow_dispatch'
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
+        cache: pip
+        cache-dependency-path: requirements.txt
+    - name: Install dependencies
+      run: 'python -m pip install --upgrade pip
+
+        pip install -r requirements.txt'
+    - name: Seed default calculators (CI data)
+      env:
+        PYTHONPATH: .
+      run: python -c "import sys; sys.path.insert(0, '.'); from modules.config_loader import load_config; from modules.calculator_seed import seed_all; import json; print(json.dumps(seed_all(load_config())))"
+    - name: Run 2027 Rate Isolation Dry-Run (READ_ONLY)
+      env:
+        PYTHONPATH: .
+      run: python scripts/dryrun_2027_rate_isolation.py --out dryrun-2027-out
+    - name: Upload Dry-Run Report
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: dryrun-2027-report
+        path: 'dryrun-2027-out/dryrun_report.json'
+        retention-days: 30
+    - name: Notify on failure (Telegram, optional)
+      if: failure()
+      env:
+        TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      run: |
+        if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+          echo "Telegram secrets not configured; skipping notification."
+          exit 0
+        fi
+        curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+          -d chat_id="${TELEGRAM_CHAT_ID}" \
+          -d text="[CI] 2027 Rate Isolation Dry-Run FAILED on ${GITHUB_REPOSITORY} (${GITHUB_REF_NAME}). See run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+          -d disable_web_page_preview=true
   dependency-update:
     name: Dependency Update Validation
     runs-on: ubuntu-latest
