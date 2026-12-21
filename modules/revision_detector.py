@@ -16,6 +16,7 @@ import re
 import hashlib
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlparse
 
 import requests
 
@@ -58,6 +59,29 @@ def analyze_impact(entity_id: str, change_types: list) -> dict:
     }
 
 
+def _entity_source_url(entity: dict):
+    """legal_master 엔티티의 공식 출처 URL(최상위 source_url 또는 verification.source_url)."""
+    if not isinstance(entity, dict):
+        return None
+    return entity.get("source_url") or ((entity.get("verification") or {}).get("source_url"))
+
+
+def _analyze_source(src: dict, change_types: list) -> dict:
+    """감지 소스 → 영향 분석. legal_master 소스는 법령 엔티티 역인덱스,
+    rate_schedule/announced 소스는 해당 계산기 slug를 영향 대상으로 본다."""
+    entity_id = src.get("entity_id")
+    if src.get("origin") == "legal_master" and entity_id:
+        return analyze_impact(entity_id, change_types)
+    from .registry_loader import calculator_name
+    affected = [{"slug": entity_id, "name": calculator_name(entity_id)}] if entity_id else []
+    return {
+        "legal_id": entity_id or src.get("id"),
+        "change_type": change_types,
+        "affected": affected,
+        "severity": impact_level(change_types),
+    }
+
+
 def _state_path(cfg: dict) -> Path:
     root = Path(cfg.get("_root", "."))
     d = root / "data" / "legal"
@@ -94,13 +118,11 @@ def classify_change(old_nums: list, new_nums: list, old_content: str, new_conten
     types = []
     if set(old_nums or []) != set(new_nums or []):
         types.append("rate_changed")                 # 수치(요율/금액) 변화
-    # 폐지/신설 신호(원문 키워드 휴리스틱)
     nc = new_content or ""
     if re.search(r"삭제\s*<|삭제\s*>|폐지|삭제한다", nc) and "삭제" not in (old_content or ""):
         types.append("abolished")
     if re.search(r"신설|본조신설", nc) and "신설" not in (old_content or ""):
         types.append("new_article")
-    # 수치 동일 + 내용 변경 → 문구 변경
     if not types:
         types.append("wording_changed")
     return types
@@ -108,62 +130,278 @@ def classify_change(old_nums: list, new_nums: list, old_content: str, new_conten
 
 def fetch_official(url: str, etag: str = None, timeout: int = 15) -> dict:
     """공식 소스 조회. ETag 조건부 요청으로 재조회 비용 절감.
-    반환: {status: 'ok'|'not_modified'|'error', content?, etag?, error?}"""
+    반환: {status, requested_url, final_url, status_code, fetched_at, content?, content_hash?, etag?, error?, redirected?, cross_domain_redirect?}"""
+    now = datetime.now().isoformat(timespec="seconds")
     if not url:
-        return {"status": "error", "error": "no_url"}
+        return {"status": "error", "requested_url": url, "final_url": url,
+                "status_code": None, "fetched_at": now, "error": "no_url"}
     headers = {}
     if etag:
         headers["If-None-Match"] = etag
     try:
-        resp = requests.get(url, headers=headers, timeout=timeout)
+        resp = requests.get(url, headers=headers, timeout=timeout, allow_redirects=True)
     except Exception as e:
-        return {"status": "error", "error": str(e)[:200]}
+        return {"status": "error", "requested_url": url, "final_url": url,
+                "status_code": None, "fetched_at": now, "error": str(e)[:200]}
+    final_url = getattr(resp, "url", url)
+    redirected = (final_url != url)
+    cross_domain = False
+    if redirected:
+        try:
+            cross_domain = (urlparse(url).netloc != urlparse(final_url).netloc)
+        except Exception:
+            cross_domain = True
+    base = {"requested_url": url, "final_url": final_url, "status_code": resp.status_code,
+            "fetched_at": now, "redirected": redirected,
+            "cross_domain_redirect": cross_domain}
     if resp.status_code == 304:
-        return {"status": "not_modified"}
+        return {"status": "not_modified", **base}
     if resp.status_code != 200:
-        return {"status": "error", "error": f"HTTP {resp.status_code}"}
-    return {"status": "ok", "content": resp.text, "etag": resp.headers.get("ETag")}
+        return {"status": "error", "error": f"HTTP {resp.status_code}", **base}
+    content = resp.text
+    return {"status": "ok", "content": content, "content_hash": compute_hash(content),
+            "etag": resp.headers.get("ETag"), **base}
 
 
-def detect_revisions(cfg: dict, only: list = None, fetch=fetch_official) -> dict:
-    """legal_master 전 엔티티의 공식 소스를 조회해 변경 감지(Detect Only).
+def _collect_sources(cfg: dict) -> list:
+    """공식 출처 목록(공통). legal_master 엔티티의 source_url + master.yaml의
+    rate_schedule.sources / announced_not_applied.source_url을 하나의 목록으로 모은다.
+    반환: [{id, url, law_ref, origin}, ...]. URL이 없는 항목은 포함하지 않는다(호출자가 no_url로 처리)."""
+    from .registry_loader import load_legal_master, load_registry
+    out = []
+
+    def _norm_url(u):
+        return str(u).strip()
+
+    def _src_id(prefix, eid, kind, effective_from, url):
+        h = hashlib.sha256(_norm_url(url).encode("utf-8")).hexdigest()[:12]
+        ef = effective_from if effective_from is not None else "NA"
+        return f"{prefix}:{eid}:{kind}:{ef}:{h}"
+
+    try:
+        lm = load_legal_master(force=True) or {}
+    except Exception:
+        lm = {}
+    for eid, entity in (lm or {}).items():
+        if not isinstance(entity, dict):
+            continue
+        url = _entity_source_url(entity)
+        if not url:
+            continue
+        url = _norm_url(url)
+        law_ref = f"{entity.get('law','')} {entity.get('article','')}".strip() or eid
+        out.append({"id": _src_id("lm", eid, "source", None, url),
+                   "entity_id": eid,
+                   "url": url, "law_ref": law_ref, "origin": "legal_master",
+                   "announcement_date": entity.get("announcement_date"),
+                   "promulgation_date": entity.get("promulgation_date"),
+                   "enforcement_date": entity.get("enforcement_date"),
+                   "source_type": entity.get("source_type")})
+
+    try:
+        reg = load_registry(force=True) or {}
+    except Exception:
+        reg = {}
+    for slug, entry in (reg or {}).items():
+        if not isinstance(entry, dict):
+            continue
+        for item in (entry.get("rate_schedule") or []):
+            if not isinstance(item, dict):
+                continue
+            ef = item.get("effective_from")
+            for u in (item.get("sources") or []):
+                if not u:
+                    continue
+                u = _norm_url(u)
+                out.append({"id": _src_id("master", slug, "rate_schedule", ef, u),
+                           "entity_id": slug,
+                           "url": u, "law_ref": f"{slug} rate_schedule {ef}",
+                           "origin": "master_yaml"})
+        for ann in (entry.get("announced_not_applied") or []):
+            if not isinstance(ann, dict):
+                continue
+            u = ann.get("source_url")
+            if not u:
+                continue
+            u = _norm_url(u)
+            out.append({"id": _src_id("master", slug, "announced", ann.get("key"), u),
+                       "entity_id": slug,
+                       "url": u, "law_ref": f"{slug} announced {ann.get('key')}",
+                       "origin": "master_yaml"})
+
+    seen = set()
+    uniq = []
+    for s in out:
+        if s["url"] in seen:
+            continue
+        seen.add(s["url"])
+        uniq.append(s)
+    return uniq
+
+
+def _snapshot_dir(cfg: dict) -> Path:
+    root = Path(cfg.get("_root", "."))
+    d = root / "data" / "legal" / "snapshots"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def _safe_id(eid: str) -> str:
+    return re.sub(r"[^A-Za-z0-9_.-]", "_", eid)
+
+
+def _existing_snapshot_with_hash(cfg: dict, eid: str, content_hash: str) -> str:
+    """동일 내용 해시의 기존 스냅샷 경로 반환(중복 생성 방지)."""
+    d = _snapshot_dir(cfg)
+    safe = _safe_id(eid)
+    for p in sorted(d.glob(safe + "__*.json")):
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+            if data.get("hash") == content_hash:
+                return str(p)
+        except Exception:
+            continue
+    return ""
+
+
+def _save_snapshot(cfg: dict, eid: str, url: str, content: str, etag, now: str,
+                   requested_url=None, final_url=None, status_code=None) -> str:
+    d = _snapshot_dir(cfg)
+    safe = _safe_id(eid)
+    h = compute_hash(content)
+    hexh = h.split(":")[-1]
+    existing = _existing_snapshot_with_hash(cfg, eid, h)
+    if existing:
+        return existing
+    ts = now.replace(":", "").replace("-", "").replace("T", "_")
+    fname = f"{safe}__{hexh[:12]}__{ts}.json"
+    p = d / fname
+    try:
+        p.write_text(json.dumps({
+            "entity_id": eid, "requested_url": requested_url or url, "final_url": final_url or url,
+            "url": final_url or url, "status_code": status_code,
+            "fetched_at": now, "hash": h, "etag": etag, "content": content,
+        }, ensure_ascii=False), encoding="utf-8")
+        return str(p)
+    except Exception as e:
+        LOG.warning("[revision] 스냅샷 저장 실패 %s: %s", eid, e)
+        return ""
+
+
+def _mark_check_required(st: dict, now: str, err: str, req_url, final_url, status_code) -> dict:
+    st["last_checked"] = now
+    st["status"] = "CHECK_REQUIRED"
+    st["last_error"] = err
+    st["requested_url"] = req_url
+    st["final_url"] = final_url
+    st["status_code"] = status_code
+    return st
+
+
+def detect_revisions(cfg: dict, only: list = None, fetch=fetch_official, retries: int = 1) -> dict:
+    """공식 출처 목록을 조회해 변경 감지(Detect Only).
     fetch 주입 가능(테스트용). legal_master/registry 등은 절대 수정하지 않는다.
-    반환: {checked, unchanged, changed:[...], baseline:[...], skipped:[...], errors:[...]}"""
-    from .registry_loader import load_legal_master
-    lm = load_legal_master(force=True)
+    반환: {checked, unchanged, changed:[...], baseline:[...], skipped:[...], errors:[...]}
+    접속 실패·파싱 실패는 변경 없음으로 처리하지 않는다(CHECK_REQUIRED 상태로 기록).
+    """
+    sources = _collect_sources(cfg)
     state = _load_state(cfg)
     now = datetime.now().isoformat(timespec="seconds")
     rep = {"checked": 0, "unchanged": 0, "changed": [], "baseline": [], "skipped": [], "errors": []}
 
-    for eid, entity in lm.items():
+    try:
+        from .registry_loader import load_legal_master
+        lm = load_legal_master(force=True) or {}
+    except Exception:
+        lm = {}
+    for eid, entity in (lm or {}).items():
         if only and eid not in only:
             continue
-        v = (entity or {}).get("verification") or {}
-        url = v.get("source_url")
+        if isinstance(entity, dict) and not _entity_source_url(entity):
+            rep["skipped"].append({"entity": eid, "reason": "no_source_url"})
+            st = state.get(eid, {}) or {}
+            st["last_checked"] = now
+            st["status"] = "UNKNOWN"
+            st["last_error"] = "no_source_url"
+            state[eid] = st
+
+    for src in sources:
+        eid = src["id"]
+        entity_id = src.get("entity_id")
+        url = src["url"]
+        law_ref = src["law_ref"]
+        if only and eid not in only and entity_id not in only:
+            continue
         if not url:
             rep["skipped"].append({"entity": eid, "reason": "no_source_url"})
             continue
         rep["checked"] += 1
-        st = state.get(eid, {})
+        st = state.get(eid, {}) or {}
         fetched = fetch(url, st.get("etag"))
+        attempt = 0
+        while fetched.get("status") == "error" and attempt < retries:
+            attempt += 1
+            fetched = fetch(url, st.get("etag"))
+        req_url = fetched.get("requested_url", url)
+        final_url = fetched.get("final_url", url)
+        status_code = fetched.get("status_code")
+
+        if fetched.get("cross_domain_redirect"):
+            err = f"cross-domain redirect: {req_url} -> {final_url}"
+            rep["errors"].append({"entity": eid, "error": err})
+            state[eid] = _mark_check_required(st, now, err, req_url, final_url, status_code)
+            continue
         if fetched["status"] == "not_modified":
             rep["unchanged"] += 1
             st["last_checked"] = now
+            st["status"] = "VERIFIED"
+            st["last_error"] = None
+            st["requested_url"] = req_url
+            st["final_url"] = final_url
+            st["status_code"] = status_code
             state[eid] = st
             continue
         if fetched["status"] == "error":
-            rep["errors"].append({"entity": eid, "error": fetched.get("error")})
+            err = fetched.get("error")
+            rep["errors"].append({"entity": eid, "error": err})
+            state[eid] = _mark_check_required(st, now, err, req_url, final_url, status_code)
             continue
 
-        content = fetched.get("content", "")
-        new_hash = compute_hash(content)
-        new_nums = _extract_numbers(content)
-        law_ref = f"{entity.get('law','')} {entity.get('article','')}".strip()
+        content = fetched.get("content", "") or ""
+        if not content.strip():
+            err = "empty content"
+            rep["errors"].append({"entity": eid, "error": err})
+            state[eid] = _mark_check_required(st, now, err, req_url, final_url, status_code)
+            continue
 
-        if not st:   # 최초 baseline — 알림 없음
+        try:
+            new_nums = _extract_numbers(content)
+        except Exception as e:
+            err = f"parse_error: {str(e)[:200]}"
+            rep["errors"].append({"entity": eid, "error": err})
+            state[eid] = _mark_check_required(st, now, err, req_url, final_url, status_code)
+            continue
+
+        new_hash = fetched.get("content_hash") or compute_hash(content)
+        snap = _save_snapshot(cfg, eid, url, content, fetched.get("etag"), now,
+                             requested_url=req_url, final_url=final_url, status_code=status_code)
+
+        history = list(st.get("snapshot_history") or [])
+        if snap and snap not in history:
+            history.append(snap)
+
+        if not st:
             state[eid] = {"source_hash": new_hash, "etag": fetched.get("etag"),
                           "number_fingerprint": new_nums, "last_checked": now,
-                          "last_changed": None, "change_type": []}
+                          "last_changed": None, "change_type": [],
+                          "status": "VERIFIED", "last_error": None,
+                          "snapshot_path": snap, "snapshot_history": history,
+                          "source_url": url, "requested_url": req_url,
+                          "final_url": final_url, "status_code": status_code,
+                          "announcement_date": src.get("announcement_date"),
+                          "promulgation_date": src.get("promulgation_date"),
+                          "enforcement_date": src.get("enforcement_date"),
+                          "source_type": src.get("source_type")}
             rep["baseline"].append({"entity": eid, "law": law_ref})
             continue
 
@@ -171,23 +409,42 @@ def detect_revisions(cfg: dict, only: list = None, fetch=fetch_official) -> dict
             rep["unchanged"] += 1
             st["last_checked"] = now
             st["etag"] = fetched.get("etag") or st.get("etag")
+            st["status"] = "VERIFIED"
+            st["last_error"] = None
+            st["snapshot_path"] = snap
+            st["snapshot_history"] = history
+            st["requested_url"] = req_url
+            st["final_url"] = final_url
+            st["status_code"] = status_code
             state[eid] = st
             continue
 
-        # 변경 감지 — Detect→Analyze. Detect Only: 상태 갱신 + 알림만(legal_master 미수정)
-        change_type = classify_change(st.get("number_fingerprint", []), new_nums,
-                                      st.get("_last_content", ""), content)
+        try:
+            change_type = classify_change(st.get("number_fingerprint", []), new_nums,
+                                          st.get("_last_content", ""), content)
+        except Exception as e:
+            err = f"parse_error: {str(e)[:200]}"
+            rep["errors"].append({"entity": eid, "error": err})
+            state[eid] = _mark_check_required(st, now, err, req_url, final_url, status_code)
+            continue
         state[eid] = {"source_hash": new_hash, "etag": fetched.get("etag"),
                       "number_fingerprint": new_nums, "last_checked": now,
                       "last_changed": now, "change_type": change_type,
-                      "prev_hash": st.get("source_hash")}
-        analysis = analyze_impact(eid, change_type)     # {legal_id, change_type, affected, severity}
+                      "prev_hash": st.get("source_hash"),
+                      "status": "CHANGE_DETECTED", "last_error": None,
+                      "snapshot_path": snap, "snapshot_history": history,
+                      "source_url": url, "requested_url": req_url,
+                      "final_url": final_url, "status_code": status_code,
+                      "announcement_date": src.get("announcement_date"),
+                      "promulgation_date": src.get("promulgation_date"),
+                      "enforcement_date": src.get("enforcement_date"),
+                      "source_type": src.get("source_type")}
+        analysis = _analyze_source(src, change_type)
         item = {"entity": eid, "law": law_ref, **analysis}
         rep["changed"].append(item)
         _notify_change(cfg, item)
 
     _save_state(cfg, state)
-    # 재평가 우선순위: severity HIGH를 상단에(자동 실행 아님 — 표시만)
     rep["changed"].sort(key=lambda c: _SEVERITY_RANK.get(c.get("severity", "NONE"), 0), reverse=True)
     rep["reeval_candidates"] = [c["legal_id"] for c in rep["changed"]
                                 if c.get("severity") in ("HIGH", "MEDIUM")]

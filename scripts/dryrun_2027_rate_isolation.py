@@ -9,7 +9,8 @@ revision_detector 연동(READ_ONLY, 오프라인):
   변경 계산기(registry v3 legal_refs 기준)를 revision_detector.analyze_impact로
   법령 엔티티(law/article)·영향 계산기·영향도에 연결한다. 2027+ 요율 일정이 있는
   변경은 rate_changed로 분류한다. revision_detector의 자동 감지 소스(
-  verification.source_url)가 설정된 엔티티 수(detectable_entities)도 함께 보고한다.
+  legal_master source_url + rate_schedule/announced sources)가 설정된 엔티티 수
+  (detectable_entities)도 함께 보고한다.
 
 Usage:
   python scripts/dryrun_2027_rate_isolation.py [--out DIR] [--asof-2026 DATE] [--asof-2027 DATE]
@@ -200,7 +201,7 @@ def _safe_find(ref):
         return []
 
 
-def _revision_linkage(changed_list, impact):
+def _revision_linkage(cfg, changed_list, impact):
     """변경 계산기를 revision_detector.analyze_impact로 법령 엔티티에 연결한다(READ_ONLY)."""
     out = {
         "available": False,
@@ -212,13 +213,39 @@ def _revision_linkage(changed_list, impact):
     }
     try:
         from modules import revision_detector as RD
-        from modules.registry_loader import load_legal_master, load_registry_v3
+        from modules.registry_loader import load_legal_master, load_registry, load_registry_v3
     except Exception as e:
         out["errors"].append(f"import_failed: {str(e)[:200]}")
         return out
     try:
         v3 = load_registry_v3() or {}
         lm = load_legal_master() or {}
+        reg = load_registry() or {}
+        source_urls = {
+            str(s.get("url") or "").strip()
+            for s in (RD._collect_sources(cfg) or [])
+            if s.get("url")
+        }
+
+        def _lm_source_url(entity):
+            if not isinstance(entity, dict):
+                return None
+            return entity.get("source_url") or ((entity.get("verification") or {}).get("source_url"))
+
+        def _slug_source_urls(slug):
+            entry = reg.get(slug) or {}
+            urls = set()
+            for item in (entry.get("rate_schedule") or []):
+                if not isinstance(item, dict):
+                    continue
+                for u in (item.get("sources") or []):
+                    if u:
+                        urls.add(str(u).strip())
+            for ann in (entry.get("announced_not_applied") or []):
+                if isinstance(ann, dict) and ann.get("source_url"):
+                    urls.add(str(ann.get("source_url")).strip())
+            return urls
+
         scheduled_slugs = {s.get("slug") for s in (impact.get("rate_schedule_effective_2027_plus") or [])}
         entities = {}
         all_types = set()
@@ -243,7 +270,7 @@ def _revision_linkage(changed_list, impact):
                         "severity": analysis.get("severity"),
                         "affected": analysis.get("affected") or [],
                         "changed_slugs": [],
-                        "detectable": bool((lm_ent.get("verification") or {}).get("source_url")),
+                        "detectable": False,
                     }
                     entities[ref] = ent
                 else:
@@ -257,6 +284,11 @@ def _revision_linkage(changed_list, impact):
         for ref in sorted(entities):
             ent = entities[ref]
             ent["changed_slugs"].sort()
+            lm_url = _lm_source_url(lm.get(ref))
+            ent["detectable"] = bool(
+                (lm_url and str(lm_url).strip() in source_urls)
+                or any(_slug_source_urls(slug) & source_urls for slug in ent["changed_slugs"])
+            )
             ordered.append(ent)
         out.update({
             "available": True,
@@ -312,7 +344,7 @@ def main():
         impact = _impact_analysis(changed)
 
         print("[DRYRUN] revision_detector linkage...")
-        revision = _revision_linkage(changed, impact)
+        revision = _revision_linkage(cfg, changed, impact)
 
         # READ_ONLY 검증: 보호 대상 해시 비교
         after_snapshot = _snapshot_protected()

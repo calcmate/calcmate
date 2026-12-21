@@ -6,6 +6,7 @@ real_estate_agent_act_rule_20:
   - 별표1
   authority: 국토교통부
   confidence: high
+  source_url: https://www.law.go.kr/법령/공인중개사법시행규칙
   last_verified: 2026-08-26
   effective_from: 2026-08-26
   effective_to: null

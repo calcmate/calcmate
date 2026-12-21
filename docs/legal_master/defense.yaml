@@ -9,6 +9,7 @@ military_service_act_18:
     - 제19조  # 복무기간 단축 위임 — 실제 18/20/21개월은 이 조항 위임에 따른 국방부 고시
   authority: 국방부 / 병무청
   confidence: medium
+  source_url: https://www.law.go.kr/법령/병역법
   last_verified: "2026-08-15"
   effective_from: "2026-08-15"
   effective_to: null
@@ -44,6 +45,7 @@ military_service_act_30:
     - 소집업무규정 별표5  # 사회복무요원 복무기간 단축 행정규칙 — 21개월 근거
   authority: 병무청
   confidence: medium
+  source_url: https://www.law.go.kr/법령/병역법
   last_verified: "2026-08-15"
   effective_from: "2026-08-15"
   effective_to: null
