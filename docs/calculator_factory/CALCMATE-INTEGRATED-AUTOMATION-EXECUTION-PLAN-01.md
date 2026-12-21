@@ -441,6 +441,7 @@ flowchart TD
 | 01 | 2026-12-20 | 최초 작성: 목표·사람 개입 경계·기준선·①~⑩ 매핑·AP-1.1~AP-6.4·순서·승인 매트릭스 | PLAN_PROPOSED |
 | 01a | 2026-12-20 | 12절 작업 상태표 추가, 에이전트 공통 규칙을 `CLAUDE.md`·`AGENTS.md`에 연결 | PLAN_PROPOSED |
 | 01b | 2026-12-21 | 12절 상태표 갱신: 미병합 AP 작업을 IN_PROGRESS(PR 리뷰 중)으로 기록, DONE은 병합 커밋 SHA가 확인된 AP-1.1·AP-2.1만 유지 | PLAN_PROPOSED |
+| 01c | 2026-12-21 | 12절 상태표 갱신: PR #58·#59·#60·#61·#62·#63·#65 병합 완료에 따라 AP-1.2·1.3·1.4·1.5·2.2·2.3·2.4·2.5·2.6·3.3·3.5를 DONE(병합 커밋 SHA)으로 기록 | PLAN_PROPOSED |
 
 ---
 
@@ -460,21 +461,21 @@ flowchart TD
 | ID | 작업 | 승인 구분 | 상태 | 담당 | 증거 | 갱신일 | 비고 |
 |---|---|---|---|---|---|---|---|
 | AP-1.1 | DB↔운영 정본 판정표 | RO·DOC | DONE | freebuff | docs/calculator_factory/AP-1.1_DB_운영_정본_판정표.md | 2026-12-21 | 15개×4구역 정본 판정 완료; 병합 필요 8건 H1/H2 사유 기록; PR #56 병합(97f09c8) |
-| AP-1.2 | 전체 테스트 현황 재측정 | RO | IN_PROGRESS(PR 리뷰 중) | freebuff | docs/calculator_factory/AP-1.2_전체테스트_현황재측정.md, PR #65 | 2026-12-21 | 4,803개 수집, 종료 코드 0, 실패 0건; 병합 후 SHA 기록 |
-| AP-1.3 | 성능 기준선 재측정 | RO | IN_PROGRESS(PR 리뷰 중) | freebuff | docs/calculator_factory/AP-1.3_성능기준선.md, perf_baseline_20261220.json, PR #65 | 2026-12-21 | 15개 계산기 build median 2.23s, p95 5.21s; 병합 후 SHA 기록 |
-| AP-1.4 | 기준 데이터 v2·v3·엔진 매핑표 | RO·DOC | IN_PROGRESS(PR 리뷰 중) | freebuff | docs/calculator_factory/AP-1.4_기준데이터_v2_v3_엔진_매핑표.md, PR #65 | 2026-12-21 | 15 slugs × 3 소스 매핑; 충돌 17건, 누락 3건(bmi/jeonse/loan) 기록; 병합 후 SHA 기록 |
-| AP-1.5 | 외부 의존성 실호출 점검 계획 | RO·DOC | IN_PROGRESS(PR 리뷰 중) | freebuff | docs/calculator_factory/AP-1.5_외부의존성_실호출_점검계획.md, PR #65 | 2026-12-21 | 11개 서비스 최소 호출 목록·비용·노출 범위 기록; 실호출 없음; 병합 후 SHA 기록 |
+| AP-1.2 | 전체 테스트 현황 재측정 | RO | DONE | freebuff | docs/calculator_factory/AP-1.2_전체테스트_현황재측정.md, PR #65 | 2026-12-21 | 4,803개 수집, 종료 코드 0, 실패 0건; PR #65 병합(5eb726c) |
+| AP-1.3 | 성능 기준선 재측정 | RO | DONE | freebuff | docs/calculator_factory/AP-1.3_성능기준선.md, perf_baseline_20261220.json, PR #65 | 2026-12-21 | 15개 계산기 build median 2.23s, p95 5.21s; PR #65 병합(5eb726c) |
+| AP-1.4 | 기준 데이터 v2·v3·엔진 매핑표 | RO·DOC | DONE | freebuff | docs/calculator_factory/AP-1.4_기준데이터_v2_v3_엔진_매핑표.md, PR #65 | 2026-12-21 | 15 slugs × 3 소스 매핑; 충돌 17건, 누락 3건(bmi/jeonse/loan) 기록; PR #65 병합(5eb726c) |
+| AP-1.5 | 외부 의존성 실호출 점검 계획 | RO·DOC | DONE | freebuff | docs/calculator_factory/AP-1.5_외부의존성_실호출_점검계획.md, PR #65 | 2026-12-21 | 11개 서비스 최소 호출 목록·비용·노출 범위 기록; 실호출 없음; PR #65 병합(5eb726c) |
 | AP-2.1 | DB 정본화 | DATA | DONE | freebuff | docs/calculator_factory/AP-2.1_DB_정본화_결과.md | 2026-12-21 | 메타데이터 3건 + 빈 본문 3건 역반영 완료; PR #56 병합(97f09c8). 후속 운영 콘텐츠 전체 복원은 2026-12-21 승인으로 별도 수행(PR #60) |
-| AP-2.2 | military 생성 경로 수정 | CODE·GIT | IN_PROGRESS(PR 리뷰 중) | freebuff | PR #58 (ap-2.2-2.3-military-qa) | 2026-12-21 | AP-2.3과 같은 PR |
-| AP-2.3 | QA 구조 검사 보강 | CODE·GIT | IN_PROGRESS(PR 리뷰 중) | freebuff | PR #58 (ap-2.2-2.3-military-qa) | 2026-12-21 | |
-| AP-2.4 | jeonse·military 독립 검증 | DATA·CODE·GIT | IN_PROGRESS(PR 리뷰 중) | freebuff | PR #59 (ap-2.4-2.5-verification-policy) | 2026-12-21 | 비수치 비교 규칙 포함 |
-| AP-2.5 | UNDETERMINED 통과 정책 보완 | CODE·GIT | IN_PROGRESS(PR 리뷰 중) | freebuff | PR #59 (ap-2.4-2.5-verification-policy) | 2026-12-21 | AP-2.4와 같은 PR |
-| AP-2.6 | 15개 재빌드 검증과 반영 | GIT | IN_PROGRESS(PR 리뷰 중) | freebuff | PR #60 (ap-2.6-site-sync, base ap-2.2-2.3-military-qa) | 2026-12-21 | AP-2.1·2.3·2.5 선행; 운영 콘텐츠 복원 후 재생성, 구조 검사 PASS·FREEZE_GUARD_OK |
+| AP-2.2 | military 생성 경로 수정 | CODE·GIT | DONE | freebuff | PR #58 (ap-2.2-2.3-military-qa) | 2026-12-21 | AP-2.3과 같은 PR; PR #58 master 병합(9bfbb1b) |
+| AP-2.3 | QA 구조 검사 보강 | CODE·GIT | DONE | freebuff | PR #58 (ap-2.2-2.3-military-qa) | 2026-12-21 | PR #58 master 병합(9bfbb1b) |
+| AP-2.4 | jeonse·military 독립 검증 | DATA·CODE·GIT | DONE | freebuff | PR #59 (ap-2.4-2.5-verification-policy) | 2026-12-21 | 비수치 비교 규칙 포함; PR #59 병합(68ad55f) |
+| AP-2.5 | UNDETERMINED 통과 정책 보완 | CODE·GIT | DONE | freebuff | PR #59 (ap-2.4-2.5-verification-policy) | 2026-12-21 | AP-2.4와 같은 PR; PR #59 병합(68ad55f) |
+| AP-2.6 | 15개 재빌드 검증과 반영 | GIT | DONE | freebuff | PR #60 (ap-2.6-site-sync) | 2026-12-21 | 운영 콘텐츠 복원 후 재생성, 구조 검사 PASS·FREEZE_GUARD_OK; PR #60 병합(1616ebb), master 반영 PR #58(9bfbb1b) |
 | AP-3.1 | 공식 자료 수집 자동화 | CODE·ENV·EXT·GIT | BLOCKED | | | 2026-12-20 | AP-1.5, Open API 신청 상태 확인 |
 | AP-3.2 | 자료 분석 자동화 | CODE·EXT | BLOCKED | | | 2026-12-20 | AP-3.1 선행 |
-| AP-3.3 | 계산 유형 라이브러리 | CODE | IN_PROGRESS(PR 리뷰 중) | freebuff | PR #61 (ap-3.3-calculator-archetypes) | 2026-12-21 | 분리 착수; 테스트 18 passed. 2단계 완료 선행은 유지 확인 필요 |
+| AP-3.3 | 계산 유형 라이브러리 | CODE | DONE | freebuff | PR #61 (ap-3.3-calculator-archetypes) | 2026-12-21 | 테스트 18 passed; PR #61 병합(a47b181) |
 | AP-3.4 | 독립 검증값 자동 생성 | CODE·DATA | BLOCKED | | | 2026-12-20 | AP-3.2·3.3 선행 |
-| AP-3.5 | 계약 기반 패리티 자동 등록 | CODE | IN_PROGRESS(PR 리뷰 중) | freebuff | PR #62 (ap-3.5-contract-parity, base ap-2.4-2.5-verification-policy) | 2026-12-21 | AP-2.4 선행 PR 위에 적층; CI 변경은 PR #63
+| AP-3.5 | 계약 기반 패리티 자동 등록 | CODE | DONE | freebuff | PR #62 (ap-3.5-contract-parity) | 2026-12-21 | 로컬 테스트 91 passed; PR #62 병합(6ea689a); CI 게이트 PR #63 병합(fe3aa7c) |
 | AP-3.6 | AI 호출·대체 경로 검증 | EXT | BLOCKED | | | 2026-12-20 | AP-1.5 선행 |
 | AP-3.7 | 생산 오케스트레이터·실패 복구 | CODE | BLOCKED | | | 2026-12-20 | AP-3.4·3.5·3.6 선행 |
 | AP-3.8 | 근거 추적 체인 | CODE (+DATA) | BLOCKED | | | 2026-12-20 | AP-3.7 선행, 기준선은 D5 HOLD |
