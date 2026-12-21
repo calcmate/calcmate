@@ -87,3 +87,11 @@ def test_every_result_combination_fails_unless_all_success():
         proc = _run_step(dict(zip(needs, combo)))
         all_success = all(r == "success" for r in combo)
         assert (proc.returncode == 0) == all_success, dict(zip(needs, combo))
+
+
+def test_full_regression_runs_on_all_four_events():
+    workflow = yaml.safe_load(CI_YML.read_text(encoding="utf-8"))
+    condition = str(workflow["jobs"]["full-regression"].get("if", ""))
+    for event in ("pull_request", "push", "workflow_dispatch", "schedule"):
+        assert event in condition, f"full-regression must run on {event}"
+
