@@ -18,3 +18,9 @@ test_cases:
     expected: { daily_benefit: 0, benefit_days: 0, total_benefit: 0 }
   - input: { avg_daily_wage: 120000, age: 45, employment_months: 60, is_disabled: 1, separation_date: "2026-06-01" }
     expected: { daily_benefit: 68100, benefit_days: 240, total_benefit: 16344000 }
+
+tolerance: 0.0
+tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
+gt_independence: VERIFIED
+expected_case_count: 5
+gt_source: "docs/contract_schema/instances/unemployment-benefit.yaml test_cases 5건 — 재산출(Python; 고용보험법 제40조·제46조, 시행령 제68조, 별표1)"

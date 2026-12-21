@@ -223,7 +223,7 @@ def test_undefined_or_invalid_tolerance_is_undetermined(monkeypatch, tol):
 def test_contract_that_defines_tolerance_is_not_judged(monkeypatch, tmp_path):
     _no_node(monkeypatch)
     data = yaml.safe_load((EP.CONTRACT_DIR / f"{BMI}.yaml").read_text(encoding="utf-8"))
-    data["tolerance"] = 0.01
+    data["rounding"] = "half_up"
     (tmp_path / f"{BMI}.yaml").write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
     r = EP.evaluate_engine_parity(BMI, "x", contract_dir=tmp_path)
     assert r["status"] == EP.UNDETERMINED and r["reason"] == "TOLERANCE_DEFINED_IN_CONTRACT"

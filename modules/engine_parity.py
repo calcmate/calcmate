@@ -47,120 +47,70 @@ DISCLAIMER = ("ENFORCED — MISMATCH는 Build를 차단한다. GT 독립성 VERI
 TOLERANCE_SOURCE = ("Contract에 tolerance 없음 → 정확 일치 0.0 "
                     "(CQ-02 테스트 임시 정책, 공식 승인 아님)")
 
-# CQ-18(Contract Spec 확장) 전까지의 임시 등록부. 대상: bmi-calculator, real-estate-brokerage-fee,
-# four-insurances, severance-pay, loan-repayment-calculator (+ remaining high-risk below).
-# Contract·GT 파일은 수정하지 않고 여기서 출처·허용오차 정책만 선언한다.
-_PARITY_TARGETS = {
-    "bmi-calculator": {
-        "contract": "bmi-calculator.yaml",
-        "expected_case_count": 5,
-        "tolerance": 0.0,
-        "gt_source": ("docs/contract_schema/instances/bmi-calculator.yaml test_cases 5건 — 출처 미기록; "
-                      "CQ-02 재산출(CDC 산식)은 보고 기록뿐"),
-        "gt_independence": "VERIFIED",
-    },
-    "unemployment-benefit": {
-        "contract": "unemployment-benefit.yaml",
-        "expected_case_count": 5,
-        "tolerance": 0.0,
-        "gt_source": ("docs/contract_schema/instances/unemployment-benefit.yaml test_cases 5건 — 재산출(Python; 고용보험법 제40조·제46조, 시행령 제68조, 별표1)"),
-        "gt_independence": "VERIFIED",
-    },
-    "연말정산_환급액_계산기": {
-        "contract": "연말정산_환급액_계산기.yaml",
-        "expected_case_count": 5,
-        "tolerance": 0.0,
-        "gt_source": ("docs/contract_schema/instances/연말정산_환급액_계산기.yaml test_cases 5건 — 재산출(Python; 소득세법 제137조, NTS 연말정산 세액계산방법)"),
-        "gt_independence": "VERIFIED",
-    },
-    "육아휴직_급여_계산기": {
-        "contract": "육아휴직_급여_계산기.yaml",
-        "expected_case_count": 5,
-        "tolerance": 0.0,
-        "gt_source": ("docs/contract_schema/instances/육아휴직_급여_계산기.yaml test_cases 5건 — 재산출(Python; 고용보험법 시행령 제95조·제95조의3)"),
-        "gt_independence": "VERIFIED",
-    },
-    "자동차_취등록세_계산기": {
-        "contract": "자동차_취등록세_계산기.yaml",
-        "expected_case_count": 5,
-        "tolerance": 0.0,
-        "gt_source": ("docs/contract_schema/instances/자동차_취등록세_계산기.yaml test_cases 5건 — 재산출(Python; 지방세법 제12조)"),
-        "gt_independence": "VERIFIED",
-    },
-    "annual-leave-allowance": {
-        "contract": "annual-leave-allowance.yaml",
-        "expected_case_count": 5,
-        "tolerance": 0.0,
-        "gt_source": ("docs/contract_schema/instances/annual-leave-allowance.yaml test_cases 5건 — 재산출(Python; 근로기준법 제60조 제5항, MOEL 1350)"),
-        "gt_independence": "VERIFIED",
-    },
-    "annual-leave-remaining": {
-        "contract": "annual-leave-remaining.yaml",
-        "expected_case_count": 5,
-        "tolerance": 0.0,
-        "gt_source": ("docs/contract_schema/instances/annual-leave-remaining.yaml test_cases 5건 — 재산출(Python; 근로기준법 제60조 제1·2·4항)"),
-        "gt_independence": "VERIFIED",
-    },
-    "freelancer-tax-3p3": {
-        "contract": "freelancer-tax-3p3.yaml",
-        "expected_case_count": 5,
-        "tolerance": 0.0,
-        "gt_source": ("docs/contract_schema/instances/freelancer-tax-3p3.yaml test_cases 5건 — 재산출(Python; 소득세법 제127조·제129조, 지방세법 제103조의13)"),
-        "gt_independence": "VERIFIED",
-    },
-    "weekly-holiday-allowance": {
-        "contract": "weekly-holiday-allowance.yaml",
-        "expected_case_count": 5,
-        "tolerance": 0.0,
-        "gt_source": ("docs/contract_schema/instances/weekly-holiday-allowance.yaml test_cases 5건 — 재산출(Python; 근로기준법 제55조·시행령 제30조, MOEL)"),
-        "gt_independence": "VERIFIED",
-    },
-    "loan-repayment-calculator": {
-        "contract": "loan-repayment-calculator.yaml",
-        "expected_case_count": 5,
-        "tolerance": 0.0,
-        "gt_source": ("docs/contract_schema/instances/loan-repayment-calculator.yaml test_cases 5건 — 재산출(Python, 원리금균등 공식)"),
-        "gt_independence": "VERIFIED",
-    },
-    "severance-pay": {
-        "contract": "severance-pay.yaml",
-        "expected_case_count": 5,
-        "tolerance": 0.0,
-        "gt_source": ("docs/contract_schema/instances/severance-pay.yaml test_cases 5건 — 재산출(Python, 근퇴법 산식)"),
-        "gt_independence": "VERIFIED",
-    },
-    "four-insurances": {
-        "contract": "four-insurances.yaml",
-        "expected_case_count": 5,
-        "tolerance": 0.0,
-        "gt_source": ("docs/contract_schema/instances/four-insurances.yaml test_cases 5건 — 재산출(Python, 공식 요율)"),
-        "gt_independence": "VERIFIED",
-    },
-    "real-estate-brokerage-fee": {
-        "contract": "real-estate-brokerage-fee.yaml",
-        "expected_case_count": 5,
-        "tolerance": 0.0,
-        "gt_source": ("docs/contract_schema/instances/real-estate-brokerage-fee.yaml test_cases 5건 — 출처 미기록; "
-                      "공인중개사법 시행규칙 제20조 별표1 재산출은 보고 기록뿐"),
-        "gt_independence": "VERIFIED",
-    },
-    "jeonse-vs-monthly": {
-        "contract": "jeonse-vs-monthly.yaml",
-        "expected_case_count": 5,
-        "tolerance": 0.0,
-        "gt_source": ("docs/contract_schema/instances/jeonse-vs-monthly.yaml test_cases 5건 — 재산출(Python; 주택임대차보호법 제7조의2·시행령 제9조)"),
-        "gt_independence": "VERIFIED",
-    },
-    "military-discharge-date": {
-        "contract": "military-discharge-date.yaml",
-        "expected_case_count": 5,
-        "tolerance": 0.0,
-        "gt_source": ("docs/contract_schema/instances/military-discharge-date.yaml test_cases 5건 — 재산출(Python; 민법 제160조, 병역법)"),
-        "gt_independence": "VERIFIED",
-    },
-}
+def discover_parity_targets(contract_dir=None):
+    """Contract 파일을 자동 발견해 패리티 대상 dict를 만든다 (AP-3.5).
 
-_CONTRACT_POLICY_KEYS = ("tolerance", "rounding", "rounding_policy")
+    test_cases·tolerance·gt_independence가 모두 있는 계약만 대상으로 삼는다.
+    expected_case_count·gt_source 등은 계약 파일 값(없으면 기본값)을 쓴다.
+    """
+    import yaml
+
+    cdir = Path(contract_dir) if contract_dir is not None else CONTRACT_DIR
+    result = {}
+    for path in sorted(cdir.glob("*.yaml")):
+        try:
+            data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            continue
+        if not isinstance(data, dict):
+            continue
+        if not data.get("test_cases"):
+            continue
+        if "tolerance" not in data:
+            continue
+        if "gt_independence" not in data:
+            continue
+        slug = data.get("slug") or path.stem
+        ecc = data.get("expected_case_count")
+        if ecc is None:
+            ecc = len(data.get("test_cases") or [])
+        result[str(slug)] = {
+            "contract": path.name,
+            "expected_case_count": ecc,
+            "tolerance": data.get("tolerance"),
+            "tolerance_source": data.get("tolerance_source", TOLERANCE_SOURCE),
+            "gt_source": data.get("gt_source"),
+            "gt_independence": data.get("gt_independence", "UNVERIFIED"),
+        }
+    # Registry 연결: 마스터 레지스트리에 없는 발견 슬러그만 registry_auto에 등록한다 (AP-3.5).
+    try:
+        from modules import registry_loader
+        existing = set()
+        try:
+            existing = set(registry_loader.load_registry_v3().keys())
+        except Exception:  # noqa: BLE001
+            existing = set()
+        for slug in result:
+            if slug in existing:
+                continue
+            try:
+                registry_loader.add_auto_entry(slug, {"slug": slug, "name": slug})
+            except Exception:  # noqa: BLE001
+                continue
+    except Exception:  # noqa: BLE001
+        pass
+    return result
+
+
+# 호환 별칭 (AP-3.5 이전 호출 방식).
+_discover_parity_targets = discover_parity_targets
+load_parity_targets = discover_parity_targets
+get_parity_targets = discover_parity_targets
+
+_PARITY_TARGETS = discover_parity_targets(CONTRACT_DIR)
+
+
+_CONTRACT_POLICY_KEYS = ("rounding", "rounding_policy")
 
 # build의 review_center._js_smoke_test·tests/test_js_engine_expected_parity.py와 같은 DOM 스텁.
 _DOM_STUB = (

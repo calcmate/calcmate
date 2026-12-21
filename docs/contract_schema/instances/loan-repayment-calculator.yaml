@@ -48,3 +48,9 @@ test_cases:
       monthly_payment: 1348688.5120346772
       total_payment: 647370485.7766451
       total_interest: 347370485.77664506
+
+tolerance: 0.0
+tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
+gt_independence: VERIFIED
+expected_case_count: 5
+gt_source: "docs/contract_schema/instances/loan-repayment-calculator.yaml test_cases 5건 — 재산출(Python, 원리금균등 공식)"
