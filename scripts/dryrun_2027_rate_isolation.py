@@ -5,16 +5,14 @@
 env CALCMATE_RATE_AS_OF를 격리하여 2026/2027 생성 산출물을 임시 디렉터리에
 생성하고 비교한다. 운영 _site/DB/Registry/GT/배포는 변경하지 않는다.
 
-revision_detector 연동:
-  - 항상(오프라인/읽기전용): 변경 계산기와 revision_detector 상태
-    (data/legal/revision_state.json)를 연결해 영향도(severity)를 리포트한다.
-  - --detect-revisions: revision_detector.detect_revisions를 샌드박스
-    (_root=out_root/revision_sandbox, Telegram 비활성)에서 실행한다.
-    기본은 오프라인 스텁 fetch, --revision-online 시 공식 URL을 실제 조회한다.
+revision_detector 연동(READ_ONLY, 오프라인):
+  변경 계산기(registry v3 legal_refs 기준)를 revision_detector.analyze_impact로
+  법령 엔티티(law/article)·영향 계산기·영향도에 연결한다. 2027+ 요율 일정이 있는
+  변경은 rate_changed로 분류한다. revision_detector의 자동 감지 소스(
+  verification.source_url)가 설정된 엔티티 수(detectable_entities)도 함께 보고한다.
 
 Usage:
   python scripts/dryrun_2027_rate_isolation.py [--out DIR] [--asof-2026 DATE] [--asof-2027 DATE]
-      [--detect-revisions] [--revision-online]
 """
 import argparse
 import hashlib
@@ -165,9 +163,10 @@ def _site_diff(gen_2026, operational_site):
 
 
 def _impact_analysis(changed_list):
-    from modules.registry_loader import find_impacted, load_registry
+    from modules.registry_loader import find_impacted, load_registry, load_registry_v3
     _set_asof("2026-12-31")
     reg = load_registry()
+    v3 = load_registry_v3()
     scheduled = []
     for slug, entry in (reg or {}).items():
         if not isinstance(entry, dict):
@@ -182,7 +181,8 @@ def _impact_analysis(changed_list):
     impacted = {}
     for slug in {c["slug"] for c in changed_list}:
         entry = (reg or {}).get(slug) or {}
-        for ref in (entry.get("legal_refs") or []):
+        refs = entry.get("legal_refs") or (v3.get(slug) or {}).get("legal_refs") or []
+        for ref in refs:
             impacted.setdefault(ref, set()).update(_safe_find(ref))
     impacted = {k: sorted(v) for k, v in impacted.items()}
     return {
@@ -200,112 +200,74 @@ def _safe_find(ref):
         return []
 
 
-def _revision_state_readonly():
-    """revision_detector 상태 파일을 디렉터리 생성 없이 읽기 전용으로 읽는다."""
-    p = ROOT / "data" / "legal" / "revision_state.json"
-    if not p.is_file():
-        return {}
-    try:
-        data = json.loads(p.read_text(encoding="utf-8"))
-        return data if isinstance(data, dict) else {}
-    except Exception:
-        return {}
-
-
 def _revision_linkage(changed_list, impact):
-    """드라이런 변경 계산기를 revision_detector 상태/영향도와 연결한다(READ_ONLY, 네트워크 없음)."""
+    """변경 계산기를 revision_detector.analyze_impact로 법령 엔티티에 연결한다(READ_ONLY)."""
     out = {
         "available": False,
-        "state_present": False,
-        "source_entity_count": 0,
-        "changed_legal_entities": [],
+        "entities": [],
         "change_types": [],
         "severity": "NONE",
+        "detectable_entities": 0,
         "errors": [],
     }
     try:
         from modules import revision_detector as RD
+        from modules.registry_loader import load_legal_master, load_registry_v3
     except Exception as e:
         out["errors"].append(f"import_failed: {str(e)[:200]}")
         return out
-    out["available"] = True
-    state = _revision_state_readonly()
-    out["state_present"] = bool(state)
     try:
-        from modules.registry_loader import load_legal_master
-        lm = load_legal_master(force=True) or {}
-        out["source_entity_count"] = sum(
-            1 for ent in lm.values()
-            if isinstance(ent, dict) and ((ent.get("verification") or {}).get("source_url"))
-        )
-    except Exception as e:
-        out["errors"].append(f"legal_master_failed: {str(e)[:200]}")
-
-    changed_slugs = {c.get("slug") for c in (changed_list or []) if c.get("slug")}
-    impacted_slugs = set(changed_slugs)
-    for slugs in (impact.get("legal_refs_impacted") or {}).values():
-        impacted_slugs.update(slugs or [])
-
-    detected = []
-    change_types = set()
-    for eid, st in (state or {}).items():
-        if not isinstance(st, dict):
-            continue
-        ctypes = st.get("change_type") or []
-        if isinstance(ctypes, str):
-            ctypes = [ctypes]
-        if not ctypes and st.get("status") != "CHANGE_DETECTED":
-            continue
-        if eid not in impacted_slugs and eid not in changed_slugs:
-            continue
-        detected.append({
-            "entity": eid,
-            "status": st.get("status"),
-            "change_type": ctypes,
-            "severity": RD.impact_level(ctypes),
-            "last_changed": st.get("last_changed"),
-            "last_checked": st.get("last_checked"),
+        v3 = load_registry_v3() or {}
+        lm = load_legal_master() or {}
+        scheduled_slugs = {s.get("slug") for s in (impact.get("rate_schedule_effective_2027_plus") or [])}
+        entities = {}
+        all_types = set()
+        for c in (changed_list or []):
+            slug = c.get("slug")
+            if not slug:
+                continue
+            refs = (v3.get(slug) or {}).get("legal_refs") or []
+            # 2027+ 요율 일정이 있는 변경만 rate_changed로 분류한다. 나머지는 유형 미분류(NONE).
+            change_types = ["rate_changed"] if slug in scheduled_slugs else []
+            all_types.update(change_types)
+            for ref in refs:
+                ent = entities.get(ref)
+                if ent is None:
+                    analysis = RD.analyze_impact(ref, change_types)
+                    lm_ent = lm.get(ref) or {}
+                    ent = {
+                        "entity": ref,
+                        "law": lm_ent.get("law"),
+                        "article": lm_ent.get("article"),
+                        "change_type": analysis.get("change_type") or [],
+                        "severity": analysis.get("severity"),
+                        "affected": analysis.get("affected") or [],
+                        "changed_slugs": [],
+                        "detectable": bool((lm_ent.get("verification") or {}).get("source_url")),
+                    }
+                    entities[ref] = ent
+                else:
+                    merged = sorted(set(ent["change_type"]) | set(change_types))
+                    if merged != ent["change_type"]:
+                        ent["change_type"] = merged
+                        ent["severity"] = RD.impact_level(merged)
+                if slug not in ent["changed_slugs"]:
+                    ent["changed_slugs"].append(slug)
+        ordered = []
+        for ref in sorted(entities):
+            ent = entities[ref]
+            ent["changed_slugs"].sort()
+            ordered.append(ent)
+        out.update({
+            "available": True,
+            "entities": ordered,
+            "change_types": sorted(all_types),
+            "severity": RD.impact_level(sorted(all_types)) if all_types else "NONE",
+            "detectable_entities": sum(1 for e in ordered if e.get("detectable")),
         })
-        change_types.update(ctypes)
-    out["changed_legal_entities"] = detected
-    out["change_types"] = sorted(change_types)
-    out["severity"] = RD.impact_level(out["change_types"]) if out["change_types"] else "NONE"
+    except Exception as e:
+        out["errors"].append(f"linkage_failed: {str(e)[:200]}")
     return out
-
-
-def _offline_fetch(url, etag=None):
-    return {"status": "error", "error": "offline (dry-run)"}
-
-
-def _run_revision_detection(cfg, out_root, online=False):
-    """revision_detector.detect_revisions를 샌드박스에서 실행한다.
-    상태/스냅샷은 out_root 하위에만 쓰고 Telegram 알림은 비활성화한다."""
-    try:
-        from modules import revision_detector as RD
-    except Exception as e:
-        return {"ran": False, "error": f"import_failed: {str(e)[:200]}"}
-    sandbox_root = out_root / "revision_sandbox"
-    sandbox_root.mkdir(parents=True, exist_ok=True)
-    s_cfg = dict(cfg or {})
-    s_cfg["_root"] = str(sandbox_root)
-    s_cfg.pop("TELEGRAM_BOT_TOKEN", None)
-    s_cfg.pop("TELEGRAM_CHAT_ID", None)
-    s_cfg["TELEGRAM_EVENTS"] = {"legal_revision": False}
-    try:
-        rep = RD.detect_revisions(s_cfg, fetch=(RD.fetch_official if online else _offline_fetch))
-    except Exception as e:
-        return {"ran": False, "online": bool(online), "error": f"detect_failed: {str(e)[:200]}"}
-    return {
-        "ran": True,
-        "online": bool(online),
-        "checked": rep.get("checked", 0),
-        "unchanged": rep.get("unchanged", 0),
-        "changed": len(rep.get("changed") or []),
-        "baseline": len(rep.get("baseline") or []),
-        "skipped": len(rep.get("skipped") or []),
-        "errors": len(rep.get("errors") or []),
-        "reeval_candidates": rep.get("reeval_candidates") or [],
-    }
 
 
 def main():
@@ -313,10 +275,6 @@ def main():
     ap.add_argument("--out", default=None)
     ap.add_argument("--asof-2026", default=ASOF_2026_DEFAULT)
     ap.add_argument("--asof-2027", default=ASOF_2027_DEFAULT)
-    ap.add_argument("--detect-revisions", action="store_true",
-                    help="샌드박스에서 revision_detector.detect_revisions 실행")
-    ap.add_argument("--revision-online", action="store_true",
-                    help="--detect-revisions 시 공식 URL을 실제 조회")
     args = ap.parse_args()
 
     out_root = Path(args.out) if args.out else Path(tempfile.mkdtemp(prefix="dryrun_2027_"))
@@ -355,10 +313,6 @@ def main():
 
         print("[DRYRUN] revision_detector linkage...")
         revision = _revision_linkage(changed, impact)
-        revision_detection = {"ran": False, "reason": "not_requested"}
-        if args.detect_revisions:
-            print("[DRYRUN] revision_detector detection (sandbox)...")
-            revision_detection = _run_revision_detection(cfg, out_root, online=args.revision_online)
 
         # READ_ONLY 검증: 보호 대상 해시 비교
         after_snapshot = _snapshot_protected()
@@ -384,7 +338,6 @@ def main():
             "operational_site_diff": site_diff,
             "impact": impact,
             "revision": revision,
-            "revision_detection": revision_detection,
         }
         report_path = out_root / "dryrun_report.json"
         report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -403,12 +356,10 @@ def main():
         print(f"rate_schedule 2027+ 항목: {len(impact['rate_schedule_effective_2027_plus'])}")
         for s in impact["rate_schedule_effective_2027_plus"]:
             print(f"  - {s['slug']}: {s['effective_from']} {s['overrides_keys']}")
-        print(f"revision_detector: available={revision['available']} state_present={revision['state_present']} "
-              f"changed_entities={len(revision['changed_legal_entities'])} severity={revision['severity']}")
-        if revision_detection.get("ran"):
-            print(f"revision_detection: online={revision_detection['online']} checked={revision_detection['checked']} "
-                  f"changed={revision_detection['changed']} skipped={revision_detection['skipped']} "
-                  f"errors={revision_detection['errors']}")
+        print(f"revision_detector: available={revision['available']} entities={len(revision['entities'])} "
+              f"severity={revision['severity']} detectable={revision['detectable_entities']}")
+        for e in revision["entities"]:
+            print(f"  - {e['entity']}: {e['law']} {e['article']} [{e['severity']}] <- {e['changed_slugs']}")
 
         summary = {
             "read_only_ok": True,
@@ -422,10 +373,9 @@ def main():
             "site_total": len(site_diff),
             "rate_schedule_2027_plus": len(impact["rate_schedule_effective_2027_plus"]),
             "revision_available": revision["available"],
-            "revision_state_present": revision["state_present"],
-            "revision_changed_entities": len(revision["changed_legal_entities"]),
+            "revision_entity_count": len(revision["entities"]),
             "revision_severity": revision["severity"],
-            "revision_detection_ran": bool(revision_detection.get("ran")),
+            "revision_detectable_entities": revision["detectable_entities"],
             "report": str(report_path),
         }
         print("DRYRUN_JSON " + json.dumps(summary, ensure_ascii=False, separators=(",", ":")))
