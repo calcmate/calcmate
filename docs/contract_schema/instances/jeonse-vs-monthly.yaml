@@ -1,0 +1,61 @@
+slug: jeonse-vs-monthly
+name: 전세 vs 월세 비교 계산기
+category: 부동산
+tier: Tier2-A
+input_fields:
+- jeonse_deposit
+- wolse_deposit
+- wolse_amount
+- rate
+output_fields:
+- jeonse_opp_cost
+- wolse_to_jeonse_equiv
+- monthly_savings
+formula_status: operator_confirmed
+test_cases:
+- input:
+    jeonse_deposit: 30000
+    wolse_deposit: 10000
+    wolse_amount: 100
+    rate: 5.25
+  expected:
+    jeonse_opp_cost: 87.5
+    wolse_to_jeonse_equiv: 32857.142857142855
+    monthly_savings: 12.5
+- input:
+    jeonse_deposit: 50000
+    wolse_deposit: 20000
+    wolse_amount: 150
+    rate: 4.5
+  expected:
+    jeonse_opp_cost: 112.5
+    wolse_to_jeonse_equiv: 60000.0
+    monthly_savings: 37.5
+- input:
+    jeonse_deposit: 10000
+    wolse_deposit: 0
+    wolse_amount: 50
+    rate: 10.0
+  expected:
+    jeonse_opp_cost: 83.33333333333333
+    wolse_to_jeonse_equiv: 6000.0
+    monthly_savings: -33.33333333333333
+- input:
+    jeonse_deposit: 20000
+    wolse_deposit: 20000
+    wolse_amount: 80
+    rate: 3.0
+  expected:
+    jeonse_opp_cost: 0.0
+    wolse_to_jeonse_equiv: 52000.0
+    monthly_savings: 80.0
+- input:
+    jeonse_deposit: 100000
+    wolse_deposit: 50000
+    wolse_amount: 200
+    rate: 6.0
+  expected:
+    jeonse_opp_cost: 250.0
+    wolse_to_jeonse_equiv: 90000.0
+    monthly_savings: -50.0
+test_cases_status: generated

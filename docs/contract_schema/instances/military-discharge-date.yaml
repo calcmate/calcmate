@@ -5,20 +5,59 @@ tier: Tier2-B
 input_fields:
 - enlistment_date
 - branch
+- reference_date
 output_fields:
 - discharge_date
+- total_days
 - remaining_days
 - progress_pct
 formula: null
 formula_status: operator_confirmed
-scope_exclusions:
-- 군기교육 복무 미산입
-- 복무이탈 미산입
-- 개인별 복무기간 조정
-test_cases: []
-test_cases_status: not_generated
-desc: '입영일과 군별을 선택하면 예상 전역일을 계산합니다. (관행 계산식: 입영일+N개월-1일)'
-legal_refs:
-- military_service_act_18
-- military_service_act_30
-generated_at: '2026-08-15T09:01:25.356689+09:00'
+test_cases:
+- input:
+    enlistment_date: '2025-01-15'
+    branch: army
+    reference_date: '2025-06-15'
+  expected:
+    discharge_date: '2026-07-14'
+    total_days: 546
+    remaining_days: 394
+    progress_pct: 28
+- input:
+    enlistment_date: '2025-01-31'
+    branch: navy
+    reference_date: '2025-09-30'
+  expected:
+    discharge_date: '2026-09-30'
+    total_days: 608
+    remaining_days: 365
+    progress_pct: 40
+- input:
+    enlistment_date: '2025-05-31'
+    branch: air_force
+    reference_date: '2026-01-15'
+  expected:
+    discharge_date: '2027-02-28'
+    total_days: 639
+    remaining_days: 409
+    progress_pct: 36
+- input:
+    enlistment_date: '2024-03-01'
+    branch: marine
+    reference_date: '2024-12-01'
+  expected:
+    discharge_date: '2025-08-31'
+    total_days: 549
+    remaining_days: 273
+    progress_pct: 50
+- input:
+    enlistment_date: '2025-12-15'
+    branch: social_service
+    reference_date: '2026-06-15'
+  expected:
+    discharge_date: '2027-09-14'
+    total_days: 639
+    remaining_days: 456
+    progress_pct: 28
+test_cases_status: generated
+desc: 입영일과 군별을 선택하면 예상 전역일을 계산합니다.

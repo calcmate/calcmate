@@ -5,8 +5,9 @@
 
 사용법: PYTHONPATH=. python scripts/verify_engine_parity_gt.py
 """
+import calendar
 import sys
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
@@ -369,6 +370,62 @@ def verify_irp_tax_credit():
     return out
 
 
+# ── 전세 vs 월세 (주택임대차보호법 제7조의2·시행령 제9조) ────────────────────
+def verify_jeonse():
+    out = []
+    for tc in _load("jeonse-vs-monthly"):
+        inp = tc["input"]
+        jd = float(inp["jeonse_deposit"])
+        wd = float(inp["wolse_deposit"])
+        wa = float(inp["wolse_amount"])
+        rate = float(inp["rate"])
+        if rate <= 0:
+            got = None
+        else:
+            got = {
+                "jeonse_opp_cost": (jd - wd) * rate / 100.0 / 12.0,
+                "wolse_to_jeonse_equiv": wd + wa * 1200.0 / rate,
+                "monthly_savings": wa - (jd - wd) * rate / 100.0 / 12.0,
+            }
+        exp = tc["expected"]
+        out.append((tc, got, exp, got == exp))
+    return out
+
+
+# ── 군인 전역일 (민법 제160조, 병역법) ─────────────────────────────────────
+def _mil_add_months(d, n):
+    y = d.year
+    m = d.month - 1 + n
+    ny = y + m // 12
+    nm = m % 12
+    nd = min(d.day, calendar.monthrange(ny, nm + 1)[1])
+    return date(ny, nm + 1, nd)
+
+
+def verify_military():
+    out = []
+    for tc in _load("military-discharge-date"):
+        inp = tc["input"]
+        en = date.fromisoformat(inp["enlistment_date"])
+        branch = inp["branch"]
+        months = {"army": 18, "marine": 18, "navy": 20, "air_force": 21, "social_service": 21}[branch]
+        cand = _mil_add_months(en, months)
+        dc = (cand - timedelta(days=1)) if cand.day == en.day else cand
+        total = (dc - en).days + 1
+        got = {"discharge_date": dc.isoformat(), "total_days": total}
+        ref_str = inp.get("reference_date")
+        if ref_str:
+            ref = date.fromisoformat(ref_str)
+            remaining = (dc - ref).days
+            served = min(max(0, (ref - en).days), total)
+            progress = min(100, max(0, round(served / total * 100)))
+            got["remaining_days"] = remaining
+            got["progress_pct"] = progress
+        exp = tc["expected"]
+        out.append((tc, got, exp, got == exp))
+    return out
+
+
 VERIFIERS = [
     ("bmi-calculator", verify_bmi),
     ("real-estate-brokerage-fee", verify_real_estate),
@@ -384,6 +441,8 @@ VERIFIERS = [
     ("육아휴직_급여_계산기", verify_parental_leave),
     ("자동차_취등록세_계산기", verify_car_tax),
     ("irp-tax-credit-v2", verify_irp_tax_credit),
+    ("jeonse-vs-monthly", verify_jeonse),
+    ("military-discharge-date", verify_military),
 ]
 
 
