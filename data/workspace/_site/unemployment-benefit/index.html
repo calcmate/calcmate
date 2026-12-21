@@ -29,7 +29,7 @@
       "name": "하루 수급액은 어떻게 계산하나요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "구직급여일액은 기초일액(이직 전 평균임금, 통상임금보다 적으면 통상임금)의 60%로 하되, 상한(2026년 68,100원)과 하한(최저임금 × 1일 소정근로시간 8시간 × 80%, 2026년 66,048원)이 적용됩니다(고용보험법 제45조·제46조, 시행령 제68조제1항)."
+        "text": "구직급여일액은 기초일액(이직 전 평균임금, 통상임금보다 적으면 통상임금)의 60%로 하되, 상한(2026년 68,100원)과 하한(최저임금 × 1일 소정근로시간 8시간 × 80%, 2026년 66,048원)이 적용됩니다(고용보험법 제45조·제46조, 시행령 제68조제1항). 2027년 이직자는 하한 68,480원이 현행 상한보다 높아 하한이 적용됩니다."
       }
     },
     {
@@ -107,7 +107,7 @@
     <div class="sm-field"><label class="sm-label" for="in_avg_daily_wage">평균 일임금</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_avg_daily_wage" name="in_avg_daily_wage" placeholder="예) 100000"><span class="sm-unit">원</span></div></div>
 <div class="sm-field"><label class="sm-label" for="in_age">나이</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_age" name="in_age" placeholder="예) 35"></div></div>
 <div class="sm-field"><label class="sm-label" for="in_employment_months">고용 개월수</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_employment_months" name="in_employment_months" placeholder="예) 24"></div></div>
-<div class="sm-field"><label class="sm-label" for="in_is_disabled" style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="in_is_disabled" name="in_is_disabled" style="width:18px;height:18px;flex-shrink:0;cursor:pointer"><span>장애인 여부 (해당 시 체크)</span></label></div>
+<div class="sm-field"><label class="sm-label" for="in_is_disabled" style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="in_is_disabled" name="in_is_disabled" style="width:18px;height:18px;flex-shrink:0;cursor:pointer"><span>장애인 여부</span></label></div>
 <div class="sm-field"><label class="sm-label" for="in_separation_date">이직일 — 선택, 비우면 최신 기준</label><div class="sm-input-wrap"><input class="sm-input" type="date" id="in_separation_date" name="in_separation_date"></div></div>
     <button class="sm-btn" type="button" onclick="calculate()">실업급여 계산하기</button>
   </section>
@@ -310,7 +310,7 @@
 </div>
 
 <!-- 계산기 설정(파라미터) — app_generator가 주입 -->
-<script>window.SM_CONFIG = {"name": "실업급여 계산기", "slug": "unemployment-benefit", "primaryOutput": "daily_benefit", "resultUnit": "원", "inputs": [{"name": "avg_daily_wage", "label": "평균 일임금", "type": "number", "unit": "원"}, {"name": "age", "label": "나이", "type": "number", "unit": ""}, {"name": "employment_months", "label": "고용 개월수", "type": "number", "unit": ""}, {"name": "is_disabled", "label": "장애인 여부", "type": "boolean", "unit": ""}, {"name": "separation_date", "label": "이직일 — 선택, 비우면 최신 기준", "type": "date", "unit": ""}], "outputs": [{"key": "daily_benefit", "label": "1일 구직급여", "unit": "원"}, {"key": "total_benefit", "label": "예상 총액", "unit": "원"}], "show_adsense": false, "show_cpa": false, "show_share": true, "show_pwa": false, "show_result_save": true, "show_faq": true, "show_notice": true, "show_related": true, "show_detail": true, "show_article": true, "site_mode": "cpa", "result_export_type": "pdf", "kakao_js_key": "test_key", "calculator_version": "3.0.0", "law_version": "2027-01", "ga4_id": "G-EP2Q8035VF"};</script>
+<script>window.SM_CONFIG = {"name": "실업급여 계산기", "slug": "unemployment-benefit", "primaryOutput": "daily_benefit", "resultUnit": "원", "inputs": [{"name": "avg_daily_wage", "label": "평균 일임금", "type": "number", "unit": "원"}, {"name": "age", "label": "나이", "type": "number", "unit": ""}, {"name": "employment_months", "label": "고용 개월수", "type": "number", "unit": ""}, {"name": "is_disabled", "label": "장애인 여부", "type": "boolean", "unit": "해당 시 체크"}, {"name": "separation_date", "label": "이직일 — 선택, 비우면 최신 기준", "type": "date", "unit": ""}], "outputs": [{"key": "daily_benefit", "label": "1일 구직급여", "unit": "원"}, {"key": "total_benefit", "label": "예상 총액", "unit": "원"}], "show_adsense": false, "show_cpa": false, "show_share": true, "show_pwa": false, "show_result_save": true, "show_faq": true, "show_notice": true, "show_related": true, "show_detail": true, "show_article": true, "site_mode": "cpa", "result_export_type": "pdf", "kakao_js_key": "test_key", "calculator_version": "3.0.0", "law_version": "2027-01", "ga4_id": "G-EP2Q8035VF"};</script>
 <script src="script.js"></script>
 </body>
 </html>

@@ -176,11 +176,10 @@ def main(cfg=None, repo=None, site_dir=None, ag=None, sg=None, gate=None):
                 _js = ""
                 if spec:
                     _js = spec["load_js"]()
-                    # Guard: HTML 인라인 스크립트와 script.js는 반드시 동일해야 한다.
-                    _inline = spec["extract_inline_js"](html)
-                    if _inline is None or _inline != _js:
+                    # Guard: index.html은 script.js를 참조해야 한다.
+                    if 'src="script.js"' not in html and "src='script.js'" not in html:
                         raise ValueError(
-                            f"{slug}: inline script drift: HTML 인라인 스크립트가 script.js와 일치하지 않습니다"
+                            f"{slug}: index.html이 script.js를 참조하지 않습니다"
                         )
                 if not _gate_ok(c, {"index.html": html, "style.css": "", "script.js": _js}, slug_dir):
                     continue

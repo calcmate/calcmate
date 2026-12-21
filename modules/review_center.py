@@ -810,7 +810,7 @@ def _tier2b_entry(html: str) -> str | None:
     return m.group(1) if m else None
 
 
-def _node_run_inline(html: str, inputs: dict, out_ids: list):
+def _node_run_inline(html: str, inputs: dict, out_ids: list, js: str = None):
     """Tier2-B HTML의 인라인 스크립트를 Node로 실행하고 계산 함수를 호출한다.
     반환: ("ok", {"out": {id: textContent}, "alert": str|None, "shown": bool}) |
           ("error", 메시지) | ("no_node", 메시지)."""
@@ -828,7 +828,8 @@ def _node_run_inline(html: str, inputs: dict, out_ids: list):
         "globalThis.addEventListener = function(){};\n"
     )
     sets = "".join(f"__el({json.dumps(k)}).value = {json.dumps(str(v))};\n" for k, v in inputs.items())
-    harness = (stub + _inline_scripts(html) + "\n" + sets
+    _script = js if js is not None else _inline_scripts(html)
+    harness = (stub + _script + "\n" + sets
                + f"{entry}();\n"
                + "var __o = {}; " + json.dumps(list(out_ids)) + ".forEach(function(k){ __o[k] = __el(k).textContent; });\n"
                + "process.stdout.write(JSON.stringify({out:__o, alert:__alert,"
@@ -846,11 +847,11 @@ def _node_run_inline(html: str, inputs: dict, out_ids: list):
         return "error", f"JS 결과 파싱 실패: {stdout.strip()[:200]}"
 
 
-def _tier2b_steps(slug: str, html: str, ins: dict, outs: dict) -> list:
+def _tier2b_steps(slug: str, html: str, ins: dict, outs: dict, js: str = None) -> list:
     """Tier2-B Step 3~7, 9 결과를 만든다(D42-b)."""
     res = []
     out_keys, in_keys = list(outs or {}), list(ins or {})
-    script = _inline_scripts(html)
+    script = js if js is not None else _inline_scripts(html)
     ids = set(re.findall(r'id="([^"]+)"', html or ""))
 
     def _has_id(k):
@@ -881,7 +882,7 @@ def _tier2b_steps(slug: str, html: str, ins: dict, outs: dict) -> list:
         check_ids = sorted({k for _, exp in cases for k in exp} | set(out_keys))
         fails, empties, runs, smoke_err, no_node = [], [], 0, None, None
         for inp, exp in cases:
-            st, r = _node_run_inline(html, inp, check_ids)
+            st, r = _node_run_inline(html, inp, check_ids, js=js)
             if st == "no_node":
                 no_node = r
                 break
@@ -1080,7 +1081,7 @@ def pre_build_qa(calc: dict, cfg: dict, prev_files: dict = None, files: dict = N
     # 잘못된 FAIL 표시를 막기 위해 여기서 skip 처리하고 Step 7/8로 넘어간다.
     if is_tier2b:
         # D42-b(2026-12-14): 표준 폼 검사 대신 인라인 스크립트를 실제 실행해 기준값과 대조한다.
-        _t2b = {r["step"]: r for r in _tier2b_steps(_slug, html, ins, outs)}
+        _t2b = {r["step"]: r for r in _tier2b_steps(_slug, html, ins, outs, js=js)}
         for s in (3, 4, 5, 6, 7):
             results.append(_t2b[s])
         _prev8 = prev_files or {}
@@ -1121,6 +1122,43 @@ def pre_build_qa(calc: dict, cfg: dict, prev_files: dict = None, files: dict = N
         if _passed10[1]:
             _r10["skip_reason"] = "no_forbidden_phrases_registered"   # M4C D5 10-b: 검증 공백(비차단 아님)
         results.append(_r10)
+
+        # ── AP-2.3 구조 검사 (Tier2-B) ──────────────────────────────
+        # ① script.js 비어 있지 않음
+        results.append({"step": 11, "label": "script.js 비어 있지 않음",
+                        "passed": bool(js and str(js).strip()), "skipped": False,
+                        "detail": ("✅ script.js 비어 있지 않음" if (js and str(js).strip())
+                                   else "script.js가 비어 있음")})
+        # ② window.computeResult가 script.js에 정의됨
+        _has_compute = "window.computeResult" in (js or "")
+        results.append({"step": 12, "label": "window.computeResult 정의",
+                        "passed": _has_compute, "skipped": False,
+                        "detail": ("✅ window.computeResult 정의됨" if _has_compute
+                                   else "window.computeResult 미정의")})
+        # ③ index.html이 script.js를 참조
+        _refs_script = ('src="script.js"' in (html or "") or "src='script.js'" in (html or ""))
+        results.append({"step": 13, "label": "index.html script.js 참조",
+                        "passed": _refs_script, "skipped": False,
+                        "detail": ("✅ index.html이 script.js 참조" if _refs_script
+                                   else "index.html이 script.js를 참조하지 않음")})
+        # ④ canonical·meta description·GA 태그 존재
+        _has_canonical = ('rel="canonical"' in (html or "") or "rel='canonical'" in (html or ""))
+        _has_meta_desc = ('name="description"' in (html or "") or "name='description'" in (html or ""))
+        _has_ga = ("googletagmanager.com" in (html or "") or "gtag" in (html or ""))
+        _meta_ok = _has_canonical and _has_meta_desc and _has_ga
+        _missing_meta = [t for t, ok in [("canonical", _has_canonical), ("meta description", _has_meta_desc), ("GA", _has_ga)] if not ok]
+        results.append({"step": 14, "label": "canonical·meta description·GA 태그 존재",
+                        "passed": _meta_ok, "skipped": False,
+                        "detail": ("✅ canonical·meta description·GA 태그 존재" if _meta_ok
+                                   else f"누락: {', '.join(_missing_meta)}")})
+        # ⑤ 직전 스냅샷 대비 head 필수 태그 소실 금지
+        _prev_html = (prev_files or {}).get("index.html", "") if isinstance(prev_files, dict) else ""
+        _head_tags = ["canonical", "description", "gtag", "googletagmanager"]
+        _lost = [t for t in _head_tags if (t in _prev_html) and (t not in (html or ""))]
+        results.append({"step": 15, "label": "head 필수 태그 소실 금지",
+                        "passed": not _lost, "skipped": False,
+                        "detail": ("✅ head 필수 태그 소실 없음" if not _lost
+                                   else f"head 필수 태그 소실: {_lost}")})
         return results
 
     # ── Step 3: output_schema ↔ HTML id="out_*" 1:1 대응 ─────

@@ -163,28 +163,20 @@ def test_build_tier2b_app_returns_required_fields():
 
 # ─── 6. HTML 인라인 스크립트 == script.js 동일성 검증 ─────────────────────────
 
-def test_military_html_inline_script_equals_script_js():
-    """_site의 military HTML 인라인 스크립트가 script.js와 바이트 단위로 동일해야 한다."""
+def test_military_html_references_script_js():
+    """_site의 military HTML은 script.js를 참조해야 한다."""
     html_path = ROOT / "data" / "workspace" / "_site" / "military-discharge-date" / "index.html"
     js_path = ROOT / "data" / "workspace" / "_site" / "military-discharge-date" / "script.js"
     html = html_path.read_text(encoding="utf-8")
     js = js_path.read_text(encoding="utf-8")
-
-    inline = None
-    for attrs, body in re.findall(r"<script(\s[^>]*)?>(.*?)</script>", html, flags=re.S):
-        attrs = attrs or ""
-        if "src=" in attrs:
-            continue
-        if "computeResult" in body or "function calculate" in body:
-            inline = body
-            break
-    assert inline is not None, "military 인라인 스크립트를 찾지 못함"
-    assert inline == js, "HTML 인라인 스크립트와 script.js가 일치하지 않음"
+    from modules.app_factory import _MILITARY_DISCHARGE_JS_FILE
+    assert 'src="script.js"' in html, "military HTML이 script.js를 참조하지 않음"
+    assert js == _MILITARY_DISCHARGE_JS_FILE.read_text(encoding="utf-8")
 
 
-def test_build_tier2b_app_html_inline_equals_js():
-    """_build_tier2b_app이 생성한 HTML 인라인 스크립트가 js 필드와 동일해야 한다."""
-    from modules.app_factory import _build_tier2b_app, _extract_military_inline_script
+def test_build_tier2b_app_html_references_script_js():
+    """_build_tier2b_app이 생성한 HTML은 script.js를 참조하고 js 필드와 원천 파일이 동일해야 한다."""
+    from modules.app_factory import _build_tier2b_app, _MILITARY_DISCHARGE_JS_FILE
 
     contract = {
         "name": "군인 전역일 계산기",
@@ -194,9 +186,8 @@ def test_build_tier2b_app_html_inline_equals_js():
         "tier": "Tier2-B",
     }
     app = _build_tier2b_app(contract)
-    inline = _extract_military_inline_script(app["html"])
-    assert inline is not None
-    assert inline == app["js"]
+    assert 'src="script.js"' in app["html"]
+    assert app["js"] == _MILITARY_DISCHARGE_JS_FILE.read_text(encoding="utf-8")
 
 
 # ─── 7. Node JS 결과 패리티 (실제 JS 실행 vs Python 레퍼런스) ────────────────────
@@ -302,7 +293,7 @@ def test_military_js_single_source_file():
     """모든 경로가 같은 JS 원천 파일을 읽어야 한다."""
     from modules.app_factory import (
         _MILITARY_DISCHARGE_JS_FILE,
-        _load_military_discharge_js, _extract_military_inline_script,
+        _load_military_discharge_js,
     )
     file_text = _MILITARY_DISCHARGE_JS_FILE.read_text(encoding="utf-8")
     assert _MILITARY_DISCHARGE_JS_FILE.is_file()
@@ -316,19 +307,18 @@ def test_military_js_single_source_file():
         "tier": "Tier2-B",
     })
     assert app["js"] == file_text
-    inline = _extract_military_inline_script(app["html"])
-    assert inline == file_text
+    assert 'src="script.js"' in app["html"]
 
 
 def test_military_site_reads_single_source_file():
-    """_site의 script.js와 index.html 인라인 스크립트가 원천 파일과 같아야 한다."""
-    from modules.app_factory import _MILITARY_DISCHARGE_JS_FILE, _extract_military_inline_script
+    """_site의 script.js는 원천 파일과 같고, index.html은 script.js를 참조해야 한다."""
+    from modules.app_factory import _MILITARY_DISCHARGE_JS_FILE
     file_text = _MILITARY_DISCHARGE_JS_FILE.read_text(encoding="utf-8")
     site = ROOT / "data" / "workspace" / "_site" / "military-discharge-date"
     js = (site / "script.js").read_text(encoding="utf-8")
     html = (site / "index.html").read_text(encoding="utf-8")
     assert js == file_text
-    assert _extract_military_inline_script(html) == file_text
+    assert 'src="script.js"' in html
 
 
 def _load_sync_module():
@@ -446,7 +436,8 @@ def test_generate_tier2b_reads_source_js_without_writing_db(tmp_path):
 
     out = AG._generate_tier2b({"slug": "military-discharge-date", "template_id": tpl_id}, cfg)
     assert out["index.html"] == build_military_discharge_html()
-    assert out["script.js"] == ""          # 기존 Tier2-B 계약 유지
+    from modules.app_factory import _load_military_discharge_js
+    assert out["script.js"] == _load_military_discharge_js()
     assert "원천 JS" in out["_formula_msg"]
     assert tpl_repo.get_by_id(tpl_id)["html_template"] == "<html>stale</html>"
 
@@ -656,7 +647,7 @@ def test_tier2b_spec_has_all_military_hooks():
     )
     spec = get_tier2b_spec(MILITARY_DISCHARGE_SLUG)
     assert spec is not None
-    for key in ("load_js", "build_html", "extract_inline_js", "sync_template", "qa_cases"):
+    for key in ("load_js", "build_html", "sync_template", "qa_cases"):
         assert callable(spec[key]), key
     assert spec["load_js"]() == _load_military_discharge_js()
     assert spec["build_html"]() == build_military_discharge_html()

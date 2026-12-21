@@ -28,6 +28,7 @@ CUSTOM_COMPUTE_SLUGS: frozenset = frozenset({
     "연말정산_환급액_계산기",
     "육아휴직_급여_계산기",
     "loan-repayment-calculator",
+    "four-insurances",
 })
 
 from .logger import get_logger
@@ -75,7 +76,7 @@ def contract_round(value, digits=0):
 
 
 # 허용 함수 — round는 JS 변환(round(x) → Math.round, round(x, n) → pyRound)과 같은 계약 반올림
-_FUNCS = {"min": min, "max": max, "round": contract_round, "abs": abs, "int": int, "float": float}
+_FUNCS = {"min": min, "max": max, "clamp": lambda v, lo, hi: min(max(v, lo), hi), "round": contract_round, "abs": abs, "int": int, "float": float}
 _MAX_POW = 8   # 거듭제곱 폭주 방지
 
 

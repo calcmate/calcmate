@@ -21,7 +21,7 @@
   "loan-repayment-calculator/index.html": "d2e28d0ff58099bb146b675598daef5eab3705f0",
   "loan-repayment-calculator/script.js": "db842ab9138d2f82cd85b9773f3670d75b908094",
   "loan-repayment-calculator/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
-  "military-discharge-date/index.html": "8086a674979002d1333821a455f624346cdf40e0",
+  "military-discharge-date/index.html": "61f2bfe52731e70537d3bc9b2d612f5b1623da9e",
   "military-discharge-date/script.js": "9c1182b2229efabaa42423ed687f9a46dce68871",
   "real-estate-brokerage-fee/index.html": "cd0498cba224c14073964e0c15e02cf65e149072",
   "real-estate-brokerage-fee/script.js": "3c512ecac7e7437fa2c4e70646276ccb117254d8",
@@ -29,7 +29,7 @@
   "severance-pay/index.html": "e3a0f17655878c6e60e44d276593558ba48550c0",
   "severance-pay/script.js": "f1773be89f14336e5c75524e1318cdd433be5903",
   "severance-pay/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
-  "unemployment-benefit/index.html": "8518624331e608b12d76ea9215e2f29673059268",
+  "unemployment-benefit/index.html": "6a6d17f588d7e3e6138eb28d1ccd316dff9aea7d",
   "unemployment-benefit/script.js": "0f0e37f4383b9d1b549e5f70d702b508a85e83ec",
   "unemployment-benefit/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
   "weekly-holiday-allowance/index.html": "59fd0f55714bfd1cb9a362f1df2e5f96f9d85771",
@@ -38,13 +38,13 @@
   "연말정산_환급액_계산기/index.html": "02260b7d04d7534a72f4957f5c8cb2486b536ef2",
   "연말정산_환급액_계산기/script.js": "60b40d453a42022f031b3bb6a502cb0048c10f79",
   "연말정산_환급액_계산기/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
-  "육아휴직_급여_계산기/index.html": "409a632c69cf6f5ab83dc87bf03fd5528679facd",
+  "육아휴직_급여_계산기/index.html": "e11d0e33c6465c737432ca9e51ae277e9d6e1b5a",
   "육아휴직_급여_계산기/script.js": "b847acc44d34f648ce66eef5f42f2de3a5389e95",
   "육아휴직_급여_계산기/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
   "자동차_취등록세_계산기/index.html": "975183b6fa090af6f97e334adb681202fb608c5c",
   "자동차_취등록세_계산기/script.js": "db62edec14c5e02195ea765aac67aa36a0f4ffc6",
   "자동차_취등록세_계산기/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a"
  },
- "commit": "9d34b259eb944e2917c7bd7698060343dbcf8ace",
+ "commit": "14aee42331fccf4dce92be7cad8a41d859264adb",
  "schema": 1
 }
