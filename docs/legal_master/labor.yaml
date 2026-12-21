@@ -6,6 +6,7 @@ labor_standards_act_55:
   - 제18조제3항
   authority: 고용노동부
   confidence: high
+  source_url: https://www.law.go.kr/법령/근로기준법
   last_verified: 2026-07-05
   effective_from: 2026-07-05
   effective_to: null
@@ -40,6 +41,7 @@ worker_retirement_benefit_act_8:
   - "민법 제160조(기간 계산)"
   authority: 고용노동부
   confidence: high
+  source_url: https://www.law.go.kr/법령/근로자퇴직급여보장법
   last_verified: 2026-12-19
   effective_from: 2026-07-05
   effective_to: null
@@ -81,6 +83,7 @@ labor_standards_act_60:
   - 제61조
   authority: 고용노동부
   confidence: high
+  source_url: https://www.law.go.kr/법령/근로기준법
   verification_source:
   - law.go.kr
   - easylaw.go.kr

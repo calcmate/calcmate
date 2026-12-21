@@ -12,6 +12,7 @@ employment_insurance_act_40:
   - 별표1
   authority: 고용노동부
   confidence: medium
+  source_url: https://www.law.go.kr/법령/고용보험법
   last_verified: 2026-12-19
   effective_from: 2026-07-05
   effective_to: null
@@ -51,6 +52,7 @@ employment_insurance_act_70:
   - 제73조
   authority: 고용노동부
   confidence: high
+  source_url: https://www.law.go.kr/법령/고용보험법
   last_verified: 2026-07-05
   effective_from: 2026-07-05
   effective_to: null

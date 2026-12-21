@@ -14,6 +14,7 @@ income_tax_act_137:
   - 제73조
   authority: 국세청
   confidence: medium
+  source_url: https://www.law.go.kr/법령/소득세법
   last_verified: 2026-12-19
   effective_from: 2026-07-01
   effective_to: null
@@ -82,6 +83,7 @@ income_tax_act_127:
   - 국고금 관리법 제47조
   authority: 국세청
   confidence: high
+  source_url: https://www.law.go.kr/법령/소득세법
   last_verified: 2026-12-18
   effective_from: 2026-08-08
   effective_to: null
@@ -141,6 +143,7 @@ local_tax_act_12:
   - 지방세법 시행령 제23조
   authority: 행정안전부
   confidence: medium
+  source_url: https://www.law.go.kr/법령/지방세법
   last_verified: 2026-08-29
   effective_from: 2026-08-29
   effective_to: null
@@ -180,6 +183,7 @@ local_tax_act_17:
   related_articles: []
   authority: 행정안전부
   confidence: medium
+  source_url: https://www.law.go.kr/법령/지방세법
   last_verified: 2026-12-18
   effective_from: null
   effective_to: null
@@ -203,6 +207,7 @@ local_tax_act_decree_23:
   - 지방세법 제12조
   authority: 행정안전부
   confidence: medium
+  source_url: https://www.law.go.kr/법령/지방세법시행령
   last_verified: 2026-08-29
   effective_from: 2026-08-29
   effective_to: null
@@ -227,6 +232,7 @@ local_tax_special_act_67:
   - 지방세특례제한법 제177조의2
   authority: 행정안전부
   confidence: medium
+  source_url: https://www.law.go.kr/법령/지방세특례제한법
   last_verified: 2026-08-29
   effective_from: 2026-08-29
   effective_to: null
@@ -256,6 +262,7 @@ local_tax_special_act_66_4:
   related_articles: []
   authority: 행정안전부
   confidence: medium
+  source_url: https://www.law.go.kr/법령/지방세특례제한법
   last_verified: 2026-08-29
   effective_from: 2026-08-29
   effective_to: null
@@ -287,6 +294,7 @@ local_tax_special_act_180:
   related_articles: []
   authority: 행정안전부
   confidence: medium
+  source_url: https://www.law.go.kr/법령/지방세특례제한법
   last_verified: 2026-12-18
   effective_from: null
   effective_to: null
