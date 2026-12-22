@@ -32,7 +32,7 @@ NOTICE_BASIS = (
 NOTICE_PROMOTION = (
     "연차 사용 촉진제도(근로기준법 제61조)가 적법하게 시행된 경우 "
     "미사용 연차수당 지급 의무가 면제될 수 있습니다. "
-    "다만 1년 미만 근로자의 월별 연차(근로기준법 제60조제2항)는 사용 촉진 대상에서 제외됩니다."
+    "1년 미만 근로자의 월별 연차(근로기준법 제60조제2항)에는 별도의 촉진 절차(제61조제2항)가 적용됩니다."
 )
 
 
@@ -114,7 +114,7 @@ def test_promotion_notice_present_for_normal_case():
     r = compute_annual_leave_allowance(80_000, 10)
     assert r is not None
     assert len(r["notices"]) == 2
-    assert any("제61조" in n and "촉진 대상에서 제외" in n for n in r["notices"])
+    assert any("제61조제2항" in n and "별도의 촉진 절차" in n for n in r["notices"])
 
 
 def test_promotion_notice_present_at_legal_max():
