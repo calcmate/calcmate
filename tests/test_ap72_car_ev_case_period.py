@@ -1,0 +1,30 @@
+# -*- coding: utf-8 -*-
+"""AP-7.2: 전기차 검증 사례의 적용 기간과 취득세 화면 안내문."""
+from datetime import date
+
+import pytest
+import yaml
+
+import modules.engine_parity as EP
+
+CAR = "자동차_취등록세_계산기"
+
+
+def _ev_cases(as_of):
+    data = yaml.safe_load((EP.CONTRACT_DIR / f"{CAR}.yaml").read_text(encoding="utf-8"))
+    return [c for _, c in EP.cases_effective_on(data["test_cases"], as_of) if c["input"]["eco_type"] == 1]
+
+
+def test_2026_ev_case_applies_only_through_2026():
+    assert [c["expected"]["exemption_amount"] for c in _ev_cases(date(2026, 12, 31))] == [1_400_000]
+    assert all(c["expected"]["exemption_amount"] != 1_400_000 for c in _ev_cases(date(2027, 1, 1)))
+
+
+@pytest.mark.parametrize("as_of", ["2026-12-31", "2027-01-01"])
+def test_notice_states_current_law_without_unconfirmed_amount(monkeypatch, as_of):
+    monkeypatch.setenv("CALCMATE_RATE_AS_OF", as_of)
+    from modules.app_generator import _compute_js
+    js = _compute_js({"slug": CAR})
+    assert "2026년 12월 31일 취득분까지입니다(지방세특례제한법 제66조제4항)" in js
+    for unconfirmed in ("70만원", "90만원", "2029년"):
+        assert unconfirmed not in js

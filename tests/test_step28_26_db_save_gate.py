@@ -8,12 +8,20 @@ import sys
 from pathlib import Path
 from unittest.mock import patch, MagicMock
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.stdout.reconfigure(encoding="utf-8")
 
 import content.calculator.writer as W
 from modules.calculator_pipeline import _check_legal_current_before_save
 from modules.content_integrity import check_g_legal_current
+
+
+@pytest.fixture(autouse=True)
+def _as_of_2026(monkeypatch):
+    """시험용 본문이 2026년 상한 68,100원을 쓴다. 해가 바뀌어도 같은 기준일로 판정한다(AP-7.2)."""
+    monkeypatch.setenv("CALCMATE_RATE_AS_OF", "2026-12-31")
 
 
 class FakeRepo:

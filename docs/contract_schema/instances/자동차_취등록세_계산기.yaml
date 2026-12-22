@@ -7,6 +7,9 @@ output_fields:
   - standard_acquisition_tax
   - exemption_amount
   - acquisition_tax
+# AP-7.2: effective_to = 기대값이 유효한 마지막 빌드 기준일(그날 포함). 전기차 감면은 2026-12-31 취득분까지다
+#   (지방세특례제한법 제66조제4항). 2027년 전기차 케이스는 제작자와 다른 에이전트의 정답을 받은 뒤 추가한다.
+#   그 전까지 2027년 기준 비교는 전기차를 확인하지 않는다.
 test_cases:
   - input: { car_price: 30000000, car_type: 1, eco_type: 0 }
     expected: { standard_acquisition_tax: 2100000, exemption_amount: 0, acquisition_tax: 2100000 }
@@ -14,6 +17,7 @@ test_cases:
     expected: { standard_acquisition_tax: 600000, exemption_amount: 600000, acquisition_tax: 0 }
   - input: { car_price: 50000000, car_type: 4, eco_type: 1 }
     expected: { standard_acquisition_tax: 2500000, exemption_amount: 1400000, acquisition_tax: 1100000 }
+    effective_to: "2026-12-31"
   - input: { car_price: 100000, car_type: 3, eco_type: 0 }
     expected: { standard_acquisition_tax: 0, exemption_amount: 0, acquisition_tax: 0 }
   - input: { car_price: 40000000, car_type: 5, eco_type: 2 }

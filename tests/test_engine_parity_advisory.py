@@ -26,6 +26,7 @@ import modules.app_generator as AG
 import modules.engine_parity as EP
 import modules.review_center as RC
 import modules.site_snapshot as SS
+from deployed_snapshot import DEPLOYED_RATE_DATE
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "data" / "workspace" / "_site"
@@ -42,9 +43,6 @@ WHA = "weekly-holiday-allowance"
 YR = "연말정산_환급액_계산기"
 CH = "육아휴직_급여_계산기"
 CAR = "자동차_취등록세_계산기"
-
-# 배포 스냅샷(_site)을 만든 요율 기준일. 2027년 값으로 재빌드·배포하면 함께 바꾼다(AP-7.3).
-DEPLOYED_RATE_DATE = "2026-12-14"
 
 
 @pytest.fixture(autouse=True)
