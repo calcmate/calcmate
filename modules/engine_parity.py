@@ -29,6 +29,7 @@ import shutil
 import subprocess
 import tempfile
 import os
+from datetime import date
 from pathlib import Path
 
 MODE = "ENFORCED"
@@ -199,6 +200,22 @@ def _validate_cases(cases):
     return cases, None
 
 
+def cases_effective_on(cases, as_of):
+    """AP-7.2: 기준일(as_of)에 적용되는 GT 케이스만 원래 번호와 함께 돌려준다 — [(번호, case)].
+
+    케이스의 effective_from·effective_to(YYYY-MM-DD, 양 끝 포함)는 기대값이 유효한 법령 기간이다.
+    없으면 제한이 없다. 날짜 형식이 틀리거나 기간이 뒤집혀 있으면 ValueError."""
+    out = []
+    for i, tc in enumerate(cases, start=1):
+        start, end = (date.fromisoformat(str(tc[k])) if tc.get(k) is not None else None
+                      for k in ("effective_from", "effective_to"))
+        if start and end and start > end:
+            raise ValueError(f"test_cases[{i - 1}] effective_from > effective_to")
+        if (start is None or start <= as_of) and (end is None or as_of <= end):
+            out.append((i, tc))
+    return out
+
+
 def _run_node_cases(js_text: str, inputs_list: list) -> list:
     """script.js 번들을 Node에서 한 번 실행해 케이스별 구조화 결과를 돌려준다. 문제는 _RunProblem."""
     node = shutil.which("node")
@@ -327,6 +344,18 @@ def evaluate_engine_parity(slug, js_text, *, targets=None, contract_dir=None, gt
     if len(cases) != target.get("expected_case_count"):
         return undetermined("GT_COUNT_CHANGED",
                             f"GT {len(cases)}건 != 등록된 {target.get('expected_case_count')}건")
+    # AP-7.2: 빌드 기준일에 유효한 케이스만 비교한다. 하나도 없으면 통과가 아니라 판정 불가(배포 차단)다.
+    from modules.registry_loader import rate_as_of
+    as_of = rate_as_of()
+    try:
+        numbered = cases_effective_on(cases, as_of)
+    except ValueError as e:
+        return undetermined("GT_MALFORMED", f"적용 기간 오류: {e}")
+    gt["as_of"] = as_of.isoformat()
+    gt["applicable_case_count"] = len(numbered)
+    if not numbered:
+        return undetermined("GT_NO_CASE_FOR_AS_OF", f"기준일 {as_of}에 유효한 GT 케이스가 없음")
+    cases = [tc for _, tc in numbered]
     if not _valid_tolerance(tolerance_value):
         return undetermined("TOLERANCE_UNDEFINED", "허용오차가 정의되지 않았거나 유효하지 않음")
     compared_fields = {f for tc in cases for f in tc["expected"]}
@@ -341,7 +370,7 @@ def evaluate_engine_parity(slug, js_text, *, targets=None, contract_dir=None, gt
         return undetermined(p.reason, p.detail, uncovered=uncovered)
 
     rows = []
-    for i, (tc, res) in enumerate(zip(cases, results), start=1):
+    for (i, tc), res in zip(numbered, results):
         for field, expected in tc["expected"].items():
             row = {"calculator": slug, "case_id": f"{slug}#{i}", "input": tc["input"], "field": field,
                    "expected": expected, "actual": None, "difference": None, "tolerance": tolerance_value,

@@ -242,6 +242,31 @@ def _ub_periods(ub_reg: dict):
     return active, (pending[0] if pending else None)
 
 
+def _fr_periods(fr_reg: dict):
+    """AP-7.2: 프리랜서 원천징수 지급일 구간. 공포된 구간은 모두 싣고(지급일 입력 시 사용), 지급일을 비웠을 때
+    쓸 기본 구간은 빌드 기준일(rate_as_of)에 유효한 최신 구간이다. 반환: ([{from, rates}] 오름차순, 기본 구간 번호)."""
+    from datetime import date as _date
+    from .registry_loader import rate_as_of
+    raw = fr_reg.get("withholding_periods")
+    if not isinstance(raw, list) or not raw:
+        raise ValueError("freelancer-tax-3p3: withholding_periods가 레지스트리에 없습니다")
+    periods = []
+    for p in raw:
+        start = _date.fromisoformat(str(p["payment_from"])).isoformat()
+        rates = {str(k): float(v) for k, v in (p.get("rates") or {}).items()}
+        if "1" not in rates or not all(0 < r < 1 for r in rates.values()):
+            raise ValueError(f"freelancer-tax-3p3: withholding_periods[{start}].rates가 유효하지 않습니다")
+        periods.append({"from": start, "rates": rates})
+    periods.sort(key=lambda x: x["from"])
+    if any(p["rates"].keys() != periods[0]["rates"].keys() for p in periods):
+        raise ValueError("freelancer-tax-3p3: 구간마다 소득 유형이 다릅니다")
+    today = rate_as_of().isoformat()
+    active = [i for i, p in enumerate(periods) if p["from"] <= today]
+    if not active:
+        raise ValueError(f"freelancer-tax-3p3: 빌드 기준일 {today}에 유효한 구간이 없습니다")
+    return periods, active[-1]
+
+
 def _rewrite_two_arg_round(expr: str) -> str:
     """round(x, N)(2-인자, 자릿수 반올림) 호출만 pyRound(x, N)으로 바꾼다.
     round(x)(1-인자)는 손대지 않고 그대로 두어 아래 _JS_FUNCS의 기존
@@ -1326,48 +1351,48 @@ def _compute_js(calc) -> str:
             + _js_close()
         )
     if str(calc.get("slug", "")) == "freelancer-tax-3p3":
-        # CQ-17-05: 소득세(지급액×3%)와 지방소득세(소득세×10%)를 각각 계산해 10원 미만을
-        # 절사한 뒤 합산한다(소득세법 제127조·제129조, 지방세법 제103조의13, 국고금 관리법 제47조).
-        # 2027년 인하안은 공포 전이므로 계산에 반영하지 않고 notice로만 안내한다.
-        from .registry_loader import rate_as_of
-        _asof = rate_as_of().isoformat()
+        # CQ-17-05: 소득세와 지방소득세(소득세×10%)를 각각 계산해 10원 미만을 절사한 뒤
+        # 합산한다(소득세법 제127조·제129조, 지방세법 제103조의13, 국고금 관리법 제47조).
+        # AP-7.2: 세율은 소득 지급일·소득 유형별 구간(withholding_periods)에서 고른다(법률 제22151호 부칙 제16조).
         fr_reg = (_registry().get("freelancer-tax-3p3") or {})
         wr = fr_reg.get("withholding_rules") or {}
-        INCOME_TAX_RATE = float(wr.get("income_tax_rate", 0.03))
         LOCAL_TAX_RATE = float(wr.get("local_tax_rate_of_income_tax", 0.10))
         ROUND_UNIT = int(wr.get("rounding_unit", 10))
-        income_rate_pct = f"{INCOME_TAX_RATE * 100:g}%"
         local_rate_pct = f"{LOCAL_TAX_RATE * 100:g}%"
-        combined_rate_pct = f"{(INCOME_TAX_RATE + INCOME_TAX_RATE * LOCAL_TAX_RATE) * 100:g}%"
-        announcements = [
-            a for a in (fr_reg.get("announced_not_applied") or [])
-            if isinstance(a, dict) and a.get("announced_effective_from") and a.get("announced_value") is not None
-        ]
-        announced_notice = ""
-        if announcements:
-            ann = announcements[0]
-            ann_from = str(ann["announced_effective_from"])
-            ann_combined = float(ann["announced_value"]) * (1 + LOCAL_TAX_RATE)
-            ann_pct = f"{ann_combined * 100:g}%"
-            ann_basis = str(ann.get("announced_by") or "국회 통과, 공포 전")
-            if _asof < ann_from:
-                announced_notice = (
-                    f"{ann_from} 이후 지급분은 소득세법 개정으로 원천징수세율이 {ann_pct}로 "
-                    f"인하될 예정입니다({ann_basis}). 지급일 기준 최신 법령·국세청 안내를 확인하세요."
-                )
-            else:
-                announced_notice = (
-                    f"{ann_from} 이후 지급분은 소득세법 개정({ann_pct} 인하)이 예고되어 있습니다. "
-                    f"이 계산기는 현행 {combined_rate_pct} 기준이므로 지급일 기준 최신 안내를 확인하세요."
-                )
+        periods, default_idx = _fr_periods(fr_reg)
+        periods_js = json.dumps([{"from": p["from"], "rates": p["rates"]} for p in periods], ensure_ascii=False)
+        default_rate = periods[default_idx]["rates"]["1"]
+        upcoming_notice = ""
+        if default_idx + 1 < len(periods):
+            nxt = periods[default_idx + 1]
+            nxt_rate = nxt["rates"]["1"]
+            upcoming_notice = (
+                f"{nxt['from']} 이후 지급분은 일반 인적용역의 소득세율이 {nxt_rate * 100:g}%"
+                f"(지방소득세 포함 {nxt_rate * (1 + LOCAL_TAX_RATE) * 100:g}%)로 바뀝니다. "
+                "소득 지급일을 입력하면 그 날짜 기준으로 계산합니다 (소득세법 제129조 제1항 제3호, 법률 제22151호)."
+            )
         return (
             _js_open()
             + _js_read("gross_income")
             + '  if (gross_income <= 0) { return null; }\n'
+            + '  var income_type = Number(inputs["income_type"]) || 1;\n'
+            + '  var payment_date = inputs["payment_date"] || "";\n'
+            + f'  var PERIODS = {periods_js};\n'
+            + f'  var period = PERIODS[{default_idx}];\n'
+            + '  if (payment_date) {\n'
+            + '    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(payment_date) || payment_date < PERIODS[0].from) { return null; }\n'
+            + '    for (var pi = 0; pi < PERIODS.length; pi++) {\n'
+            + '      if (payment_date >= PERIODS[pi].from) { period = PERIODS[pi]; }\n'
+            + '    }\n'
+            + '  }\n'
+            + '  if (!period.rates.hasOwnProperty(income_type)) { return null; }\n'
             + _js_init_out()
-            + f'  var INCOME_TAX_RATE = {json.dumps(INCOME_TAX_RATE)};\n'
+            # 요율 변경 감지(pre_build_qa 8단계)가 읽을 수 있게 기본 구간·일반 유형 세율을 리터럴로 둔다.
+            + f'  var INCOME_TAX_RATE = {json.dumps(default_rate)};\n'
+            + '  INCOME_TAX_RATE = period.rates[income_type];\n'
             + f'  var LOCAL_TAX_RATE = {json.dumps(LOCAL_TAX_RATE)};\n'
             + f'  var ROUND_UNIT = {ROUND_UNIT};\n'
+            + '  var rate_pct = Math.round(INCOME_TAX_RATE * 100) + "%";\n'
             + '  function floorToUnit(value, unit) {\n'
             + '    return Math.floor((value + 1e-9) / unit) * unit;\n'
             + '  }\n'
@@ -1379,9 +1404,10 @@ def _compute_js(calc) -> str:
             + '  out["net_income"] = net;\n'
             + '  out.notices.push("원천징수액은 최종 세액이 아닙니다. 매년 5월 종합소득세 신고 시 실제 세액으로 정산됩니다 (소득세법 제127조).");\n'
             + '  out.notices.push("본 계산은 인적용역 사업소득 기준입니다. 근로소득이나 일시적 인적용역 기타소득(8.8%)에는 적용되지 않습니다. 인적용역 사업소득은 원천징수세액이 1,000원 미만이어도 원천징수합니다.");\n'
-            + f'  out.notices.push("소득세({income_rate_pct})와 지방소득세(소득세의 {local_rate_pct})를 각각 계산한 뒤 {ROUND_UNIT}원 미만은 절사했습니다(국고금 관리법 제47조).");\n'
-            + (f'  out.notices.push({json.dumps(announced_notice, ensure_ascii=False)});\n' if announced_notice else '')
-            + '  out._formula = "총수입 " + gross_income.toLocaleString() + "원 | 소득세 " + income_tax.toLocaleString() + "원(" + ' + json.dumps(income_rate_pct) + ' + "·" + ROUND_UNIT + "원 미만 절사) + 지방소득세 " + local_income_tax.toLocaleString() + "원 = 원천징수 " + withholding.toLocaleString() + "원 | 실수령액 " + net.toLocaleString() + "원";\n'
+            + f'  out.notices.push("소득세(" + rate_pct + ")와 지방소득세(소득세의 {local_rate_pct})를 각각 계산한 뒤 {ROUND_UNIT}원 미만은 절사했습니다(국고금 관리법 제47조).");\n'
+            + '  out.notices.push(period.from + " 이후 지급분 기준" + (payment_date ? "" : "(지급일 미입력 시 최신 기준)") + "으로 계산했습니다. 세율은 소득을 실제로 지급한 날짜와 소득 유형에 따라 달라집니다 (소득세법 제129조 제1항 제3호).");\n'
+            + (f'  if (!payment_date) {{ out.notices.push({json.dumps(upcoming_notice, ensure_ascii=False)}); }}\n' if upcoming_notice else '')
+            + '  out._formula = "총수입 " + gross_income.toLocaleString() + "원 | 소득세 " + income_tax.toLocaleString() + "원(" + rate_pct + "·" + ROUND_UNIT + "원 미만 절사) + 지방소득세 " + local_income_tax.toLocaleString() + "원 = 원천징수 " + withholding.toLocaleString() + "원 | 실수령액 " + net.toLocaleString() + "원";\n'
             + '  return out;\n};\n'
         )
     if _compute_type(calc) == "date_based":   # 날짜 기반(입사일/퇴사일 → total_days)

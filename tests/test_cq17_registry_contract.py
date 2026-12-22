@@ -62,7 +62,12 @@ def test_registry_v3_contract_covers_inputs_outputs(slug):
     assert out_keys == set(sm_outputs), slug
 
 
-@pytest.mark.parametrize("slug", SLUGS)
+# AP-7.2: 프리랜서는 생성기에 소득 유형·지급일 입력이 추가됐고 배포본은 아직 재빌드 전이다(AP-7.3에서 재빌드).
+# strict라서 재빌드하면 이 표시가 실패한다 — 그때 표시를 지운다. 배포본의 2026년 계산값은
+# test_engine_parity_advisory.py::test_freelancer_deployed_js_matches_gt_without_new_inputs가 확인한다.
+@pytest.mark.parametrize("slug", [
+    pytest.param(s, marks=pytest.mark.xfail(strict=True, raises=AssertionError, reason="AP-7.3 재빌드 전"))
+    if s == "freelancer-tax-3p3" else s for s in SLUGS])
 def test_generated_js_engine_matches_operating_site(slug):
     from modules.app_generator import generate_js
     from modules.registry_loader import load_registry
