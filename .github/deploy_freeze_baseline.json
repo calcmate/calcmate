@@ -6,7 +6,7 @@
   "annual-leave-remaining/index.html": "747c4212d6125954c4f7f209895481b6cf88a67e",
   "annual-leave-remaining/script.js": "092142c67c7e4fface259afa404bfec84aa0c2fe",
   "annual-leave-remaining/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
-  "bmi-calculator/index.html": "afe8ca1d9f944cbdec2a7587f03af97e2fdfb6aa",
+  "bmi-calculator/index.html": "a57d3d378e09157de6d985eddf660c7c2d1b56fa",
   "bmi-calculator/script.js": "34e5610afdb73f2f998c78b1672ed1ec9edf7129",
   "bmi-calculator/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
   "four-insurances/index.html": "6af2a73a2c88d0420e43c4a823526c420d5e768a",
@@ -38,13 +38,13 @@
   "연말정산_환급액_계산기/index.html": "b6d47571fb7a13eef2250dc2e23597d73f61f150",
   "연말정산_환급액_계산기/script.js": "450f7243dc1ae7299a069ced202652144e82e9b1",
   "연말정산_환급액_계산기/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
-  "육아휴직_급여_계산기/index.html": "8f589c8bf6126b366686cfb10039ea5b8b090f8d",
+  "육아휴직_급여_계산기/index.html": "e2719bdcd891bd234d5e3238d2f3ef1e9272eed3",
   "육아휴직_급여_계산기/script.js": "0877877efb9c6a32ea94e1c0a5c1b45b4a4e5720",
   "육아휴직_급여_계산기/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
   "자동차_취등록세_계산기/index.html": "ee0fb57eb69c27e691c209564dc90363e1d134b2",
   "자동차_취등록세_계산기/script.js": "0b1f786912fc65e3854a59650082ccfaf48bd2d8",
   "자동차_취등록세_계산기/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a"
  },
- "commit": "5db71f7b413a37ee80777b88fbb1b3b5cee4f048",
+ "commit": "e4f4ae156cfc2fa2a1857ad25631e2137521f230",
  "schema": 1
 }
