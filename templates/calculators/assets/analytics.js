@@ -11,12 +11,28 @@
     }
   }
 
+  // AP-7.11: 보내도 되는 이벤트와 항목. 여기에 없는 것은 보내지 않는다.
+  // 입력값, 계산 결과, 결과의 종류(수급 여부 등)를 알 수 있는 항목은 넣지 않는다.
+  var ALLOWED = {
+    calculator_view: ["page_path"],
+    ab_impression: ["variant"],
+    calculator_submit: [],
+    retry_calculation: [],
+    result_view: [],
+    cta_click: ["variant"],
+    related_calculator_click: ["href", "label"],
+    share_click: ["method"],
+    copy_result: [],
+    faq_open: ["q"]
+  };
+
   // smTrack: 모든 이벤트의 단일 진입점
   w.smTrack = function (event_name, params) {
-    var p = Object.assign({}, {
-      calc_name: CFG.name || "",
-      calc_slug: CFG.slug || ""
-    }, params || {});
+    if (!Object.prototype.hasOwnProperty.call(ALLOWED, event_name)) return;
+    var p = { calc_name: CFG.name || "", calc_slug: CFG.slug || "" };
+    ALLOWED[event_name].forEach(function (k) {
+      if (params && typeof params[k] === "string") p[k] = params[k];
+    });
     _ga4(event_name, p);
     if (w.SM_TRACK_DEBUG || (w.location && w.location.hostname === "localhost")) {
       console.log("[smTrack]", event_name, p);
@@ -46,16 +62,12 @@
     });
     w.smTrack("ab_impression", { variant: SM_AB_VARIANT });
 
-    // cta_click — 결과 카드 내 CTA 링크
+    // cta_click — 결과 카드 내 CTA 링크. 링크가 결과에 따라 달라지므로 어떤 링크인지는 보내지 않는다.
     d.addEventListener("click", function (e) {
       var t = e.target;
       var el = t.closest ? t.closest(".sm-result-cta-link") : null;
       if (el) {
-        w.smTrack("cta_click", {
-          href: el.getAttribute("href") || "",
-          label: (el.textContent || "").trim(),
-          variant: SM_AB_VARIANT
-        });
+        w.smTrack("cta_click", { variant: SM_AB_VARIANT });
       }
     }, true);
 
