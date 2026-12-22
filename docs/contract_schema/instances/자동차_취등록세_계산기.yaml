@@ -8,7 +8,7 @@ output_fields:
   - exemption_amount
   - acquisition_tax
 # AP-7.2: effective_to = 기대값이 유효한 마지막 빌드 기준일(그날 포함). 전기차 감면은 2026-12-31 취득분까지다
-#   (지방세특례제한법 제66조제4항). 2027년 케이스 5건의 정답은 제작자가 아닌 에이전트(GPT)가
+#   (지방세특례제한법 제66조제4항). 2027년 케이스 10건의 정답은 제작자가 아닌 에이전트(GPT)가
 #   2026-12-22 공식 조문만 보고 계산했고, 원문(법률 제21738호)과 대조했다. 화물 전기차는 경형 화물차(제67조제2항 면제)가
 #   아니라는 전제다. 경형·수소차 감면 기한에 맞춰 2027-12-31까지만 쓴다. 전기차 연장법이 공포되면 다시 받는다.
 test_cases:
@@ -43,9 +43,29 @@ test_cases:
     expected: { standard_acquisition_tax: 3500000, exemption_amount: 1400000, acquisition_tax: 2100000 }
     effective_from: "2027-01-01"
     effective_to: "2027-12-31"
+  - input: { car_price: 15000000, car_type: 8, eco_type: 0 }
+    expected: { standard_acquisition_tax: 600000, exemption_amount: 600000, acquisition_tax: 0 }
+    effective_from: "2027-01-01"
+    effective_to: "2027-12-31"
+  - input: { car_price: 60000000, car_type: 8, eco_type: 1 }
+    expected: { standard_acquisition_tax: 2400000, exemption_amount: 2040000, acquisition_tax: 360000 }
+    effective_from: "2027-01-01"
+    effective_to: "2027-12-31"
+  - input: { car_price: 500000000, car_type: 6, eco_type: 2 }
+    expected: { standard_acquisition_tax: 25000000, exemption_amount: 12500000, acquisition_tax: 12500000 }
+    effective_from: "2027-01-01"
+    effective_to: "2027-12-31"
+  - input: { car_price: 500000000, car_type: 7, eco_type: 2 }
+    expected: { standard_acquisition_tax: 20000000, exemption_amount: 10000000, acquisition_tax: 10000000 }
+    effective_from: "2027-01-01"
+    effective_to: "2027-12-31"
+  - input: { car_price: 500000000, car_type: 4, eco_type: 2 }
+    expected: { standard_acquisition_tax: 25000000, exemption_amount: 1400000, acquisition_tax: 23600000 }
+    effective_from: "2027-01-01"
+    effective_to: "2027-12-31"
 
 tolerance: 0.0
 tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
 gt_independence: VERIFIED
-expected_case_count: 10
-gt_source: "docs/contract_schema/instances/자동차_취등록세_계산기.yaml test_cases 10건 — 2026년까지 5건 재산출(Python; 지방세법 제12조), 2027년 5건 별도 에이전트 계산(공식 조문)"
+expected_case_count: 15
+gt_source: "docs/contract_schema/instances/자동차_취등록세_계산기.yaml test_cases 15건 — 2026년까지 5건 재산출(Python; 지방세법 제12조), 2027년 10건 별도 에이전트 계산(공식 조문)"

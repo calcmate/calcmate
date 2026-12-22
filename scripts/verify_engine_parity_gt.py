@@ -372,10 +372,12 @@ def verify_parental_leave():
 
 
 # ── 자동차 취등록세 (지방세법 제12조·제17조, 지방세특례제한법 제66조의4·67·180) ──
-_CAR_RATES = {1: "0.07", 2: "0.04", 3: "0.04", 4: "0.05", 5: "0.02"}
+_CAR_RATES = {1: "0.07", 2: "0.04", 3: "0.04", 4: "0.05", 5: "0.02", 6: "0.05", 7: "0.04", 8: "0.04"}
 # 감면 한도와 마지막 취득일: 경형 제67조①, 전기 제66조④, 수소 제66조⑤ (법률 제21738호, 2026-12-22 확인)
 _CAR_EXEMPTIONS = {"light": (750_000, "2027-12-31"), "electric": (1_400_000, "2026-12-31"),
-                   "hydrogen": (1_400_000, "2027-12-31")}
+                   "hydrogen": (1_400_000, "2027-12-31"),
+                   # 수소 화물·특수차 50%: 제66조⑥. 경형 승합·화물 면제: 제67조②(200만원 초과 시 85%: 제177조의2①)
+                   "hydrogen_truck": (Decimal("0.50"), "2028-12-31"), "light_commercial": (Decimal("1"), "2027-12-31")}
 
 
 def _car_cap(tc, kind):
@@ -403,7 +405,11 @@ def verify_car_tax():
             if inp["eco_type"] == 1:
                 caps.append(_car_cap(tc, "electric"))
             elif inp["eco_type"] == 2:
-                caps.append(_car_cap(tc, "hydrogen"))
+                is_truck = inp["car_type"] in (6, 7)
+                rate = _car_cap(tc, "hydrogen_truck") if is_truck else None
+                caps.append(int(_r(standard * rate, "1")) if rate else None if is_truck else _car_cap(tc, "hydrogen"))
+            if inp["car_type"] == 8 and _car_cap(tc, "light_commercial"):
+                caps.append(standard if standard <= 2_000_000 else int(_r(standard * Decimal("0.85"), "1")))
             caps = [c for c in caps if c is not None]
             exemption = min(standard, max(caps)) if caps else 0
             got = {"standard_acquisition_tax": standard, "exemption_amount": exemption,

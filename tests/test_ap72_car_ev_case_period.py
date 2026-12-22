@@ -17,8 +17,8 @@ def _ev_cases(as_of):
 
 def test_2026_ev_case_applies_only_through_2026():
     assert [c["expected"]["exemption_amount"] for c in _ev_cases(date(2026, 12, 31))] == [1_400_000]
-    # 경차 겸 전기차는 경형 감면 75만원만 남는다
-    assert sorted(c["expected"]["exemption_amount"] for c in _ev_cases(date(2027, 1, 1))) == [0, 0, 0, 750_000]
+    # 경차 겸 전기차는 경형 감면 75만원, 경형 전기 화물차는 85% 감면만 남는다
+    assert sorted(c["expected"]["exemption_amount"] for c in _ev_cases(date(2027, 1, 1))) == [0, 0, 0, 750_000, 2_040_000]
 
 
 @pytest.mark.parametrize("as_of", ["2026-12-31", "2027-01-01"])
