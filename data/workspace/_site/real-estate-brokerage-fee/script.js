@@ -11,12 +11,28 @@
     }
   }
 
+  // AP-7.11: 보내도 되는 이벤트와 항목. 여기에 없는 것은 보내지 않는다.
+  // 입력값, 계산 결과, 결과의 종류(수급 여부 등)를 알 수 있는 항목은 넣지 않는다.
+  var ALLOWED = {
+    calculator_view: ["page_path"],
+    ab_impression: ["variant"],
+    calculator_submit: [],
+    retry_calculation: [],
+    result_view: [],
+    cta_click: ["variant"],
+    related_calculator_click: ["href", "label"],
+    share_click: ["method"],
+    copy_result: [],
+    faq_open: ["q"]
+  };
+
   // smTrack: 모든 이벤트의 단일 진입점
   w.smTrack = function (event_name, params) {
-    var p = Object.assign({}, {
-      calc_name: CFG.name || "",
-      calc_slug: CFG.slug || ""
-    }, params || {});
+    if (!Object.prototype.hasOwnProperty.call(ALLOWED, event_name)) return;
+    var p = { calc_name: CFG.name || "", calc_slug: CFG.slug || "" };
+    ALLOWED[event_name].forEach(function (k) {
+      if (params && typeof params[k] === "string") p[k] = params[k];
+    });
     _ga4(event_name, p);
     if (w.SM_TRACK_DEBUG || (w.location && w.location.hostname === "localhost")) {
       console.log("[smTrack]", event_name, p);
@@ -46,16 +62,12 @@
     });
     w.smTrack("ab_impression", { variant: SM_AB_VARIANT });
 
-    // cta_click — 결과 카드 내 CTA 링크
+    // cta_click — 결과 카드 내 CTA 링크. 링크가 결과에 따라 달라지므로 어떤 링크인지는 보내지 않는다.
     d.addEventListener("click", function (e) {
       var t = e.target;
       var el = t.closest ? t.closest(".sm-result-cta-link") : null;
       if (el) {
-        w.smTrack("cta_click", {
-          href: el.getAttribute("href") || "",
-          label: (el.textContent || "").trim(),
-          variant: SM_AB_VARIANT
-        });
+        w.smTrack("cta_click", { variant: SM_AB_VARIANT });
       }
     }, true);
 
@@ -230,9 +242,10 @@
     btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
     var ans = item.querySelector(".sm-faq-a");
     if (ans) ans.hidden = !isOpen;
-    // E-1: faq_open 이벤트 (열릴 때만)
+    // E-1: faq_open 이벤트 (열릴 때만). 조건부 FAQ는 질문으로 결과를 알 수 있어 질문을 보내지 않는다(AP-7.11).
     if (isOpen && w.smTrack) {
-      w.smTrack("faq_open", { q: (btn.textContent || "").trim().replace(/[+−]/g, "").trim() });
+      w.smTrack("faq_open", item.classList.contains("sm-faq-dynamic") ? {} :
+        { q: (btn.textContent || "").trim().replace(/[+−]/g, "").trim() });
     }
   };
 
@@ -738,10 +751,8 @@
     // Phase D-4: 동적 FAQ 삽입
     renderDynamicFaq(inputs, outputs);
 
-    // E-1: result_view 이벤트
-    if (w.smTrack) {
-      w.smTrack("result_view", { primary_key: primary, primary_value: pv });
-    }
+    // E-1: result_view 이벤트 — 횟수만 센다(AP-7.11). 결과 값은 보내지 않는다.
+    if (w.smTrack) w.smTrack("result_view");
 
     // 기존 계산 상세 (detail-card) — steps-card와 중복 방지: steps-card 있으면 detail-card 숨김
     if (!d.getElementById("steps-card")) {
@@ -815,8 +826,6 @@
     host.innerHTML =
       '<p class="sm-result-cta-text">' + esc(rule.text || "") + '</p>' +
       '<div class="sm-result-cta-links">' + linksHtml + '</div>';
-    // Analytics 훅 (Phase E에서 실제 연동)
-    if (rule.analytics && w.smTrack) { w.smTrack(rule.analytics, {inputs: inputs, outputs: outputs}); }
   }
 
   // Phase D-4: SM_DYNAMIC_FAQ 조건 평가 → #sm-dynamic-faq 에 우선순위 순으로 삽입
