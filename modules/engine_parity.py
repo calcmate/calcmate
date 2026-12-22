@@ -52,6 +52,7 @@ def discover_parity_targets(contract_dir=None):
 
     test_cases·tolerance·gt_independence가 모두 있는 계약만 대상으로 삼는다.
     expected_case_count·gt_source 등은 계약 파일 값(없으면 기본값)을 쓴다.
+    읽기 전용이다. import 시점에도 실행되므로 Registry를 포함해 어떤 파일도 쓰지 않는다.
     """
     import yaml
 
@@ -82,23 +83,6 @@ def discover_parity_targets(contract_dir=None):
             "gt_source": data.get("gt_source"),
             "gt_independence": data.get("gt_independence", "UNVERIFIED"),
         }
-    # Registry 연결: 마스터 레지스트리에 없는 발견 슬러그만 registry_auto에 등록한다 (AP-3.5).
-    try:
-        from modules import registry_loader
-        existing = set()
-        try:
-            existing = set(registry_loader.load_registry_v3().keys())
-        except Exception:  # noqa: BLE001
-            existing = set()
-        for slug in result:
-            if slug in existing:
-                continue
-            try:
-                registry_loader.add_auto_entry(slug, {"slug": slug, "name": slug})
-            except Exception:  # noqa: BLE001
-                continue
-    except Exception:  # noqa: BLE001
-        pass
     return result
 
 

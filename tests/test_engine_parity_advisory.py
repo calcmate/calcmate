@@ -409,3 +409,38 @@ def test_freeze_blocks_snapshot_write_identically_with_and_without_advisory(monk
         with pytest.raises(SS.SiteWriteFrozenError):
             _run_build(monkeypatch, tmp_path / "root", BMI, "var x;", advisory=adv)
         assert not (tmp_path / "root" / "data" / "workspace" / "_site" / BMI).exists()
+
+
+# ── AP-3.5: 패리티 대상 발견은 읽기 전용 ─────────────────────────────
+def test_discovery_does_not_register_unknown_slug(monkeypatch, tmp_path):
+    """Registry에 없는 slug를 발견해도 Registry에 등록하지 않는다."""
+    from modules import engine_parity, registry_loader
+
+    calls = []
+    monkeypatch.setattr(registry_loader, "add_auto_entry", lambda *a, **k: calls.append(a))
+    (tmp_path / "unknown.yaml").write_text(
+        "slug: unknown-slug-for-test\ntolerance: 0.0\ngt_independence: VERIFIED\n"
+        "test_cases:\n- input: {a: 1}\n  expected: {b: 1}\n", encoding="utf-8")
+    assert list(engine_parity.discover_parity_targets(tmp_path)) == ["unknown-slug-for-test"]
+    assert calls == []
+
+
+def test_import_with_empty_v3_registry_keeps_registry_auto_byte_identical(tmp_path):
+    """v3 Registry가 비어 보여도 import가 registry_auto.yaml을 덮어쓰지 않는다(복사본으로 검사).
+
+    회귀: 모든 slug를 미등록으로 보고 기존 항목을 slug·name만 남은 항목으로 바꿨다.
+    """
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent
+    original = (root / "docs" / "registry_auto.yaml").read_bytes()
+    copy = tmp_path / "registry_auto.yaml"
+    copy.write_bytes(original)
+    empty_v3 = tmp_path / "registry"
+    empty_v3.mkdir()
+    code = ("import sys; from pathlib import Path; from modules import registry_loader as r; "
+            "r._AUTO_PATH = Path(sys.argv[1]); r._REG_DIR = Path(sys.argv[2]); import modules.engine_parity")
+    subprocess.run([sys.executable, "-c", code, str(copy), str(empty_v3)], cwd=root, check=True, timeout=60)
+    assert copy.read_bytes() == original
