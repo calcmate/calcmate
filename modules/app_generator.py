@@ -1464,7 +1464,11 @@ def _compute_js(calc) -> str:
         # boolean/date를 제외한 모든 입력을 num()으로 강제 변환하므로(components.js),
         # 문자열 enum은 이 파이프라인과 호환되지 않는다(real-estate-brokerage-fee의
         # deal_type=1/2와 동일한 기존 검증된 패턴, STEP 28-192-A/193에서 확정).
-        # car_type: 1=비영업승용 2=경차 3=영업용 4=승합·화물·특수 5=이륜차
+        # car_type: 1=비영업승용 2=경차(승용) 3=영업용(화물·특수 제외) 4=승합 5=이륜차
+        #           6=화물·특수(비영업) 7=화물·특수(영업용) 8=경형 승합·화물
+        #   6~8은 AP-7.2에서 추가했다. 1~5의 세율과 감면은 이전과 같다.
+        #   수소 화물차 50% 경감(제66조제6항)의 "화물자동차"는 화물자동차 운수사업법 제2조제1호 정의라 특수차를 포함한다.
+        #   경형 승합·화물차 면제(제67조제2항)는 산출세액 200만원 초과 시 85%만 감면한다(제177조의2).
         # eco_type: 0=일반 1=전기 2=수소
         # 감면 중복(경차+전기/수소)은 지방세특례제한법 제180조에 따라 합산하지 않고
         # 감면액이 가장 큰 하나만 적용한다. 두 필드의 조합 조건은 compute_rules
@@ -1478,6 +1482,10 @@ def _compute_js(calc) -> str:
                          "ends": "2026-12-31", "label": "전기자동차"},
             "hydrogen": {"active": _asof <= "2027-12-31", "cap": 1_400_000,
                          "ends": "2027-12-31", "label": "수소자동차"},
+            "hydrogen_truck": {"active": _asof <= "2028-12-31", "percent": 50,
+                               "ends": "2028-12-31", "label": "수소 화물·특수차"},
+            "light_commercial": {"active": _asof <= "2027-12-31", "percent": 100,
+                                 "ends": "2027-12-31", "label": "경형 승합·화물차"},
         }
         exemption_rules_js = json.dumps(exemption_rules, ensure_ascii=False)
         return (
@@ -1486,7 +1494,7 @@ def _compute_js(calc) -> str:
             + '  var car_type = inputs["car_type"] || 0;\n'
             + '  var eco_type = inputs["eco_type"] || 0;\n'
             + '  if (!Number.isFinite(car_price) || car_price <= 0) { return null; }\n'
-            + '  var RATE_MAP = {1: 0.07, 2: 0.04, 3: 0.04, 4: 0.05, 5: 0.02};\n'
+            + '  var RATE_MAP = {1: 0.07, 2: 0.04, 3: 0.04, 4: 0.05, 5: 0.02, 6: 0.05, 7: 0.04, 8: 0.04};\n'
             + '  if (!RATE_MAP.hasOwnProperty(car_type)) { return null; }\n'
             + '  if (eco_type !== 0 && eco_type !== 1 && eco_type !== 2) { return null; }\n'
             + _js_init_out()
@@ -1510,7 +1518,13 @@ def _compute_js(calc) -> str:
             '  var exemption_keys = [];\n'
             '  if (car_type === 2) { exemption_keys.push("light"); }\n'
             '  if (eco_type === 1) { exemption_keys.push("electric"); }\n'
-            '  else if (eco_type === 2) { exemption_keys.push("hydrogen"); }\n'
+            '  else if (eco_type === 2) { exemption_keys.push(car_type === 6 || car_type === 7 ? "hydrogen_truck" : "hydrogen"); }\n'
+            '  if (car_type === 8) { exemption_keys.push("light_commercial"); }\n'
+            '  function exemptionOf(rule) {\n'
+            '    if (!rule.percent) { return Math.min(standard_acquisition_tax, rule.cap); }\n'
+            '    var percent = rule.percent === 100 && standard_acquisition_tax > 2000000 ? 85 : rule.percent;\n'
+            '    return pyRound(standard_acquisition_tax * percent / 100, 0);\n'
+            '  }\n'
             '  var exemption_amount = 0;\n'
             '  var active_rules = [];\n'
             '  for (var i = 0; i < exemption_keys.length; i++) {\n'
@@ -1526,9 +1540,18 @@ def _compute_js(calc) -> str:
             '  if (active_rules.length > 0) {\n'
             '    var chosen = active_rules[0];\n'
             '    for (var j = 1; j < active_rules.length; j++) {\n'
-            '      if (active_rules[j].cap > chosen.cap) { chosen = active_rules[j]; }\n'
+            '      if (exemptionOf(active_rules[j]) >= exemptionOf(chosen)) { chosen = active_rules[j]; }\n'
             '    }\n'
-            '    exemption_amount = Math.min(standard_acquisition_tax, chosen.cap);\n'
+            '    exemption_amount = exemptionOf(chosen);\n'
+            '    if (chosen === EXEMPTION_RULES.hydrogen_truck) {\n'
+            '      out.notices.push("수소 화물·특수차는 2028년 12월 31일까지 취득세의 50%를 경감합니다(지방세특례제한법 제66조제6항). 캠핑용 자동차 등 일부 차량은 대상이 아닐 수 있습니다.");\n'
+            '    }\n'
+            '    if (chosen === EXEMPTION_RULES.light_commercial) {\n'
+            '      out.notices.push("경형 승합·화물차는 배기량 1,000cc 미만, 길이 3.6m·너비 1.6m·높이 2.0m 이하인 차량이며, 전기차는 크기만 봅니다(지방세특례제한법 제67조제2항, 같은 법 시행령 제31조제1항).");\n'
+            '      if (standard_acquisition_tax > 2000000) {\n'
+            '        out.notices.push("산출된 취득세액이 200만원을 넘어 전액 면제 대신 85%만 감면합니다(지방세특례제한법 제177조의2).");\n'
+            '      }\n'
+            '    }\n'
             '    if (overlap) {\n'
             '      out.notices.push(chosen.label + " 감면(" + exemption_amount.toLocaleString() + "원)을 적용합니다.");\n'
             '    }\n'

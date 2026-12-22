@@ -22,7 +22,7 @@ os.environ.setdefault("CALCMATE_RATE_AS_OF", "2026-12-18")
 CALC = {
     "slug": "자동차_취등록세_계산기",
     "name": "자동차 취득세 계산기",
-    "input_schema": {"car_price": "number", "car_type": "select:1=비영업승용,2=경차,3=영업용,4=승합·화물·특수,5=이륜차",
+    "input_schema": {"car_price": "number", "car_type": "select:1=비영업 승용차,2=경차(승용),3=영업용(화물·특수 제외),4=승합차,5=이륜차,6=화물·특수차(비영업),7=화물·특수차(영업용),8=경형 승합·화물차",
                       "eco_type": "select:0=일반,1=전기,2=수소"},
     "output_schema": {"acquisition_tax": "number", "standard_acquisition_tax": "number", "exemption_amount": "number"},
     "formula": {},
@@ -191,7 +191,7 @@ def test_h2_car_price_infinite_blocked(literal):
 
 
 # ── I. car_type 잘못된 값 ────────────────────────────────────────
-@pytest.mark.parametrize("bad_car_type", [0, 6, 99, -1])
+@pytest.mark.parametrize("bad_car_type", [0, 9, 99, -1])
 def test_i_invalid_car_type_blocked(bad_car_type):
     out = _run(20_000_000, bad_car_type, 0)
     assert out is None
