@@ -41,6 +41,14 @@ _PLACEHOLDERS = {
     "insured_days": "365", "leave_month": "1", "use_6plus6": "0",
     "child_age_months": "12", "both_parents_used": "0",
     "four_week_hours": "160",
+    # AP-7.4 C-8: 예시가 없어 "예) 0"으로 나오던 칸
+    "months_of_service": "18", "used_days": "3",
+    "height_cm": "170", "weight_kg": "65",
+    "gross_income": "3000000",
+    "jeonse_deposit": "300000000", "wolse_deposit": "50000000",
+    "wolse_amount": "1000000", "rate": "5",
+    "principal": "200000000", "annual_rate": "4", "term_years": "30",
+    "deal_amount": "500000000", "car_price": "30000000",
 }
 
 # STEP 28-20: placeholder 값 자체가 법정수치인 (slug, field) 쌍만 SSOT를 우선 조회한다.
@@ -410,13 +418,14 @@ def _form_fields_v2(ins, labels=None, slug="") -> str:
                 f'</label></div>')
         else:
             u = f'<span class="sm-unit">{_html.escape(unit)}</span>' if unit else ""
-            ph = _ssot_placeholder(slug, k) or _PLACEHOLDERS.get(k, "0")
+            ph = _ssot_placeholder(slug, k) or _PLACEHOLDERS.get(k, "")
+            ph_attr = f' placeholder="예) {ph}"' if ph else ""
             rows.append(
                 f'<div class="sm-field">'
                 f'<label class="sm-label" for="in_{k}">{_html.escape(label)}</label>'
                 f'<div class="sm-input-wrap">'
                 f'<input class="sm-input" type="text" inputmode="numeric" '
-                f'data-comma id="in_{k}" name="in_{k}" placeholder="예) {ph}">'
+                f'data-comma id="in_{k}" name="in_{k}"{ph_attr}>'
                 f'{u}</div></div>')
     return "\n".join(rows)
 
@@ -1297,6 +1306,7 @@ def _compute_js(calc) -> str:
             '    out.notices.push("환급 예상: 기납부세액이 결정세액보다 " + refund.toLocaleString() + "원 많아 환급될 것으로 보입니다.");\n'
             '  } else {\n'
             '    out.notices.push("추가납부 예상: 결정세액이 기납부세액보다 " + (-refund).toLocaleString() + "원 많아 추가 납부가 필요할 것으로 보입니다.");\n'
+            '    out._display = {estimated_refund: {label: "예상 추가납부세액", value: -refund}};\n'
             '  }\n'
             # _formula (1줄 요약)
             f'  out._formula = "{_ty_label}총급여 "+gross.toLocaleString()+"원 → 과세표준 "+Math.round(taxable).toLocaleString()+'
@@ -1527,7 +1537,7 @@ def _compute_js(calc) -> str:
             '  out["standard_acquisition_tax"] = standard_acquisition_tax;\n'
             '  out["exemption_amount"] = exemption_amount;\n'
             '  out["acquisition_tax"] = final_acquisition_tax;\n'
-            '  out._formula = car_price.toLocaleString() + "원 × " + (rate * 100) + "% = " + Math.round(standard_acquisition_tax).toLocaleString() + "원"'
+            '  out._formula = car_price.toLocaleString() + "원 × " + pyRound(rate * 100, 2) + "% = " + Math.round(standard_acquisition_tax).toLocaleString() + "원"'
             ' + (exemption_amount > 0 ? (" → 감면 " + Math.round(exemption_amount).toLocaleString() + "원 적용 → " + Math.round(final_acquisition_tax).toLocaleString() + "원") : "");\n'
             '  return out;\n'
             )

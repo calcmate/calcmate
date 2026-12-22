@@ -5,7 +5,9 @@
     var cfg = w.SM_CONFIG || {};
     var valEl = d.getElementById("out_" + cfg.primaryOutput);
     var val = valEl ? valEl.textContent : "";
-    var text = (cfg.name || "계산 결과") + " 결과: " + val + (cfg.resultUnit || "");
+    var labelEl = d.querySelector(".sm-result-label");
+    var label = labelEl ? labelEl.textContent.trim() : "";
+    var text = (cfg.name || "계산 결과") + " 결과: " + (label ? label + " " : "") + val + (cfg.resultUnit || "");
     try {
       if (cfg.kakao_js_key && w.Kakao && w.Kakao.Share &&
           w.Kakao.isInitialized && w.Kakao.isInitialized()) {

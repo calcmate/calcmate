@@ -27,7 +27,17 @@
     tag.innerHTML = (cfg.name || "계산 결과") + "<br>" + ts(true) + " · CalcMate";
     card.appendChild(tag);
     load().then(function (h2c) {
-      return h2c(card, { backgroundColor: null, scale: 2 });
+      // AP-7.4 C-9: 복사본에서 등장 효과가 다시 시작돼 흐리게 찍히던 문제. 누를 수 없는 링크도 뺀다.
+      return h2c(card, {
+        backgroundColor: "#ffffff", scale: 2,
+        onclone: function (doc) {
+          var c = doc.getElementById("result-card");
+          if (!c) return;
+          c.style.animation = "none"; c.style.opacity = "1"; c.style.transform = "none";
+          var cta = doc.getElementById("sm-result-cta");
+          if (cta && cta.parentNode) cta.parentNode.removeChild(cta);
+        }
+      });
     }).then(function (canvas) {
       if (tag.parentNode) card.removeChild(tag);
       var a = d.createElement("a");

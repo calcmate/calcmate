@@ -104,8 +104,8 @@
   <!-- ② 계산 입력 -->
   <section class="sm-card" aria-label="계산 입력">
     <h2 class="sm-card-title">계산 입력</h2>
-    <div class="sm-field"><label class="sm-label" for="in_months_of_service">근속개월수</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_months_of_service" name="in_months_of_service" placeholder="예) 0"></div></div>
-<div class="sm-field"><label class="sm-label" for="in_used_days">이미 사용한 연차일수</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_used_days" name="in_used_days" placeholder="예) 0"></div></div>
+    <div class="sm-field"><label class="sm-label" for="in_months_of_service">근속개월수</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_months_of_service" name="in_months_of_service" placeholder="예) 18"></div></div>
+<div class="sm-field"><label class="sm-label" for="in_used_days">이미 사용한 연차일수</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_used_days" name="in_used_days" placeholder="예) 3"></div></div>
     <button class="sm-btn" type="button" onclick="calculate()">연차 잔여일 계산하기</button>
   </section>
 
@@ -225,7 +225,7 @@
 
 <!-- Mobile Fixed CTA -->
 <div class="sm-mobile-cta">
-  <button class="sm-btn" type="button" onclick="calculate();setTimeout(function(){var c=document.getElementById('result-card');if(c)c.scrollIntoView({behavior:'smooth',block:'center'});},100)">
+  <button class="sm-btn" type="button" onclick="calculate()">
     지금 계산하기
   </button>
 </div>

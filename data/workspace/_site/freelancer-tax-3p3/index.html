@@ -112,7 +112,7 @@
   <!-- ② 계산 입력 -->
   <section class="sm-card" aria-label="계산 입력">
     <h2 class="sm-card-title">계산 입력</h2>
-    <div class="sm-field"><label class="sm-label" for="in_gross_income">총 수입</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_gross_income" name="in_gross_income" placeholder="예) 0"><span class="sm-unit">원</span></div></div>
+    <div class="sm-field"><label class="sm-label" for="in_gross_income">총 수입</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_gross_income" name="in_gross_income" placeholder="예) 3000000"><span class="sm-unit">원</span></div></div>
     <button class="sm-btn" type="button" onclick="calculate()">2026년 프리랜서 3.3% 원천징수 계산하기</button>
   </section>
 
@@ -264,7 +264,7 @@
 
 <!-- Mobile Fixed CTA -->
 <div class="sm-mobile-cta">
-  <button class="sm-btn" type="button" onclick="calculate();setTimeout(function(){var c=document.getElementById('result-card');if(c)c.scrollIntoView({behavior:'smooth',block:'center'});},100)">
+  <button class="sm-btn" type="button" onclick="calculate()">
     지금 계산하기
   </button>
 </div>

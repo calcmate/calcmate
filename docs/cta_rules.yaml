@@ -10,7 +10,7 @@ weekly-holiday-allowance:
     text: "주휴수당 더 알아보기"
     links:
       - label: "주휴수당 완벽 가이드"
-        href: "/blog/weekly-holiday-allowance-guide/"
+        href: "/blog/weekly-holiday-allowance/"
       - label: "전체 계산기"
         href: "/"
     analytics: "cta_wha_default"
@@ -19,7 +19,7 @@ weekly-holiday-allowance:
       text: "주휴수당이 발생합니다!"
       links:
         - label: "주휴수당 가이드 보기"
-          href: "/blog/weekly-holiday-allowance-guide/"
+          href: "/blog/weekly-holiday-allowance/"
         - label: "퇴직금도 계산해 보기"
           href: "../severance-pay/"
       analytics: "cta_wha_eligible"
@@ -27,7 +27,7 @@ weekly-holiday-allowance:
       text: "주 15시간 이상 근무 시 주휴수당이 발생합니다"
       links:
         - label: "조건 자세히 보기"
-          href: "/blog/weekly-holiday-allowance-guide/"
+          href: "/blog/weekly-holiday-allowance/"
         - label: "전체 계산기"
           href: "/"
       analytics: "cta_wha_ineligible"
@@ -54,7 +54,7 @@ severance-pay:
       text: "1년 이상 근무 시 퇴직금이 발생합니다"
       links:
         - label: "퇴직금 계산법 가이드"
-          href: "/blog/severance-pay-guide/"
+          href: "/blog/severance-pay/"
         - label: "전체 계산기"
           href: "/"
       analytics: "cta_sp_ineligible"
@@ -64,7 +64,7 @@ annual-leave-allowance:
     text: "연차수당 더 알아보기"
     links:
       - label: "연차수당 가이드"
-        href: "/blog/annual-leave-allowance-guide/"
+        href: "/blog/annual-leave-allowance/"
       - label: "전체 계산기"
         href: "/"
     analytics: "cta_al_default"
@@ -73,7 +73,7 @@ annual-leave-allowance:
       text: "연차수당을 계산했습니다"
       links:
         - label: "연차수당 가이드"
-          href: "/blog/annual-leave-allowance-guide/"
+          href: "/blog/annual-leave-allowance/"
         - label: "주휴수당도 확인하기"
           href: "../weekly-holiday-allowance/"
       analytics: "cta_al_result"
@@ -83,7 +83,7 @@ unemployment-benefit:
     text: "실업급여 더 알아보기"
     links:
       - label: "신청 가이드 보기"
-        href: "/blog/unemployment-benefit-guide/"
+        href: "/blog/unemployment-benefit-howto/"
       - label: "전체 계산기"
         href: "/"
     analytics: "cta_ub_default"
@@ -92,7 +92,7 @@ unemployment-benefit:
       text: "실업급여를 받을 수 있습니다"
       links:
         - label: "신청 절차 안내"
-          href: "/blog/unemployment-benefit-guide/"
+          href: "/blog/unemployment-benefit-howto/"
         - label: "퇴직금도 확인하기"
           href: "../severance-pay/"
       analytics: "cta_ub_eligible"
@@ -102,7 +102,7 @@ unemployment-benefit:
       text: "피보험단위기간 6개월 이상이어야 합니다"
       links:
         - label: "수급 조건 자세히 보기"
-          href: "/blog/unemployment-benefit-guide/"
+          href: "/blog/unemployment-benefit/"
         - label: "전체 계산기"
           href: "/"
       analytics: "cta_ub_ineligible"
@@ -112,7 +112,7 @@ four-insurances:
     text: "4대보험 더 알아보기"
     links:
       - label: "4대보험 요율 가이드"
-        href: "/blog/four-insurance-rates-2025/"
+        href: "/blog/four-insurances/"
       - label: "전체 계산기"
         href: "/"
     analytics: "cta_fi_default"
@@ -123,15 +123,15 @@ four-insurances:
         - label: "연말정산도 계산해 보기"
           href: "../연말정산_환급액_계산기/"
         - label: "4대보험 가이드"
-          href: "/blog/four-insurance-rates-2025/"
+          href: "/blog/four-insurances/"
       analytics: "cta_fi_result"
 
 연말정산_환급액_계산기:
   default:
     text: "절세 방법이 궁금하다면"
     links:
-      - label: "연말정산 공제 가이드"
-        href: "/blog/yearend-tax-refund-maximize/"
+      - label: "연말정산 계산 방법"
+        href: "/blog/연말정산_환급액_계산기/"
       - label: "전체 계산기"
         href: "/"
     analytics: "cta_yt_default"
@@ -139,16 +139,16 @@ four-insurances:
     - condition: "outputs.estimated_refund > 0"
       text: "환급금이 예상됩니다! 공제 항목을 더 챙겨 보세요"
       links:
-        - label: "환급 극대화 전략"
-          href: "/blog/yearend-tax-refund-maximize/"
-        - label: "간소화서비스 이용법"
-          href: "/blog/yearend-tax-simplified-service/"
+        - label: "연말정산 계산 방법"
+          href: "/blog/연말정산_환급액_계산기/"
+        - label: "4대보험 확인하기"
+          href: "../four-insurances/"
       analytics: "cta_yt_refund"
     - condition: "outputs.estimated_refund < 0"
       text: "추가납부가 예상됩니다. 공제 항목을 확인하세요"
       links:
-        - label: "공제 항목 총정리"
-          href: "/blog/yearend-tax-refund-maximize/"
+        - label: "연말정산 계산 방법"
+          href: "/blog/연말정산_환급액_계산기/"
         - label: "전체 계산기"
           href: "/"
       analytics: "cta_yt_additional"
@@ -157,8 +157,8 @@ four-insurances:
   default:
     text: "육아휴직 관련 정보"
     links:
-      - label: "6+6 특례 자세히 보기"
-        href: "/blog/6plus6-parental-leave-guide/"
+      - label: "육아휴직 급여 조건 보기"
+        href: "/blog/육아휴직_급여_계산기/"
       - label: "전체 계산기"
         href: "/"
     analytics: "cta_pl_default"
@@ -166,16 +166,16 @@ four-insurances:
     - condition: "outputs.monthly_allowance > 0"
       text: "육아휴직 급여를 받을 수 있습니다"
       links:
-        - label: "신청 절차 안내"
-          href: "/blog/parental-leave-benefit-apply/"
-        - label: "6+6 특례 알아보기"
-          href: "/blog/6plus6-parental-leave-guide/"
+        - label: "육아휴직 급여 조건 보기"
+          href: "/blog/육아휴직_급여_계산기/"
+        - label: "전체 계산기"
+          href: "/"
       analytics: "cta_pl_eligible"
     - condition: "outputs.monthly_allowance === 0"
       text: "피보험단위기간 180일 이상이어야 합니다"
       links:
         - label: "수급 조건 자세히 보기"
-          href: "/blog/parental-leave-benefit-apply/"
+          href: "/blog/육아휴직_급여_계산기/"
         - label: "전체 계산기"
           href: "/"
       analytics: "cta_pl_ineligible"
