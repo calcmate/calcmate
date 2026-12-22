@@ -56,6 +56,7 @@ FastAPI lifespan(`api/main.py`)에서 `WorkerManager`를 초기화하고, 각 wo
 | `publishing_planner` | `AUTO_PUBLISHING.enabled=true` **그리고** `CALCMATE_FASTAPI_WORKER_MODE=1` |
 | `wp_blog_sync` | `WP_BLOG_SYNC.enabled=true` **그리고** `CALCMATE_FASTAPI_WORKER_MODE=1` |
 | `calc_webapp` | `CALC_WEBAPP_SCHEDULE.enabled=true` **그리고** `CALCMATE_FASTAPI_WORKER_MODE=1` |
+| `law_watch` | `LAW_WATCH.enabled=true` **그리고** `CALCMATE_FASTAPI_WORKER_MODE=1` (법령 공포 감시, AP-6.1) |
 
 Content Sync worker는 `content-sync-loop` 스레드에서 `run_sync_loop()`를 실행하며,
 매일 `CONTENT_SYNC.run_at`(기본 03:00)에 1회 동기화한다.

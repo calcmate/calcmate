@@ -93,6 +93,9 @@ CONTENT_SYNC:
   full_scan_weekday: 0
   recent_days: 30
   poll_seconds: 60
+LAW_WATCH:
+  enabled: true
+  interval_hours: 12
 TELEGRAM_EVENTS:
   error: true
   budget: true
