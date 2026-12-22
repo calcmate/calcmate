@@ -106,11 +106,11 @@ def test_registry_and_legal_master_updated():
     import yaml
     from modules.registry_loader import load_legal_master
     lm = load_legal_master()["labor_standards_act_60"]
-    assert lm["version"] == "1.1.0"
-    assert str(lm["last_verified"]) == "2026-12-19"
+    assert lm["version"] == "1.2.0"
+    assert str(lm["last_verified"]) == "2026-12-22"
     note = lm["writer_note"]
     assert "통상임금 또는" in note and "평균임금" in note
-    assert "제61조제1항" in note
+    assert "제61조제2항" in note
     assert "2027. 6. 10." in note and "제6항" in note
     flow = " ".join(lm["calculation_flow"])
     assert "취업규칙 등에서 정하는 기준" in flow
@@ -118,4 +118,4 @@ def test_registry_and_legal_master_updated():
         (ROOT / "docs" / "registry" / "labor.yaml").read_text(encoding="utf-8"))
     emphasize = " ".join(registry["annual-leave-allowance"]["writer_context"]["emphasize"])
     assert "평균임금" in emphasize and "제60조제5항" in emphasize
-    assert "촉진 대상 제외" in emphasize
+    assert "별도 촉진 절차(제61조제2항)" in emphasize
