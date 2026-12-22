@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from deployed_snapshot import deployed_in
+
 from scripts import add_brokerage_ev_notes as F
 
 SITE = Path(__file__).resolve().parent.parent / "data" / "workspace" / "_site"
@@ -42,5 +44,7 @@ def test_exemption_deadlines_match_engine_and_appear_in_article_and_faq():
     script = (SITE / F.CAR / "script.js").read_text(encoding="utf-8")
     ends = dict(re.findall(r'"(electric|hydrogen)": \{[^}]*?"ends": "([\d-]+)"', script))
     assert ends == {"electric": "2026-12-31", "hydrogen": "2027-12-31"}
+    if not deployed_in(2026):
+        return    # 2027년 문구는 AP-7.2 교체안을 따른다(test_ap72_transition_2027.py)
     # 본문 1곳, 화면 FAQ 1곳, 구조화 데이터 1곳
     assert _page(F.CAR).count("전기자동차가 2026년 12월 31일(제66조제4항), 수소전기자동차가 2027년 12월 31일") == 3

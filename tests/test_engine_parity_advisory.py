@@ -26,7 +26,7 @@ import modules.app_generator as AG
 import modules.engine_parity as EP
 import modules.review_center as RC
 import modules.site_snapshot as SS
-from deployed_snapshot import DEPLOYED_RATE_DATE
+from deployed_snapshot import DEPLOYED_RATE_DATE, deployed_in
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "data" / "workspace" / "_site"
@@ -81,7 +81,9 @@ BMI_LINE = 'out["bmi"] = (pyRound(weight_kg / ((height_cm / 100) ** 2), 2));'
 
 # ── 1. positive control ────────────────────────────────────────────────────────────────────────
 @needs_node
-@pytest.mark.parametrize("slug,n_fields", [(BMI, 5), (RE, 5), (FI, 25), (SEV, 5), (LOAN, 15), (ALA, 5), (ALR, 10), (UB, 27), (WHA, 5), (YR, 5), (CH, 5), (CAR, 15)])
+@pytest.mark.parametrize("slug,n_fields", [(BMI, 5), (RE, 5), (FI, 25), (SEV, 5), (LOAN, 15), (ALA, 5), (ALR, 10), (UB, 27), (WHA, 5), (YR, 5), (CH, 5),
+    # 자동차: 기한 있는 사례를 뺀 5건×3칸(2026년), 2027년에는 14건×3칸이 적용 대상이다.
+    (CAR, 15 if deployed_in(2026) else 42)])
 def test_positive_control_registered_gt_matches_deployed_js(slug, n_fields):
     js = _site_js(slug)
     r = EP.evaluate_engine_parity(slug, js)

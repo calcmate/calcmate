@@ -74,6 +74,7 @@ def main(cfg=None, repo=None, site_dir=None, ag=None, sg=None, gate=None):
     from adapters.db.factory import get_calculator_storage_adapter, get_template_storage_adapter
     from repositories.calculator_repository import CalculatorRepository
     from modules import app_generator as AG
+    from modules.app_generator import references_script
     from modules import site_generator as SG
     from modules.registry_loader import load_registry_v3
 
@@ -177,7 +178,7 @@ def main(cfg=None, repo=None, site_dir=None, ag=None, sg=None, gate=None):
                 if spec:
                     _js = spec["load_js"]()
                     # Guard: index.html은 script.js를 참조해야 한다.
-                    if 'src="script.js"' not in html and "src='script.js'" not in html:
+                    if not references_script(html):
                         raise ValueError(
                             f"{slug}: index.html이 script.js를 참조하지 않습니다"
                         )

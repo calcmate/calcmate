@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+from deployed_snapshot import deployed_in
+
 from scripts import fix_light_ev_note as F
 
 PAGE = Path(__file__).resolve().parent.parent / "data" / "workspace" / "_site" / F.CAR
@@ -16,7 +18,9 @@ NODE = subprocess.run(["node", "--version"], capture_output=True).returncode == 
 
 def test_page_explains_single_larger_exemption():
     page = html.unescape((PAGE / "index.html").read_text(encoding="utf-8"))
-    assert F.NEW in page
+    assert "제180조" in page
+    if deployed_in(2026):    # 2027년 문구는 AP-7.2 교체안을 따른다
+        assert F.NEW in page
     assert "결과를 제공하지 않습니다" not in page
 
 

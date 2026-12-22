@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+from deployed_snapshot import deployed_in, use_build
+
 from scripts import fix_fact_errors_content as F
 
 SITE = Path(__file__).resolve().parent.parent / "data" / "workspace" / "_site"
@@ -24,6 +26,10 @@ def test_page_has_new_text_and_no_old_text(slug):
     for old, new in F.EDITS[slug][0] + F.EDITS[slug][1]:
         if old not in new:
             assert old not in page, old[:50]
+        if "68,100원 × 240일" in new and not deployed_in(2026):
+            continue    # 2027년에는 AP-7.2 교체안의 예시(68,480원)로 바뀐다
+        if not deployed_in(2026):    # FAQ가 본문에서 FAQ 칸으로 옮겨져 <dd> 태그가 없다(AP-7.5)
+            new = new.removeprefix("<dd>").removesuffix("</dd>")
         assert new in page, new[:50]
 
 
@@ -41,11 +47,9 @@ def test_wrong_statement_is_gone(slug, wrong):
 
 
 @pytest.mark.skipif(not NODE, reason="Node.js not installed")
-def test_examples_match_operating_js(monkeypatch):
+def test_examples_match_operating_js(monkeypatch, tmp_path):
     from modules.js_node_runner import run_calculator
-    from modules.registry_loader import invalidate
-    monkeypatch.setenv("CALCMATE_RATE_AS_OF", "2026-12-22")
-    invalidate()
+    use_build(monkeypatch, tmp_path, "2026-12-22")
 
     def run(slug, inputs):
         results, meta = run_calculator(slug, [inputs])
