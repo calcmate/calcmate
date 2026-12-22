@@ -331,6 +331,7 @@ REVISION-01의 P1~P8을 이 단계에서 수행한다. 아래는 이 계획과�
 
 #### AP-6.1 법령 변경 감지 예약 운영
 - **개정 03: 먼저 시작한다.** 지금 있는 `detect_revisions`를 예약 실행한다. 감지와 알림만 하고 값은 바꾸지 않는다. AP-7.1의 5항목을 감지 대상에 넣는다. 법령 Open API 등 수집 확장(AP-3.1)은 선행 조건이 아니라 후속이다.
+- 구현 (2026-12-23): `detect_revisions`는 매번 "변경"으로 나오고 시행 전 개정을 놓쳐, 연혁 목록을 읽는 `modules/law_watch.py`로 대신했다. 기록은 [AP-6.1 운영](AP-6.1_법령_감지_예약_운영.md).
 - AP-3.1의 수집을 예약 실행으로 상시화. 대상: `worker_manager`, `revision_detector`. 결과는 텔레그램 요약(`_notify_summary`). 승인: **CODE**
 
 #### AP-6.2 영향 계산기 자동 식별과 재검증
@@ -798,7 +799,7 @@ flowchart TD
 | AP-5.5 | node 일괄 실행·병렬화·캐시 | CODE·GIT | BLOCKED | | | 2026-12-20 | AP-1.3 기준선 선행 |
 | AP-5.6 | 미사용 경로 정리 | CODE·GIT | BLOCKED | | | 2026-12-20 | 호출 관계 재확인 선행 |
 | AP-5.7 | 중복 테스트 정리 | CODE·GIT | BLOCKED | | | 2026-12-20 | AP-1.2 이후 |
-| AP-6.1 | 법령 변경 감지 예약 운영 | CODE | TODO | | | 2026-12-22 | 개정 03: 기존 감지 기능부터 예약 실행. AP-3.1은 후속. 구현은 별도 승인 |
+| AP-6.1 | 법령 변경 감지 예약 운영 | CODE | IN_PROGRESS | Claude (feat/ap-6.1-law-change-watch) | AP-6.1_법령_감지_예약_운영.md, tests/test_ap61_law_watch.py | 2026-12-23 | 구현 PR 작성. 예약은 꺼 둠. 켜기와 첫 알림 확인은 별도 승인. AP-3.1은 후속 |
 | AP-6.2 | 영향 계산기 자동 재검증 | CODE | BLOCKED | | | 2026-12-22 | 개정 03: AP-6.1 선행. AP-3.7은 제외 |
 | AP-6.3 | CI·릴리스 게이트 완결 (branch protection) | 사용자 수행·CODE | TODO | | | 2026-12-20 | GitHub 설정은 사용자 |
 | AP-6.4 | 모니터링과 복구 | CODE·EXT | BLOCKED | | | 2026-12-20 | AP-6.2 선행 |

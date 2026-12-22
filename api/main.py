@@ -76,6 +76,10 @@ async def lifespan(app: FastAPI):
     if _worker_enabled("calc_webapp"):
         get_worker_manager().start_worker("calc_webapp")
 
+    # 8. 법령 감시 Worker 시작 (LAW_WATCH.enabled AND FASTAPI_WORKER_MODE=1, 기본 꺼짐)
+    if _worker_enabled("law_watch"):
+        get_worker_manager().start_worker("law_watch")
+
     try:
         yield
     finally:
