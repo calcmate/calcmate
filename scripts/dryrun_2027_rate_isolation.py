@@ -128,7 +128,9 @@ def _compare_js(gen_2026, gen_2027):
     return changed, unchanged
 
 
-def _gt_parity(gen_data):
+def _gt_parity(gen_data, asof):
+    """검증값은 기준일에 맞는 사례만 쓰이므로, 생성할 때와 같은 기준일로 비교한다."""
+    _set_asof(asof)
     from modules.engine_parity import evaluate_engine_parity
     out = {}
     for slug, info in (gen_data or {}).items():
@@ -333,9 +335,9 @@ def main():
         changed, unchanged = _compare_js(gen_2026, gen_2027)
 
         print("[DRYRUN] GT parity 2026...")
-        parity_2026 = _gt_parity(gen_2026)
+        parity_2026 = _gt_parity(gen_2026, args.asof_2026)
         print("[DRYRUN] GT parity 2027...")
-        parity_2027 = _gt_parity(gen_2027)
+        parity_2027 = _gt_parity(gen_2027, args.asof_2027)
 
         print("[DRYRUN] operational _site diff...")
         site_diff = _site_diff(gen_2026, operational_site)
