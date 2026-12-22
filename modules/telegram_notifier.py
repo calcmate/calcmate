@@ -7,7 +7,8 @@ from .logger import get_logger
 
 LOG = get_logger()
 
-def _send_telegram(cfg: dict, message: str):
+def _send_telegram(cfg: dict, message: str) -> bool:
+    """전송에 성공했을 때만 True."""
     token = cfg.get('TELEGRAM_BOT_TOKEN')
     chat_id = cfg.get('TELEGRAM_CHAT_ID')
 
@@ -19,7 +20,7 @@ def _send_telegram(cfg: dict, message: str):
                       os.getpid(), instance_id, config_source,
                       "true" if token else "false", "true" if chat_id else "false")
         LOG.warning("Telegram configuration missing (TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID).")
-        return
+        return False
 
     try:
         url = f"https://api.telegram.org/bot{token}/sendMessage"
@@ -27,11 +28,13 @@ def _send_telegram(cfg: dict, message: str):
         response = requests.post(url, json=payload, timeout=10)
         if not response.ok:
             LOG.warning("Telegram API error (HTTP %s): %s", response.status_code, response.text[:200])
+        return bool(response.ok)
     except Exception as e:
         LOG.warning("Failed to send Telegram message: %s", e)
+        return False
 
-def send(cfg: dict, message: str):
-    _send_telegram(cfg, message)
+def send(cfg: dict, message: str) -> bool:
+    return _send_telegram(cfg, message)
 
 def send_message(cfg: dict, text: str):
     _send_telegram(cfg, text)

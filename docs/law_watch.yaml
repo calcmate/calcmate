@@ -1,0 +1,39 @@
+# 법령 개정 감시 목록 (AP-6.1)
+#
+# modules/law_watch.py가 국가법령정보센터의 연혁 목록을 읽어 새 공포를 찾는다. 값은 바꾸지 않는다.
+#   id    : 법령은 lsId, 고시는 admRulSeq (고시는 예전 번호로도 전체 연혁이 나온다)
+#   check : 알림을 받은 사람이 먼저 볼 조문
+# 처음 실행할 때는 confirmed_through 날짜부터 공포된 개정을 알린다. 그 뒤로는 새로 나타난 것만 알린다.
+# confirmed_numbers: 그중 이미 확인해 2027년 전환 준비에 반영한 개정
+confirmed_through: "2026-12-22"
+confirmed_numbers: ["법률 제22151호", "법률 제22158호"]
+
+targets:
+  - {id: "001565", kind: 법령, name: "소득세법", calculators: [freelancer-tax-3p3, 연말정산_환급액_계산기], check: "제129조 원천징수세율, 근로소득공제와 세액공제"}
+  - {id: "003956", kind: 법령, name: "소득세법 시행령", calculators: [freelancer-tax-3p3, 연말정산_환급액_계산기], check: "원천징수 대상과 공제 한도"}
+  - {id: "001781", kind: 법령, name: "국민연금법", calculators: [four-insurances], check: "제88조와 부칙의 보험료율"}
+  - {id: "002833", kind: 법령, name: "국민연금법 시행령", calculators: [four-insurances], check: "제5조 기준소득월액 상·하한"}
+  - {id: "2100000274228", kind: 고시, name: "국민연금 기준소득월액 하한액과 상한액", calculators: [four-insurances], check: "상·하한액"}
+  - {id: "001971", kind: 법령, name: "국민건강보험법", calculators: [four-insurances], check: "보험료율 상한과 부담 비율"}
+  - {id: "002813", kind: 법령, name: "국민건강보험법 시행령", calculators: [four-insurances], check: "제44조 보험료율"}
+  - {id: "2100000270472", kind: 고시, name: "월별 건강보험료액의 상한과 하한에 관한 고시", calculators: [four-insurances], check: "월 보험료 상·하한"}
+  - {id: "010436", kind: 법령, name: "노인장기요양보험법", calculators: [four-insurances], check: "보험료 산정 방식"}
+  - {id: "010526", kind: 법령, name: "노인장기요양보험법 시행령", calculators: [four-insurances], check: "제4조 장기요양보험료율"}
+  - {id: "009842", kind: 법령, name: "고용보험 및 산업재해보상보험의 보험료징수 등에 관한 법률 시행령", calculators: [four-insurances], check: "제12조 고용보험료율"}
+  - {id: "001761", kind: 법령, name: "고용보험법", calculators: [unemployment-benefit, 육아휴직_급여_계산기], check: "구직급여 요건과 일수, 육아휴직 급여"}
+  - {id: "002249", kind: 법령, name: "고용보험법 시행령", calculators: [unemployment-benefit, 육아휴직_급여_계산기], check: "제68조 구직급여 상한, 제95조 육아휴직 급여"}
+  - {id: "001872", kind: 법령, name: "근로기준법", calculators: [weekly-holiday-allowance, annual-leave-allowance, annual-leave-remaining, severance-pay], check: "제2조 평균임금, 제55조 휴일, 제60조 연차"}
+  - {id: "003058", kind: 법령, name: "근로기준법 시행령", calculators: [weekly-holiday-allowance, annual-leave-allowance, annual-leave-remaining, severance-pay], check: "통상임금, 평균임금, 주휴일"}
+  - {id: "009883", kind: 법령, name: "근로자퇴직급여 보장법", calculators: [severance-pay], check: "제8조 퇴직금"}
+  - {id: "010035", kind: 법령, name: "근로자퇴직급여 보장법 시행령", calculators: [severance-pay], check: "퇴직금 지급과 중간정산"}
+  - {id: "001622", kind: 법령, name: "병역법", calculators: [military-discharge-date], check: "제18조 복무기간"}
+  - {id: "007292", kind: 법령, name: "공인중개사법 시행규칙", calculators: [real-estate-brokerage-fee], check: "제20조와 별표 1 중개보수 상한"}
+  - {id: "004950", kind: 법령, name: "주택임대차보호법 시행령", calculators: [jeonse-vs-monthly], check: "월차임 전환 이율"}
+  - {id: "001649", kind: 법령, name: "지방세법", calculators: [자동차_취등록세_계산기], check: "제12조 세율, 제17조 면세점"}
+  - {id: "005077", kind: 법령, name: "지방세법 시행령", calculators: [자동차_취등록세_계산기], check: "제23조 비영업용 승용자동차"}
+  - {id: "011178", kind: 법령, name: "지방세특례제한법", calculators: [자동차_취등록세_계산기], check: "제66조 친환경차, 제67조 경차, 제180조 중복 감면"}
+
+# 감시할 법령을 두지 않은 계산기와 이유
+not_watched:
+  bmi-calculator: 법령이 아니라 의학 기준을 쓴다
+  loan-repayment-calculator: 수학 공식만 쓴다

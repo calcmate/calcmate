@@ -6,6 +6,7 @@ FastAPI 프로세스 내 worker lifecycle을 관리한다:
 - Content Sync Worker (daily 03:00 sync)
 - Publishing Planner Worker (AUTO_PUBLISHING enabled loop)
 - WP Blog Sync Worker (WP publish → blog_articles sync)
+- Law Watch Worker (법령 개정 공포 확인과 알림, AP-6.1. 기본 꺼짐)
 
 기존 scheduler core 로직(modules/scheduler.py)은 재작성하지 않고 그대로 재사용한다.
 """
@@ -17,7 +18,7 @@ from typing import Callable, Optional
 from api.services.config_service import ConfigService, ConfigSectionNotAllowed
 
 # Worker names managed by FastAPI
-_WORKER_NAMES = ("blog", "oneoff", "content_sync", "publishing_planner", "wp_blog_sync", "calc_webapp")
+_WORKER_NAMES = ("blog", "oneoff", "content_sync", "publishing_planner", "wp_blog_sync", "calc_webapp", "law_watch")
 
 # Thread names (must match dashboard.py for status consistency)
 _THREAD_NAMES = {
@@ -27,6 +28,7 @@ _THREAD_NAMES = {
     "publishing_planner": "publishing-planner-loop",
     "wp_blog_sync": "wp-blog-sync-loop",
     "calc_webapp": "calc-webapp-scheduler-loop",
+    "law_watch": "law-watch-loop",
 }
 
 # Worker name -> config section mapping
@@ -37,13 +39,14 @@ _CONFIG_SECTIONS = {
     "publishing_planner": "AUTO_PUBLISHING",
     "wp_blog_sync": "WP_BLOG_SYNC",
     "calc_webapp": "CALC_WEBAPP_SCHEDULE",
+    "law_watch": "LAW_WATCH",
 }
 
 # AUTO_PUBLISHING section for oneoff gating
 _AUTO_PUBLISHING_SECTION = "AUTO_PUBLISHING"
 
 # Enabled defaults matching dashboard.py
-_ENABLED_DEFAULT = {"blog": False, "oneoff": False, "content_sync": True, "publishing_planner": False, "wp_blog_sync": False, "calc_webapp": False}
+_ENABLED_DEFAULT = {"blog": False, "oneoff": False, "content_sync": True, "publishing_planner": False, "wp_blog_sync": False, "calc_webapp": False, "law_watch": False}
 
 # Internal thread registry
 _worker_threads: dict[str, threading.Thread] = {}
@@ -155,6 +158,11 @@ def _calc_webapp_enabled() -> bool:
     return bool(data.get("enabled", _ENABLED_DEFAULT.get("calc_webapp", False)))
 
 
+def _law_watch_enabled() -> bool:
+    """법령 감시 Worker(AP-6.1). LAW_WATCH.enabled=true 이고 FASTAPI_WORKER_MODE=1일 때만 켜진다."""
+    return _fastapi_worker_mode() and _config_enabled("law_watch")
+
+
 _WP_TARGET_ENV = "CALCMATE_WP_TARGET"
 
 
@@ -198,6 +206,8 @@ def _worker_enabled(name: str) -> bool:
         return _wp_blog_sync_enabled()
     if name == "calc_webapp":
         return _calc_webapp_enabled()
+    if name == "law_watch":
+        return _law_watch_enabled()
     return False
 
 
@@ -295,6 +305,13 @@ class WorkerManager:
                     target=self._run_calc_webapp_scheduler,
                     args=(stop_event,),
                     name="calc-webapp-scheduler-loop",
+                    daemon=True,
+                )
+            elif name == "law_watch":
+                thread = threading.Thread(
+                    target=self._run_law_watch,
+                    args=(stop_event,),
+                    name="law-watch-loop",
                     daemon=True,
                 )
             else:
@@ -583,6 +600,21 @@ class WorkerManager:
         except Exception as e:
             import logging
             logging.getLogger("worker").error("Calculator WebApp Scheduler thread fatal error: %s", e, exc_info=True)
+
+    def _run_law_watch(self, stop_event: threading.Event):
+        """법령 개정 공포 확인(AP-6.1). 감지와 알림만 하고 값은 바꾸지 않는다."""
+        import logging
+        log = logging.getLogger("worker")
+        while not stop_event.is_set() and _worker_enabled("law_watch"):
+            try:
+                from modules.config_loader import load_config
+                from modules.law_watch import run_if_due
+                cfg = load_config()
+                cfg["_root"] = os.getcwd()
+                run_if_due(cfg, stop=stop_event)
+            except Exception as e:
+                log.error("Law watch error: %s", e, exc_info=True)
+            stop_event.wait(timeout=600.0)
 
 
 _manager: WorkerManager | None = None

@@ -96,7 +96,7 @@ def notify(cfg: dict, message: str) -> None:
 _LEVEL_ICON = {"INFO": "ℹ️", "WARNING": "⚠️", "ERROR": "❌", "CRITICAL": "🚨"}
 
 
-def notify_level(cfg: dict, level: str, title: str, detail="", event: str = "error") -> None:
+def notify_level(cfg: dict, level: str, title: str, detail="", event: str = "error") -> bool:
     """레벨(INFO/WARNING/ERROR/CRITICAL) + 이벤트키 게이팅 표준 알림.
 
     Sprint 1에서 추가되는 모든 운영 알림의 단일 진입점(raw send 직접호출 금지).
@@ -105,11 +105,12 @@ def notify_level(cfg: dict, level: str, title: str, detail="", event: str = "err
           · 품질 HOLD(legal 미검증 / 재시도 한도 초과) → "quality_critical_hold"
           · 예산 초과 → "budget"
     메시지 형식: "<아이콘> [LEVEL] title\n detail"
+    반환: 실제로 전송됐으면 True (꺼져 있거나 실패하면 False)
     """
     if not _enabled(cfg, event):
-        return
+        return False
     icon = _LEVEL_ICON.get(str(level).upper(), "")
     body = f"{icon} [{str(level).upper()}] {title}".strip()
     if detail:
         body += f"\n{str(detail)[:400]}"
-    TN.send(cfg, body)
+    return bool(TN.send(cfg, body))
