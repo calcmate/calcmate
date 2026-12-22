@@ -78,14 +78,14 @@ def test_cap_notice_cites_article_60_4_and_contractual_leave():
     assert "근로기준법 제60조제4항" in cap[0]
 
 
-def test_promotion_notice_excludes_under_one_year_leave():
+def test_promotion_notice_has_separate_procedure_under_one_year():
     out = _run([{"daily_wage": 100_000, "unused_days": 5}])[0]
     assert len(out["notices"]) == 2
     promo = [n for n in out["notices"] if "제61조" in n]
     assert len(promo) == 1
     assert "1년 미만" in promo[0]
     assert "근로기준법 제60조제2항" in promo[0]
-    assert "촉진 대상에서 제외" in promo[0]
+    assert "별도의 촉진 절차(제61조제2항)" in promo[0]  # AP-7.7: 2020년 신설된 제61조제2항
 
 
 def test_formula_shows_rounded_display_amount():

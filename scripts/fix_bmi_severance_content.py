@@ -68,11 +68,13 @@ def convert(slug: str, article: str, faq: str) -> tuple:
     return article.replace(block, f"<ol>\n{rows}\n</ol>"), faq
 
 
-def run(db: Path, apply: bool) -> int:
+def run(db: Path, apply: bool, reviewed: dict = None, convert_fn=None, tag: str = "ap76") -> int:
+    """reviewed와 convert_fn을 주면 다른 본문 수정 작업(AP-7.7)에서도 같은 절차를 쓴다."""
+    reviewed, convert_fn = reviewed or REVIEWED, convert_fn or convert
     con = sqlite3.connect(f"file:{db.as_posix()}?mode={'rw' if apply else 'ro'}", uri=True)
     try:
         todo = []
-        for slug, (before, after) in REVIEWED.items():
+        for slug, (before, after) in reviewed.items():
             row = con.execute("SELECT article_content, faq FROM calculators WHERE slug=?", (slug,)).fetchone()
             now = tuple(map(_h, row)) if row else None
             if now == after:
@@ -81,7 +83,7 @@ def run(db: Path, apply: bool) -> int:
             if now != before:
                 print(f"[중단] {slug}: 검토한 내용과 다름 {now} — 아무것도 바꾸지 않음")
                 return 1
-            new = convert(slug, *row)
+            new = convert_fn(slug, *row)
             if tuple(map(_h, new)) != after:
                 print(f"[중단] {slug}: 변환 결과가 검토한 내용과 다름 {tuple(map(_h, new))}")
                 return 1
@@ -90,7 +92,7 @@ def run(db: Path, apply: bool) -> int:
         if not todo or not apply:
             print("변경 없음" if not todo else "미리보기만 했습니다 (--apply로 적용)")
             return 0
-        backup = db.parent / "backups" / f"{db.stem}_ap76_{datetime.now():%Y%m%d_%H%M%S}.db"
+        backup = db.parent / "backups" / f"{db.stem}_{tag}_{datetime.now():%Y%m%d_%H%M%S}.db"
         backup.parent.mkdir(exist_ok=True)
         dst = sqlite3.connect(backup)
         con.backup(dst)

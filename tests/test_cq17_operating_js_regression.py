@@ -165,7 +165,7 @@ def test_annual_leave_allowance_operating_js_p2():
     assert r[0]["annual_leave_allowance"] == 500000
     assert not any("초과" in n for n in r[0]["notices"])
     assert any("통상임금 또는 평균임금" in n and "제60조제5항" in n for n in r[0]["notices"])
-    assert any("제61조" in n and "촉진 대상에서 제외" in n for n in r[0]["notices"])
+    assert any("제61조제2항" in n and "별도의 촉진 절차" in n for n in r[0]["notices"])
     assert r[1]["annual_leave_allowance"] == 2500000
     assert not any("초과" in n for n in r[1]["notices"])
     assert r[2]["annual_leave_allowance"] == 2600000
