@@ -1,0 +1,137 @@
+[
+  {
+    "slug": "annual-leave-allowance",
+    "name": "연차수당 계산기",
+    "formula": "daily_wage * unused_days",
+    "input_schema": "{\"daily_wage\": \"number\", \"unused_days\": \"number\"}",
+    "output_schema": "{\"annual_leave_allowance\": \"number\"}",
+    "labels": "",
+    "status": "active"
+  },
+  {
+    "slug": "annual-leave-remaining",
+    "name": "연차 잔여일 계산기",
+    "formula": "{\"total_days\": \"15 + min(max(0, (months_of_service // 12 - 1) // 2), 10)\", \"remaining_days\": \"15 + min(max(0, (months_of_service // 12 - 1) // 2), 10) - used_days\"}",
+    "input_schema": "{\"months_of_service\": \"integer\", \"used_days\": \"integer\"}",
+    "output_schema": "{\"total_days\": \"integer\", \"remaining_days\": \"integer\"}",
+    "labels": "{\"months_of_service\": \"근속개월수\", \"used_days\": \"이미 사용한 연차일수\", \"total_days\": \"올해 총 연차일수(일)\", \"remaining_days\": \"잔여 연차일수(일)\"}",
+    "status": "active"
+  },
+  {
+    "slug": "bmi-calculator",
+    "name": "BMI(체질량지수) 계산기",
+    "formula": "round(weight_kg / ((height_cm / 100) ** 2), 2)",
+    "input_schema": "{\"height_cm\": \"number\", \"weight_kg\": \"number\"}",
+    "output_schema": "{\"bmi\": \"number\"}",
+    "labels": "{\"height_cm\": \"키 (cm)\", \"weight_kg\": \"몸무게 (kg)\", \"bmi\": \"체질량지수 (BMI)\"}",
+    "status": "active"
+  },
+  {
+    "slug": "four-insurances",
+    "name": "4대보험 계산기",
+    "formula": "{\"national_pension\": \"clamp(monthly_salary,390000,6170000)*0.045\", \"health_insurance\": \"monthly_salary*0.03545\", \"long_term_care\": \"health_insurance*0.1296\", \"employment_insurance\": \"monthly_salary*0.009\", \"total\": \"national_pension+health_insurance+long_term_care+employment_insurance\"}",
+    "input_schema": "{\"monthly_salary\": \"number\"}",
+    "output_schema": "{\"national_pension\": \"number\", \"health_insurance\": \"number\", \"long_term_care\": \"number\", \"employment_insurance\": \"number\", \"total\": \"number\"}",
+    "labels": "",
+    "status": "active"
+  },
+  {
+    "slug": "freelancer-tax-3p3",
+    "name": "2026년 프리랜서 3.3% 원천징수 계산기",
+    "formula": "gross_income * 0.033",
+    "input_schema": "{\"gross_income\": \"number\"}",
+    "output_schema": "{\"withholding_tax\": \"number\", \"net_income\": \"number\"}",
+    "labels": "",
+    "status": "active"
+  },
+  {
+    "slug": "jeonse-vs-monthly",
+    "name": "전세 vs 월세 비교 계산기",
+    "formula": "{\"jeonse_opp_cost\": \"(jeonse_deposit - wolse_deposit) * rate / 100 / 12\", \"wolse_to_jeonse_equiv\": \"wolse_deposit + wolse_amount * 1200 / rate\", \"monthly_savings\": \"wolse_amount - (jeonse_deposit - wolse_deposit) * rate / 100 / 12\"}",
+    "input_schema": "{\"jeonse_deposit\": \"number\", \"wolse_deposit\": \"number\", \"wolse_amount\": \"number\", \"rate\": \"number\"}",
+    "output_schema": "{\"jeonse_opp_cost\": \"number\", \"wolse_to_jeonse_equiv\": \"number\", \"monthly_savings\": \"number\"}",
+    "labels": "{\"jeonse_deposit\": \"전세보증금\", \"wolse_deposit\": \"월세보증금\", \"wolse_amount\": \"월세금액\", \"rate\": \"전월세전환율\", \"jeonse_opp_cost\": \"전세 월 기회비용\", \"wolse_to_jeonse_equiv\": \"월세→전세 환산금액\", \"monthly_savings\": \"월 비용 우위\"}",
+    "status": "active"
+  },
+  {
+    "slug": "loan-repayment-calculator",
+    "name": "대출 상환 계산기",
+    "formula": "{\"monthly_payment\": \"principal * (annual_rate/1200) * (1 + annual_rate/1200)**(term_years*12) / ((1 + annual_rate/1200)**(term_years*12) - 1)\", \"total_payment\": \"monthly_payment * term_years * 12\", \"total_interest\": \"total_payment - principal\"}",
+    "input_schema": "{\"principal\": {\"type\": \"number\", \"label\": \"대출원금\"}, \"annual_rate\": {\"type\": \"number\", \"label\": \"연이율\"}, \"term_years\": {\"type\": \"number\", \"label\": \"대출기간(년)\"}}",
+    "output_schema": "{\"monthly_payment\": {\"type\": \"number\", \"label\": \"월상환액\"}, \"total_payment\": {\"type\": \"number\", \"label\": \"총상환액\"}, \"total_interest\": {\"type\": \"number\", \"label\": \"총이자\"}}",
+    "labels": "{}",
+    "status": "active"
+  },
+  {
+    "slug": "military-discharge-date",
+    "name": "군인 전역일 계산기",
+    "formula": "",
+    "input_schema": "{\"enlistment_date\": {\"type\": \"date\", \"label\": \"입영일\"}, \"branch\": {\"type\": \"select\", \"label\": \"군별\", \"options\": [\"army\", \"marine\", \"navy\", \"air_force\", \"social_service\"]}}",
+    "output_schema": "{\"discharge_date\": {\"label\": \"예상 전역일\"}, \"remaining_days\": {\"label\": \"남은 일수\"}, \"progress_pct\": {\"label\": \"복무 진행률\"}}",
+    "labels": "{\"enlistment_date\": \"입영일\", \"branch\": \"군별\", \"discharge_date\": \"예상 전역일\", \"remaining_days\": \"남은 일수\", \"progress_pct\": \"복무 진행률\"}",
+    "status": "active"
+  },
+  {
+    "slug": "real-estate-brokerage-fee",
+    "name": "부동산 중개수수료 계산기",
+    "formula": "{\"brokerage_fee\": \"min(deal_amount * 0.004, 800000)\"}",
+    "input_schema": "{\"deal_type\": \"select:1=매매·교환,2=전세·월세\", \"deal_amount\": \"integer\"}",
+    "output_schema": "{\"brokerage_fee\": \"integer\"}",
+    "labels": "{\"deal_type\": \"거래 유형\", \"deal_amount\": \"거래 금액\", \"brokerage_fee\": \"중개수수료\"}",
+    "status": "active"
+  },
+  {
+    "slug": "severance-pay",
+    "name": "퇴직금 계산기",
+    "formula": "avg_monthly_wage * (total_days / 365)",
+    "input_schema": "{\"avg_monthly_wage\": \"number\", \"start_date\": \"date\", \"end_date\": \"date\"}",
+    "output_schema": "{\"severance_pay\": \"number\"}",
+    "labels": "",
+    "status": "active"
+  },
+  {
+    "slug": "unemployment-benefit",
+    "name": "실업급여 계산기",
+    "formula": "avg_daily_wage * 0.6",
+    "input_schema": "{\"avg_daily_wage\": \"number\", \"age\": \"number\", \"employment_months\": \"number\"}",
+    "output_schema": "{\"daily_benefit\": \"number\", \"total_benefit\": \"number\"}",
+    "labels": "",
+    "status": "active"
+  },
+  {
+    "slug": "weekly-holiday-allowance",
+    "name": "주휴수당 계산기",
+    "formula": "hourly_wage * (weekly_hours / 40) * 8",
+    "input_schema": "{\"weekly_hours\": \"number\", \"hourly_wage\": \"number\"}",
+    "output_schema": "{\"weekly_holiday_pay\": \"number\"}",
+    "labels": "{\"hourly_wage\": \"시급\", \"weekly_holiday_pay\": \"주휴수당\"}",
+    "status": "active"
+  },
+  {
+    "slug": "연말정산_환급액_계산기",
+    "name": "연말정산 환급액 계산기",
+    "formula": "",
+    "input_schema": "{\"total_salary\": \"number\", \"family_count\": \"number\", \"paid_tax\": \"number\"}",
+    "output_schema": "{\"estimated_refund\": \"number\"}",
+    "labels": "",
+    "status": "active"
+  },
+  {
+    "slug": "육아휴직_급여_계산기",
+    "name": "육아휴직 급여 계산기",
+    "formula": "",
+    "input_schema": "{\"monthly_wage\": \"number\", \"insured_days\": \"number\", \"use_6plus6\": \"boolean\", \"leave_month\": \"number\"}",
+    "output_schema": "{\"monthly_allowance\": \"number\"}",
+    "labels": "",
+    "status": "active"
+  },
+  {
+    "slug": "자동차_취등록세_계산기",
+    "name": "자동차 취등록세 계산기",
+    "formula": "{}",
+    "input_schema": "{\"car_price\": \"number\", \"car_type\": \"select:1=비영업승용,2=경차,3=영업용,4=승합·화물·특수,5=이륜차\", \"eco_type\": \"select:0=일반,1=전기,2=수소\"}",
+    "output_schema": "{\"acquisition_tax\": \"number\", \"standard_acquisition_tax\": \"number\", \"exemption_amount\": \"number\"}",
+    "labels": "{\"car_type\": \"차량 종류\", \"car_price\": \"차량 가격\", \"eco_type\": \"친환경차 구분\", \"acquisition_tax\": \"취득세\", \"standard_acquisition_tax\": \"표준 취득세액\", \"exemption_amount\": \"감면액\"}",
+    "status": "active"
+  }
+]
