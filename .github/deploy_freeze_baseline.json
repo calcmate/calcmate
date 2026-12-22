@@ -23,7 +23,7 @@
   "loan-repayment-calculator/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
   "military-discharge-date/index.html": "2e11c4e9ccef3daca8b7d7ebad0fb976360df75c",
   "military-discharge-date/script.js": "9c1182b2229efabaa42423ed687f9a46dce68871",
-  "real-estate-brokerage-fee/index.html": "5054239264f9d795424b23ce21e60c73fbd5bf44",
+  "real-estate-brokerage-fee/index.html": "b5c26456c30718ca13d001db7bc62be4d9da8f86",
   "real-estate-brokerage-fee/script.js": "d96f583b16a9a284f1ecc1227b256f7ab6e78a3c",
   "real-estate-brokerage-fee/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
   "severance-pay/index.html": "b19ae606a5ba068075243f04646113d5674540dc",
@@ -41,10 +41,10 @@
   "육아휴직_급여_계산기/index.html": "8f589c8bf6126b366686cfb10039ea5b8b090f8d",
   "육아휴직_급여_계산기/script.js": "0877877efb9c6a32ea94e1c0a5c1b45b4a4e5720",
   "육아휴직_급여_계산기/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
-  "자동차_취등록세_계산기/index.html": "e271a810c26299acba3f6e306ddfd5c35a1709c0",
+  "자동차_취등록세_계산기/index.html": "c93156ee22eba8743b4fdc1b5d6c6ebcfb664c2f",
   "자동차_취등록세_계산기/script.js": "0b1f786912fc65e3854a59650082ccfaf48bd2d8",
   "자동차_취등록세_계산기/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a"
  },
- "commit": "bdfd3dafbfbeb687b7022bcd04149194b2cc92e9",
+ "commit": "094da219e503e9167b0fd8ca6d372ab934d10a78",
  "schema": 1
 }
