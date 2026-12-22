@@ -1,25 +1,70 @@
 slug: freelancer-tax-3p3
 provenance: >
-  Python recomputation (소득세법: 소득세 3% + 지방소득세 0.3%, 10원 미만 절사). Verified against official
+  Python recomputation (소득세법: 지급일·소득 유형별 소득세율 + 지방소득세 10%, 각각 10원 미만 절사). Verified against official
   rules. Result: identical. 0 mismatch.
 source_urls: docs/engine_parity_sources.md
 output_fields:
   - withholding_tax
   - net_income
+# AP-7.2: effective_from·effective_to = 기대값이 유효한 기간(빌드 기준일, 양 끝 포함).
 test_cases:
+  # 지급일 미입력 — 2026년 빌드(소득세 3%)
   - input: { gross_income: 1000000 }
     expected: { withholding_tax: 33000, net_income: 967000 }
+    effective_from: "2026-01-01"
+    effective_to: "2026-12-31"
   - input: { gross_income: 500000 }
     expected: { withholding_tax: 16500, net_income: 483500 }
+    effective_from: "2026-01-01"
+    effective_to: "2026-12-31"
   - input: { gross_income: 3000000 }
     expected: { withholding_tax: 99000, net_income: 2901000 }
+    effective_from: "2026-01-01"
+    effective_to: "2026-12-31"
   - input: { gross_income: 100000 }
     expected: { withholding_tax: 3300, net_income: 96700 }
+    effective_from: "2026-01-01"
+    effective_to: "2026-12-31"
   - input: { gross_income: 10000000 }
     expected: { withholding_tax: 330000, net_income: 9670000 }
+    effective_from: "2026-01-01"
+    effective_to: "2026-12-31"
+  # 지급일 미입력 — 2027년 이후 빌드(소득세 2%)
+  - input: { gross_income: 1000000 }
+    expected: { withholding_tax: 22000, net_income: 978000 }
+    effective_from: "2027-01-01"
+  - input: { gross_income: 3000000 }
+    expected: { withholding_tax: 66000, net_income: 2934000 }
+    effective_from: "2027-01-01"
+  - input: { gross_income: 10000000 }
+    expected: { withholding_tax: 220000, net_income: 9780000 }
+    effective_from: "2027-01-01"
+  - input: { gross_income: 100500 }
+    expected: { withholding_tax: 2210, net_income: 98290 }
+    effective_from: "2027-01-01"
+  - input: { gross_income: 1234567 }
+    expected: { withholding_tax: 27150, net_income: 1207417 }
+    effective_from: "2027-01-01"
+  # 지급일·소득 유형 입력(1 일반, 2 의료보건, 3 보험모집, 4 방문판매, 5 음료품 배달, 6 외국인 직업운동가) — 빌드 시점과 무관
+  - input: { gross_income: 1000000, income_type: 1, payment_date: "2026-12-31" }
+    expected: { withholding_tax: 33000, net_income: 967000 }
+  - input: { gross_income: 1000000, income_type: 1, payment_date: "2027-01-01" }
+    expected: { withholding_tax: 22000, net_income: 978000 }
+  - input: { gross_income: 1000000, income_type: 2, payment_date: "2027-01-01" }
+    expected: { withholding_tax: 33000, net_income: 967000 }
+  - input: { gross_income: 3000000, income_type: 3, payment_date: "2027-01-01" }
+    expected: { withholding_tax: 99000, net_income: 2901000 }
+  - input: { gross_income: 3000000, income_type: 4, payment_date: "2027-01-01" }
+    expected: { withholding_tax: 99000, net_income: 2901000 }
+  - input: { gross_income: 3000000, income_type: 5, payment_date: "2027-01-01" }
+    expected: { withholding_tax: 99000, net_income: 2901000 }
+  - input: { gross_income: 10000000, income_type: 6, payment_date: "2026-12-31" }
+    expected: { withholding_tax: 2200000, net_income: 7800000 }
+  - input: { gross_income: 10000000, income_type: 6, payment_date: "2027-01-01" }
+    expected: { withholding_tax: 2200000, net_income: 7800000 }
 
 tolerance: 0.0
 tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
 gt_independence: VERIFIED
-expected_case_count: 5
-gt_source: "docs/contract_schema/instances/freelancer-tax-3p3.yaml test_cases 5건 — 재산출(Python; 소득세법 제127조·제129조, 지방세법 제103조의13)"
+expected_case_count: 18
+gt_source: "docs/contract_schema/instances/freelancer-tax-3p3.yaml test_cases 18건 — 재산출(Python; 소득세법 제127조·제129조①3호(법률 제22151호 포함), 지방세법 제103조의13)"

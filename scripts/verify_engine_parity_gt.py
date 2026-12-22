@@ -38,6 +38,28 @@ def _clamp(v, lo, hi):
     return min(max(v, lo), hi)
 
 
+def _law_on(table, start, end=None):
+    """법령 기간표 [(시작일, 종료일 또는 None, 값)]에서 start~end 전체를 덮는 한 구간의 값을 고른다.
+    구간이 없거나 기간이 두 구간에 걸치면 ValueError — 기대값 하나로 검증할 수 없는 케이스다."""
+    s = date.fromisoformat(str(start))
+    for lo, hi, value in table:
+        if date.fromisoformat(lo) <= s and (hi is None or s <= date.fromisoformat(hi)):
+            if hi is not None and (end is None or date.fromisoformat(str(end)) > date.fromisoformat(hi)):
+                break
+            return value
+    raise ValueError(f"법령 기간표에서 {start}~{end}를 덮는 구간이 없습니다")
+
+
+def _case_law(table, tc, date_field=None):
+    """케이스에 적용할 법령 값. 입력 날짜가 있으면 그 날짜, 없으면 케이스의 유효 기간으로 고른다."""
+    given = tc["input"].get(date_field) if date_field else None
+    if given:
+        return _law_on(table, given, given)
+    if not tc.get("effective_from"):
+        raise ValueError(f"기준일을 알 수 없는 케이스입니다(effective_from 없음): {tc['input']}")
+    return _law_on(table, tc["effective_from"], tc.get("effective_to"))
+
+
 # ── BMI ────────────────────────────────────────────────────────────────────
 def verify_bmi():
     out = []
@@ -105,12 +127,20 @@ def verify_loan():
 
 
 # ── 4대보험 ────────────────────────────────────────────────────────────────
+# 요율을 master yaml에서 읽지 않고 법령 원문에서 따로 옮겨 적는다(독립 검증).
+# 국민연금: 국민연금법 법률 제20903호 부칙 제4조① — 2026년 1만분의 475, 2027년 1만분의 500(근로자 부담분).
+#   기준소득월액 상·하한은 매년 7월 1일~다음 해 6월 30일 적용(41만원·659만원: 2026-07-01~2027-06-30).
+_NP_LAW = [("2026-07-01", "2026-12-31", (Decimal("0.0475"), Decimal(410000), Decimal(6590000))),
+           ("2027-01-01", "2027-06-30", (Decimal("0.05"), Decimal(410000), Decimal(6590000)))]
+
+
 def verify_four_insurances():
     out = []
     for tc in _load("four-insurances"):
         salary = Decimal(str(tc["input"]["monthly_salary"]))
-        np_base = _clamp((salary // Decimal(1000)) * Decimal(1000), Decimal(410000), Decimal(6590000))
-        np = _floor10(np_base * Decimal("0.0475"))
+        np_rate, np_min, np_max = _case_law(_NP_LAW, tc)
+        np_base = _clamp((salary // Decimal(1000)) * Decimal(1000), np_min, np_max)
+        np = _floor10(np_base * np_rate)
         hi_raw = _floor10(salary * Decimal("0.03595"))
         hi = _clamp(hi_raw, Decimal(10080), Decimal(4591740))
         ltc = _floor10(hi * Decimal("0.1314"))
@@ -148,6 +178,12 @@ _UB_UNDER50 = [(0, 12, 120), (12, 36, 150), (36, 60, 180), (60, 120, 210), (120,
 _UB_AGE50 = [(0, 12, 120), (12, 36, 180), (36, 60, 210), (60, 120, 240), (120, None, 270)]
 
 
+# (상한, 하한). 상한: 고용보험법 시행령 제68조① 기초일액 113,500원 × 60%.
+# 하한: 최저임금 × 8시간 × 80%(고용보험법 제45조④·제46조) — 2026년 10,320원, 2027년 10,700원.
+_UB_LAW = [("2026-01-01", "2026-12-31", (Decimal(113500) * Decimal("0.6"), Decimal(10320) * 8 * Decimal("0.8"))),
+           ("2027-01-01", "2027-12-31", (Decimal(113500) * Decimal("0.6"), Decimal(10700) * 8 * Decimal("0.8")))]
+
+
 def verify_unemployment():
     out = []
     for tc in _load("unemployment-benefit"):
@@ -156,7 +192,8 @@ def verify_unemployment():
             got = {"daily_benefit": 0, "benefit_days": 0, "total_benefit": 0}
         else:
             raw = Decimal(str(inp["avg_daily_wage"])) * Decimal("0.6")
-            daily = max(min(raw, Decimal(68100)), Decimal(66048))
+            cap, floor = _case_law(_UB_LAW, tc, "separation_date")
+            daily = max(min(raw, cap), floor).quantize(Decimal(1), rounding=ROUND_HALF_UP)
             table = _UB_AGE50 if (inp["age"] >= 50 or inp["is_disabled"] >= 1) else _UB_UNDER50
             days = next(d for lo, hi, d in table
                         if inp["employment_months"] >= lo and (hi is None or inp["employment_months"] < hi))
@@ -194,11 +231,18 @@ def verify_annual_leave_remaining():
 
 
 # ── 프리랜서 3.3% 원천징수 ─────────────────────────────────────────────────
+# 소득세법 제129조①3호 소득세율(지급일 기준). 2027년: 법률 제22151호(2026-12-22 공포, 2027-01-01 시행), 부칙 제16조.
+# 키: 1 일반 / 2 의료보건(가목) / 3 보험모집·4 방문판매·5 음료품 배달(나목) / 6 외국인 직업운동가(다목)
+_FR_LAW = [("2026-01-01", "2026-12-31", {1: "0.03", 2: "0.03", 3: "0.03", 4: "0.03", 5: "0.03", 6: "0.20"}),
+           ("2027-01-01", None, {1: "0.02", 2: "0.03", 3: "0.03", 4: "0.03", 5: "0.03", 6: "0.20"})]
+
+
 def verify_freelancer():
     out = []
     for tc in _load("freelancer-tax-3p3"):
         gross = Decimal(str(tc["input"]["gross_income"]))
-        income_tax = _floor10(gross * Decimal("0.03"))
+        rate = _case_law(_FR_LAW, tc, "payment_date")[tc["input"].get("income_type", 1)]
+        income_tax = _floor10(gross * Decimal(rate))
         local_tax = _floor10(income_tax * Decimal("0.10"))
         withholding = income_tax + local_tax
         got = {"withholding_tax": int(withholding), "net_income": int(gross - withholding)}
