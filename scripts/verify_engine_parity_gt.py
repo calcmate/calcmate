@@ -373,6 +373,19 @@ def verify_parental_leave():
 
 # ── 자동차 취등록세 (지방세법 제12조·제17조, 지방세특례제한법 제66조의4·67·180) ──
 _CAR_RATES = {1: "0.07", 2: "0.04", 3: "0.04", 4: "0.05", 5: "0.02"}
+# 감면 한도와 마지막 취득일: 경형 제67조①, 전기 제66조④, 수소 제66조⑤ (법률 제21738호, 2026-12-22 확인)
+_CAR_EXEMPTIONS = {"light": (750_000, "2027-12-31"), "electric": (1_400_000, "2026-12-31"),
+                   "hydrogen": (1_400_000, "2027-12-31")}
+
+
+def _car_cap(tc, kind):
+    """케이스 기간에 감면이 유효하면 한도, 끝났으면 None. 기한이 기간 중간에 걸리면 ValueError."""
+    cap, last = _CAR_EXEMPTIONS[kind]
+    if tc.get("effective_from", "") > last:
+        return None
+    if tc.get("effective_to", last) > last:
+        raise ValueError(f"감면 기한({last})이 케이스 기간 중간에 있습니다: {tc['input']}")
+    return cap
 
 
 def verify_car_tax():
@@ -386,11 +399,12 @@ def verify_car_tax():
             standard = int(_r(price * Decimal(_CAR_RATES[inp["car_type"]]), "1"))
             caps = []
             if inp["car_type"] == 2:
-                caps.append(750_000)  # 경형
+                caps.append(_car_cap(tc, "light"))
             if inp["eco_type"] == 1:
-                caps.append(1_400_000)  # 전기
+                caps.append(_car_cap(tc, "electric"))
             elif inp["eco_type"] == 2:
-                caps.append(1_400_000)  # 수소
+                caps.append(_car_cap(tc, "hydrogen"))
+            caps = [c for c in caps if c is not None]
             exemption = min(standard, max(caps)) if caps else 0
             got = {"standard_acquisition_tax": standard, "exemption_amount": exemption,
                    "acquisition_tax": max(0, standard - exemption)}

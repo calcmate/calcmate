@@ -19,15 +19,13 @@ import pytest
 
 import modules.statutory_reference as R
 from modules.factory.ground_truth.validator import validate_suite_file
+from deployed_snapshot import DEPLOYED_RATE_DATE
 from modules.review_center import _node_compute
 
 ROOT = Path(__file__).resolve().parent.parent
 SLUGS = ["severance-pay", "unemployment-benefit", "four-insurances", "연말정산_환급액_계산기"]   # D66-A: 연말정산 추가
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
 
-# 배포 스냅샷이 빌드된 기준일. 재빌드·배포하면 그 빌드 날짜로 바꾼다.
-# 2026-12-14: 동결 해제 후 전체 재빌드(_site 커밋 2ee916c). 2027 요율 반영 재빌드 때 다시 바꾼다.
-DEPLOYED_RATE_DATE = "2026-12-14"
 # 허용 적용기간: 2026 요율 / 2027 상반기 요율(기준소득월액 7월 조정) / 연도 무관(퇴직금 — 요율 없음)
 ALLOWED_PERIODS = {("2026-01-01", "2026-12-31"), ("2027-01-01", "2027-06-30"), ("2026-01-01", None)}
 

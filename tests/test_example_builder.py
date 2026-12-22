@@ -26,6 +26,7 @@ from dateutil.relativedelta import relativedelta
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from content.calculator import example_builder as EB
+from deployed_snapshot import DEPLOYED_RATE_DATE
 from modules.config_loader import load_config
 from modules.formula_engine import execute_formula
 from modules.registry_loader import load_registry
@@ -158,7 +159,9 @@ def test_freelancer_tax_matches_production_formula_plus_net_derivation(active_ca
 
 # ─── 3. Type B ───────────────────────────────────────────────────────────────
 
-def test_four_insurances_uses_live_registry_rates(active_calcs):
+def test_four_insurances_uses_live_registry_rates(active_calcs, monkeypatch):
+    # 예시는 배포본 JS의 결과이므로 요율도 배포본 기준일로 읽는다(AP-7.2)
+    monkeypatch.setenv("CALCMATE_RATE_AS_OF", DEPLOYED_RATE_DATE)
     calc = active_calcs["four-insurances"]
     ctx = EB.build_example_context(calc)
     ex = ctx["verified_examples"][0]
