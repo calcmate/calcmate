@@ -1136,7 +1136,8 @@ def pre_build_qa(calc: dict, cfg: dict, prev_files: dict = None, files: dict = N
                         "detail": ("✅ window.computeResult 정의됨" if _has_compute
                                    else "window.computeResult 미정의")})
         # ③ index.html이 script.js를 참조
-        _refs_script = ('src="script.js"' in (html or "") or "src='script.js'" in (html or ""))
+        from .app_generator import references_script
+        _refs_script = references_script(html)
         results.append({"step": 13, "label": "index.html script.js 참조",
                         "passed": _refs_script, "skipped": False,
                         "detail": ("✅ index.html이 script.js 참조" if _refs_script

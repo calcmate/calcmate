@@ -622,6 +622,12 @@ def _compute_js(calc) -> str:
             '{from:%s,max:%d,min:%d}' % (json.dumps(p["from"]), p["max"], p["min"]) for p in ub_periods) + "]"
         bdt = ub_reg.get("benefit_days_table") or {}
         u50_js = _ub_days_table_js(bdt.get("under_50") or [])
+        cap_notice_js = ('out.notices.push("상한액 연동 시행령 개정안(입법예고, 공포 전)이 통과되면 상한액이 약 70,568원으로 '
+                         '상향될 수 있습니다. 최신 법령을 확인하세요.");\n')
+        # AP-7.2: 하한이 상한을 넘는 구간이 현행이 된 뒤에도(2027년 빌드) 같은 안내를 유지한다.
+        # 레지스트리 상한이 개정값으로 바뀌면 하한 <= 상한이 되어 이 줄은 생성되지 않는다.
+        active_cap_notice_js = ('  if (period.min > period.max && period !== PENDING_PERIOD) { ' + cap_notice_js[:-1] + ' }\n'
+                                if any(p["min"] > p["max"] for p in ub_periods) else '')
         a50_js = _ub_days_table_js(bdt.get("age_50_plus") or [])
         return (
             _js_open()
@@ -657,7 +663,7 @@ def _compute_js(calc) -> str:
             '      period = PENDING_PERIOD;\n'
             '      DAILY_MAX = period.max;\n'
             '      DAILY_MIN = period.min;\n'
-            '      out.notices.push("상한액 연동 시행령 개정안(입법예고, 공포 전)이 통과되면 상한액이 약 70,568원으로 상향될 수 있습니다. 최신 법령을 확인하세요.");\n'
+            '      ' + cap_notice_js +
             '    } else if (PERIODS[0].from && separation_date < PERIODS[0].from) {\n'
             '      out["daily_benefit"] = 0; out["benefit_days"] = 0; out["total_benefit"] = 0;\n'
             '      out.notices.push("이 계산기는 " + PERIODS[0].from + " 이후 이직자 기준만 제공합니다.");\n'
@@ -671,6 +677,7 @@ def _compute_js(calc) -> str:
             '      DAILY_MIN = period.min;\n'
             '    }\n'
             '  }\n'
+            + active_cap_notice_js +
             '  var raw_daily = avg_daily_wage * 0.6;\n'
             # D167: 하한 우선(고용보험법 제46조 제2항) — 60% 산정액에 상한을 먼저 적용한 뒤 하한과 비교한다.
             # 하한 <= 상한이면 기존 Math.min(Math.max(...)) 결과와 같고, 하한 > 상한이면 하한이 적용된다.
@@ -1488,6 +1495,19 @@ def _compute_js(calc) -> str:
                                  "ends": "2027-12-31", "label": "경형 승합·화물차"},
         }
         exemption_rules_js = json.dumps(exemption_rules, ensure_ascii=False)
+        if exemption_rules["electric"]["active"]:
+            ended_js = '    else {'
+            ev_notice_js = (
+                '  out.notices.push("전기자동차 취득세 감면은 현행법상 2026년 12월 31일 취득분까지입니다(지방세특례제한법 제66조제4항). 감면을 연장하는 개정안은 아직 공포되지 않아 계산에 반영하지 않았습니다. 취득 전에 위택스나 관할 지방자치단체에서 최신 기준을 확인하세요.");\n'
+            )
+        else:
+            # AP-7.2: 기한이 지나면 전기차를 고른 경우에만 한 번 안내한다. 취득일 입력이 없으므로 2026년 취득분도 알린다.
+            ended_js = '    else if (rule !== EXEMPTION_RULES.electric) {'
+            ev_notice_js = (
+                '  if (eco_type === 1) { out.notices.push("전기자동차 취득세 감면은 현행법상 2026년 12월 31일 취득분까지여서 '
+                '이 결과에는 반영하지 않았습니다(지방세특례제한법 제66조제4항). 2026년에 취득했다면 140만원까지 감면받을 수 있으니 '
+                '위택스나 관할 지방자치단체에서 확인하세요. 감면을 연장하는 개정안은 아직 공포되지 않았습니다."); }\n'
+            )
         return (
             _js_open()
             + _js_read("car_price")
@@ -1530,9 +1550,10 @@ def _compute_js(calc) -> str:
             '  for (var i = 0; i < exemption_keys.length; i++) {\n'
             '    var rule = EXEMPTION_RULES[exemption_keys[i]];\n'
             '    if (rule.active) { active_rules.push(rule); }\n'
-            '    else { out.notices.push(rule.label + " 취득세 감면은 " + rule.ends + "에 종료되었습니다."); }\n'
+            + ended_js +
+            ' out.notices.push(rule.label + " 취득세 감면은 " + rule.ends + "에 종료되었습니다."); }\n'
             '  }\n'
-            '  out.notices.push("전기자동차 취득세 감면은 현행법상 2026년 12월 31일 취득분까지입니다(지방세특례제한법 제66조제4항). 감면을 연장하는 개정안은 아직 공포되지 않아 계산에 반영하지 않았습니다. 취득 전에 위택스나 관할 지방자치단체에서 최신 기준을 확인하세요.");\n'
+            + ev_notice_js +
             '  var overlap = active_rules.length > 1;\n'
             '  if (overlap) {\n'
             '    out.notices.push("경형자동차와 친환경자동차 감면이 중복되는 경우에는 감면액이 큰 하나만 적용합니다(지방세특례제한법 제180조).");\n'
@@ -2672,6 +2693,15 @@ def generate_calculator(calc: dict, cfg: dict = None) -> dict:
     }
 
 
+# script.js 참조. 배포 때 붙이는 버전 주소(script.js?v=<해시>)도 같은 참조로 본다(AP-7.3 옛 스크립트 방지).
+_SCRIPT_REF = r'src=(["\'])script\.js(?:\?v=[0-9A-Za-z]+)?\1'
+
+
+def references_script(html: str) -> bool:
+    """index.html이 script.js를 참조하는지(버전 주소 포함)."""
+    return re.search(_SCRIPT_REF, html or "") is not None
+
+
 def render_inline_calculator(files: dict) -> str:
     """generate_calculator()의 {index.html, style.css, script.js}를 문서 골격 없는
     자체완결 조각으로 변환. 대시보드 미리보기와 WordPress 삽입이 공유하는 단일 함수.
@@ -2685,7 +2715,7 @@ def render_inline_calculator(files: dict) -> str:
     js = files.get("script.js", "") or ""
     # 외부 참조 인라인화(css는 골격 제거 후 <style>로 prepend, js는 그 자리 치환)
     html = html.replace('<link rel="stylesheet" href="style.css">', "")
-    html = html.replace('<script src="script.js"></script>', f"<script>{js}</script>")
+    html = re.sub(rf"<script {_SCRIPT_REF}></script>", lambda _: f"<script>{js}</script>", html)
     # 문서 골격 제거: <body>...</body> 내부만 취함
     m = re.search(r"<body[^>]*>(.*)</body>", html, re.S)
     inner = m.group(1).strip() if m else html

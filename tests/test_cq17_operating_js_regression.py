@@ -10,6 +10,8 @@ from pathlib import Path
 
 import pytest
 
+from deployed_snapshot import use_build
+
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "data" / "workspace" / "_site"
 
@@ -18,10 +20,8 @@ pytestmark = pytest.mark.skipif(not NODE_AVAILABLE, reason="Node.js not installe
 
 
 @pytest.fixture(autouse=True)
-def _fixed_asof(monkeypatch):
-    monkeypatch.setenv("CALCMATE_RATE_AS_OF", "2026-12-18")
-    from modules.registry_loader import invalidate
-    invalidate()
+def _fixed_asof(monkeypatch, tmp_path):
+    use_build(monkeypatch, tmp_path, "2026-12-18")   # 이 파일의 기대값은 2026년 기준
 
 
 def _run_operating(slug, cases):

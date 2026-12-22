@@ -14,6 +14,8 @@ from pathlib import Path
 
 import pytest
 
+from deployed_snapshot import DEPLOYED_RATE_DATE, deployed_in
+
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "data" / "workspace" / "_site"
 NODE_AVAILABLE = subprocess.run(["node", "--version"], capture_output=True).returncode == 0
@@ -44,15 +46,17 @@ def _build_and_run(asof, salary):
     return js, out
 
 
-def test_operating_js_matches_generated_2026(monkeypatch):
-    from modules.registry_loader import load_registry
+def test_operating_js_matches_generated(monkeypatch):
+    from modules.registry_loader import invalidate, load_registry
     from modules.app_generator import generate_js
-    import os
-    monkeypatch.setenv("CALCMATE_RATE_AS_OF", "2026-12-18")
+    monkeypatch.setenv("CALCMATE_RATE_AS_OF", DEPLOYED_RATE_DATE)
+    invalidate()
     generated = generate_js(load_registry()["four-insurances"], {})
     operating = (SITE / "four-insurances" / "script.js").read_text(encoding="utf-8")
     assert generated == operating
-    assert "0.139" not in operating and "13.90%" not in operating
+    assert "0.139" not in operating
+    if deployed_in(2026):                    # 2027년 빌드는 인상안을 안내 문구로만 알린다
+        assert "13.90%" not in operating
 
 
 @pytest.mark.parametrize("asof,expect_pending", [
@@ -86,11 +90,12 @@ def test_index_html_official_basis_and_caps():
     assert "보험료징수 등에 관한 법률 제13조제5항" in html
     assert "9,183,480원" in html and "20,160원" in html
     assert "4,591,740원" in html and "10,080원" in html
-    assert "2026년 7월~2027년 6월" in html
-    assert "400,000원" in html and "6,370,000원" in html
     assert "2026년 11월분부터" in html and "부칙 제3조" in html
     assert "보건복지부고시 제2025-222호" in html
-    assert "13.90%" in html and "시행령 개정·공포 전" in html
+    if deployed_in(2026):                    # 2027년 문구는 AP-7.2 교체안을 따른다
+        assert "2026년 7월~2027년 6월" in html
+        assert "400,000원" in html and "6,370,000원" in html
+        assert "13.90%" in html and "시행령 개정·공포 전" in html
 
 
 def test_registry_and_legal_master_2026_values():

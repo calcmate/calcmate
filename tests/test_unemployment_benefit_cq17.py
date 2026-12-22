@@ -13,6 +13,8 @@ from pathlib import Path
 
 import pytest
 
+from deployed_snapshot import DEPLOYED_RATE_DATE, deployed_in, use_build
+
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "data" / "workspace" / "_site"
 
@@ -26,10 +28,8 @@ DAILY_MIN_2027 = 68480  # 10,700 × 8 × 80%
 
 
 @pytest.fixture(autouse=True)
-def _fixed_asof(monkeypatch):
-    monkeypatch.setenv("CALCMATE_RATE_AS_OF", "2026-12-18")
-    from modules.registry_loader import invalidate
-    invalidate()
+def _fixed_asof(monkeypatch, tmp_path):
+    use_build(monkeypatch, tmp_path, "2026-12-18")   # 이 파일의 기대값은 2026년 기준
 
 
 def _run(cases):
@@ -187,8 +187,10 @@ def test_registry_and_legal_docs_alignment():
     assert "is_disabled" in v3["field_labels"] and "is_disabled" in v3["input_labels"]
 
 
-def test_operating_script_matches_generator():
-    from modules.registry_loader import load_registry
+def test_operating_script_matches_generator(monkeypatch):
+    from modules.registry_loader import invalidate, load_registry
+    monkeypatch.setenv("CALCMATE_RATE_AS_OF", DEPLOYED_RATE_DATE)
+    invalidate()
     from modules.app_generator import generate_js
     calc = load_registry()["unemployment-benefit"]
     assert (SITE / "unemployment-benefit" / "script.js").read_text(encoding="utf-8") == generate_js(calc, {})
@@ -196,13 +198,18 @@ def test_operating_script_matches_generator():
 
 def test_index_html_article_faq_and_inputs_aligned():
     html = (SITE / "unemployment-benefit" / "index.html").read_text(encoding="utf-8")
-    assert 'id="in_is_disabled"' in html and "장애인 여부 (해당 시 체크)" in html
-    assert '"name": "is_disabled"' in html
+    assert 'id="in_is_disabled"' in html and "장애인 여부" in html
+    # AP-2.6(90e103f)부터 "해당 시 체크"는 이름에서 떨어져 단위로 표시된다.
+    assert '"name": "is_disabled", "label": "장애인 여부", "type": "boolean", "unit": "해당 시 체크"' in html
     assert "제41조" in html and "제42조" in html and "제50조·별표1" in html
     assert "제45조제4항·제46조제2항" in html
     assert "시행령 제68조제1항" in html
     assert "장애인은 나이와 관계없이" in html
     assert "3개월 일평균임금의 60%를 기초일액으로" not in html
-    assert "제48조" not in html
+    # 제48조는 수급기간(12개월) 근거로만 쓴다. 소정급여일수의 근거는 제50조·별표1이다.
+    before = html.split("제48조")[:-1]
+    assert all("수급기간" in part[-150:] or "12개월 안에" in part[-150:] for part in before)
     assert "ei.go.kr" not in html
-    assert "2027년 이직일" in html and "68,480원" in html
+    assert "68,480원" in html
+    if deployed_in(2026):
+        assert "2027년 이직일" in html

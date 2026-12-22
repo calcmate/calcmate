@@ -7,12 +7,14 @@
 - 각 세액은 10원 미만 절사 (국고금 관리법 제47조)
 - 2027-01-01 이후 지급분 일반 인적용역 2% (법률 제22151호, 2026-12-22 공포, 부칙 제16조)
 
-운영 JS 테스트(_run_operating)는 현재 배포본(2026년 빌드)을, 나머지는 새로 생성한 JS를 본다.
+운영 JS 테스트(_run_operating)는 2026년 빌드(배포본이 2026년이면 배포본)를, 나머지는 새로 생성한 JS를 본다.
 """
 import subprocess
 from pathlib import Path
 
 import pytest
+
+from deployed_snapshot import use_build
 
 ROOT = Path(__file__).resolve().parent.parent
 NODE_AVAILABLE = subprocess.run(["node", "--version"], capture_output=True).returncode == 0
@@ -20,10 +22,8 @@ pytestmark = pytest.mark.skipif(not NODE_AVAILABLE, reason="Node.js not installe
 
 
 @pytest.fixture(autouse=True)
-def _fixed_asof(monkeypatch):
-    monkeypatch.setenv("CALCMATE_RATE_AS_OF", "2026-12-18")
-    from modules.registry_loader import invalidate
-    invalidate()
+def _fixed_asof(monkeypatch, tmp_path):
+    use_build(monkeypatch, tmp_path, "2026-12-18")   # 이 파일의 기대값은 2026년 기준
 
 
 def _run_operating(cases):
@@ -73,7 +73,7 @@ def test_notices_and_formula_cover_scope_rounding_and_2027_change():
     assert any("인적용역 사업소득" in n and "근로소득" in n and "8.8%" in n for n in notices)
     assert any("1,000원 미만" in n for n in notices)
     assert any("10원 미만" in n and "제47조" in n for n in notices)
-    assert any("2027-01-01" in n and "2.2%" in n and "공포" in n for n in notices)
+    assert any("2027-01-01" in n and "2.2%" in n and ("공포" in n or "제22151호" in n) for n in notices)
     assert "소득세" in out["_formula"] and "지방소득세" in out["_formula"]
 
 

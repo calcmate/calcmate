@@ -26,7 +26,7 @@ from dateutil.relativedelta import relativedelta
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from content.calculator import example_builder as EB
-from deployed_snapshot import DEPLOYED_RATE_DATE
+from deployed_snapshot import DEPLOYED_RATE_DATE, use_build
 from modules.config_loader import load_config
 from modules.formula_engine import execute_formula
 from modules.registry_loader import load_registry
@@ -144,7 +144,8 @@ def test_type_a_switched_providers_match_node_runner(active_calcs, slug, inputs,
         assert round(ex["result"][key], 2) == formula_result[key]
 
 
-def test_freelancer_tax_matches_production_formula_plus_net_derivation(active_calcs):
+def test_freelancer_tax_matches_production_formula_plus_net_derivation(active_calcs, monkeypatch, tmp_path):
+    use_build(monkeypatch, tmp_path, "2026-12-31")
     calc = active_calcs["freelancer-tax-3p3"]
     ctx = EB.build_example_context(calc)
     ex = ctx["verified_examples"][0]
@@ -239,7 +240,8 @@ def test_severance_pay_365_day_boundary(active_calcs):
     assert any((date.fromisoformat(e["inputs"]["end_date"]) - date.fromisoformat(e["inputs"]["start_date"])).days >= 365 for e in examples)
 
 
-def test_unemployment_benefit_four_branches_and_facts(active_calcs):
+def test_unemployment_benefit_four_branches_and_facts(active_calcs, monkeypatch, tmp_path):
+    use_build(monkeypatch, tmp_path, "2026-12-31")
     calc = active_calcs["unemployment-benefit"]
     ctx = EB.build_example_context(calc)
     examples = ctx["verified_examples"]
@@ -334,7 +336,8 @@ def test_parental_leave_six_examples_and_boundaries(active_calcs):
     assert month7[0]["result"]["monthly_allowance"] == pytest.approx(expected7)
 
 
-def test_car_tax_null_constraint_and_rate_map(active_calcs):
+def test_car_tax_null_constraint_and_rate_map(active_calcs, monkeypatch, tmp_path):
+    use_build(monkeypatch, tmp_path, "2026-12-31")
     calc = active_calcs["자동차_취등록세_계산기"]
     ctx = EB.build_example_context(calc)
     examples = ctx["verified_examples"]
