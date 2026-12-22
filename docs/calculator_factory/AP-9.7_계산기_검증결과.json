@@ -1,0 +1,170 @@
+{
+  "작업": "AP-9.7",
+  "기준일": "2026-12-22",
+  "최종판정": "READY_FOR_SEPARATE_APPROVAL",
+  "적용": "하지 않음",
+  "요약": {
+    "대상": 18,
+    "PASS": 18,
+    "FAIL": 0,
+    "BLOCKED": 0
+  },
+  "항목": [
+    {
+      "id": "CALC-BMI-01",
+      "열": "article_content",
+      "결과": "PASS"
+    },
+    {
+      "id": "CALC-4INS-01",
+      "열": "article_content",
+      "결과": "PASS"
+    },
+    {
+      "id": "CALC-4INS-02",
+      "열": "article_content",
+      "결과": "PASS"
+    },
+    {
+      "id": "CALC-4INS-03",
+      "열": "article_content",
+      "결과": "PASS"
+    },
+    {
+      "id": "CALC-4INS-04",
+      "열": "article_content",
+      "결과": "PASS"
+    },
+    {
+      "id": "CALC-4INS-05",
+      "열": "article_content",
+      "결과": "PASS"
+    },
+    {
+      "id": "CALC-4INS-06",
+      "열": "faq",
+      "결과": "PASS"
+    },
+    {
+      "id": "CALC-UNEMP-01",
+      "열": "article_content",
+      "결과": "PASS"
+    },
+    {
+      "id": "CALC-UNEMP-02",
+      "열": "article_content",
+      "결과": "PASS"
+    },
+    {
+      "id": "CALC-WEEKLY-01",
+      "열": "article_content",
+      "결과": "PASS"
+    },
+    {
+      "id": "CALC-WEEKLY-02",
+      "열": "article_content",
+      "결과": "PASS"
+    },
+    {
+      "id": "CALC-WEEKLY-03",
+      "열": "article_content",
+      "결과": "PASS"
+    },
+    {
+      "id": "CALC-WEEKLY-04",
+      "열": "article_content",
+      "결과": "PASS"
+    },
+    {
+      "id": "CALC-WEEKLY-05",
+      "열": "article_content",
+      "결과": "PASS"
+    },
+    {
+      "id": "CALC-PARENTAL-01",
+      "열": "article_content",
+      "결과": "PASS"
+    },
+    {
+      "id": "CALC-PARENTAL-02",
+      "열": "article_content",
+      "결과": "PASS"
+    },
+    {
+      "id": "CALC-PARENTAL-03",
+      "열": "faq",
+      "결과": "PASS"
+    },
+    {
+      "id": "CALC-PARENTAL-04",
+      "열": "article_content",
+      "결과": "PASS"
+    }
+  ],
+  "페이지": [
+    {
+      "계산기": "bmi-calculator",
+      "HTML": "PASS",
+      "FAQ_JSON": "PASS"
+    },
+    {
+      "계산기": "four-insurances",
+      "HTML": "PASS",
+      "FAQ_JSON": "PASS"
+    },
+    {
+      "계산기": "unemployment-benefit",
+      "HTML": "PASS",
+      "FAQ_JSON": "PASS"
+    },
+    {
+      "계산기": "weekly-holiday-allowance",
+      "HTML": "PASS",
+      "FAQ_JSON": "PASS"
+    },
+    {
+      "계산기": "육아휴직_급여_계산기",
+      "HTML": "PASS",
+      "FAQ_JSON": "PASS"
+    }
+  ],
+  "조합_재검증": [
+    {
+      "계산기": "four-insurances",
+      "조합": "AP-9.7만",
+      "교체수": 6,
+      "결과": "PASS"
+    },
+    {
+      "계산기": "four-insurances",
+      "조합": "13.14% 유지",
+      "교체수": 20,
+      "결과": "PASS"
+    },
+    {
+      "계산기": "four-insurances",
+      "조합": "13.90% 공포",
+      "교체수": 25,
+      "결과": "PASS"
+    },
+    {
+      "계산기": "육아휴직_급여_계산기",
+      "조합": "AP-9.7만",
+      "교체수": 4,
+      "결과": "PASS"
+    },
+    {
+      "계산기": "육아휴직_급여_계산기",
+      "조합": "13.14% 유지",
+      "교체수": 4,
+      "결과": "PASS"
+    },
+    {
+      "계산기": "육아휴직_급여_계산기",
+      "조합": "13.90% 공포",
+      "교체수": 4,
+      "결과": "PASS"
+    }
+  ],
+  "보존": "BMI, 실업급여, 주휴수당의 조합 검증은 v2 때의 결과를 그대로 쓴다. 문구와 DB 원문이 바뀌지 않았다"
+}
