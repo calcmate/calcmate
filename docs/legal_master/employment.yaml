@@ -53,10 +53,10 @@ employment_insurance_act_70:
   authority: 고용노동부
   confidence: high
   source_url: https://www.law.go.kr/법령/고용보험법
-  last_verified: 2026-07-05
+  last_verified: 2026-12-22
   effective_from: 2026-07-05
   effective_to: null
-  version: "1.0.0"
+  version: "1.1.0"
   verification_source:
   - law.go.kr
   - easylaw.go.kr
@@ -77,5 +77,5 @@ employment_insurance_act_70:
   calculation_flow:
   - "수급요건: 30일 이상 육아휴직 + 피보험단위기간 180일 이상(고용보험법 제70조)"
   - "일반: 2025년 개편 기준 1~3개월 통상임금 100%, 4~6개월 100%, 7개월~ 80% (매년 변경되는 상·하한 적용)"
-  - "6+6 특례: 자녀 생후 18개월 이내·부모 모두 사용 시 두 번째 사용 부모의 최초 6개월 통상임금 100%(월별 상한 단계적 상향, 시행령 제95조의3)"
+  - "6+6 특례: 자녀 생후 18개월 이내·부모 모두 사용 시 부모 각각의 최초 6개월 통상임금 100%(휴직 기간이 겹쳐도 적용, 월별 상한 단계적 상향, 시행령 제95조의3)"
   - "구체 상·하한액은 매년 변경 — 고용노동부 최신 안내 참조"
