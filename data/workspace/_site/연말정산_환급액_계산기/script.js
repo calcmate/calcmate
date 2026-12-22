@@ -98,12 +98,14 @@
 (function (w, d) {
   "use strict";
   function fmt(el) {
+    // AP-7.4 C-3: 빼기 기호를 조용히 지우면 음수가 양수로 계산된다 — 남겨 두고 계산할 때 알린다.
+    var sign = /^\s*[-\u2212]/.test(el.value) ? "-" : "";
     var raw = String(el.value).replace(/[^\d.]/g, "");
-    if (raw === "") { el.value = ""; return; }
+    if (raw === "") { el.value = sign; return; }
     var parts = raw.split(".");
     var intp = parts[0].replace(/^0+(?=\d)/, "");
     var f = Number(intp || "0").toLocaleString();
-    el.value = (parts.length > 1) ? (f + "." + parts[1]) : f;
+    el.value = sign + ((parts.length > 1) ? (f + "." + parts[1]) : f);
   }
   w.smInitNumberInputs = function () {
     d.querySelectorAll(".sm-input[data-comma]").forEach(function (el) {
@@ -142,7 +144,17 @@
     tag.innerHTML = (cfg.name || "계산 결과") + "<br>" + ts(true) + " · CalcMate";
     card.appendChild(tag);
     load().then(function (h2c) {
-      return h2c(card, { backgroundColor: null, scale: 2 });
+      // AP-7.4 C-9: 복사본에서 등장 효과가 다시 시작돼 흐리게 찍히던 문제. 누를 수 없는 링크도 뺀다.
+      return h2c(card, {
+        backgroundColor: "#ffffff", scale: 2,
+        onclone: function (doc) {
+          var c = doc.getElementById("result-card");
+          if (!c) return;
+          c.style.animation = "none"; c.style.opacity = "1"; c.style.transform = "none";
+          var cta = doc.getElementById("sm-result-cta");
+          if (cta && cta.parentNode) cta.parentNode.removeChild(cta);
+        }
+      });
     }).then(function (canvas) {
       if (tag.parentNode) card.removeChild(tag);
       var a = d.createElement("a");
@@ -163,7 +175,9 @@
     var cfg = w.SM_CONFIG || {};
     var valEl = d.getElementById("out_" + cfg.primaryOutput);
     var val = valEl ? valEl.textContent : "";
-    var text = (cfg.name || "계산 결과") + " 결과: " + val + (cfg.resultUnit || "");
+    var labelEl = d.querySelector(".sm-result-label");
+    var label = labelEl ? labelEl.textContent.trim() : "";
+    var text = (cfg.name || "계산 결과") + " 결과: " + (label ? label + " " : "") + val + (cfg.resultUnit || "");
     try {
       if (cfg.kakao_js_key && w.Kakao && w.Kakao.Share &&
           w.Kakao.isInitialized && w.Kakao.isInitialized()) {
@@ -535,6 +549,130 @@
     if (markerEl) markerEl.style.left = pct + "%";
   }
 
+  // AP-7.4 C-7: 대표 값의 이름과 표시 숫자. 엔진이 out._display를 주면 그 값을 쓴다
+  // (예: 음수 환급액 → "예상 추가납부세액" 양수). outputs의 계산값은 바꾸지 않는다.
+  var _defaultLabel = null;
+  function _applyPrimaryDisplay(outputs) {
+    var el = d.querySelector(".sm-result-label");
+    if (!el) return;
+    if (_defaultLabel === null) _defaultLabel = el.textContent;
+    var o = (outputs._display || {})[CFG.primaryOutput];
+    el.textContent = (o && o.label) ? o.label : _defaultLabel;
+  }
+  function _displayValue(outputs, key) {
+    var o = (outputs._display || {})[key];
+    return num(o && o.value != null ? o.value : outputs[key]);
+  }
+
+  // AP-7.4 C-2: 오류가 나면 이전 계산의 결과·안내·과정을 모두 감춘다.
+  function clearResult() {
+    ["result-card", "result-actions", "notices-container"].forEach(function (id) {
+      var el = d.getElementById(id);
+      if (el) el.classList.remove("show");
+    });
+    ["steps-card", "detail-card"].forEach(function (id) {
+      var el = d.getElementById(id);
+      if (el) el.style.display = "none";
+    });
+    var faq = d.getElementById("sm-dynamic-faq");
+    if (faq) faq.innerHTML = "";
+    d.querySelectorAll("[data-ph]").forEach(function (el) {
+      var orig = el.getAttribute("data-ph-default");
+      if (orig !== null) el.textContent = orig;
+    });
+  }
+
+  // AP-7.4 C-6: 계산 뒤 결과 카드가 다 보이지 않으면 카드의 시작 부분으로 이동한다.
+  function revealResult() {
+    var card = d.getElementById("result-card");
+    if (!card || typeof card.getBoundingClientRect !== "function" || !w.scrollTo) return;
+    var r = card.getBoundingClientRect();
+    if (r.top >= 0 && r.bottom <= w.innerHeight) return;
+    var still = w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    w.scrollTo({ top: Math.max(0, r.top + (w.pageYOffset || 0) - 12), behavior: still ? "auto" : "smooth" });
+  }
+
+  // AP-7.4 C-3·C-4: 어느 칸이 왜 잘못됐는지 칸 아래에 표시한다.
+  function _rawValue(f) {
+    var el = d.getElementById("in_" + f.name);
+    return el ? String(el.value == null ? "" : el.value).trim() : "";
+  }
+  function _isTyped(f) {
+    if (f.type === "boolean" || f.type === "date") return false;
+    var el = d.getElementById("in_" + f.name);
+    return !!el && el.tagName !== "SELECT";
+  }
+  function _exampleText(f) {
+    var el = d.getElementById("in_" + f.name);
+    return String((el && el.placeholder) || "").replace(/[^\d.]/g, "");
+  }
+  function clearFieldErrors() {
+    (CFG.inputs || []).forEach(function (f) {
+      var msg = d.getElementById("err_" + f.name);
+      if (msg && msg.remove) msg.remove();
+      var el = d.getElementById("in_" + f.name);
+      if (el && el.removeAttribute) { el.removeAttribute("aria-invalid"); el.removeAttribute("aria-describedby"); }
+    });
+  }
+  function showFieldErrors(list) {
+    list.forEach(function (it, i) {
+      var el = d.getElementById("in_" + it.field.name);
+      var box = el && el.closest ? el.closest(".sm-field") : null;
+      if (!box) return;
+      var p = d.createElement("p");
+      p.id = "err_" + it.field.name;
+      p.style.cssText = "color:#DC2626;font-size:13px;margin:6px 0 0;line-height:1.5;";
+      p.textContent = it.message;
+      box.appendChild(p);
+      el.setAttribute("aria-invalid", "true");
+      el.setAttribute("aria-describedby", p.id);
+      if (i === 0) el.focus();
+    });
+  }
+  function _negativeFields() {
+    return (CFG.inputs || []).filter(function (f) {
+      return _isTyped(f) && _rawValue(f).charAt(0) === "-";
+    }).map(function (f) { return { field: f, message: "0보다 작은 값은 넣을 수 없습니다." }; });
+  }
+  function _accepts(inputs) {
+    try {
+      var o = w.computeResult(inputs);
+      return !!o && !o._error && isFinite(num(o[CFG.primaryOutput])) && !_hasNonFiniteNumericOutput(o);
+    } catch (e) { return false; }
+  }
+  // 계산이 거절된 뒤에만 부른다. 다른 칸을 예시 값으로 채우고 한 칸씩 사용자의 값을 넣어
+  // 그래도 거절되는 칸을 찾는다 — 거절 조건은 엔진 한 곳에만 있고 여기서 다시 쓰지 않는다.
+  function _rejectedFields(inputs) {
+    var fields = CFG.inputs || [], dates = ["2020-01-01", "2024-01-01"], di = 0, sample = {};
+    if (typeof w.computeResult !== "function") return [];
+    fields.forEach(function (f) {
+      var optional = String(f.label || "").indexOf("선택") >= 0;
+      if (f.type === "date") sample[f.name] = optional ? "" : (dates[di++] || dates[1]);
+      else if (_isTyped(f) && !optional) sample[f.name] = num(_exampleText(f));
+      else sample[f.name] = _isTyped(f) ? 0 : inputs[f.name];
+    });
+    if (!_accepts(sample)) return [];
+    var bad = fields.filter(function (f) {
+      if (f.type !== "date" && !_isTyped(f)) return false;
+      var probe = {};
+      for (var k in sample) probe[k] = sample[k];
+      probe[f.name] = inputs[f.name];
+      return !_accepts(probe);
+    }).map(function (f) {
+      var raw = _rawValue(f), ex = _exampleText(f), msg;
+      if (f.type === "date") msg = raw ? "날짜를 확인해 주세요." : "날짜를 입력해 주세요.";
+      else if (raw === "") msg = "값을 입력해 주세요.";
+      else if (num(raw) === 0) msg = "0보다 큰 값을 입력해 주세요.";
+      else msg = "입력한 값을 확인해 주세요." + (ex ? " 예) " + comma(num(ex)) : "");
+      return { field: f, message: msg };
+    });
+    var typedDates = fields.filter(function (f) { return f.type === "date" && _rawValue(f); });
+    if (typedDates.length > 1 && bad.every(function (b) { return b.field.type === "date" && _rawValue(b.field); })) {
+      return [{ field: typedDates[typedDates.length - 1], message: "앞의 날짜보다 뒤의 날짜여야 합니다." }];
+    }
+    return bad;
+  }
+
   // 결과 UI 렌더 (계산 로직 없음 — 표시만)
   function renderResult(inputs, outputs) {
     outputs = outputs || {};
@@ -546,8 +684,9 @@
     // 결과 카드 내 모든 출력 요소(primary + 추가 출력)를 countUp으로 업데이트
     (CFG.outputs || []).forEach(function(o) {
       var el = d.getElementById("out_" + o.key);
-      if (el) countUp(el, num(outputs[o.key]), o.decimals);
+      if (el) countUp(el, _displayValue(outputs, o.key), o.decimals);
     });
+    _applyPrimaryDisplay(outputs);
 
     var sub = d.getElementById("result-formula");
     if (sub) sub.textContent = outputs._formula || "";
@@ -633,6 +772,7 @@
   function updateArticlePlaceholders(inputs, outputs) {
     d.querySelectorAll("[data-ph]").forEach(function (el) {
       var key = el.getAttribute("data-ph");
+      if (el.getAttribute("data-ph-default") === null) el.setAttribute("data-ph-default", el.textContent);
       var fmt = el.getAttribute("data-fmt") || "text";
       // inputs 우선, 없으면 outputs 에서 읽기
       var raw = (outputs && outputs[key] != null) ? outputs[key]
@@ -693,7 +833,7 @@
         if (ok) matched.push(item);
       } catch (e) { /* skip */ }
     });
-    if (!matched.length) return;
+    if (!matched.length) { host.innerHTML = ""; return; }
     var idx = 9000; // dynamic FAQ id prefix (정적 FAQ와 겹치지 않게)
     host.innerHTML = matched.map(function (item) {
       var bid = "faq-dyn-btn-" + idx;
@@ -718,10 +858,12 @@
     if (w.smTrack) {
       w.smTrack(_calcCount > 1 ? "retry_calculation" : "calculator_submit", {});
     }
+    clearFieldErrors();
     var inputs = collectInputs();
+    var fieldErrors = _negativeFields();
     var outputs;
     try {
-      outputs = (typeof w.computeResult === "function") ? w.computeResult(inputs) : null;
+      outputs = (!fieldErrors.length && typeof w.computeResult === "function") ? w.computeResult(inputs) : null;
     } catch (e) { console.error(e); outputs = null; }
     
     // DEC-CQ13-05, DEC-CQ13-06: 구체적 오류 메시지
@@ -742,6 +884,8 @@
     }
     
     if (errorMessage) {
+      clearResult();
+      if (!fieldErrors.length && (!outputs || outputs._error === "invalid_input")) fieldErrors = _rejectedFields(inputs);
       var errEl = d.getElementById("calc-error");
       if (!errEl) {
         errEl = d.createElement("p");
@@ -751,12 +895,14 @@
         if (btn && btn.parentNode) btn.parentNode.insertBefore(errEl, btn.nextSibling);
       }
       errEl.textContent = errorMessage;
+      showFieldErrors(fieldErrors);
       return;
     }
     
     var errEl2 = d.getElementById("calc-error");
     if (errEl2) errEl2.textContent = "";
     renderResult(inputs, outputs);
+    revealResult();
   }
 
   // 초기화: show_* 플래그 반영 + 기능 모듈 init
@@ -892,10 +1038,11 @@ window.computeResult = function(inputs){
     out.notices.push("환급 예상: 기납부세액이 결정세액보다 " + refund.toLocaleString() + "원 많아 환급될 것으로 보입니다.");
   } else {
     out.notices.push("추가납부 예상: 결정세액이 기납부세액보다 " + (-refund).toLocaleString() + "원 많아 추가 납부가 필요할 것으로 보입니다.");
+    out._display = {estimated_refund: {label: "예상 추가납부세액", value: -refund}};
   }
   out._formula = "2026년 귀속 기준: 총급여 "+gross.toLocaleString()+"원 → 과세표준 "+Math.round(taxable).toLocaleString()+"원 → 산출세액 "+gross_tax.toLocaleString()+"원 → 결정세액 "+determined.toLocaleString()+"원 → "+(refund>=0?"환급 "+refund.toLocaleString()+"원":"추가납부 "+(-refund).toLocaleString()+"원");
   return out;
 };
 
-window.SM_CTA_RULES = {"default": {"text": "절세 방법이 궁금하다면", "links": [{"label": "연말정산 공제 가이드", "href": "/blog/yearend-tax-refund-maximize/"}, {"label": "전체 계산기", "href": "/"}], "analytics": "cta_yt_default"}, "rules": [{"condition": "outputs.estimated_refund > 0", "text": "환급금이 예상됩니다! 공제 항목을 더 챙겨 보세요", "links": [{"label": "환급 극대화 전략", "href": "/blog/yearend-tax-refund-maximize/"}, {"label": "간소화서비스 이용법", "href": "/blog/yearend-tax-simplified-service/"}], "analytics": "cta_yt_refund"}, {"condition": "outputs.estimated_refund < 0", "text": "추가납부가 예상됩니다. 공제 항목을 확인하세요", "links": [{"label": "공제 항목 총정리", "href": "/blog/yearend-tax-refund-maximize/"}, {"label": "전체 계산기", "href": "/"}], "analytics": "cta_yt_additional"}]};
+window.SM_CTA_RULES = {"default": {"text": "절세 방법이 궁금하다면", "links": [{"label": "연말정산 계산 방법", "href": "/blog/연말정산_환급액_계산기/"}, {"label": "전체 계산기", "href": "/"}], "analytics": "cta_yt_default"}, "rules": [{"condition": "outputs.estimated_refund > 0", "text": "환급금이 예상됩니다! 공제 항목을 더 챙겨 보세요", "links": [{"label": "연말정산 계산 방법", "href": "/blog/연말정산_환급액_계산기/"}, {"label": "4대보험 확인하기", "href": "../four-insurances/"}], "analytics": "cta_yt_refund"}, {"condition": "outputs.estimated_refund < 0", "text": "추가납부가 예상됩니다. 공제 항목을 확인하세요", "links": [{"label": "연말정산 계산 방법", "href": "/blog/연말정산_환급액_계산기/"}, {"label": "전체 계산기", "href": "/"}], "analytics": "cta_yt_additional"}]};
 window.SM_DYNAMIC_FAQ = [{"priority": 2, "condition": "(outputs.notices||[]).some(function(n){return n.indexOf('상한')>=0 || n.indexOf('하한')>=0;})", "q": "4대보험료가 상한/하한으로 조정된 이유는?", "a": "국민연금은 기준소득월액 상한(6,590,000원)/하한(410,000원) 범위에서 계산됩니다. 건강보험·고용보험은 실제 월급 기준이며 상한이 없습니다."}, {"priority": 3, "condition": "outputs.estimated_refund > 0", "q": "환급금은 언제 받을 수 있나요?", "a": "2월 말 연말정산 완료 후 3월 급여일에 환급금이 지급되는 것이 일반적입니다. 회사마다 지급 시기가 다를 수 있으며, 직접 신고한 경우 5월 종합소득세 신고 후 환급됩니다."}, {"priority": 3, "condition": "outputs.estimated_refund < 0", "q": "추가납부액을 줄이려면 어떻게 해야 하나요?", "a": "연금저축·IRP·의료비·교육비·기부금 등 세액공제 항목을 최대한 활용하면 결정세액을 낮출 수 있습니다. 연간 계획적인 공제 항목 관리가 중요합니다."}];

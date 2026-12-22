@@ -97,7 +97,7 @@
   <section class="sm-card" aria-label="계산 입력">
     <h2 class="sm-card-title">계산 입력</h2>
     <div class="sm-field"><label class="sm-label" for="in_deal_type">거래 유형</label><div class="sm-input-wrap"><select class="sm-input" id="in_deal_type" name="in_deal_type"><option value="1">매매·교환</option><option value="2">전세·월세</option></select></div></div>
-<div class="sm-field"><label class="sm-label" for="in_deal_amount">거래 금액</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_deal_amount" name="in_deal_amount" placeholder="예) 0"></div></div>
+<div class="sm-field"><label class="sm-label" for="in_deal_amount">거래 금액</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_deal_amount" name="in_deal_amount" placeholder="예) 500000000"></div></div>
     <button class="sm-btn" type="button" onclick="calculate()">부동산 중개수수료 계산하기</button>
   </section>
 
@@ -211,7 +211,7 @@
 
 <!-- Mobile Fixed CTA -->
 <div class="sm-mobile-cta">
-  <button class="sm-btn" type="button" onclick="calculate();setTimeout(function(){var c=document.getElementById('result-card');if(c)c.scrollIntoView({behavior:'smooth',block:'center'});},100)">
+  <button class="sm-btn" type="button" onclick="calculate()">
     지금 계산하기
   </button>
 </div>

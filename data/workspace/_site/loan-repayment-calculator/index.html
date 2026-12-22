@@ -136,9 +136,9 @@
   <!-- ② 계산 입력 -->
   <section class="sm-card" aria-label="계산 입력">
     <h2 class="sm-card-title">계산 입력</h2>
-    <div class="sm-field"><label class="sm-label" for="in_principal">대출 원금</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_principal" name="in_principal" placeholder="예) 0"><span class="sm-unit">원</span></div></div>
-<div class="sm-field"><label class="sm-label" for="in_annual_rate">연이율</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_annual_rate" name="in_annual_rate" placeholder="예) 0"><span class="sm-unit">%</span></div></div>
-<div class="sm-field"><label class="sm-label" for="in_term_years">상환 기간</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_term_years" name="in_term_years" placeholder="예) 0"><span class="sm-unit">년</span></div></div>
+    <div class="sm-field"><label class="sm-label" for="in_principal">대출 원금</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_principal" name="in_principal" placeholder="예) 200000000"><span class="sm-unit">원</span></div></div>
+<div class="sm-field"><label class="sm-label" for="in_annual_rate">연이율</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_annual_rate" name="in_annual_rate" placeholder="예) 4"><span class="sm-unit">%</span></div></div>
+<div class="sm-field"><label class="sm-label" for="in_term_years">상환 기간</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_term_years" name="in_term_years" placeholder="예) 30"><span class="sm-unit">년</span></div></div>
     <button class="sm-btn" type="button" onclick="calculate()">대출 상환 계산하기</button>
   </section>
 
@@ -300,7 +300,7 @@
 
 <!-- Mobile Fixed CTA -->
 <div class="sm-mobile-cta">
-  <button class="sm-btn" type="button" onclick="calculate();setTimeout(function(){var c=document.getElementById('result-card');if(c)c.scrollIntoView({behavior:'smooth',block:'center'});},100)">
+  <button class="sm-btn" type="button" onclick="calculate()">
     지금 계산하기
   </button>
 </div>

@@ -307,7 +307,8 @@ def test_ub_cta_2027_build_calculates(monkeypatch):
 
 
 def test_cta_rules_other_calculators_unchanged():
-    """D168은 unemployment-benefit 규칙만 바꾼다 — 다른 계산기 공용 CTA는 origin/master와 동일."""
+    """D168은 unemployment-benefit 규칙만 바꾼다 — 다른 계산기 CTA의 조건·문구·이벤트는 origin/master와 동일.
+    링크 주소는 AP-7.4 C-1에서 끊긴 주소를 고쳤으므로 test_ap74_common_ui의 링크 검사가 맡는다."""
     import subprocess, yaml
     from pathlib import Path
     root = Path(RL.__file__).resolve().parent.parent
@@ -318,10 +319,14 @@ def test_cta_rules_other_calculators_unchanged():
     base = yaml.safe_load(r.stdout)
     cur = yaml.safe_load((root / "docs" / "cta_rules.yaml").read_text(encoding="utf-8"))
     assert set(base) == set(cur)
+
+    def _no_links(block):
+        return {k: v for k, v in block.items() if k != "links"}
+
     for slug in base:
+        assert _no_links(cur[slug]["default"]) == _no_links(base[slug]["default"]), slug
         if slug != "unemployment-benefit":
-            assert cur[slug] == base[slug], slug
-    assert cur["unemployment-benefit"]["default"] == base["unemployment-benefit"]["default"]
+            assert [_no_links(r) for r in cur[slug]["rules"]] == [_no_links(r) for r in base[slug]["rules"]], slug
 
 
 @needs_node
