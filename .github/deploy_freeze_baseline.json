@@ -6,7 +6,7 @@
   "annual-leave-remaining/index.html": "747c4212d6125954c4f7f209895481b6cf88a67e",
   "annual-leave-remaining/script.js": "092142c67c7e4fface259afa404bfec84aa0c2fe",
   "annual-leave-remaining/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
-  "bmi-calculator/index.html": "492f9bc06b798b2651045aeb0ce55e1daf95b4a8",
+  "bmi-calculator/index.html": "afe8ca1d9f944cbdec2a7587f03af97e2fdfb6aa",
   "bmi-calculator/script.js": "34e5610afdb73f2f998c78b1672ed1ec9edf7129",
   "bmi-calculator/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
   "four-insurances/index.html": "6af2a73a2c88d0420e43c4a823526c420d5e768a",
@@ -26,7 +26,7 @@
   "real-estate-brokerage-fee/index.html": "5054239264f9d795424b23ce21e60c73fbd5bf44",
   "real-estate-brokerage-fee/script.js": "d96f583b16a9a284f1ecc1227b256f7ab6e78a3c",
   "real-estate-brokerage-fee/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
-  "severance-pay/index.html": "6f1af8bbb16cf3620fab46df157371d955860f71",
+  "severance-pay/index.html": "b19ae606a5ba068075243f04646113d5674540dc",
   "severance-pay/script.js": "a0d7549a179dc451ed6527f36263092f4e5fe6d4",
   "severance-pay/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
   "unemployment-benefit/index.html": "a8986cb4dad1114084f1ad40e489eb304fa8c372",
@@ -45,6 +45,6 @@
   "자동차_취등록세_계산기/script.js": "0b1f786912fc65e3854a59650082ccfaf48bd2d8",
   "자동차_취등록세_계산기/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a"
  },
- "commit": "e3cc3b67c00f0cf5bc793c8285d8320c7f664e7b",
+ "commit": "debed1eb283f9688276c79e98ef6417d3b8afdde",
  "schema": 1
 }
