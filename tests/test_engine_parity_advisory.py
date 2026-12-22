@@ -43,6 +43,15 @@ YR = "연말정산_환급액_계산기"
 CH = "육아휴직_급여_계산기"
 CAR = "자동차_취등록세_계산기"
 
+# 배포 스냅샷(_site)을 만든 요율 기준일. 2027년 값으로 재빌드·배포하면 함께 바꾼다(AP-7.3).
+DEPLOYED_RATE_DATE = "2026-12-14"
+
+
+@pytest.fixture(autouse=True)
+def _deployed_as_of(monkeypatch):
+    monkeypatch.setenv("CALCMATE_RATE_AS_OF", DEPLOYED_RATE_DATE)
+
+
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="Node.js 없음 — SKIPPED(PASS 아님)")
 
 
@@ -74,7 +83,7 @@ BMI_LINE = 'out["bmi"] = (pyRound(weight_kg / ((height_cm / 100) ** 2), 2));'
 
 # ── 1. positive control ────────────────────────────────────────────────────────────────────────
 @needs_node
-@pytest.mark.parametrize("slug,n_fields", [(BMI, 5), (RE, 5), (FI, 25), (SEV, 5), (LOAN, 15), (ALA, 5), (ALR, 10), (FT, 10), (UB, 15), (WHA, 5), (YR, 5), (CH, 5), (CAR, 15)])
+@pytest.mark.parametrize("slug,n_fields", [(BMI, 5), (RE, 5), (FI, 25), (SEV, 5), (LOAN, 15), (ALA, 5), (ALR, 10), (UB, 27), (WHA, 5), (YR, 5), (CH, 5), (CAR, 15)])
 def test_positive_control_registered_gt_matches_deployed_js(slug, n_fields):
     js = _site_js(slug)
     r = EP.evaluate_engine_parity(slug, js)
@@ -87,6 +96,68 @@ def test_positive_control_registered_gt_matches_deployed_js(slug, n_fields):
     assert r["tolerance"]["value"] == 0.0 and r["tolerance"]["provisional"] is True
     assert r["js_source"]["sha256"] == hashlib.sha256(js.encode("utf-8")).hexdigest()
     assert "증명이 아니다" in r["disclaimer"]
+
+
+@needs_node
+def test_freelancer_deployed_js_matches_gt_without_new_inputs():
+    """배포본(2026년 빌드)에는 소득 유형·지급일 입력이 없다. 새 입력을 쓰지 않는 케이스만 배포본과 비교하고,
+    새 입력까지 포함한 전체 비교는 새로 생성한 JS로 한다(아래 AP-7.2 테스트). 재빌드 후에는 일반 목록으로 옮긴다."""
+    cases = [c for c in _contract_cases(FT) if set(c["input"]) == {"gross_income"}]
+    targets = copy.deepcopy(EP._PARITY_TARGETS)
+    targets[FT]["expected_case_count"] = len(cases)
+    r = EP.evaluate_engine_parity(FT, _site_js(FT), targets=targets, gt_cases=cases)
+    assert r["status"] == EP.MATCH, r
+    assert r["counts"]["match"] == 10
+
+
+# ── AP-7.2: 케이스별 적용 기간 ─────────────────────────────────────────────────────────────────
+def _generated_js(slug, monkeypatch, as_of):
+    from modules.registry_loader import invalidate, load_registry
+    monkeypatch.setenv("CALCMATE_RATE_AS_OF", as_of)
+    invalidate()
+    return AG.generate_js(load_registry()[slug], {})
+
+
+@needs_node
+@pytest.mark.parametrize("slug,as_of,applicable", [
+    (FI, "2026-12-31", 5), (FI, "2027-01-01", 5), (FI, "2027-06-30", 5),
+    (UB, "2026-12-31", 9), (UB, "2027-01-01", 9),
+    (FT, "2026-12-31", 13), (FT, "2027-01-01", 13)])
+def test_generated_js_matches_cases_effective_on_build_date(slug, as_of, applicable, monkeypatch):
+    r = EP.evaluate_engine_parity(slug, _generated_js(slug, monkeypatch, as_of))
+    assert r["status"] == EP.MATCH, r
+    assert r["gt"]["as_of"] == as_of and r["gt"]["applicable_case_count"] == applicable
+
+
+@needs_node
+@pytest.mark.parametrize("slug", [FI, UB, FT])
+def test_2026_js_on_2027_build_date_is_mismatch(slug, monkeypatch):
+    """연도 전환이 빠진 산출물(2026년 요율)은 2027년 기준일에 반드시 불일치로 잡혀야 한다."""
+    js = _generated_js(slug, monkeypatch, "2026-12-31")
+    monkeypatch.setenv("CALCMATE_RATE_AS_OF", "2027-01-01")
+    assert EP.evaluate_engine_parity(slug, js)["status"] == EP.MISMATCH
+
+
+def test_no_case_for_build_date_is_undetermined_not_match(monkeypatch):
+    monkeypatch.setenv("CALCMATE_RATE_AS_OF", "2027-07-01")     # 국민연금 상·하한이 바뀌는 날
+    r = EP.evaluate_engine_parity(FI, "window.computeResult=function(){};")
+    assert (r["status"], r["reason"]) == (EP.UNDETERMINED, "GT_NO_CASE_FOR_AS_OF")
+
+
+@pytest.mark.parametrize("period", [
+    {"effective_from": "2027/01/01"}, {"effective_from": "2027-01-02", "effective_to": "2027-01-01"}])
+def test_bad_effective_period_is_undetermined(period):
+    cases = _contract_cases(BMI)
+    cases[0].update(period)
+    r = EP.evaluate_engine_parity(BMI, "x", gt_cases=cases)
+    assert (r["status"], r["reason"]) == (EP.UNDETERMINED, "GT_MALFORMED")
+
+
+def test_cases_effective_on_bounds_are_inclusive_and_keep_case_numbers():
+    from datetime import date
+    cases = [{"effective_to": "2026-12-31"}, {"effective_from": "2027-01-01"}, {}]
+    assert [i for i, _ in EP.cases_effective_on(cases, date(2026, 12, 31))] == [1, 3]
+    assert [i for i, _ in EP.cases_effective_on(cases, date(2027, 1, 1))] == [2, 3]
 
 
 @needs_node

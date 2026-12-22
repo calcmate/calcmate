@@ -9,6 +9,9 @@ output_fields:
   - long_term_care
   - employment_insurance
   - total
+# AP-7.2: effective_from·effective_to = 기대값이 유효한 기간(빌드 기준일, 양 끝 포함).
+#   국민연금 기준소득월액 상·하한은 매년 7월 1일에 바뀌므로 2027년 값은 2027-06-30까지만 유효하다.
+#   이 기간이 지나면 새 고시로 케이스를 추가하기 전까지 판정 불가(UNDETERMINED)가 되어 배포가 막힌다.
 test_cases:
   - input:
       monthly_salary: 3000000
@@ -18,6 +21,8 @@ test_cases:
       long_term_care: 14170
       employment_insurance: 27000
       total: 291520
+    effective_from: "2026-07-01"
+    effective_to: "2026-12-31"
   - input:
       monthly_salary: 1000000
     expected:
@@ -26,6 +31,8 @@ test_cases:
       long_term_care: 4720
       employment_insurance: 9000
       total: 97170
+    effective_from: "2026-07-01"
+    effective_to: "2026-12-31"
   - input:
       monthly_salary: 10000000
     expected:
@@ -34,6 +41,8 @@ test_cases:
       long_term_care: 47230
       employment_insurance: 90000
       total: 809750
+    effective_from: "2026-07-01"
+    effective_to: "2026-12-31"
   - input:
       monthly_salary: 500000
     expected:
@@ -42,6 +51,8 @@ test_cases:
       long_term_care: 2360
       employment_insurance: 4500
       total: 48580
+    effective_from: "2026-07-01"
+    effective_to: "2026-12-31"
   - input:
       monthly_salary: 7000000
     expected:
@@ -50,9 +61,61 @@ test_cases:
       long_term_care: 33060
       employment_insurance: 63000
       total: 660730
+    effective_from: "2026-07-01"
+    effective_to: "2026-12-31"
+  - input:
+      monthly_salary: 3000000
+    expected:
+      national_pension: 150000
+      health_insurance: 107850
+      long_term_care: 14170
+      employment_insurance: 27000
+      total: 299020
+    effective_from: "2027-01-01"
+    effective_to: "2027-06-30"
+  - input:
+      monthly_salary: 1000000
+    expected:
+      national_pension: 50000
+      health_insurance: 35950
+      long_term_care: 4720
+      employment_insurance: 9000
+      total: 99670
+    effective_from: "2027-01-01"
+    effective_to: "2027-06-30"
+  - input:
+      monthly_salary: 10000000
+    expected:
+      national_pension: 329500
+      health_insurance: 359500
+      long_term_care: 47230
+      employment_insurance: 90000
+      total: 826230
+    effective_from: "2027-01-01"
+    effective_to: "2027-06-30"
+  - input:
+      monthly_salary: 500000
+    expected:
+      national_pension: 25000
+      health_insurance: 17970
+      long_term_care: 2360
+      employment_insurance: 4500
+      total: 49830
+    effective_from: "2027-01-01"
+    effective_to: "2027-06-30"
+  - input:
+      monthly_salary: 7000000
+    expected:
+      national_pension: 329500
+      health_insurance: 251650
+      long_term_care: 33060
+      employment_insurance: 63000
+      total: 677210
+    effective_from: "2027-01-01"
+    effective_to: "2027-06-30"
 
 tolerance: 0.0
 tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
 gt_independence: VERIFIED
-expected_case_count: 5
-gt_source: "docs/contract_schema/instances/four-insurances.yaml test_cases 5건 — 재산출(Python, 공식 요율)"
+expected_case_count: 10
+gt_source: "docs/contract_schema/instances/four-insurances.yaml test_cases 10건 — 재산출(Python, 공식 요율; 2026년 하반기 5건 + 2027년 상반기 5건, 국민연금법 법률 제20903호 부칙 제4조①)"

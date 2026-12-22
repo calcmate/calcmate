@@ -1,6 +1,6 @@
 slug: unemployment-benefit
 provenance: >
-  Python recomputation (고용보험법 제40조/제46조/별표1: 기초일액 60%, 상한 68,100원, 하한 66,048원, 소정급여일수 by
+  Python recomputation (고용보험법 제40조/제46조/별표1: 기초일액 60%, 상한 68,100원, 하한 2026년 66,048원·2027년 68,480원, 소정급여일수 by
   age/disability and tenure). Verified against official rules. Result: identical. 0 mismatch.
 source_urls: docs/engine_parity_sources.md
 output_fields:
@@ -18,9 +18,25 @@ test_cases:
     expected: { daily_benefit: 0, benefit_days: 0, total_benefit: 0 }
   - input: { avg_daily_wage: 120000, age: 45, employment_months: 60, is_disabled: 1, separation_date: "2026-06-01" }
     expected: { daily_benefit: 68100, benefit_days: 240, total_benefit: 16344000 }
+  # AP-7.2: 이직일 경계(하한 68,480원 = 10,700원 × 8시간 × 80%, 상한 68,100원보다 높아 하한 적용)
+  - input: { avg_daily_wage: 150000, age: 35, employment_months: 24, is_disabled: 0, separation_date: "2026-12-31" }
+    expected: { daily_benefit: 68100, benefit_days: 150, total_benefit: 10215000 }
+  - input: { avg_daily_wage: 150000, age: 35, employment_months: 24, is_disabled: 0, separation_date: "2027-01-01" }
+    expected: { daily_benefit: 68480, benefit_days: 150, total_benefit: 10272000 }
+  - input: { avg_daily_wage: 50000, age: 55, employment_months: 24, is_disabled: 0, separation_date: "2027-03-15" }
+    expected: { daily_benefit: 68480, benefit_days: 180, total_benefit: 12326400 }
+  # 이직일 미입력은 빌드 기준일의 최신 구간을 쓰므로 유효 기간이 있다(최저임금은 해마다 바뀐다).
+  - input: { avg_daily_wage: 150000, age: 35, employment_months: 24, is_disabled: 0, separation_date: "" }
+    expected: { daily_benefit: 68100, benefit_days: 150, total_benefit: 10215000 }
+    effective_from: "2026-01-01"
+    effective_to: "2026-12-31"
+  - input: { avg_daily_wage: 150000, age: 35, employment_months: 24, is_disabled: 0, separation_date: "" }
+    expected: { daily_benefit: 68480, benefit_days: 150, total_benefit: 10272000 }
+    effective_from: "2027-01-01"
+    effective_to: "2027-12-31"
 
 tolerance: 0.0
 tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
 gt_independence: VERIFIED
-expected_case_count: 5
-gt_source: "docs/contract_schema/instances/unemployment-benefit.yaml test_cases 5건 — 재산출(Python; 고용보험법 제40조·제46조, 시행령 제68조, 별표1)"
+expected_case_count: 10
+gt_source: "docs/contract_schema/instances/unemployment-benefit.yaml test_cases 10건 — 재산출(Python; 고용보험법 제40조·제46조, 시행령 제68조, 별표1)"

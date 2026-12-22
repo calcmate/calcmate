@@ -129,3 +129,22 @@ def test_contract_verifier_parity_target_three_way():
     assert parity_slugs.issubset(verifier_slugs), (
         f"parity targets without verifier: {parity_slugs - verifier_slugs}"
     )
+
+
+# ── AP-7.2: 법령 기간표 ───────────────────────────────────────────────────────
+def test_law_table_requires_single_period_covering_case():
+    table = [("2026-01-01", "2026-12-31", "a"), ("2027-01-01", None, "b")]
+    assert vep._law_on(table, "2026-12-31", "2026-12-31") == "a"
+    assert vep._law_on(table, "2027-01-01") == "b"
+    for start, end in [("2025-12-31", "2025-12-31"), ("2026-06-01", "2027-01-01"), ("2026-06-01", None)]:
+        with pytest.raises(ValueError):
+            vep._law_on(table, start, end)
+    with pytest.raises(ValueError):
+        vep._case_law(table, {"input": {"gross_income": 1}})      # 기준일을 알 수 없는 케이스
+
+
+def test_four_insurances_2027_pension_rate_is_five_percent():
+    by = {(tc["input"]["monthly_salary"], tc["effective_from"]): got
+          for tc, got, _, ok in vep.verify_four_insurances() if ok}
+    assert by[(3000000, "2026-07-01")]["national_pension"] == 142500
+    assert by[(3000000, "2027-01-01")]["national_pension"] == 150000

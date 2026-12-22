@@ -231,14 +231,14 @@ CODE_BASED_EVIDENCE = {
     "freelancer-tax-3p3": {
         "formula_accuracy": (
             "⚠️ DB formula 없음 — 실제 계산 로직은 modules/app_generator.py의 "
-            "slug 조건부 분기(freelancer-tax-3p3)에 구현됨. 소득세(3%)와 지방소득세를 "
+            "slug 조건부 분기(freelancer-tax-3p3)에 구현됨. 소득세와 지방소득세를 "
             "각각 계산해 10원 미만 절사 후 합산(국고금 관리법 제47조). 검증 테스트: "
             "tests/test_freelancer_tax_compute.py, tests/test_t1a_actual_js_qa_five_code_based.py."
         ),
         "rate_constant": (
-            "⚠️ 원천징수세율은 Registry withholding_rules(소득세 3% + 지방소득세 10%, "
-            "10원 미만 절사)이며 생성기가 모듈에 주입한다. 2027년 1월 지급분부터 2.2% 인하안은 "
-            "공포 전이므로 계산 미반영·notice만 표시."
+            "⚠️ 원천징수세율은 Registry withholding_periods(소득 지급일·소득 유형별 소득세율)와 "
+            "withholding_rules(지방소득세 10%, 10원 미만 절사)이며 생성기가 모듈에 주입한다. "
+            "2027-01-01 이후 지급분 일반 인적용역은 2%(법률 제22151호)."
         ),
     },
 }
