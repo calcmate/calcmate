@@ -6,7 +6,10 @@ from unittest.mock import patch, MagicMock
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.stdout.reconfigure(encoding="utf-8")
 
+import pytest
+
 import content.calculator.writer as W
+from deployed_snapshot import use_build
 
 
 class FakeRepo:
@@ -45,3 +48,23 @@ def test_cq11_consistent_saves():
     assert res["_content_parity_passed"] is True
     assert res["_saved"] is True
     assert len(repo.calls) == 1
+
+
+# ── AP-7.2: 2027년에는 하한액 68,480원이 상한액 68,100원보다 높아 상한액이 계산 결과로 나오지 않는다 ──
+@pytest.mark.parametrize("as_of,article,passed", [
+    ("2027-01-01", "<p>구직급여 상한액은 68,100원입니다.</p>", True),
+    ("2027-01-01", "<p>상한액 <strong>68,100원</strong>, 하한액 68,480원</p>", True),
+    ("2027-01-01", "<p>하한액은 68,100원입니다.</p>", False),                          # 이름이 틀림
+    ("2027-01-01", "<p>하루 68,100원을 받습니다.</p>", False),                         # 계산 결과로 적음
+    ("2027-01-01", "<p>상한액은 68,100원이고 하루 68,100원을 받습니다. 계산하면 하루 구직급여가 68,100원</p>", False),
+    ("2027-01-01", "<p>상한액은 68,100원입니다. 예시 결과는 99,999원입니다.</p>", False),   # 틀린 예시는 계속 막는다
+    ("2027-01-01", "<p>상한액은 66,000원입니다.</p>", False),
+    ("2027-01-01", "<p>상한액은 70,568원입니다.</p>", False),                          # 공포 전 금액
+    ("2026-12-31", "<p>상한액은 68,100원입니다.</p>", True),
+    ("2026-12-31", "<p>상한액은 68,480원입니다.</p>", False),
+])
+def test_current_limits_are_not_treated_as_wrong_results(monkeypatch, tmp_path, as_of, article, passed):
+    use_build(monkeypatch, tmp_path, as_of)
+    res, repo = _run_writer(article)
+    assert res["_content_parity_passed"] is passed, res["_content_parity_detail"]
+    assert len(repo.calls) == (1 if passed else 0)

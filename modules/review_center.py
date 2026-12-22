@@ -1655,6 +1655,26 @@ def _flatten_numbers(obj) -> set:
     return out
 
 
+def _stated_legal_limits(slug: str, text: str) -> set:
+    """실업급여 본문이 현행 상한액·하한액으로 바르게 적은 금액.
+
+    2027년에는 하한액이 상한액보다 높아 상한액이 계산 결과로 나오지 않는다. 그래도 현행 기준이므로 비교에서
+    뺀다. 일치로 세지는 않는다(함께 적힌 틀린 예시는 계속 막힌다). 금액이 나올 때마다 바로 앞 20자 안의
+    가장 가까운 말이 맞는 이름(상한/하한)이어야 한다."""
+    if slug != "unemployment-benefit":
+        return set()
+    from .app_generator import _ub_periods
+    from .registry_loader import load_registry
+    current = _ub_periods(load_registry()[slug])[0][-1]
+    stated = set()
+    for name, amount in (("상한", current["max"]), ("하한", current["min"])):
+        found = list(re.finditer(rf"(?<![\d,.])(?:{amount:,}|{amount})(?![\d,]*\d|\.\d)", text))
+        labels = [re.findall("상한|하한", text[max(0, m.start() - 20):m.start()])[-1:] for m in found]
+        if found and all(label == [name] for label in labels):
+            stated.add(amount)
+    return stated
+
+
 def _content_example_engine_parity_check(calc: dict, html: str = "") -> tuple[bool, str]:
     """CQ-11: content text(html)의 숫자가 verified_examples의 엔진 결과와
     일치하는지 검사한다. content에 숫자가 없으면 검사 대상 없음(skipped).
@@ -1704,6 +1724,11 @@ def _content_example_engine_parity_check(calc: dict, html: str = "") -> tuple[bo
             pass
     # 입력값 재진술은 비교 대상에서 제외
     text_numbers = text_numbers - input_numbers
+    # 현행 상한액·하한액을 바르게 적은 금액도 제외(계산 결과와 같으면 그대로 두어 일치로 센다)
+    try:
+        text_numbers -= _stated_legal_limits(slug, clean) - expected
+    except Exception as e:  # noqa: BLE001
+        return False, f"❌ 현행 상한액·하한액 확인 실패: {type(e).__name__}: {e}"
     if not text_numbers:
         return True, "skipped: content에 유의미한 숫자 없음"
     if not expected:
