@@ -235,7 +235,7 @@ def test_deploy_app_fail_closed_when_freeze_check_raises(monkeypatch, git_calls)
     assert git_calls == []
 
 
-def test_deploy_app_not_frozen_reaches_git_path(unfrozen, git_calls):
+def test_deploy_app_not_frozen_reaches_git_path(unfrozen, git_calls, direct_push_allowed):
     ok, url = GH.deploy_app(CFG, {"index.html": "x"}, subdir="bmi-calculator")
     assert ok is True and url == "https://calcmate.kr/bmi-calculator/"
     assert git_calls == ["bmi-calculator"]

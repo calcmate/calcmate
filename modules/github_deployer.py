@@ -21,6 +21,14 @@ from .logger import get_logger
 LOG = get_logger()
 _API = "https://api.github.com"
 
+# AP-3.9-B: master 직접 push 금지. master에 올라간 _site 변경은 곧바로 운영 배포가 되므로
+# 배포는 PR → CI → 사람 승인 → 병합으로만 한다. 환경변수·config·화면으로는 풀 수 없다.
+# 아래 배포 전 검증 코드는 PR 자동화(AP-3.9-A)에서 다시 쓰기 위해 남겨 둔다.
+DIRECT_PUSH_ALLOWED = False
+DIRECT_PUSH_BLOCKED_MESSAGE = (
+    "직접 배포는 막혀 있습니다 — PR을 만들어 CI 통과와 승인을 거친 뒤 병합하세요."
+)
+
 
 def _token(cfg: dict) -> str:
     return (cfg.get("GITHUB_TOKEN") or os.environ.get("GITHUB_TOKEN") or "").strip()
@@ -63,6 +71,8 @@ def create_repo(cfg: dict, name: str, private: bool = False) -> tuple:
 
 
 def _put_file(cfg: dict, full_name: str, path: str, content: str, branch: str = "master") -> bool:
+    if not DIRECT_PUSH_ALLOWED:
+        raise RuntimeError(DIRECT_PUSH_BLOCKED_MESSAGE)
     url = f"{_API}/repos/{full_name}/contents/{path}"
     headers = _headers(cfg)
     # 기존 파일 sha 확인(업데이트용)
@@ -105,6 +115,8 @@ _RESERVED_SITE_ENTRIES = frozenset({
 
 def _git(root: str, args: list):
     import subprocess
+    if args and args[0] == "push" and not DIRECT_PUSH_ALLOWED:  # 마지막 방어선
+        return subprocess.CompletedProcess(args, 1, "", DIRECT_PUSH_BLOCKED_MESSAGE)
     # GIT_OPTIONAL_LOCKS=0: status 등 조회 명령이 index stat 캐시를 갱신(쓰기)하지 않도록.
     env = dict(os.environ, GIT_OPTIONAL_LOCKS="0")
     return subprocess.run(["git", "-c", "core.quotepath=false", *args], cwd=root,
@@ -374,6 +386,9 @@ def deploy_app(cfg: dict, files: dict, repo: str = None, subdir: str = "",
     if frozen:
         LOG.warning("deploy_app 차단 — 배포 동결 중(slug=%s)", subdir)
         return False, FROZEN_MESSAGE
+    if not DIRECT_PUSH_ALLOWED:
+        LOG.warning("deploy_app 차단 — 직접 push 금지(slug=%s)", subdir)
+        return False, DIRECT_PUSH_BLOCKED_MESSAGE
 
     if not is_configured(cfg):
         return False, "GITHUB_TOKEN 미설정 — 배포 건너뜀(로컬 미리보기만 가능)"
@@ -610,6 +625,9 @@ def deploy_site_pages(cfg: dict, files: dict, *, dry_run: bool = False) -> tuple
                     "blockers": [f"dry-run 실패: {type(e).__name__}"]}
         return False, plan
 
+    if not DIRECT_PUSH_ALLOWED:
+        LOG.warning("deploy_site_pages 차단 — 직접 push 금지")
+        return False, _site_pages_result(DIRECT_PUSH_BLOCKED_MESSAGE)
     if not is_configured(cfg):
         return False, _site_pages_result("GITHUB_TOKEN 미설정 — 배포 건너뜀")
     try:

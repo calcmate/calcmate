@@ -123,7 +123,7 @@ def test_promote_blocks_without_build_snapshot(monkeypatch):
     assert "스냅샷" in msg or "Build" in msg
 
 
-def test_deploy_blocks_without_build_snapshot(monkeypatch):
+def test_deploy_blocks_without_build_snapshot(direct_push_allowed, monkeypatch):
     import api.services.calculator_service as cs
     monkeypatch.setattr("modules.app_factory._has_successful_build", lambda slug: False)
     fake_calc = {"slug": "t", "name": "t", "id": "t"}
@@ -138,7 +138,7 @@ def test_deploy_blocks_without_build_snapshot(monkeypatch):
     assert res["stage"] == "gate"
 
 
-def test_deploy_blocks_on_hold(monkeypatch):
+def test_deploy_blocks_on_hold(direct_push_allowed, monkeypatch):
     import api.services.calculator_service as cs
     fake_calc = {"slug": "t", "name": "t", "id": "t"}
     fake_v3 = {"t": {"source": "app_factory", "status": "HOLD"}}

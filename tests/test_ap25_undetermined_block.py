@@ -9,6 +9,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pytest
 from fastapi.testclient import TestClient
 
+pytestmark = pytest.mark.usefixtures("direct_push_allowed")  # AP-3.9-B: 차단 뒤쪽 검사 시험
+
 _ROOT = Path(__file__).resolve().parent.parent
 ADMIN_TOKEN = "ap25-admin-token"
 VIEWER_TOKEN = "ap25-viewer-token"

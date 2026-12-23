@@ -812,3 +812,10 @@ def _clear_law_ssot_cache_session():
         clear_ssot_cache()
     except Exception:
         pass
+
+
+@pytest.fixture
+def direct_push_allowed(monkeypatch):
+    """AP-3.9-B로 막힌 직접 push 뒤쪽의 배포 전 검사(HOLD·빌드·승인·원격 비교)를 시험할 때만 쓴다.
+    운영 기본값이 차단인지는 tests/test_ap39b_no_direct_push.py가 확인한다."""
+    monkeypatch.setattr("modules.github_deployer.DIRECT_PUSH_ALLOWED", True)

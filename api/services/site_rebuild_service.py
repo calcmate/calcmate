@@ -115,9 +115,9 @@ def _validate_outputs(site_dir: Path, started: float, expected: list, trigger_sl
 def _manual_deploy_steps(cfg: dict, slug: str) -> list:
     site_url = str(cfg.get("SITE_URL") or "https://calcmate.kr").strip().rstrip("/")
     return [
-        f'Step 1 — git add data/workspace/_site/ docs/registry/ && git commit -m "feat: add {slug} calculator"',
-        "Step 2 — git push origin master",
-        "Step 3 — GitHub Actions 최신 워크플로 ✅ 완료 확인",
+        f'Step 1 — 새 브랜치에서 git add data/workspace/_site/ docs/registry/ && git commit -m "feat: add {slug} calculator"',
+        "Step 2 — python scripts/deploy_freeze_guard.py update 실행 후 별도 커밋, git push origin <새 브랜치>, PR 생성(master 직접 push 금지)",
+        "Step 3 — CI 통과와 승인 후 PR 병합, 배포 완료 확인",
         f"Step 4 — {site_url}/ · {site_url}/{slug}/ · {site_url}/sitemap.xml 실제 확인",
     ]
 

@@ -24,6 +24,8 @@ from fastapi.testclient import TestClient
 
 from _route_utils import write_routes
 
+pytestmark = pytest.mark.usefixtures("direct_push_allowed")  # AP-3.9-B: 차단 뒤쪽 검사 시험
+
 _ROOT = Path(__file__).resolve().parent.parent
 ADMIN_TOKEN = "review-approval-test-admin-token"
 VIEWER_TOKEN = "review-approval-test-viewer-token"
