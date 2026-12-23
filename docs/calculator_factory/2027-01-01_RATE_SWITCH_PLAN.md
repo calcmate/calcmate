@@ -52,7 +52,7 @@
   - 4건(`test_step28_193_car_tax_compute.py` 전기차 감면): 파일이 `os.environ.setdefault("CALCMATE_RATE_AS_OF", "2026-12-18")`로 고정하는데 외부 env가 우선해 2027로 실행된 결과. **env 없이 실행하면 38 passed** — 전환으로 인한 실패가 아니다.
   - 5건(HTML 문구: annual-leave-allowance, four-insurances, severance-pay, unemployment-benefit, yearend): env 없이도 실패하는 **기존 실패**(이 브랜치의 `_site` HTML과 테스트 기대 불일치). 이번 전환과 무관하다.
 - 배포본 `data/workspace/_site`는 2026-12-14 빌드라 2026 값(국민연금 `47500`, 주휴 `10320`, `PENDING_FROM = "2027-01-01"`, 전기차 감면 active)을 담고 있다. script.js에 빌드일 요율이 고정되므로 **재빌드 전까지 실사이트는 2026 값**이다.
-- `pre_build_qa` 8단계(직전 스냅샷 대비 상수 변경 감지): 전환 후 재빌드에서 위 4개 계산기의 상수가 바뀌므로 FAIL이 아니라 "의도한 변경인지 확인 필요" 경고성 결과가 나온다. 의도된 변경으로 확인한다.
+- `pre_build_qa` 8단계(직전 스냅샷 대비 상수 변경 감지): 전환 후 재빌드에서 위 4개 계산기의 상수가 바뀌므로 FAIL이 아니라 "의도한 변경인지 확인 필요" 경고성 결과가 나온다. 의도된 변경으로 확인한다. **(정정 2026-12-23: 지금 코드에서는 저장이 막힌다. 확인한 변경을 `docs/approved_rate_changes.yaml`에 추가해야 통과한다. 예행연습에서 막힌 것은 실업급여와 프리랜서다.)**
 
 ---
 
