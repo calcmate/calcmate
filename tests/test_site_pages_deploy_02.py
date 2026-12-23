@@ -21,6 +21,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import pytest
 from fastapi.testclient import TestClient
 
+pytestmark = pytest.mark.usefixtures("direct_push_allowed")  # AP-3.9-B: 차단 뒤쪽 검사 시험
+
 VIEWER = "spd02-viewer-token"
 ADMIN = "spd02-admin-token"
 SECRET = "ghp_SECRETTOKEN0123456789"

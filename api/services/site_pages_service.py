@@ -121,6 +121,10 @@ def deploy_site_pages(dry_run: bool = False) -> dict:
     from modules import site_deploy_common as WBD
 
     cfg = _cfg()
+    # AP-3.9-B: master 직접 push 금지 — 생성·파일 저장보다 먼저 멈춘다(dry_run은 계획만 보므로 허용).
+    if not dry_run and not GH.DIRECT_PUSH_ALLOWED:
+        return {"ok": False, "deployed": False, "stage": "policy", "message": GH.DIRECT_PUSH_BLOCKED_MESSAGE,
+                "commit": None, "files": [], "committed": False, "pushed": False, "pages_url": _site_url(cfg)}
     pages = build_site_pages(cfg)
     if dry_run:
         _, plan = GH.deploy_site_pages(cfg, pages, dry_run=True)

@@ -9,6 +9,8 @@ import pytest
 
 import modules.github_deployer as GH
 
+pytestmark = pytest.mark.usefixtures("direct_push_allowed")  # AP-3.9-B: 차단 뒤쪽 검사 시험
+
 CFG = {"GITHUB_TOKEN": "x", "_root": ".", "SITE_URL": "https://calcmate.kr"}
 FILES = {"index.html": "<h1>x</h1>"}
 

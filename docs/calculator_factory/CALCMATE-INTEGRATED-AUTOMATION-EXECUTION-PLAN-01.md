@@ -790,7 +790,7 @@ flowchart TD
 | AP-3.7 | 생산 오케스트레이터·실패 복구 | CODE | HOLD | | | 2026-12-22 | 개정 03: 보류. AP-9.1 완료 뒤 필요성 재평가 |
 | AP-3.8 | 근거 추적 체인 (자동화) | CODE (+DATA) | HOLD | | | 2026-12-22 | 개정 03: 자동화 보류. 근거 기록은 AP-8.6 절차로 유지 |
 | AP-3.9-A | PR 자동화 | CODE·GIT·EXT | HOLD | | | 2026-12-22 | 개정 03: 보류. PR은 수동 절차 |
-| AP-3.9-B | 직접 push 정리 | CODE·GIT | TODO | | | 2026-12-22 | 개정 03: 유지. 선행 없음, 구현은 별도 승인 |
+| AP-3.9-B | 직접 push 정리 | CODE·GIT | IN_PROGRESS | Claude (feat/ap-3.9-b-block-direct-deploy) | tests/test_ap39b_no_direct_push.py | 2026-12-23 | 구현 PR 작성. 계산기 배포와 사이트 페이지 배포의 master 직접 push를 모두 차단. 병합과 서비스 다시 시작 후 적용 |
 | AP-4.1 | 신규 계산기 AI 직접 제작 실증 | CODE·DATA·GIT | BLOCKED | | | 2026-12-22 | 개정 03: AP-9.1 선행, E5 결정. 3단계 완료 조건은 제외 |
 | AP-5.1 | example_builder 일원화 확인 | CODE·GIT | BLOCKED | | | 2026-12-20 | AP-4.1 이후 |
 | AP-5.2 | 테스트 mirror → GT JSON | CODE·GIT | BLOCKED | | | 2026-12-20 | AP-4.1 이후 |

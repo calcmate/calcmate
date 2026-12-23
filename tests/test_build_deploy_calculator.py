@@ -22,6 +22,8 @@ from fastapi.testclient import TestClient
 
 from _route_utils import write_routes
 
+pytestmark = pytest.mark.usefixtures("direct_push_allowed")  # AP-3.9-B: 차단 뒤쪽 검사 시험
+
 
 @pytest.fixture(autouse=True)
 def _deploy_not_frozen(monkeypatch, tmp_path):

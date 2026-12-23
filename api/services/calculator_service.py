@@ -1060,6 +1060,16 @@ def deploy_calculator(slug: str) -> dict:
         }
 
     calc, v3_reg, cfg = _get_calc_or_raise(slug)
+
+    # AP-3.9-B: master 직접 push 금지 — 빌드(_site 쓰기)보다 먼저 멈춘다.
+    from modules import github_deployer as GH
+    if not GH.DIRECT_PUSH_ALLOWED:
+        return {
+            "ok": False, "slug": slug, "stage": "policy",
+            "blocked_reason": GH.DIRECT_PUSH_BLOCKED_MESSAGE,
+            "build_result": None, "published_url": None,
+        }
+
     v3e = v3_reg.get(slug) or {}
 
     is_hold = v3e.get("source") == "app_factory" and v3e.get("status") == "HOLD"
@@ -1128,7 +1138,6 @@ def deploy_calculator(slug: str) -> dict:
             "build_result": build_result, "published_url": None,
         }
 
-    from modules import github_deployer as GH
     files = read_site_snapshot(cfg, calc)
     deploy_ok, deploy_result = GH.deploy_app(
         cfg, files, repo=cfg.get("GITHUB_REPO", "salarymate-calculators"), subdir=slug,
