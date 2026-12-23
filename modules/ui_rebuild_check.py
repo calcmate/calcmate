@@ -58,6 +58,8 @@ class _Page(HTMLParser):
     def handle_starttag(self, tag, attrs):
         a = {k: (v or "") for k, v in attrs}
         if tag in ("script", "style"):
+            if tag == "script" and a.get("src"):   # 내용에 따라 붙는 버전은 비교하지 않는다(내용은 따로 비교)
+                a["src"] = re.sub(r"^script\.js\?v=\w+$", "script.js", a["src"])
             self._raw = (tag, tuple(sorted(a.items())), [])
             return
         if tag == "section":

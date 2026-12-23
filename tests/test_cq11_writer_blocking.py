@@ -43,7 +43,8 @@ def test_cq11_mismatch_blocks_save():
     assert len(repo.calls) == 0
 
 
-def test_cq11_consistent_saves():
+def test_cq11_consistent_saves(monkeypatch, tmp_path):
+    use_build(monkeypatch, tmp_path, "2026-12-31")
     res, repo = _run_writer("<p>일일 구직급여 66048원</p>")
     assert res["_content_parity_passed"] is True
     assert res["_saved"] is True

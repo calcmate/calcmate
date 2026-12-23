@@ -107,13 +107,35 @@ def test_versioned_script_reference(ref, ok):
     assert (f"<script>{js}</script>" in inline) is ok
 
 
+def _leftover(page, rows):
+    """실제로 적용한 경우(예: 13.14% 유지)를 페이지에서 찾아, 바뀌었어야 하는데 남아 있는 옛 문구의 위치를 돌려준다.
+    교체안의 "변경 없음"은 원문을 그대로 두라는 뜻이라 남아 있어도 된다."""
+    def after(row, case):
+        return row["이후"][case] if isinstance(row["이후"], dict) else row["이후"]
+    cases = {c for r in rows if isinstance(r["이후"], dict) for c in r["이후"]} or {None}
+    body = [r for r in rows if "article_content" in r["열"]]
+    applied = [c for c in cases if all(after(r, c) == "변경 없음" or _html.unescape(after(r, c)) in page for r in body)]
+    assert len(applied) == 1, f"적용한 경우를 하나로 정할 수 없음: {applied}"
+    return [r["위치"] for r in rows if after(r, applied[0]) != "변경 없음" and r["이전"] not in after(r, applied[0])
+            and _html.unescape(r["이전"]) in page]
+
+
+def test_leftover_check():
+    rows = [{"위치": "요율", "열": ["article_content"], "이전": "4.75%", "이후": "5.0%"},
+            {"위치": "예시", "열": ["article_content"], "이전": "14,170원", "이후": {"유지": "변경 없음", "인상": "14,990원"}},
+            {"위치": "안내", "열": ["article_content"], "이전": "인상 예정", "이후": {"유지": "공포 전", "인상": "올랐음"}}]
+    assert _leftover("5.0% 14,170원 공포 전", rows) == []
+    assert _leftover("5.0% 14,990원 올랐음", rows) == []
+    assert _leftover("5.0% 4.75% 14,170원 공포 전", rows) == ["요율"]
+    assert _leftover("5.0% 14,990원 14,170원 올랐음", rows) == ["예시"]
+    with pytest.raises(AssertionError):
+        _leftover("5.0% 14,170원 인상 예정", rows)          # 일부만 적용함
+
+
 @pytest.mark.skipif(deployed_in(2026), reason="AP-7.3 전환 재빌드 뒤에 검사한다")
 @pytest.mark.parametrize("slug", sorted(TRANSITION_SLUGS))
 def test_old_text_is_gone_after_transition(slug):
     page = _html.unescape((SITE / slug / "index.html").read_text(encoding="utf-8"))
     rows = json.loads((ROOT / "docs" / "calculator_factory" / "AP-7.2_2027_본문_교체안.json")
                       .read_text(encoding="utf-8"))["계산기"][slug]
-    for row in rows:
-        after = row["이후"].values() if isinstance(row["이후"], dict) else [row["이후"]]
-        if not any(row["이전"] in a for a in after):
-            assert _html.unescape(row["이전"]) not in page, row["위치"]
+    assert _leftover(page, rows) == []

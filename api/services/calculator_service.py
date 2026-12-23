@@ -888,13 +888,13 @@ def build_calculator(slug: str) -> dict:
     calc, _v3_reg, cfg = _get_calc_or_raise(slug)
     from modules import app_generator as AG
     from modules.review_center import validate_html_js_completeness, pre_build_qa
-    from modules.site_snapshot import write_site_snapshot, site_slug_dir
+    from modules.site_snapshot import write_site_snapshot, site_slug_dir, with_script_version
 
     # 최초 Build 여부는 어떤 생성·쓰기보다 먼저, 디렉터리 존재로만 판정한다(경로 생성 없음).
     snapshot_dir_absent = not site_slug_dir(cfg, calc).exists()
     prev_files = read_site_snapshot(cfg, calc)
     try:
-        files = AG.generate_calculator(calc, cfg)
+        files = with_script_version(AG.generate_calculator(calc, cfg), prev_files)
     except Exception as e:
         return {
             "ok": False, "slug": slug, "stage": "generate",
