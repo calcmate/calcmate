@@ -81,7 +81,7 @@ BMI_LINE = 'out["bmi"] = (pyRound(weight_kg / ((height_cm / 100) ** 2), 2));'
 
 # ── 1. positive control ────────────────────────────────────────────────────────────────────────
 @needs_node
-@pytest.mark.parametrize("slug,n_fields", [(BMI, 5), (RE, 5), (FI, 25), (SEV, 5), (LOAN, 15), (ALA, 5), (ALR, 10), (UB, 27), (WHA, 5), (YR, 5), (CH, 5),
+@pytest.mark.parametrize("slug,n_fields", [(BMI, 5), (RE, 38), (FI, 25), (SEV, 5), (LOAN, 15), (ALA, 5), (ALR, 10), (UB, 27), (WHA, 5), (YR, 5), (CH, 5),
     # 자동차: 기한 있는 사례를 뺀 5건×3칸(2026년), 2027년에는 14건×3칸이 적용 대상이다.
     (CAR, 15 if deployed_in(2026) else 42)])
 def test_positive_control_registered_gt_matches_deployed_js(slug, n_fields):
@@ -186,8 +186,8 @@ def test_gt_defect_injection_bmi_22_49_to_22_50_is_mismatch():
 @pytest.mark.parametrize("slug,old,new,bad_case", [
     (BMI, BMI_LINE, BMI_LINE.replace("** 2), 2)", "** 2), 1)"), None),       # 반올림 자릿수 결함 (여러 케이스 영향)
     (BMI, BMI_LINE, BMI_LINE.replace("** 2)", "** 3)"), None),                # 산식 결함 (전 케이스 영향)
-    (RE, "rate = 0.006; cap = 250000;", "rate = 0.007; cap = 250000;", 1),    # 매매 5천만 미만 요율 결함
-    (RE, "rate = 0.003; cap = null;", "rate = 0.004; cap = null;", 5),       # 임대차 1억~6억 요율 결함
+    (RE, "rate = 0.006; cap = 250000;", "rate = 0.007; cap = 250000;", (1, 16)),    # 매매 5천만 미만 요율 결함(한도액 미만인 정답 전부)
+    (RE, "rate = 0.003; cap = null;", "rate = 0.004; cap = null;", (5, 23, 24, 38)),       # 임대차 1억~6억 요율 결함(그 구간의 정답 전부)
 ])
 def test_js_formula_defect_is_mismatch(slug, old, new, bad_case):
     js = _mutate(_site_js(slug), old, new)
@@ -196,7 +196,7 @@ def test_js_formula_defect_is_mismatch(slug, old, new, bad_case):
     mism = [c for c in r["cases"] if c["status"] == EP.MISMATCH]
     assert mism and r["counts"]["undetermined"] == 0
     if bad_case is not None:
-        assert [c["case_id"] for c in mism] == [f"{slug}#{bad_case}"]
+        assert [c["case_id"] for c in mism] == [f"{slug}#{n}" for n in bad_case]
 
 
 # ── 4. UNDETERMINED — 절대 MATCH가 되지 않는다 ────────────────────────────────────────────────

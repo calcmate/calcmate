@@ -99,6 +99,13 @@ def _real_estate_rate(deal_type, amount):
     return Decimal("0.006")
 
 
+def _real_estate_cap(deal_type, amount):
+    """별표 1의 한도액. 한도액이 없는 구간은 None."""
+    if deal_type == 1:
+        return 250_000 if amount < 50_000_000 else 800_000 if amount < 200_000_000 else None
+    return 200_000 if amount < 50_000_000 else 300_000 if amount < 100_000_000 else None
+
+
 def verify_real_estate():
     out = []
     for tc in _load("real-estate-brokerage-fee"):
@@ -106,6 +113,8 @@ def verify_real_estate():
         amt = Decimal(str(tc["input"]["deal_amount"]))
         rate = _real_estate_rate(dt, int(amt))
         got = (amt * rate).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+        cap = _real_estate_cap(dt, int(amt))
+        got = got if cap is None else min(got, Decimal(cap))
         exp = Decimal(str(tc["expected"]["brokerage_fee"]))
         out.append((tc, got, exp, got == exp))
     return out
