@@ -43,6 +43,8 @@ def command(kind, scope, files, extra=()):
     chosen = select(kind, scope, files)
     skip = [e["test"] for e in scope["needs_external"] if e["test"].split("::")[0].split("/")[-1] in chosen]
     return [sys.executable, "-m", "pytest", "-q", "--tb=short", "-rs", "-p", "no:cacheprovider",
+            # 한 파일을 읽지 못해도 나머지를 끝까지 돌린다. 읽기 오류는 그대로 실패로 남는다.
+            "--continue-on-collection-errors",
             *(a for t in skip for a in ("--deselect", t)), *extra, *(f"tests/{f}" for f in chosen)]
 
 

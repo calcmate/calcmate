@@ -33,4 +33,58 @@ required:
   # CI 자체
   - test_ci_*.py
 
-needs_external: []
+needs_external:
+  # 운영 WordPress 접속 정보(config/secrets.yaml)
+  - test: tests/test_fastapi_blog_scheduler.py::test_get_blog_history_endpoint
+    reason: 운영 WordPress 접속 정보가 있어야 한다. CI에는 비밀 값을 넣지 않는다
+  - test: tests/test_fastapi_blog_scheduler.py::test_get_blog_today_endpoint
+    reason: 운영 WordPress 접속 정보가 있어야 한다. CI에는 비밀 값을 넣지 않는다
+  - test: tests/test_fastapi_oneoff_reservation_api.py::test_create_oneoff_reservation_delegates_to_add_oneoff_reservation
+    reason: 운영 WordPress 접속 정보가 있어야 한다. CI에는 비밀 값을 넣지 않는다
+  - test: tests/test_fastapi_oneoff_reservation_api.py::test_create_oneoff_reservation_duplicate_does_not_transition_topic
+    reason: 운영 WordPress 접속 정보가 있어야 한다. CI에는 비밀 값을 넣지 않는다
+  - test: tests/test_fastapi_oneoff_reservation_api.py::test_create_oneoff_reservation_keeps_topic_approved_when_add_fails
+    reason: 운영 WordPress 접속 정보가 있어야 한다. CI에는 비밀 값을 넣지 않는다
+  - test: tests/test_fastapi_oneoff_reservation_api.py::test_create_oneoff_reservation_lock_conflict
+    reason: 운영 WordPress 접속 정보가 있어야 한다. CI에는 비밀 값을 넣지 않는다
+  - test: tests/test_fastapi_oneoff_reservation_api.py::test_create_oneoff_reservation_rejects_naive_datetime
+    reason: 운영 WordPress 접속 정보가 있어야 한다. CI에는 비밀 값을 넣지 않는다
+  - test: tests/test_fastapi_oneoff_reservation_api.py::test_create_oneoff_reservation_rejects_nonexistent_topic
+    reason: 운영 WordPress 접속 정보가 있어야 한다. CI에는 비밀 값을 넣지 않는다
+  - test: tests/test_fastapi_oneoff_reservation_api.py::test_create_oneoff_reservation_rejects_publish_failed_topic
+    reason: 운영 WordPress 접속 정보가 있어야 한다. CI에는 비밀 값을 넣지 않는다
+  - test: tests/test_fastapi_oneoff_reservation_api.py::test_create_oneoff_reservation_rejects_published_topic
+    reason: 운영 WordPress 접속 정보가 있어야 한다. CI에는 비밀 값을 넣지 않는다
+  - test: tests/test_fastapi_oneoff_reservation_api.py::test_create_oneoff_reservation_rejects_scheduled_topic
+    reason: 운영 WordPress 접속 정보가 있어야 한다. CI에는 비밀 값을 넣지 않는다
+  - test: tests/test_fastapi_oneoff_reservation_api.py::test_create_oneoff_reservation_returns_duplicate_without_new_entry
+    reason: 운영 WordPress 접속 정보가 있어야 한다. CI에는 비밀 값을 넣지 않는다
+  - test: tests/test_fastapi_oneoff_reservation_api.py::test_create_oneoff_reservation_transition_failure_leaves_reservation_pending_and_topic_approved
+    reason: 운영 WordPress 접속 정보가 있어야 한다. CI에는 비밀 값을 넣지 않는다
+  - test: tests/test_fastapi_oneoff_reservation_api.py::test_create_oneoff_reservation_without_topic_id
+    reason: 운영 WordPress 접속 정보가 있어야 한다. CI에는 비밀 값을 넣지 않는다
+  - test: tests/test_fastapi_publish_write.py::test_admin_edit_success_updates_repo_only_after_publisher_success
+    reason: 운영 WordPress 접속 정보가 있어야 한다. CI에는 비밀 값을 넣지 않는다
+  - test: tests/test_fastapi_publish_write.py::test_admin_restore_success_updates_repo
+    reason: 운영 WordPress 접속 정보가 있어야 한다. CI에는 비밀 값을 넣지 않는다
+  - test: tests/test_fastapi_publish_write.py::test_admin_trash_success_calls_get_post_then_delete_then_repo
+    reason: 운영 WordPress 접속 정보가 있어야 한다. CI에는 비밀 값을 넣지 않는다
+  - test: tests/test_fastapi_publish_write.py::test_audit_event_recorded_on_every_admin_attempt_success_or_failure
+    reason: 운영 WordPress 접속 정보가 있어야 한다. CI에는 비밀 값을 넣지 않는다
+  - test: tests/test_fastapi_publish_write.py::test_publisher_failure_leaves_repo_completely_untouched
+    reason: 운영 WordPress 접속 정보가 있어야 한다. CI에는 비밀 값을 넣지 않는다
+  - test: tests/test_step18s_integration_readiness.py::test_audit_recorded_for_mock_trash_success_without_credentials
+    reason: 운영 WordPress 접속 정보가 있어야 한다. CI에는 비밀 값을 넣지 않는다
+  - test: tests/test_step18s_integration_readiness.py::test_restore_flow_publisher_before_repository_write
+    reason: 운영 WordPress 접속 정보가 있어야 한다. CI에는 비밀 값을 넣지 않는다
+  - test: tests/test_step18s_integration_readiness.py::test_trash_flow_publisher_before_repository_write
+    reason: 운영 WordPress 접속 정보가 있어야 한다. CI에는 비밀 값을 넣지 않는다
+  # 운영 DB의 본문
+  - test: tests/test_golden10_protection.py::TestAutoGenerateProtection::test_protect_existing_with_content
+    reason: 운영 DB에 저장된 계산기 본문이 있어야 한다. CI의 시험용 DB에는 본문이 없다
+  - test: tests/test_golden10_protection.py::TestAutoGenerateProtection::test_golden10_auto_protection
+    reason: 운영 DB에 저장된 계산기 본문이 있어야 한다. CI의 시험용 DB에는 본문이 없다
+  - test: tests/test_golden10_protection.py::TestAutoGenerateProtection::test_non_protected_can_overwrite
+    reason: 운영 DB에 저장된 계산기 본문이 있어야 한다. CI의 시험용 DB에는 본문이 없다
+  - test: tests/test_golden10_protection.py::TestGolden10HashInvariance::test_all_golden10_hash_unchanged
+    reason: 운영 DB에 저장된 계산기 본문이 있어야 한다. CI의 시험용 DB에는 본문이 없다
