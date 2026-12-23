@@ -217,8 +217,11 @@ jobs:
       env:
         PYTHONPATH: .
       run: |
+        # config.yaml의 _root는 운영 PC 경로다. 이 실행에서만 checkout 위치로 바꾼다.
+        sed -i "s|^_root:.*|_root: $GITHUB_WORKSPACE|" config/config.yaml
         python scripts/init_ci_db.py
         python scripts/seed_ci_dryrun.py
+        test -f data/blog_auto.db
     - name: Run required tests (tests/ci_scope.yaml)
       env:
         PYTHONPATH: .
@@ -255,8 +258,11 @@ jobs:
       env:
         PYTHONPATH: .
       run: |
+        # config.yaml의 _root는 운영 PC 경로다. 이 실행에서만 checkout 위치로 바꾼다.
+        sed -i "s|^_root:.*|_root: $GITHUB_WORKSPACE|" config/config.yaml
         python scripts/init_ci_db.py
         python scripts/seed_ci_dryrun.py
+        test -f data/blog_auto.db
     - name: Run every test that needs no private settings
       env:
         PYTHONPATH: .
