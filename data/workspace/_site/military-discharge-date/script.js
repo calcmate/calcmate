@@ -61,8 +61,9 @@ function calculate(){
   var s = document.getElementById('enlistment_date').value;
   var b = document.getElementById('branch').value;
   if (!s) { alert('입영일을 선택해 주세요.'); return; }
-  var today = new Date(); today.setUTCHours(0,0,0,0);
-  var res = window.computeResult({ enlistment_date: s, branch: b, reference_date: today.toISOString().slice(0,10) });
+  // 한국 날짜(UTC+9). UTC 날짜를 쓰면 0시~9시에 어제로 잡힌다.
+  var today = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0,10);
+  var res = window.computeResult({ enlistment_date: s, branch: b, reference_date: today });
   if (!res || res._error) { alert('입력값을 확인해 주세요.'); return; }
   function fmt(d){ return d.getUTCFullYear()+'년 '+(d.getUTCMonth()+1)+'월 '+d.getUTCDate()+'일'; }
   var dc = new Date(res.discharge_date + 'T00:00:00Z');
