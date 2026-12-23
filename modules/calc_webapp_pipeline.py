@@ -83,7 +83,7 @@ def run_calc_webapp_once(cfg: dict, max_count: int = 1) -> dict:
         from repositories.calculator_repository import CalculatorRepository
         from modules import app_generator as AG
         from modules.review_center import pre_build_qa
-        from modules.site_snapshot import write_site_snapshot, read_site_snapshot
+        from modules.site_snapshot import write_site_snapshot, read_site_snapshot, with_script_version
 
         repo = CalculatorRepository(get_calculator_storage_adapter(cfg))
         calc = repo.get_by_id(calc_id)
@@ -93,6 +93,7 @@ def run_calc_webapp_once(cfg: dict, max_count: int = 1) -> dict:
 
         prev_files = read_site_snapshot(cfg, calc)
         files = AG.generate_calculator(calc, cfg)  # Tier2-B 라우팅은 내부에서 자동 처리(Phase D)
+        files = with_script_version(files, prev_files)
         # M4-c: QA 를 먼저 하고, 모든 단계가 명시적 PASS 일 때만 스냅샷을 쓴다
         # (실패 산출물이 기존 성공 스냅샷을 덮어쓰지 않도록). SKIPPED 는 PASS 가 아니다.
         qa_results = pre_build_qa(calc, cfg, prev_files=prev_files, files=files)  # M4-c A: 기록할 G1 을 그대로 QA

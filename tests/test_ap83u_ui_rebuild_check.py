@@ -11,12 +11,14 @@ from pathlib import Path
 
 import pytest
 
+from deployed_snapshot import deployed_in
 from modules.ui_rebuild_check import FILES, PROTECTED_FUNCTIONS, compare, signature
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "data" / "workspace" / "_site"
 SLUGS = sorted(d.name for d in SITE.iterdir() if (d / "script.js").is_file())
 FOUR = "four-insurances"
+NP_RATE = "* 47500 /" if deployed_in(2026) else "* 50000 /"   # 배포본의 국민연금 요율
 
 
 def _load(name):
@@ -96,7 +98,7 @@ def test_shared_behavior_change_passes_with_review():
 # ── 일부러 넣은 오류는 차단 ───────────────────────────────────────────
 
 ENGINE_ERRORS = {
-    "식 안의 요율": ("* 47500 /", "* 45000 /"),
+    "식 안의 요율": (NP_RATE, "* 45000 /"),
     "이름 있는 상한": ("NP_MAX = 6590000", "NP_MAX = 6370000"),
     "내림을 올림으로": ("Math.floor", "Math.ceil"),
 }
@@ -240,9 +242,9 @@ def test_rebuild_writes_ui_change_without_db_update(tmp_path):
 
 
 def test_rebuild_keeps_previous_page_when_calculation_changes(tmp_path):
-    r = _rebuild(tmp_path, edit_engine(page(), "* 47500 /", "* 45000 /"))
+    r = _rebuild(tmp_path, edit_engine(page(), NP_RATE, "* 45000 /"))
     assert r["gate_blocked"][0]["reason"] == "계산 코드"
-    assert "* 47500 /" in (tmp_path / FOUR / "script.js").read_text(encoding="utf-8")
+    assert NP_RATE in (tmp_path / FOUR / "script.js").read_text(encoding="utf-8")
 
 
 def test_rebuild_blocks_without_previous_page(tmp_path):
@@ -275,7 +277,7 @@ def test_compare_command(tmp_path, capsys):
     (d / "style.css").write_text(page()["style.css"] + "\n.x{}", encoding="utf-8")
     assert cmd.main(["--base", "HEAD"], root=tmp_path) == 0
     assert "화면만 바뀜" in capsys.readouterr().out
-    (d / "script.js").write_text(edit_engine(page(), "* 47500 /", "* 45000 /")["script.js"], encoding="utf-8")
+    (d / "script.js").write_text(edit_engine(page(), NP_RATE, "* 45000 /")["script.js"], encoding="utf-8")
     assert cmd.main(["--base", "HEAD"], root=tmp_path) == 1
     assert "계산 코드" in capsys.readouterr().out
     assert cmd.main(["--base", "no-such-ref"], root=tmp_path) == 2

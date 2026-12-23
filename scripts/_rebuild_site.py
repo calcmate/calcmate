@@ -64,7 +64,8 @@ def main(cfg=None, repo=None, site_dir=None, ag=None, sg=None, gate=None, ui_onl
     계산·숫자·글이 달라진 계산기는 쓰지 않는다. 공통 페이지는 만들지 않고 DB도 고치지 않는다.
     Tier2-B(군인 전역일)는 만드는 과정에서 DB 템플릿을 갱신하므로 제외한다."""
     from pathlib import Path
-    from modules.site_snapshot import PRODUCTION_SITE_DIR, assert_site_write_allowed, SiteWriteFrozenError
+    from modules.site_snapshot import (PRODUCTION_SITE_DIR, assert_site_write_allowed, SiteWriteFrozenError,
+                                       with_script_version)
 
     # 배포 동결(DEPLOY-FREEZE B2): 서비스 계층(rebuild_site)을 거치지 않는 직접 실행도
     # 운영 _site 대상이면 DB 조회·디렉터리 생성 전에 차단한다.
@@ -199,7 +200,10 @@ def main(cfg=None, repo=None, site_dir=None, ag=None, sg=None, gate=None, ui_onl
                         raise ValueError(
                             f"{slug}: index.html이 script.js를 참조하지 않습니다"
                         )
-                if not _gate_ok(c, {"index.html": html, "style.css": "", "script.js": _js}, slug_dir):
+                _files = with_script_version({"index.html": html, "style.css": "", "script.js": _js},
+                                             _read_prev_snapshot(slug_dir))
+                html = _files["index.html"]
+                if not _gate_ok(c, _files, slug_dir):
                     continue
                 slug_dir.mkdir(parents=True, exist_ok=True)
                 # Windows write_text의 CRLF 변환을 막고 UTF-8 바이트를 그대로 쓴다.
@@ -213,8 +217,8 @@ def main(cfg=None, repo=None, site_dir=None, ag=None, sg=None, gate=None, ui_onl
                 errors.append(f"{slug}: {e}")
             continue
         try:
-            files = ag.generate_calculator(c, cfg)
             slug_dir = site_dir / slug
+            files = with_script_version(ag.generate_calculator(c, cfg), _read_prev_snapshot(slug_dir))
             if not _gate_ok(c, files, slug_dir):
                 continue
             slug_dir.mkdir(parents=True, exist_ok=True)

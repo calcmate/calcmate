@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import pytest
 
 import modules.app_generator as ag
+from deployed_snapshot import use_build
 from modules.registry_loader import load_registry
 
 SLUG = "unemployment-benefit"
@@ -134,7 +135,8 @@ def _eb_registry(monkeypatch, ba):
     return EB
 
 
-def test_example_builder_valid_uses_registry_values(monkeypatch):
+def test_example_builder_valid_uses_registry_values(monkeypatch, tmp_path):
+    use_build(monkeypatch, tmp_path, "2026-12-31")
     EB = _eb_registry(monkeypatch, {"daily_max": 68100, "min_wage_hourly": 10320})
     ctx = EB.build_example_context({"slug": SLUG})
     dailies = [e["result"]["daily_benefit"] for e in ctx["verified_examples"]]
