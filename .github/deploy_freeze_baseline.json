@@ -22,7 +22,7 @@
   "loan-repayment-calculator/script.js": "d38262dff63dfea43d39587a37162cbade1d3a3f",
   "loan-repayment-calculator/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
   "military-discharge-date/index.html": "2e11c4e9ccef3daca8b7d7ebad0fb976360df75c",
-  "military-discharge-date/script.js": "9c1182b2229efabaa42423ed687f9a46dce68871",
+  "military-discharge-date/script.js": "361cdb915411bf4cabeb1b08a73c048b3f5e225b",
   "real-estate-brokerage-fee/index.html": "b5c26456c30718ca13d001db7bc62be4d9da8f86",
   "real-estate-brokerage-fee/script.js": "af8e23f694e03a8d8f37f0f157cf96696e31bd61",
   "real-estate-brokerage-fee/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
@@ -36,15 +36,15 @@
   "weekly-holiday-allowance/script.js": "e80c0906ed2481294e8beb385ad56e909a5a35a9",
   "weekly-holiday-allowance/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
   "연말정산_환급액_계산기/index.html": "b6d47571fb7a13eef2250dc2e23597d73f61f150",
-  "연말정산_환급액_계산기/script.js": "ac2533e726a595b6643628cee0a140c0507afc97",
+  "연말정산_환급액_계산기/script.js": "2dcf26a4a1757da2403a5e4f1a9191d98cafc368",
   "연말정산_환급액_계산기/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
   "육아휴직_급여_계산기/index.html": "e2719bdcd891bd234d5e3238d2f3ef1e9272eed3",
-  "육아휴직_급여_계산기/script.js": "d4225ddbf297962c27238eb8c074d37dfd59e6e1",
+  "육아휴직_급여_계산기/script.js": "9ed05a085f43ab30e38bf34298dda7c2e322824e",
   "육아휴직_급여_계산기/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
   "자동차_취등록세_계산기/index.html": "ee0fb57eb69c27e691c209564dc90363e1d134b2",
   "자동차_취등록세_계산기/script.js": "130d6d9db539cfc2e1fb0fe774bfe823a684de29",
   "자동차_취등록세_계산기/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a"
  },
- "commit": "fc777d22a1652afa0094d1668253347e5224aa29",
+ "commit": "66f4983033a248e5f0eaa5d9f46c9dfceae07a52",
  "schema": 1
 }
