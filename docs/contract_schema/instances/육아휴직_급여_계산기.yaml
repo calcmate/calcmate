@@ -16,9 +16,154 @@ test_cases:
     expected: { monthly_allowance: 2000000 }
   - input: { monthly_wage: 3500000, insured_days: 365, use_6plus6: 1, leave_month: 6, child_age_months: 3, both_parents_used: 1 }
     expected: { monthly_allowance: 3500000 }
+  # CQ-19 (2026-12-23): 계산기 코드를 보지 않은 별도 에이전트가 법령만 보고 계산한 72건
+  - input: { monthly_wage: 600000, insured_days: 365, use_6plus6: 0, leave_month: 1, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 700000 }
+  - input: { monthly_wage: 700000, insured_days: 365, use_6plus6: 0, leave_month: 1, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 700000 }
+  - input: { monthly_wage: 1900000, insured_days: 365, use_6plus6: 0, leave_month: 1, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 1900000 }
+  - input: { monthly_wage: 2100000, insured_days: 365, use_6plus6: 0, leave_month: 1, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 2100000 }
+  - input: { monthly_wage: 3000000, insured_days: 365, use_6plus6: 0, leave_month: 1, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 2500000 }
+  - input: { monthly_wage: 600000, insured_days: 365, use_6plus6: 0, leave_month: 3, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 700000 }
+  - input: { monthly_wage: 700000, insured_days: 365, use_6plus6: 0, leave_month: 3, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 700000 }
+  - input: { monthly_wage: 1900000, insured_days: 365, use_6plus6: 0, leave_month: 3, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 1900000 }
+  - input: { monthly_wage: 2100000, insured_days: 365, use_6plus6: 0, leave_month: 3, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 2100000 }
+  - input: { monthly_wage: 3000000, insured_days: 365, use_6plus6: 0, leave_month: 3, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 2500000 }
+  - input: { monthly_wage: 600000, insured_days: 365, use_6plus6: 0, leave_month: 4, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 700000 }
+  - input: { monthly_wage: 700000, insured_days: 365, use_6plus6: 0, leave_month: 4, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 700000 }
+  - input: { monthly_wage: 1900000, insured_days: 365, use_6plus6: 0, leave_month: 4, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 1900000 }
+  - input: { monthly_wage: 2100000, insured_days: 365, use_6plus6: 0, leave_month: 4, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 2000000 }
+  - input: { monthly_wage: 3000000, insured_days: 365, use_6plus6: 0, leave_month: 4, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 2000000 }
+  - input: { monthly_wage: 600000, insured_days: 365, use_6plus6: 0, leave_month: 6, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 700000 }
+  - input: { monthly_wage: 700000, insured_days: 365, use_6plus6: 0, leave_month: 6, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 700000 }
+  - input: { monthly_wage: 1900000, insured_days: 365, use_6plus6: 0, leave_month: 6, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 1900000 }
+  - input: { monthly_wage: 2100000, insured_days: 365, use_6plus6: 0, leave_month: 6, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 2000000 }
+  - input: { monthly_wage: 3000000, insured_days: 365, use_6plus6: 0, leave_month: 6, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 2000000 }
+  - input: { monthly_wage: 600000, insured_days: 365, use_6plus6: 0, leave_month: 7, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 700000 }
+  - input: { monthly_wage: 700000, insured_days: 365, use_6plus6: 0, leave_month: 7, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 700000 }
+  - input: { monthly_wage: 1900000, insured_days: 365, use_6plus6: 0, leave_month: 7, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 1520000 }
+  - input: { monthly_wage: 2100000, insured_days: 365, use_6plus6: 0, leave_month: 7, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 1600000 }
+  - input: { monthly_wage: 3000000, insured_days: 365, use_6plus6: 0, leave_month: 7, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 1600000 }
+  - input: { monthly_wage: 600000, insured_days: 365, use_6plus6: 0, leave_month: 12, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 700000 }
+  - input: { monthly_wage: 700000, insured_days: 365, use_6plus6: 0, leave_month: 12, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 700000 }
+  - input: { monthly_wage: 1900000, insured_days: 365, use_6plus6: 0, leave_month: 12, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 1520000 }
+  - input: { monthly_wage: 2100000, insured_days: 365, use_6plus6: 0, leave_month: 12, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 1600000 }
+  - input: { monthly_wage: 3000000, insured_days: 365, use_6plus6: 0, leave_month: 12, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 1600000 }
+  - input: { monthly_wage: 870000, insured_days: 365, use_6plus6: 0, leave_month: 7, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 700000 }
+  - input: { monthly_wage: 880000, insured_days: 365, use_6plus6: 0, leave_month: 7, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 704000 }
+  - input: { monthly_wage: 1990000, insured_days: 365, use_6plus6: 0, leave_month: 7, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 1592000 }
+  - input: { monthly_wage: 2010000, insured_days: 365, use_6plus6: 0, leave_month: 7, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 1600000 }
+  - input: { monthly_wage: 2490000, insured_days: 365, use_6plus6: 0, leave_month: 1, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 2490000 }
+  - input: { monthly_wage: 2510000, insured_days: 365, use_6plus6: 0, leave_month: 1, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 2500000 }
+  - input: { monthly_wage: 600000, insured_days: 365, use_6plus6: 1, leave_month: 1, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 700000 }
+  - input: { monthly_wage: 2400000, insured_days: 365, use_6plus6: 1, leave_month: 1, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 2400000 }
+  - input: { monthly_wage: 2600000, insured_days: 365, use_6plus6: 1, leave_month: 1, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 2500000 }
+  - input: { monthly_wage: 5000000, insured_days: 365, use_6plus6: 1, leave_month: 1, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 2500000 }
+  - input: { monthly_wage: 600000, insured_days: 365, use_6plus6: 1, leave_month: 2, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 700000 }
+  - input: { monthly_wage: 2400000, insured_days: 365, use_6plus6: 1, leave_month: 2, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 2400000 }
+  - input: { monthly_wage: 2600000, insured_days: 365, use_6plus6: 1, leave_month: 2, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 2500000 }
+  - input: { monthly_wage: 5000000, insured_days: 365, use_6plus6: 1, leave_month: 2, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 2500000 }
+  - input: { monthly_wage: 600000, insured_days: 365, use_6plus6: 1, leave_month: 3, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 700000 }
+  - input: { monthly_wage: 2400000, insured_days: 365, use_6plus6: 1, leave_month: 3, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 2400000 }
+  - input: { monthly_wage: 2600000, insured_days: 365, use_6plus6: 1, leave_month: 3, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 2600000 }
+  - input: { monthly_wage: 5000000, insured_days: 365, use_6plus6: 1, leave_month: 3, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 3000000 }
+  - input: { monthly_wage: 600000, insured_days: 365, use_6plus6: 1, leave_month: 4, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 700000 }
+  - input: { monthly_wage: 2400000, insured_days: 365, use_6plus6: 1, leave_month: 4, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 2400000 }
+  - input: { monthly_wage: 2600000, insured_days: 365, use_6plus6: 1, leave_month: 4, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 2600000 }
+  - input: { monthly_wage: 5000000, insured_days: 365, use_6plus6: 1, leave_month: 4, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 3500000 }
+  - input: { monthly_wage: 600000, insured_days: 365, use_6plus6: 1, leave_month: 5, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 700000 }
+  - input: { monthly_wage: 2400000, insured_days: 365, use_6plus6: 1, leave_month: 5, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 2400000 }
+  - input: { monthly_wage: 2600000, insured_days: 365, use_6plus6: 1, leave_month: 5, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 2600000 }
+  - input: { monthly_wage: 5000000, insured_days: 365, use_6plus6: 1, leave_month: 5, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 4000000 }
+  - input: { monthly_wage: 600000, insured_days: 365, use_6plus6: 1, leave_month: 6, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 700000 }
+  - input: { monthly_wage: 2400000, insured_days: 365, use_6plus6: 1, leave_month: 6, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 2400000 }
+  - input: { monthly_wage: 2600000, insured_days: 365, use_6plus6: 1, leave_month: 6, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 2600000 }
+  - input: { monthly_wage: 5000000, insured_days: 365, use_6plus6: 1, leave_month: 6, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 4500000 }
+  - input: { monthly_wage: 2990000, insured_days: 365, use_6plus6: 1, leave_month: 3, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 2990000 }
+  - input: { monthly_wage: 3010000, insured_days: 365, use_6plus6: 1, leave_month: 3, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 3000000 }
+  - input: { monthly_wage: 3490000, insured_days: 365, use_6plus6: 1, leave_month: 4, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 3490000 }
+  - input: { monthly_wage: 3510000, insured_days: 365, use_6plus6: 1, leave_month: 4, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 3500000 }
+  - input: { monthly_wage: 3990000, insured_days: 365, use_6plus6: 1, leave_month: 5, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 3990000 }
+  - input: { monthly_wage: 4010000, insured_days: 365, use_6plus6: 1, leave_month: 5, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 4000000 }
+  - input: { monthly_wage: 4490000, insured_days: 365, use_6plus6: 1, leave_month: 6, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 4490000 }
+  - input: { monthly_wage: 4510000, insured_days: 365, use_6plus6: 1, leave_month: 6, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 4500000 }
+  - input: { monthly_wage: 3000000, insured_days: 365, use_6plus6: 1, leave_month: 7, child_age_months: 10, both_parents_used: 1 }
+    expected: { monthly_allowance: 1600000 }
+  - input: { monthly_wage: 2000000, insured_days: 179, use_6plus6: 0, leave_month: 1, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 0 }
+  - input: { monthly_wage: 2000000, insured_days: 180, use_6plus6: 0, leave_month: 1, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 2000000 }
+  - input: { monthly_wage: 2000000, insured_days: 181, use_6plus6: 0, leave_month: 1, child_age_months: 10, both_parents_used: 0 }
+    expected: { monthly_allowance: 2000000 }
 
 tolerance: 0.0
 tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
 gt_independence: VERIFIED
-expected_case_count: 5
-gt_source: "docs/contract_schema/instances/육아휴직_급여_계산기.yaml test_cases 5건 — 재산출(Python; 고용보험법 시행령 제95조·제95조의3)"
+expected_case_count: 77
+gt_source: "docs/contract_schema/instances/육아휴직_급여_계산기.yaml test_cases 77건 — 5건 재산출(Python) + 72건 독립 계산(고용보험법 제70조, 같은 법 시행령 제95조·제95조의3, 2026-12-23 조회)"
