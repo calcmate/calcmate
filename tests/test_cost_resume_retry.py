@@ -34,10 +34,13 @@ def _isolated_tokens(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def _reset_inflight_state():
+def _reset_inflight_state(monkeypatch):
     """cost_service의 in-memory 중복 방지 lock/set을 테스트 간 격리한다."""
     from api.services import cost_service
     cost_service._retry_in_flight.clear()
+    # 재발행 경로는 운영 WordPress 설정을 요구한다. 발행 자체를 대역으로 바꾸는 테스트이므로
+    # 설정도 대역을 써서, 비밀 설정이 없는 환경에서도 실제 분기를 검증한다.
+    monkeypatch.setattr(cost_service, "load_config", lambda *a, **k: {})
     yield
     cost_service._retry_in_flight.clear()
 

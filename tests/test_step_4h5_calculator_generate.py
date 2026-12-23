@@ -141,6 +141,11 @@ def _mock_save_success(monkeypatch):
 
     monkeypatch.setattr("modules.app_factory.save_app", _fake_save)
 
+    # 저장 뒤 자동 Build는 이 파일의 검증 대상이 아니다. 실제 Build는 DB 설정을 읽으므로
+    # (설정이 없으면 fail-closed) 대역을 쓴다. Build 실패는 Job 결과의 build에만 기록된다.
+    monkeypatch.setattr("api.services.calculator_service.build_calculator", lambda slug: {
+        "ok": False, "stage": "build", "message": "Build 생략(mock)", "snapshot_dir": None})
+
 
 def _mock_save_failure(monkeypatch, message="중복 계산기명: 이미 등록됨"):
     def _fake_save(cfg, app, site_id="", slug=None):

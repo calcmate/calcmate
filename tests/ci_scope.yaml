@@ -1,0 +1,36 @@
+# AP-6.6: CI 테스트 범위. scripts/run_ci_tests.py가 읽는다.
+#
+# required         모든 PR에서 돌고, 실패하면 병합할 수 없다(CI Summary의 필수 작업).
+#                  파일 이름 규칙이므로 새 테스트도 이름이 맞으면 자동으로 들어간다.
+# needs_external   비밀 설정이나 이 PC에만 있는 자료가 필요해 CI에서 돌 수 없는 테스트. 이유를 반드시 적는다.
+#                  고칠 수 있는 테스트를 통과시키려고 여기에 넣지 않는다.
+# 나머지           매주 정기 실행에서 required와 함께 전부 돈다.
+
+required:
+  # 계산과 정답
+  - test_*_compute.py
+  - test_*_cq17.py
+  - test_*_ground_truth*.py
+  - test_*parity*.py
+  - test_example_builder.py
+  # 작업 ID가 붙은 검사 (전환, 배포 차단, 본문, 법령 감시 등)
+  - test_ap[0-9]*.py
+  - test_cq[0-9]*.py
+  # 본문과 기준 자료
+  - test_content_gate_*.py
+  - test_content_integrity_*.py
+  - test_law_ssot_*.py
+  - test_registry_*.py
+  # 빌드, 승인, 배포
+  - test_*build*.py
+  - test_*approval*.py
+  - test_*freeze*.py
+  - test_p0_*.py
+  - test_calc_webapp_no_auto_deploy.py
+  - test_fastapi_calculator_promote_write.py
+  - test_golden10_protection.py
+  - test_step_4h5_calculator_generate.py
+  # CI 자체
+  - test_ci_*.py
+
+needs_external: []

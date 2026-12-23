@@ -111,6 +111,10 @@ def _patch_common(monkeypatch, *, v3_entry=None, needs_human_legal=False,
     # CQ-09 Build 스냅샷 선행조건 — 이 파일은 사람 검수 승인 게이트를 검증한다.
     monkeypatch.setattr("modules.app_factory._has_successful_build", lambda slug: True)
     monkeypatch.setattr("modules.site_snapshot.write_site_snapshot", fs.write)
+    # AP-2.5 엔진 비교 선행조건 — 가짜 계산기에는 정답이 없어 승인 검사보다 먼저 막힌다.
+    # 이 차단 자체는 tests/test_ap25_undetermined_block.py가 검증한다.
+    monkeypatch.setattr("modules.engine_parity.run_engine_parity_advisory",
+                        lambda slug, js_text: {"slug": slug, "status": "MATCH", "blocking": False})
     monkeypatch.setattr(
         "modules.registry_loader.load_registry",
         lambda force=True: ({FAKE_CALC["slug"]: {"needs_human_legal": True}} if needs_human_legal else {}),
