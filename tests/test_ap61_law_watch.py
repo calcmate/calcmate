@@ -31,7 +31,7 @@ class Env:
     def __init__(self, root):
         self.cfg = {"_root": str(root)}
         self.pages = {"1": page(T1["name"], OLD1), "2": page(T2["name"], OLD2)}
-        self.sent, self.ok = [], True
+        self.sent, self.ok, self.rechecked = [], True, []
 
     def fetch(self, t):
         p = self.pages[t["id"]]
@@ -44,7 +44,12 @@ class Env:
         return self.ok
 
     def run(self):
-        return LW.run_once(self.cfg, fetch=self.fetch, notify=self.notify, watchlist=WL)
+        return LW.run_once(self.cfg, fetch=self.fetch, notify=self.notify, watchlist=WL, recheck=self.recheck)
+
+    def recheck(self, cfg, items, now):
+        """재검증은 test_ap62_impact_recheck.py에서 확인한다."""
+        self.rechecked.append(items)
+        return []
 
 
 @pytest.fixture
