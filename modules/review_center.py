@@ -1320,9 +1320,13 @@ def pre_build_qa(calc: dict, cfg: dict, prev_files: dict = None, files: dict = N
                    if _old_c.get(k) != _new_c.get(k)}
         if _changed:
             _d8 = "; ".join(f"{k}: {o} → {n}" for k, (o, n) in sorted(_changed.items()))
+            # AP-7.3: 사람이 승인한 변경(docs/approved_rate_changes.yaml)과 모두 정확히 같을 때만 통과한다.
+            from modules.rate_change_approvals import approved_basis
+            _basis8 = approved_basis(_slug, _changed)
             results.append({"step": 8, "label": "요율/기준값 변경 감지",
-                            "passed": False, "skipped": False,
-                            "detail": f"이전 스냅샷 대비 상수 변경 감지(의도한 변경인지 확인 필요) — {_d8}"})
+                            "passed": _basis8 is not None, "skipped": False,
+                            "detail": (f"승인된 요율 변경 — {_d8} (근거: {_basis8})" if _basis8 is not None else
+                                       f"이전 스냅샷 대비 상수 변경 감지(의도한 변경인지 확인 필요) — {_d8}")})
         else:
             results.append({"step": 8, "label": "요율/기준값 변경 감지",
                             "passed": True, "skipped": False,
