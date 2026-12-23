@@ -59,11 +59,110 @@ test_cases:
     total_days: 639
     remaining_days: 456
     progress_pct: 28
+# CQ-19 (2026-12-23): 계산기 코드를 보지 않은 별도 에이전트가 공식 자료만 보고 계산한 49건
+- input: { enlistment_date: '2025-01-01', branch: 'army', reference_date: '2025-01-01' }
+  expected: { discharge_date: '2026-06-30', total_days: 546, remaining_days: 545, progress_pct: 0 }
+- input: { enlistment_date: '2025-03-01', branch: 'army', reference_date: '2025-03-02' }
+  expected: { discharge_date: '2026-08-31', total_days: 549, remaining_days: 547, progress_pct: 0 }
+- input: { enlistment_date: '2024-08-28', branch: 'army', reference_date: '2025-08-28' }
+  expected: { discharge_date: '2026-02-27', total_days: 549, remaining_days: 183, progress_pct: 66 }
+- input: { enlistment_date: '2024-08-29', branch: 'army', reference_date: '2025-08-29' }
+  expected: { discharge_date: '2026-02-28', total_days: 549, remaining_days: 183, progress_pct: 66 }
+- input: { enlistment_date: '2024-08-30', branch: 'army' }
+  expected: { discharge_date: '2026-02-28', total_days: 548 }
+- input: { enlistment_date: '2024-08-31', branch: 'army', reference_date: '2026-02-28' }
+  expected: { discharge_date: '2026-02-28', total_days: 547, remaining_days: 0, progress_pct: 100 }
+- input: { enlistment_date: '2022-08-29', branch: 'army', reference_date: '2024-02-28' }
+  expected: { discharge_date: '2024-02-28', total_days: 549, remaining_days: 0, progress_pct: 100 }
+- input: { enlistment_date: '2022-08-30', branch: 'army', reference_date: '2024-02-29' }
+  expected: { discharge_date: '2024-02-29', total_days: 549, remaining_days: 0, progress_pct: 100 }
+- input: { enlistment_date: '2022-08-31', branch: 'army', reference_date: '2024-03-01' }
+  expected: { discharge_date: '2024-02-29', total_days: 548, remaining_days: -1, progress_pct: 100 }
+- input: { enlistment_date: '2024-02-29', branch: 'army', reference_date: '2024-02-28' }
+  expected: { discharge_date: '2025-08-28', total_days: 547, remaining_days: 547, progress_pct: 0 }
+- input: { enlistment_date: '2025-12-31', branch: 'army', reference_date: '2026-12-31' }
+  expected: { discharge_date: '2027-06-30', total_days: 547, remaining_days: 181, progress_pct: 67 }
+- input: { enlistment_date: '2025-08-31', branch: 'army', reference_date: '2026-05-31' }
+  expected: { discharge_date: '2027-02-28', total_days: 547, remaining_days: 273, progress_pct: 50 }
+- input: { enlistment_date: '2026-12-23', branch: 'army', reference_date: '2026-12-24' }
+  expected: { discharge_date: '2028-06-22', total_days: 548, remaining_days: 546, progress_pct: 0 }
+- input: { enlistment_date: '2027-01-04', branch: 'army', reference_date: '2026-12-23' }
+  expected: { discharge_date: '2028-07-03', total_days: 547, remaining_days: 558, progress_pct: 0 }
+- input: { enlistment_date: '2026-02-28', branch: 'army', reference_date: '2026-12-23' }
+  expected: { discharge_date: '2027-08-27', total_days: 546, remaining_days: 247, progress_pct: 55 }
+- input: { enlistment_date: '2025-07-14', branch: 'army', reference_date: '2026-12-23' }
+  expected: { discharge_date: '2027-01-13', total_days: 549, remaining_days: 21, progress_pct: 96 }
+- input: { enlistment_date: '2026-08-31', branch: 'marine', reference_date: '2026-12-23' }
+  expected: { discharge_date: '2028-02-29', total_days: 548, remaining_days: 433, progress_pct: 21 }
+- input: { enlistment_date: '2025-10-27', branch: 'marine', reference_date: '2026-12-23' }
+  expected: { discharge_date: '2027-04-26', total_days: 547, remaining_days: 124, progress_pct: 77 }
+- input: { enlistment_date: '2025-06-30', branch: 'marine', reference_date: '2026-12-29' }
+  expected: { discharge_date: '2026-12-29', total_days: 548, remaining_days: 0, progress_pct: 100 }
+- input: { enlistment_date: '2024-05-01', branch: 'marine', reference_date: '2025-10-31' }
+  expected: { discharge_date: '2025-10-31', total_days: 549, remaining_days: 0, progress_pct: 100 }
+- input: { enlistment_date: '2025-05-31', branch: 'marine', reference_date: '2026-11-30' }
+  expected: { discharge_date: '2026-11-30', total_days: 549, remaining_days: 0, progress_pct: 100 }
+- input: { enlistment_date: '2024-06-28', branch: 'navy', reference_date: '2025-06-28' }
+  expected: { discharge_date: '2026-02-27', total_days: 610, remaining_days: 244, progress_pct: 60 }
+- input: { enlistment_date: '2024-06-29', branch: 'navy', reference_date: '2025-06-29' }
+  expected: { discharge_date: '2026-02-28', total_days: 610, remaining_days: 244, progress_pct: 60 }
+- input: { enlistment_date: '2024-06-30', branch: 'navy', reference_date: '2026-02-28' }
+  expected: { discharge_date: '2026-02-28', total_days: 609, remaining_days: 0, progress_pct: 100 }
+- input: { enlistment_date: '2022-06-29', branch: 'navy', reference_date: '2024-02-28' }
+  expected: { discharge_date: '2024-02-28', total_days: 610, remaining_days: 0, progress_pct: 100 }
+- input: { enlistment_date: '2022-06-30', branch: 'navy', reference_date: '2024-02-29' }
+  expected: { discharge_date: '2024-02-29', total_days: 610, remaining_days: 0, progress_pct: 100 }
+- input: { enlistment_date: '2025-10-31', branch: 'navy', reference_date: '2026-12-23' }
+  expected: { discharge_date: '2027-06-30', total_days: 608, remaining_days: 189, progress_pct: 69 }
+- input: { enlistment_date: '2025-05-01', branch: 'navy', reference_date: '2026-12-31' }
+  expected: { discharge_date: '2026-12-31', total_days: 610, remaining_days: 0, progress_pct: 100 }
+- input: { enlistment_date: '2026-12-31', branch: 'navy', reference_date: '2027-12-31' }
+  expected: { discharge_date: '2028-08-30', total_days: 609, remaining_days: 243, progress_pct: 60 }
+- input: { enlistment_date: '2025-04-14', branch: 'navy', reference_date: '2027-01-01' }
+  expected: { discharge_date: '2026-12-13', total_days: 609, remaining_days: -19, progress_pct: 100 }
+- input: { enlistment_date: '2024-05-28', branch: 'air_force', reference_date: '2025-01-01' }
+  expected: { discharge_date: '2026-02-27', total_days: 641, remaining_days: 422, progress_pct: 34 }
+- input: { enlistment_date: '2024-05-29', branch: 'air_force' }
+  expected: { discharge_date: '2026-02-28', total_days: 641 }
+- input: { enlistment_date: '2024-05-30', branch: 'air_force', reference_date: '2025-05-30' }
+  expected: { discharge_date: '2026-02-28', total_days: 640, remaining_days: 274, progress_pct: 57 }
+- input: { enlistment_date: '2024-05-31', branch: 'air_force', reference_date: '2026-02-28' }
+  expected: { discharge_date: '2026-02-28', total_days: 639, remaining_days: 0, progress_pct: 100 }
+- input: { enlistment_date: '2022-05-29', branch: 'air_force', reference_date: '2024-02-28' }
+  expected: { discharge_date: '2024-02-28', total_days: 641, remaining_days: 0, progress_pct: 100 }
+- input: { enlistment_date: '2022-05-31', branch: 'air_force', reference_date: '2024-02-29' }
+  expected: { discharge_date: '2024-02-29', total_days: 640, remaining_days: 0, progress_pct: 100 }
+- input: { enlistment_date: '2025-12-31', branch: 'air_force', reference_date: '2026-12-23' }
+  expected: { discharge_date: '2027-09-30', total_days: 639, remaining_days: 281, progress_pct: 56 }
+- input: { enlistment_date: '2025-06-01', branch: 'air_force', reference_date: '2027-02-28' }
+  expected: { discharge_date: '2027-02-28', total_days: 638, remaining_days: 0, progress_pct: 100 }
+- input: { enlistment_date: '2025-01-31', branch: 'air_force', reference_date: '2026-12-23' }
+  expected: { discharge_date: '2026-10-30', total_days: 638, remaining_days: -54, progress_pct: 100 }
+- input: { enlistment_date: '2023-07-01', branch: 'air_force', reference_date: '2023-07-17' }
+  expected: { discharge_date: '2025-03-31', total_days: 640, remaining_days: 623, progress_pct: 3 }
+- input: { enlistment_date: '2023-07-01', branch: 'air_force', reference_date: '2023-08-18' }
+  expected: { discharge_date: '2025-03-31', total_days: 640, remaining_days: 591, progress_pct: 8 }
+- input: { enlistment_date: '2023-07-01', branch: 'air_force', reference_date: '2023-09-19' }
+  expected: { discharge_date: '2025-03-31', total_days: 640, remaining_days: 559, progress_pct: 13 }
+- input: { enlistment_date: '2025-02-28', branch: 'social_service', reference_date: '2026-12-23' }
+  expected: { discharge_date: '2026-11-27', total_days: 638, remaining_days: -26, progress_pct: 100 }
+- input: { enlistment_date: '2024-02-29', branch: 'social_service', reference_date: '2025-11-28' }
+  expected: { discharge_date: '2025-11-28', total_days: 639, remaining_days: 0, progress_pct: 100 }
+- input: { enlistment_date: '2026-01-31', branch: 'social_service', reference_date: '2026-12-23' }
+  expected: { discharge_date: '2027-10-30', total_days: 638, remaining_days: 311, progress_pct: 51 }
+- input: { enlistment_date: '2026-03-31', branch: 'social_service', reference_date: '2026-12-23' }
+  expected: { discharge_date: '2027-12-30', total_days: 640, remaining_days: 372, progress_pct: 42 }
+- input: { enlistment_date: '2024-05-31', branch: 'social_service', reference_date: '2025-12-31' }
+  expected: { discharge_date: '2026-02-28', total_days: 639, remaining_days: 59, progress_pct: 91 }
+- input: { enlistment_date: '2025-01-01', branch: 'social_service', reference_date: '2026-09-30' }
+  expected: { discharge_date: '2026-09-30', total_days: 638, remaining_days: 0, progress_pct: 100 }
+- input: { enlistment_date: '2026-12-01', branch: 'social_service', reference_date: '2026-11-30' }
+  expected: { discharge_date: '2028-08-31', total_days: 640, remaining_days: 640, progress_pct: 0 }
 test_cases_status: generated
 desc: 입영일과 군별을 선택하면 예상 전역일을 계산합니다.
 
 tolerance: 0.0
 tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
 gt_independence: VERIFIED
-expected_case_count: 5
-gt_source: "docs/contract_schema/instances/military-discharge-date.yaml test_cases 5건 — 재산출(Python; 민법 제160조, 병역법)"
+expected_case_count: 54
+gt_source: "docs/contract_schema/instances/military-discharge-date.yaml test_cases 54건 — 49건 독립 계산(병역법 제18·19·30·42조, 시행령 제27·56조, 민법 제160조, 복무기간 단축 시행 계획, 2026-12-23 조회) + 5건 재산출(Python; 민법 제160조, 병역법)"

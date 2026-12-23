@@ -491,7 +491,8 @@ def verify_military():
             ref = date.fromisoformat(ref_str)
             remaining = (dc - ref).days
             served = min(max(0, (ref - en).days), total)
-            progress = min(100, max(0, round(served / total * 100)))
+            # 일반적인 반올림(0.5는 올림). 파이썬 round는 2.5를 2로 만든다.
+            progress = min(100, (200 * served + total) // (2 * total))
             got["remaining_days"] = remaining
             got["progress_pct"] = progress
         exp = tc["expected"]
