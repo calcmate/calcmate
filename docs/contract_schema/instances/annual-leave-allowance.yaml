@@ -16,9 +16,84 @@ test_cases:
     expected: { annual_leave_allowance: 80000 }
   - input: { daily_wage: 150000, unused_days: 15 }
     expected: { annual_leave_allowance: 2250000 }
+  # CQ-19 (2026-12-23): 계산기 코드를 보지 않은 별도 에이전트가 공식 자료만 보고 계산한 37건. 소수 계산 꼬리만 다른 3건은 넣지 않았다(CQ-19 문서의 기록 참고)
+  - input: { daily_wage: 82560, unused_days: 1 }
+    expected: { annual_leave_allowance: 82560 }
+  - input: { daily_wage: 82560, unused_days: 0.5 }
+    expected: { annual_leave_allowance: 41280 }
+  - input: { daily_wage: 82560, unused_days: 0.25 }
+    expected: { annual_leave_allowance: 20640 }
+  - input: { daily_wage: 82560, unused_days: 7.5 }
+    expected: { annual_leave_allowance: 619200 }
+  - input: { daily_wage: 82560, unused_days: 11 }
+    expected: { annual_leave_allowance: 908160 }
+  - input: { daily_wage: 82560, unused_days: 15 }
+    expected: { annual_leave_allowance: 1238400 }
+  - input: { daily_wage: 82560, unused_days: 25 }
+    expected: { annual_leave_allowance: 2064000 }
+  - input: { daily_wage: 82560, unused_days: 25.5 }
+    expected: { annual_leave_allowance: 2105280 }
+  - input: { daily_wage: 82560, unused_days: 26 }
+    expected: { annual_leave_allowance: 2146560 }
+  - input: { daily_wage: 82560, unused_days: 40 }
+    expected: { annual_leave_allowance: 3302400 }
+  - input: { daily_wage: 85600, unused_days: 1 }
+    expected: { annual_leave_allowance: 85600 }
+  - input: { daily_wage: 85600, unused_days: 15 }
+    expected: { annual_leave_allowance: 1284000 }
+  - input: { daily_wage: 85600, unused_days: 12.5 }
+    expected: { annual_leave_allowance: 1070000 }
+  - input: { daily_wage: 100000, unused_days: 0.5 }
+    expected: { annual_leave_allowance: 50000 }
+  - input: { daily_wage: 100000, unused_days: 3.25 }
+    expected: { annual_leave_allowance: 325000 }
+  - input: { daily_wage: 123456, unused_days: 7 }
+    expected: { annual_leave_allowance: 864192 }
+  - input: { daily_wage: 123457, unused_days: 0.5 }
+    expected: { annual_leave_allowance: 61728.5 }
+  - input: { daily_wage: 123457, unused_days: 3 }
+    expected: { annual_leave_allowance: 370371 }
+  - input: { daily_wage: 123457, unused_days: 14.5 }
+    expected: { annual_leave_allowance: 1790126.5 }
+  - input: { daily_wage: 98765, unused_days: 11 }
+    expected: { annual_leave_allowance: 1086415 }
+  - input: { daily_wage: 98765, unused_days: 10.5 }
+    expected: { annual_leave_allowance: 1037032.5 }
+  - input: { daily_wage: 76923.5, unused_days: 2 }
+    expected: { annual_leave_allowance: 153847 }
+  - input: { daily_wage: 76923.5, unused_days: 5 }
+    expected: { annual_leave_allowance: 384617.5 }
+  - input: { daily_wage: 76923.5, unused_days: 0.5 }
+    expected: { annual_leave_allowance: 38461.75 }
+  - input: { daily_wage: 114832.25, unused_days: 4 }
+    expected: { annual_leave_allowance: 459329 }
+  - input: { daily_wage: 114832.25, unused_days: 15 }
+    expected: { annual_leave_allowance: 1722483.75 }
+  - input: { daily_wage: 114832.25, unused_days: 0.5 }
+    expected: { annual_leave_allowance: 57416.125 }
+  - input: { daily_wage: 143540.67, unused_days: 1 }
+    expected: { annual_leave_allowance: 143540.67 }
+  - input: { daily_wage: 95693.78, unused_days: 13 }
+    expected: { annual_leave_allowance: 1244019.14 }
+  - input: { daily_wage: 1, unused_days: 1 }
+    expected: { annual_leave_allowance: 1 }
+  - input: { daily_wage: 999, unused_days: 24 }
+    expected: { annual_leave_allowance: 23976 }
+  - input: { daily_wage: 350000, unused_days: 25 }
+    expected: { annual_leave_allowance: 8750000 }
+  - input: { daily_wage: 1250000, unused_days: 19.5 }
+    expected: { annual_leave_allowance: 24375000 }
+  - input: { daily_wage: 60000, unused_days: 6 }
+    expected: { annual_leave_allowance: 360000 }
+  - input: { daily_wage: 70500, unused_days: 18.75 }
+    expected: { annual_leave_allowance: 1321875 }
+  - input: { daily_wage: 133333, unused_days: 9 }
+    expected: { annual_leave_allowance: 1199997 }
+  - input: { daily_wage: 166666.6, unused_days: 5 }
+    expected: { annual_leave_allowance: 833333 }
 
 tolerance: 0.0
 tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
 gt_independence: VERIFIED
-expected_case_count: 5
-gt_source: "docs/contract_schema/instances/annual-leave-allowance.yaml test_cases 5건 — 재산출(Python; 근로기준법 제60조 제5항, MOEL 1350)"
+expected_case_count: 42
+gt_source: "docs/contract_schema/instances/annual-leave-allowance.yaml test_cases 42건 — 37건 독립 계산(근로기준법 제60조 제4·5항, 제61조, 2026-12-23 조회) + 5건 재산출(Python; 근로기준법 제60조 제5항, MOEL 1350)"
