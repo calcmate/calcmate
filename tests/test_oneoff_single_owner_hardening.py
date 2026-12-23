@@ -403,6 +403,8 @@ def test_s1_stale_lock_replaced_fresh_lock_kept(tmp_path):
     # LOCK-HARDENING(657a78c): owner를 확인할 수 없는(구형식·손상) stale lock은 자동 삭제하지 않는다
     assert sch._acquire_oneoff_lock(cfg, stale_seconds=1800) is False
     assert p.read_text(encoding="utf-8") == "old"
+    if os.name != "nt":
+        pytest.skip("프로세스 시작 시각 확인은 Windows에서만 지원한다. 다른 OS에서는 잠금을 유지한다")
     # owner가 확인되고 종료(PID 재사용 확정)된 stale lock은 재획득한다 — 현재 PID지만 기록된 시작 시각이
     # 이 프로세스 생성 시각보다 이르므로 같은 프로세스가 아님이 확정된다.
     dead_owner = {"pid": os.getpid(), "process_start_time": 1.0,
