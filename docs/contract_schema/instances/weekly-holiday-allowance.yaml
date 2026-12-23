@@ -16,9 +16,120 @@ test_cases:
     expected: { weekly_holiday_pay: 80000 }
   - input: { weekly_hours: 30, hourly_wage: 11000, four_week_hours: 0 }
     expected: { weekly_holiday_pay: 66000 }
+  # CQ-19 (2026-12-23): 계산기 코드를 보지 않은 별도 에이전트가 법령만 보고 계산한 55건. 소수 계산 꼬리만 다른 3건은 넣지 않았다(CQ-19 문서의 기록 참고)
+  - input: { weekly_hours: 1, hourly_wage: 10320, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 0 }
+  - input: { weekly_hours: 10, hourly_wage: 10320, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 0 }
+  - input: { weekly_hours: 14, hourly_wage: 10320, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 0 }
+  - input: { weekly_hours: 14.5, hourly_wage: 10320, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 0 }
+  - input: { weekly_hours: 14.9, hourly_wage: 10320, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 0 }
+  - input: { weekly_hours: 15, hourly_wage: 10320, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 30960 }
+  - input: { weekly_hours: 15.5, hourly_wage: 10320, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 31992 }
+  - input: { weekly_hours: 16, hourly_wage: 10320, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 33024 }
+  - input: { weekly_hours: 17.5, hourly_wage: 10320, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 36120 }
+  - input: { weekly_hours: 20, hourly_wage: 10320, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 41280 }
+  - input: { weekly_hours: 25, hourly_wage: 10320, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 51600 }
+  - input: { weekly_hours: 30, hourly_wage: 10320, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 61920 }
+  - input: { weekly_hours: 32.5, hourly_wage: 10320, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 67080 }
+  - input: { weekly_hours: 35, hourly_wage: 10320, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 72240 }
+  - input: { weekly_hours: 37.5, hourly_wage: 10320, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 77400 }
+  - input: { weekly_hours: 39, hourly_wage: 10320, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 80496 }
+  - input: { weekly_hours: 39.5, hourly_wage: 10320, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 81528 }
+  - input: { weekly_hours: 40, hourly_wage: 10320, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 82560 }
+  - input: { weekly_hours: 40.5, hourly_wage: 10320, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 82560 }
+  - input: { weekly_hours: 41, hourly_wage: 10320, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 82560 }
+  - input: { weekly_hours: 45, hourly_wage: 10320, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 82560 }
+  - input: { weekly_hours: 52, hourly_wage: 10320, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 82560 }
+  - input: { weekly_hours: 15, hourly_wage: 10700, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 32100 }
+  - input: { weekly_hours: 20, hourly_wage: 10700, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 42800 }
+  - input: { weekly_hours: 40, hourly_wage: 10700, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 85600 }
+  - input: { weekly_hours: 15, hourly_wage: 9000, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 27000 }
+  - input: { weekly_hours: 40, hourly_wage: 9000, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 72000 }
+  - input: { weekly_hours: 18, hourly_wage: 11500, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 41400 }
+  - input: { weekly_hours: 24, hourly_wage: 13000, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 62400 }
+  - input: { weekly_hours: 36, hourly_wage: 20000, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 144000 }
+  - input: { weekly_hours: 40, hourly_wage: 50000, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 400000 }
+  - input: { weekly_hours: 14, hourly_wage: 50000, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 0 }
+  - input: { weekly_hours: 44, hourly_wage: 15000, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 120000 }
+  - input: { weekly_hours: 15, hourly_wage: 12345, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 37035 }
+  - input: { weekly_hours: 40, hourly_wage: 12345, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 98760 }
+  - input: { weekly_hours: 0, hourly_wage: 10320, four_week_hours: 40 }
+    expected: { weekly_holiday_pay: 0 }
+  - input: { weekly_hours: 0, hourly_wage: 10320, four_week_hours: 56 }
+    expected: { weekly_holiday_pay: 0 }
+  - input: { weekly_hours: 0, hourly_wage: 10320, four_week_hours: 59 }
+    expected: { weekly_holiday_pay: 0 }
+  - input: { weekly_hours: 0, hourly_wage: 10320, four_week_hours: 60 }
+    expected: { weekly_holiday_pay: 30960 }
+  - input: { weekly_hours: 0, hourly_wage: 10320, four_week_hours: 64 }
+    expected: { weekly_holiday_pay: 33024 }
+  - input: { weekly_hours: 0, hourly_wage: 10320, four_week_hours: 70 }
+    expected: { weekly_holiday_pay: 36120 }
+  - input: { weekly_hours: 0, hourly_wage: 10320, four_week_hours: 80 }
+    expected: { weekly_holiday_pay: 41280 }
+  - input: { weekly_hours: 0, hourly_wage: 10320, four_week_hours: 100 }
+    expected: { weekly_holiday_pay: 51600 }
+  - input: { weekly_hours: 0, hourly_wage: 10320, four_week_hours: 120 }
+    expected: { weekly_holiday_pay: 61920 }
+  - input: { weekly_hours: 0, hourly_wage: 10320, four_week_hours: 140 }
+    expected: { weekly_holiday_pay: 72240 }
+  - input: { weekly_hours: 0, hourly_wage: 10320, four_week_hours: 158 }
+    expected: { weekly_holiday_pay: 81528 }
+  - input: { weekly_hours: 0, hourly_wage: 10320, four_week_hours: 160 }
+    expected: { weekly_holiday_pay: 82560 }
+  - input: { weekly_hours: 0, hourly_wage: 10320, four_week_hours: 162 }
+    expected: { weekly_holiday_pay: 82560 }
+  - input: { weekly_hours: 0, hourly_wage: 10320, four_week_hours: 180 }
+    expected: { weekly_holiday_pay: 82560 }
+  - input: { weekly_hours: 0, hourly_wage: 10320, four_week_hours: 208 }
+    expected: { weekly_holiday_pay: 82560 }
+  - input: { weekly_hours: 40, hourly_wage: 12000, four_week_hours: 56 }
+    expected: { weekly_holiday_pay: 0 }
+  - input: { weekly_hours: 10, hourly_wage: 12000, four_week_hours: 80 }
+    expected: { weekly_holiday_pay: 48000 }
+  - input: { weekly_hours: 14, hourly_wage: 12000, four_week_hours: 60 }
+    expected: { weekly_holiday_pay: 36000 }
+  - input: { weekly_hours: 52, hourly_wage: 12000, four_week_hours: 100 }
+    expected: { weekly_holiday_pay: 60000 }
+  - input: { weekly_hours: 20, hourly_wage: 12000, four_week_hours: 200 }
+    expected: { weekly_holiday_pay: 96000 }
 
 tolerance: 0.0
 tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
 gt_independence: VERIFIED
-expected_case_count: 5
-gt_source: "docs/contract_schema/instances/weekly-holiday-allowance.yaml test_cases 5건 — 재산출(Python; 근로기준법 제55조·시행령 제30조, MOEL)"
+expected_case_count: 60
+gt_source: "docs/contract_schema/instances/weekly-holiday-allowance.yaml test_cases 60건 — 55건 독립 계산(근로기준법 제18조·제50조·제55조, 시행령 제30조·별표 2, 2026-12-23 조회) + 5건 재산출(Python; 근로기준법 제55조·시행령 제30조, MOEL)"
