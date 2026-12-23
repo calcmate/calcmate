@@ -50,7 +50,7 @@ def _default_gate(c: dict, cfg: dict, files: dict, slug_dir) -> tuple:
     return ok, bad
 
 
-def main(cfg=None, repo=None, site_dir=None, ag=None, sg=None, gate=None):
+def main(cfg=None, repo=None, site_dir=None, ag=None, sg=None, gate=None, ui_only=False):
     """cfg/repo/site_dir/ag/sg를 주입하지 않으면 실제 설정/운영 DB/기본 경로를 사용한다
     (기존 CLI 동작과 동일). 테스트는 반드시 이 인자들로 격리된 값을 주입해야 한다.
 
@@ -58,7 +58,11 @@ def main(cfg=None, repo=None, site_dir=None, ag=None, sg=None, gate=None):
     차단되면 그 계산기 디렉터리는 덮어쓰지 않고(직전 스냅샷 유지) published_url도 기록하지
     않는다 — "[BLOCKED] slug" 줄과 반환값 gate_blocked로 보고한다. 게이트 실행 예외는 [ERROR].
     gate 미지정 시: 실제 생성기(ag 미주입) 경로는 _default_gate를 쓴다. 가짜 생성기(ag)를 주입한
-    격리 테스트는 gate도 명시적으로 주입하지 않으면 게이트를 적용하지 않는다(실제 산출물이 아님)."""
+    격리 테스트는 gate도 명시적으로 주입하지 않으면 게이트를 적용하지 않는다(실제 산출물이 아님).
+
+    ui_only=True(AP-8.3-U, `--ui-only`): 화면만 다시 만든다. 기존 게이트에 더해 직전 페이지와 비교하고,
+    계산·숫자·글이 달라진 계산기는 쓰지 않는다. 공통 페이지는 만들지 않고 DB도 고치지 않는다.
+    Tier2-B(군인 전역일)는 만드는 과정에서 DB 템플릿을 갱신하므로 제외한다."""
     from pathlib import Path
     from modules.site_snapshot import PRODUCTION_SITE_DIR, assert_site_write_allowed, SiteWriteFrozenError
 
@@ -115,6 +119,16 @@ def main(cfg=None, repo=None, site_dir=None, ag=None, sg=None, gate=None):
     def _gate_ok(c, files, slug_dir) -> bool:
         """True면 써도 된다. 차단·예외는 False(쓰지 않음)."""
         slug = c.get("slug", "")
+        if ui_only:
+            from modules.ui_rebuild_check import compare
+            result = compare(_read_prev_snapshot(slug_dir), files)
+            if not result["ok"]:
+                reason = result["error"] or ", ".join(result["blocked"])
+                print(f"  [BLOCKED] {slug} — 화면 외의 변경: {reason}. 직전 스냅샷 유지")
+                gate_blocked.append({"slug": slug, "steps": ["AP-8.3-U"], "reason": reason})
+                return False
+            if result["review"]:
+                print(f"  [REVIEW] {slug} — 공통 동작이 바뀜: {', '.join(result['review'])}")
         if gate is None:
             return True
         try:
@@ -133,7 +147,7 @@ def main(cfg=None, repo=None, site_dir=None, ag=None, sg=None, gate=None):
     print("=== 사이트 공통 페이지 재생성 ===")
     site_pages = {}
     try:
-        site_pages = sg.generate_all(cfg)
+        site_pages = {} if ui_only else sg.generate_all(cfg)
         for path, content in site_pages.items():
             fp = site_dir / path
             fp.parent.mkdir(parents=True, exist_ok=True)
@@ -153,6 +167,9 @@ def main(cfg=None, repo=None, site_dir=None, ag=None, sg=None, gate=None):
             print(f"  [SKIP] {slug} — HOLD 상태 (READY 전환 후 재빌드)")
             continue
         # Tier2-B: DB 템플릿 사용 (AI 재생성 없음 / 군인 전역일은 JS 원천 파일과 자동 동기화)
+        if v3_entry.get("tier_subtype") == "B" and ui_only:
+            print(f"  [SKIP] {slug} — Tier2-B는 --ui-only 대상이 아님")
+            continue
         if v3_entry.get("tier_subtype") == "B":
             tpl_id = c.get("template_id")
             if not tpl_id:
@@ -205,7 +222,8 @@ def main(cfg=None, repo=None, site_dir=None, ag=None, sg=None, gate=None):
                 if fname in ("index.html", "style.css", "script.js"):
                     (slug_dir / fname).write_text(content, encoding="utf-8")
             print(f"  [OK] {slug}")
-            _record_published_url_if_missing(repo, cfg, c)
+            if not ui_only:
+                _record_published_url_if_missing(repo, cfg, c)
         except Exception as e:
             print(f"  [ERROR] {slug}: {e}")
             errors.append(f"{slug}: {e}")
@@ -229,5 +247,10 @@ def main(cfg=None, repo=None, site_dir=None, ag=None, sg=None, gate=None):
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    _result = main()
-    sys.exit(1 if (_result.get("frozen") or _result.get("storage_error")) else 0)
+    _args = sys.argv[1:]
+    if _args not in ([], ["--ui-only"]):
+        sys.exit("사용법: python scripts/_rebuild_site.py [--ui-only]")
+    _ui_only = _args == ["--ui-only"]
+    _result = main(ui_only=_ui_only)
+    _failed = _ui_only and (_result.get("gate_blocked") or _result.get("errors"))
+    sys.exit(1 if (_result.get("frozen") or _result.get("storage_error") or _failed) else 0)
