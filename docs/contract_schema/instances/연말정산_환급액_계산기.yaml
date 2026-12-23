@@ -16,9 +16,140 @@ test_cases:
     expected: { estimated_refund: 775724 }
   - input: { total_salary: 100000000, family_count: 4, paid_tax: 20000000 }
     expected: { estimated_refund: 9333684 }
+  # CQ-19 (2026-12-23): 계산기 코드를 보지 않은 별도 에이전트가 법령만 보고 계산한 51건.
+  # 총급여 115,000,000원은 정답 -15,203,424원, 계산기 -15,203,423원으로 달라 넣지 않았다(CQ-19 문서의 기록 참고).
+  - input: { total_salary: 3000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: 0 }
+  - input: { total_salary: 5000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: 0 }
+  - input: { total_salary: 12000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -81916 }
+  - input: { total_salary: 14900000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -121287 }
+  - input: { total_salary: 15100000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -124677 }
+  - input: { total_salary: 20000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -224276 }
+  - input: { total_salary: 24000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -305581 }
+  - input: { total_salary: 28000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -400216 }
+  - input: { total_salary: 32900000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -702697 }
+  - input: { total_salary: 33000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -713990 }
+  - input: { total_salary: 33500000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -774452 }
+  - input: { total_salary: 36000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -1076761 }
+  - input: { total_salary: 40000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -1560457 }
+  - input: { total_salary: 42900000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -1911136 }
+  - input: { total_salary: 43500000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -1979691 }
+  - input: { total_salary: 44900000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -2137784 }
+  - input: { total_salary: 45500000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -2213039 }
+  - input: { total_salary: 55000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -3428316 }
+  - input: { total_salary: 65000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -4707555 }
+  - input: { total_salary: 70000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -5347175 }
+  - input: { total_salary: 70200000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -5472760 }
+  - input: { total_salary: 70500000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -5571137 }
+  - input: { total_salary: 79000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -7209584 }
+  - input: { total_salary: 80000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -7424751 }
+  - input: { total_salary: 95000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -10665925 }
+  - input: { total_salary: 99000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -11530238 }
+  - input: { total_salary: 102000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -12192873 }
+  - input: { total_salary: 120000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -16831494 }
+  - input: { total_salary: 120300000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -17079178 }
+  - input: { total_salary: 121000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -17457108 }
+  - input: { total_salary: 150000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -26899919 }
+  - input: { total_salary: 175000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -35040273 }
+  - input: { total_salary: 200000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -43722395 }
+  - input: { total_salary: 300000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -79074789 }
+  - input: { total_salary: 350000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -96903144 }
+  - input: { total_salary: 362000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -101368710 }
+  - input: { total_salary: 370000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -104405753 }
+  - input: { total_salary: 450000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -134816190 }
+  - input: { total_salary: 600000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -192734549 }
+  - input: { total_salary: 1000000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -352389345 }
+  - input: { total_salary: 1200000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -435670797 }
+  - input: { total_salary: 1500000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -563964830 }
+  - input: { total_salary: 1550000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -585663654 }
+  - input: { total_salary: 2000000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -786341154 }
+  - input: { total_salary: 20000000, family_count: 4, paid_tax: 3000000 }
+    expected: { estimated_refund: 2897224 }
+  - input: { total_salary: 40000000, family_count: 4, paid_tax: 3000000 }
+    expected: { estimated_refund: 2114543 }
+  - input: { total_salary: 60000000, family_count: 4, paid_tax: 3000000 }
+    expected: { estimated_refund: -392936 }
+  - input: { total_salary: 100000000, family_count: 4, paid_tax: 3000000 }
+    expected: { estimated_refund: -7666316 }
+  - input: { total_salary: 200000000, family_count: 4, paid_tax: 3000000 }
+    expected: { estimated_refund: -39012395 }
+  - input: { total_salary: 30000000, family_count: 2, paid_tax: 1000000 }
+    expected: { estimated_refund: 599402 }
+  - input: { total_salary: 50000000, family_count: 2, paid_tax: 1000000 }
+    expected: { estimated_refund: -1563696 }
+  # 구간 경계 가까이의 입력. 입력만 골라 넣고 정답은 같은 독립 계산 스크립트로 구했다.
+  - input: { total_salary: 31000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -552664 }
+  - input: { total_salary: 32000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -613746 }
+  - input: { total_salary: 69000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -5219251 }
+  - input: { total_salary: 74500000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -6288532 }
+  - input: { total_salary: 109000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -13755821 }
+  - input: { total_salary: 114000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -14877809 }
+  - input: { total_salary: 116000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -15529038 }
+  - input: { total_salary: 118000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -16180266 }
+  - input: { total_salary: 172500000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -34226237 }
+  - input: { total_salary: 325500000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -88089650 }
+  - input: { total_salary: 526500000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -163896172 }
+  - input: { total_salary: 1026000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -362766907 }
+  - input: { total_salary: 1126000000, family_count: 1, paid_tax: 0 }
+    expected: { estimated_refund: -404024935 }
 
 tolerance: 0.0
 tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
 gt_independence: VERIFIED
-expected_case_count: 5
-gt_source: "docs/contract_schema/instances/연말정산_환급액_계산기.yaml test_cases 5건 — 재산출(Python; 소득세법 제137조, NTS 연말정산 세액계산방법)"
+expected_case_count: 69
+gt_source: "docs/contract_schema/instances/연말정산_환급액_계산기.yaml test_cases 69건 — 5건 재산출(Python; 소득세법 제137조, NTS 연말정산 세액계산방법) + 64건 독립 계산(2026-12-23 법령 조회)"
