@@ -1978,6 +1978,23 @@ def _comma(n) -> str:
     return f"{int(n):,}"
 
 
+def _parental_ceiling_text(reg: dict) -> str:
+    """육아휴직 급여 상한 설명. 금액은 계산에 쓰는 기준 데이터에서 읽는다(AP-7.13)."""
+    basis = (reg.get("육아휴직_급여_계산기") or {}).get("parental_leave_benefit") or {}
+    parts, start = [], 1
+    for tier in (basis.get("general") or {}).get("tiers") or []:
+        end = tier.get("max_month")
+        label = f"{start}~{end}개월" if end else f"{start}개월부터"
+        parts.append(f"{label} {_comma(tier['ceiling'] // 10000)}만원")
+        start = (end or 0) + 1
+    special = (basis.get("special_6plus6") or {}).get("monthly_ceilings") or []
+    if not parts or not special:
+        raise ValueError("육아휴직 급여 상한을 기준 데이터에서 읽지 못했습니다")
+    return (f"일반 육아휴직급여의 월 상한은 {', '.join(parts)}입니다(고용보험법 시행령 제95조). "
+            f"6+6 특례의 월 상한은 개월 차에 따라 {_comma(min(special) // 10000)}만~{_comma(max(special) // 10000)}만원입니다"
+            "(고용보험법 시행령 제95조의3).")
+
+
 def _dynamic_faq_js(calc: dict) -> str:
     """window.SM_DYNAMIC_FAQ — 계산기별 조건부 FAQ 항목 JS 객체 생성 (D-4).
 
@@ -1998,6 +2015,8 @@ def _dynamic_faq_js(calc: dict) -> str:
     fi_rates = (reg.get("four-insurances") or {}).get("insurance_rates") or {}
     np_max = _comma(fi_rates.get("np_max", 6590000))
     np_min = _comma(fi_rates.get("np_min", 410000))
+    hi_max = _comma(fi_rates.get("hi_max_premium", 9183480) // 2)
+    hi_min = _comma(fi_rates.get("hi_min_premium", 20160) // 2)
     faq_map = {
         "weekly-holiday-allowance": [
             {"priority": 1, "condition": "outputs.weekly_holiday_pay === 0 && (outputs.notices||[]).length > 0",
@@ -2056,9 +2075,10 @@ def _dynamic_faq_js(calc: dict) -> str:
         ],
         "연말정산_환급액_계산기": [
             {"priority": 2, "condition": "(outputs.notices||[]).some(function(n){return n.indexOf('상한')>=0 || n.indexOf('하한')>=0;})",
-             "q": "4대보험료가 상한/하한으로 조정된 이유는?",
-             "a": f"국민연금은 기준소득월액 상한({np_max}원)/하한({np_min}원) 범위에서 계산됩니다. "
-                  "건강보험·고용보험은 실제 월급 기준이며 상한이 없습니다."},
+             "q": "4대보험료에도 상한과 하한이 있나요?",
+             "a": f"국민연금은 기준소득월액 하한({np_min}원)과 상한({np_max}원) 사이에서 계산합니다. "
+                  f"건강보험은 근로자가 내는 월 보험료에 하한({hi_min}원)과 상한({hi_max}원)이 있습니다. "
+                  "고용보험에는 상한과 하한이 없습니다."},
             {"priority": 3, "condition": "outputs.estimated_refund > 0",
              "q": "환급금은 언제 받을 수 있나요?",
              "a": "2월 말 연말정산 완료 후 3월 급여일에 환급금이 지급되는 것이 일반적입니다. "
@@ -2075,17 +2095,22 @@ def _dynamic_faq_js(calc: dict) -> str:
                   "복수 사업장 근무 기간을 합산할 수 있습니다."},
             {"priority": 2, "condition": "(outputs.notices||[]).some(function(n){return n.indexOf('상한')>=0;})",
              "q": "통상임금이 높은데 상한액이 적용된 이유는?",
-             "a": "일반 육아휴직급여는 월 최대 150만원(고용보험법 시행령 제95조), "
-                  "6+6 특례는 1~6개월차별로 200만~450만원의 상한이 적용됩니다."},
+             "a": _parental_ceiling_text(reg) if slug == "육아휴직_급여_계산기" else ""},
             {"priority": 3, "condition": "outputs.monthly_allowance > 0",
              "q": "6+6 부모 육아휴직 특례란 무엇인가요?",
-             "a": "2024년 1월 시행된 제도로 부모가 함께 육아휴직을 사용할 때 최대 6개월간 급여를 높게 지급하는 특례입니다. "
-                  "배우자도 육아휴직 중이어야 하며, 순서는 무관합니다(고용보험법 시행령 제95조의2)."},
+             "a": "자녀가 생후 18개월 이내일 때 부모가 모두 육아휴직을 쓰면 첫 6개월의 급여 상한을 높여 주는 제도입니다. "
+                  "부모가 동시에 쓰거나 차례로 써도 됩니다(고용보험법 시행령 제95조의3)."},
         ],
     }
     items = faq_map.get(slug, [])
     if not items:
         return ""
+    # AP-7.13: 본문에 쓰지 못하게 등록한 문구는 이 FAQ에도 쓰지 못한다(빌드 중단).
+    from modules.law_ssot import get_forbidden_in_content
+    text = " ".join(f"{i['q']} {i['a']}" for i in items)
+    bad = sorted({f["value"] for f in get_forbidden_in_content(slug) if f["value"] in text})
+    if bad:
+        raise ValueError(f"{slug}: 조건부 FAQ에 금지 문구가 있습니다: {', '.join(bad)}")
     return f"window.SM_DYNAMIC_FAQ = {json.dumps(items, ensure_ascii=False)};\n"
 
 
