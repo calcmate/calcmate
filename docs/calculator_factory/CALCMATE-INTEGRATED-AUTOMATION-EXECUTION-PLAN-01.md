@@ -799,7 +799,7 @@ flowchart TD
 | AP-5.5 | node 일괄 실행·병렬화·캐시 | CODE·GIT | BLOCKED | | | 2026-12-20 | AP-1.3 기준선 선행 |
 | AP-5.6 | 미사용 경로 정리 | CODE·GIT | BLOCKED | | | 2026-12-20 | 호출 관계 재확인 선행 |
 | AP-5.7 | 중복 테스트 정리 | CODE·GIT | BLOCKED | | | 2026-12-20 | AP-1.2 이후 |
-| AP-6.1 | 법령 변경 감지 예약 운영 | CODE | IN_PROGRESS | Claude (feat/ap-6.1-law-change-watch) | AP-6.1_법령_감지_예약_운영.md, tests/test_ap61_law_watch.py | 2026-12-23 | 구현 PR 작성. 예약은 꺼 둠. 켜기와 첫 알림 확인은 별도 승인. AP-3.1은 후속 |
+| AP-6.1 | 법령 변경 감지 예약 운영 | CODE | DONE | Claude | PR #108(ee0163a), PR #109(1dbb8d7), AP-6.1_법령_감지_예약_운영.md, tests/test_ap61_law_watch.py | 2026-12-23 | 12시간마다 자동 확인 중. 첫 확인 23/23, 실패 0. 실제 텔레그램 수신은 첫 공포 때 확인. AP-3.1은 후속 |
 | AP-6.2 | 영향 계산기 자동 재검증 | CODE | BLOCKED | | | 2026-12-22 | 개정 03: AP-6.1 선행. AP-3.7은 제외 |
 | AP-6.3 | CI·릴리스 게이트 완결 (branch protection) | 사용자 수행·CODE | TODO | | | 2026-12-20 | GitHub 설정은 사용자 |
 | AP-6.4 | 모니터링과 복구 | CODE·EXT | BLOCKED | | | 2026-12-20 | AP-6.2 선행 |
