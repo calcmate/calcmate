@@ -5,6 +5,8 @@ scripts/rms_promote.py의 main()을 호출하여 종료 코드를 검증한다.
 scripts.rms_promote.promote / approve_draft는 monkeypatch로 모킹하여 실제 승격이나
 운영 파일 변경을 발생시키지 않는다.
 """
+import contextlib
+import io
 import sys
 from pathlib import Path
 
@@ -13,7 +15,11 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-import scripts.rms_promote as rms_cli
+# rms_promote는 불러올 때 표준 출력을 새 객체로 바꾼다. 그대로 두면 pytest의 출력 캡처가 닫혀
+# 전체 실행이 멈추므로, 불러오는 동안만 임시 출력을 준다.
+with contextlib.redirect_stdout(io.TextIOWrapper(io.BytesIO())), \
+        contextlib.redirect_stderr(io.TextIOWrapper(io.BytesIO())):
+    import scripts.rms_promote as rms_cli
 
 
 def _run_main(args: list[str], monkeypatch, promote_result=None, approve_result=None) -> int:

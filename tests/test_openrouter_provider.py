@@ -5,6 +5,7 @@ tests/test_openrouter_provider.py — OpenRouter Provider 단위 테스트
 실제 API 호출 없이 동작하는 테스트는 unittest.mock 사용.
 실제 연결 테스트(TEST_OR_LIVE=1)는 별도 환경에서만 실행.
 """
+import os
 import sys
 from pathlib import Path
 import pytest
@@ -172,7 +173,7 @@ class TestDevAssistantFileSafety:
     def test_outside_root_rejected(self):
         from tools.dev_assistant import _read_file_safe
         with pytest.raises(ValueError, match="외부"):
-            _read_file_safe("C:/Windows/System32/drivers/etc/hosts")
+            _read_file_safe("C:/Windows/System32/drivers/etc/hosts" if os.name == "nt" else "/etc/hosts")
 
     def test_nonexistent_file_raises(self):
         from tools.dev_assistant import _read_file_safe

@@ -13,6 +13,7 @@ success로 끝났다(GitHub run 39214845180 등 실측). 이 파일은 실제 ci
 """
 
 import itertools
+import os
 import re
 import shutil
 import subprocess
@@ -82,11 +83,19 @@ def test_any_required_non_success_fails(bad_result):
 
 
 def test_every_result_combination_fails_unless_all_success():
-    needs = _summary_job()["needs"]
-    for combo in itertools.product(RESULTS, repeat=len(needs)):
-        proc = _run_step(dict(zip(needs, combo)))
-        all_success = all(r == "success" for r in combo)
-        assert (proc.returncode == 0) == all_success, dict(zip(needs, combo))
+    """모든 조합을 실제 step 스크립트로 확인한다. bash를 조합마다 새로 켜지 않고 subshell에서 돌린다."""
+    mapping = _env_to_job()
+    combos = list(itertools.product(RESULTS, repeat=len(mapping)))
+    lines = []
+    for combo in combos:
+        env = " ".join(f"{name}={value}" for name, value in zip(mapping, combo))
+        lines.append(f'( export {env}; set -e; eval "$STEP" ) >/dev/null 2>&1 && echo 0 || echo 1')
+    proc = subprocess.run([BASH], input="\n".join(lines).encode(), capture_output=True, timeout=300,
+                          env={**os.environ, "STEP": _enforce_step()["run"]})
+    codes = proc.stdout.decode().split()
+    assert len(codes) == len(combos), proc.stderr.decode(errors="replace")[:500]
+    for combo, code in zip(combos, codes):
+        assert (code == "0") == all(r == "success" for r in combo), dict(zip(mapping.values(), combo))
 
 
 def test_full_regression_runs_on_all_four_events():

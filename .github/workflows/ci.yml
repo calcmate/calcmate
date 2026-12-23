@@ -186,6 +186,91 @@ jobs:
         name: regression-summary
         path: test-results.xml
         retention-days: 7
+  required-tests:
+    name: Required Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
+        cache: pip
+        cache-dependency-path: requirements.txt
+    - name: Set up Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version: '24'
+        cache: npm
+        cache-dependency-path: frontend/package-lock.json
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install pytest pytest-xdist hypothesis==6.92.1 formualizer mortgagemath
+        npm ci --prefix frontend --ignore-scripts --no-audit --no-fund
+    - name: Seed calculators (CI fixture)
+      env:
+        PYTHONPATH: .
+      run: |
+        # config.yaml의 _root는 운영 PC 경로다. 이 실행에서만 checkout 위치로 바꾼다.
+        sed -i "s|^_root:.*|_root: $GITHUB_WORKSPACE|" config/config.yaml
+        python scripts/init_ci_db.py
+        python scripts/seed_ci_dryrun.py
+        test -f data/blog_auto.db
+    - name: Run required tests (tests/ci_scope.yaml)
+      env:
+        PYTHONPATH: .
+      run: python scripts/run_ci_tests.py required -n 4 --dist loadfile
+  weekly-full-tests:
+    name: Weekly Full Tests (${{ matrix.part }}/4)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    timeout-minutes: 30
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
+        cache: pip
+        cache-dependency-path: requirements.txt
+    - name: Set up Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version: '24'
+        cache: npm
+        cache-dependency-path: frontend/package-lock.json
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install pytest pytest-xdist hypothesis==6.92.1 formualizer mortgagemath
+        npm ci --prefix frontend --ignore-scripts --no-audit --no-fund
+    - name: Seed calculators (CI fixture)
+      env:
+        PYTHONPATH: .
+      run: |
+        # config.yaml의 _root는 운영 PC 경로다. 이 실행에서만 checkout 위치로 바꾼다.
+        sed -i "s|^_root:.*|_root: $GITHUB_WORKSPACE|" config/config.yaml
+        python scripts/init_ci_db.py
+        python scripts/seed_ci_dryrun.py
+        test -f data/blog_auto.db
+    - name: Run every test that needs no private settings
+      env:
+        PYTHONPATH: .
+      run: python scripts/run_ci_tests.py full --part ${{ matrix.part }}/4
   dryrun-2027:
     name: 2027 Rate Isolation Dry-Run
     runs-on: ubuntu-latest
@@ -298,6 +383,7 @@ jobs:
     - ground-truth-parity
     - quality-gates
     - full-regression
+    - required-tests
     if: always()
     steps:
     - name: Download all artifacts
@@ -350,6 +436,9 @@ jobs:
         echo "| full-regression | full-regression | $status |" >> $GITHUB_STEP_SUMMARY
 
 
+        echo "| required-tests | required-tests | ${{ needs.required-tests.result }} |" >> $GITHUB_STEP_SUMMARY
+
+
         echo "" >> $GITHUB_STEP_SUMMARY
 
         echo "### Artifacts" >> $GITHUB_STEP_SUMMARY
@@ -362,9 +451,10 @@ jobs:
         GROUND_TRUTH_PARITY_RESULT: ${{ needs.ground-truth-parity.result }}
         QUALITY_GATES_RESULT: ${{ needs.quality-gates.result }}
         FULL_REGRESSION_RESULT: ${{ needs.full-regression.result }}
+        REQUIRED_TESTS_RESULT: ${{ needs.required-tests.result }}
       run: |
         failed=0
-        for pair in "fast-unit=$FAST_UNIT_RESULT" "ground-truth-parity=$GROUND_TRUTH_PARITY_RESULT" "quality-gates=$QUALITY_GATES_RESULT" "full-regression=$FULL_REGRESSION_RESULT"; do
+        for pair in "fast-unit=$FAST_UNIT_RESULT" "ground-truth-parity=$GROUND_TRUTH_PARITY_RESULT" "quality-gates=$QUALITY_GATES_RESULT" "full-regression=$FULL_REGRESSION_RESULT" "required-tests=$REQUIRED_TESTS_RESULT"; do
           job="${pair%%=*}"
           result="${pair#*=}"
           if [ "$result" != "success" ]; then

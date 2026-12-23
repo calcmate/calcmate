@@ -258,7 +258,10 @@ def test_n1_electric_sunset_2026():
     assert _run_asof("2026-12-31", 20_000_000, 1, 1)["acquisition_tax"] == 0
     out = _run_asof("2027-01-01", 20_000_000, 1, 1)
     assert out["acquisition_tax"] == 1_400_000
-    assert any("2026-12-31" in n for n in out["notices"])
+    # 기한이 지나면 전기차 안내는 한 번만, 종료일과 근거 조문을 밝힌다(AP-7.2 예행연습 수정).
+    ended = [n for n in out["notices"] if "전기자동차" in n]
+    assert len(ended) == 1
+    assert "2026년 12월 31일 취득분까지여서" in ended[0] and "제66조제4항" in ended[0]
 
 
 def test_n2_hydrogen_sunset_2027():
