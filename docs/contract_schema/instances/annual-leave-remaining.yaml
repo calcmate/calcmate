@@ -17,9 +17,126 @@ test_cases:
     expected: { total_days: 16, remaining_days: 1 }
   - input: { months_of_service: 11, used_days: 2 }
     expected: { total_days: 11, remaining_days: 9 }
+  # CQ-19 (2026-12-23): 계산기 코드를 보지 않은 별도 에이전트가 법령만 보고 계산한 58건
+  - input: { months_of_service: 1, used_days: 3 }
+    expected: { total_days: 1, remaining_days: -2 }
+  - input: { months_of_service: 2, used_days: 3 }
+    expected: { total_days: 2, remaining_days: -1 }
+  - input: { months_of_service: 5, used_days: 3 }
+    expected: { total_days: 5, remaining_days: 2 }
+  - input: { months_of_service: 10, used_days: 3 }
+    expected: { total_days: 10, remaining_days: 7 }
+  - input: { months_of_service: 11, used_days: 3 }
+    expected: { total_days: 11, remaining_days: 8 }
+  - input: { months_of_service: 11.9, used_days: 3 }
+    expected: { total_days: 11, remaining_days: 8 }
+  - input: { months_of_service: 12, used_days: 3 }
+    expected: { total_days: 15, remaining_days: 12 }
+  - input: { months_of_service: 13, used_days: 3 }
+    expected: { total_days: 15, remaining_days: 12 }
+  - input: { months_of_service: 23, used_days: 3 }
+    expected: { total_days: 15, remaining_days: 12 }
+  - input: { months_of_service: 23.9, used_days: 3 }
+    expected: { total_days: 15, remaining_days: 12 }
+  - input: { months_of_service: 24, used_days: 3 }
+    expected: { total_days: 15, remaining_days: 12 }
+  - input: { months_of_service: 35, used_days: 3 }
+    expected: { total_days: 15, remaining_days: 12 }
+  - input: { months_of_service: 35.9, used_days: 3 }
+    expected: { total_days: 15, remaining_days: 12 }
+  - input: { months_of_service: 36, used_days: 3 }
+    expected: { total_days: 16, remaining_days: 13 }
+  - input: { months_of_service: 37, used_days: 3 }
+    expected: { total_days: 16, remaining_days: 13 }
+  - input: { months_of_service: 47, used_days: 3 }
+    expected: { total_days: 16, remaining_days: 13 }
+  - input: { months_of_service: 48, used_days: 3 }
+    expected: { total_days: 16, remaining_days: 13 }
+  - input: { months_of_service: 59, used_days: 3 }
+    expected: { total_days: 16, remaining_days: 13 }
+  - input: { months_of_service: 60, used_days: 3 }
+    expected: { total_days: 17, remaining_days: 14 }
+  - input: { months_of_service: 61, used_days: 3 }
+    expected: { total_days: 17, remaining_days: 14 }
+  - input: { months_of_service: 83, used_days: 3 }
+    expected: { total_days: 17, remaining_days: 14 }
+  - input: { months_of_service: 84, used_days: 3 }
+    expected: { total_days: 18, remaining_days: 15 }
+  - input: { months_of_service: 107, used_days: 3 }
+    expected: { total_days: 18, remaining_days: 15 }
+  - input: { months_of_service: 108, used_days: 3 }
+    expected: { total_days: 19, remaining_days: 16 }
+  - input: { months_of_service: 131, used_days: 3 }
+    expected: { total_days: 19, remaining_days: 16 }
+  - input: { months_of_service: 132, used_days: 3 }
+    expected: { total_days: 20, remaining_days: 17 }
+  - input: { months_of_service: 155, used_days: 3 }
+    expected: { total_days: 20, remaining_days: 17 }
+  - input: { months_of_service: 156, used_days: 3 }
+    expected: { total_days: 21, remaining_days: 18 }
+  - input: { months_of_service: 179, used_days: 3 }
+    expected: { total_days: 21, remaining_days: 18 }
+  - input: { months_of_service: 180, used_days: 3 }
+    expected: { total_days: 22, remaining_days: 19 }
+  - input: { months_of_service: 203, used_days: 3 }
+    expected: { total_days: 22, remaining_days: 19 }
+  - input: { months_of_service: 204, used_days: 3 }
+    expected: { total_days: 23, remaining_days: 20 }
+  - input: { months_of_service: 227, used_days: 3 }
+    expected: { total_days: 23, remaining_days: 20 }
+  - input: { months_of_service: 228, used_days: 3 }
+    expected: { total_days: 24, remaining_days: 21 }
+  - input: { months_of_service: 239, used_days: 3 }
+    expected: { total_days: 24, remaining_days: 21 }
+  - input: { months_of_service: 240, used_days: 3 }
+    expected: { total_days: 24, remaining_days: 21 }
+  - input: { months_of_service: 251, used_days: 3 }
+    expected: { total_days: 24, remaining_days: 21 }
+  - input: { months_of_service: 252, used_days: 3 }
+    expected: { total_days: 25, remaining_days: 22 }
+  - input: { months_of_service: 253, used_days: 3 }
+    expected: { total_days: 25, remaining_days: 22 }
+  - input: { months_of_service: 275, used_days: 3 }
+    expected: { total_days: 25, remaining_days: 22 }
+  - input: { months_of_service: 276, used_days: 3 }
+    expected: { total_days: 25, remaining_days: 22 }
+  - input: { months_of_service: 300, used_days: 3 }
+    expected: { total_days: 25, remaining_days: 22 }
+  - input: { months_of_service: 360, used_days: 3 }
+    expected: { total_days: 25, remaining_days: 22 }
+  - input: { months_of_service: 480, used_days: 3 }
+    expected: { total_days: 25, remaining_days: 22 }
+  - input: { months_of_service: 6, used_days: 0 }
+    expected: { total_days: 6, remaining_days: 6 }
+  - input: { months_of_service: 6, used_days: 6 }
+    expected: { total_days: 6, remaining_days: 0 }
+  - input: { months_of_service: 6, used_days: 7 }
+    expected: { total_days: 6, remaining_days: -1 }
+  - input: { months_of_service: 11, used_days: 0.5 }
+    expected: { total_days: 11, remaining_days: 10.5 }
+  - input: { months_of_service: 12, used_days: 0 }
+    expected: { total_days: 15, remaining_days: 15 }
+  - input: { months_of_service: 12, used_days: 15 }
+    expected: { total_days: 15, remaining_days: 0 }
+  - input: { months_of_service: 12, used_days: 16 }
+    expected: { total_days: 15, remaining_days: -1 }
+  - input: { months_of_service: 40, used_days: 0.5 }
+    expected: { total_days: 16, remaining_days: 15.5 }
+  - input: { months_of_service: 40, used_days: 7.5 }
+    expected: { total_days: 16, remaining_days: 8.5 }
+  - input: { months_of_service: 120, used_days: 20 }
+    expected: { total_days: 19, remaining_days: -1 }
+  - input: { months_of_service: 252, used_days: 25 }
+    expected: { total_days: 25, remaining_days: 0 }
+  - input: { months_of_service: 252, used_days: 26 }
+    expected: { total_days: 25, remaining_days: -1 }
+  - input: { months_of_service: 400, used_days: 0 }
+    expected: { total_days: 25, remaining_days: 25 }
+  - input: { months_of_service: 400, used_days: 30 }
+    expected: { total_days: 25, remaining_days: -5 }
 
 tolerance: 0.0
 tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
 gt_independence: VERIFIED
-expected_case_count: 5
-gt_source: "docs/contract_schema/instances/annual-leave-remaining.yaml test_cases 5건 — 재산출(Python; 근로기준법 제60조 제1·2·4항)"
+expected_case_count: 63
+gt_source: "docs/contract_schema/instances/annual-leave-remaining.yaml test_cases 63건 — 58건 독립 계산(근로기준법 제60조, 2026-12-23 조회) + 5건 재산출(Python; 근로기준법 제60조 제1·2·4항)"
