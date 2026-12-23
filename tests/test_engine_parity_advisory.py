@@ -81,7 +81,7 @@ BMI_LINE = 'out["bmi"] = (pyRound(weight_kg / ((height_cm / 100) ** 2), 2));'
 
 # ── 1. positive control ────────────────────────────────────────────────────────────────────────
 @needs_node
-@pytest.mark.parametrize("slug,n_fields", [(BMI, 5), (RE, 38), (FI, 25), (SEV, 5), (LOAN, 15), (ALA, 42), (ALR, 126), (UB, 27), (WHA, 60), (YR, 69), (CH, 77),
+@pytest.mark.parametrize("slug,n_fields", [(BMI, 60), (RE, 38), (FI, 25), (SEV, 5), (LOAN, 15), (ALA, 42), (ALR, 126), (UB, 27), (WHA, 60), (YR, 69), (CH, 77),
     # 자동차: 기한 있는 사례를 뺀 5건×3칸(2026년), 2027년에는 14건×3칸이 적용 대상이다.
     (CAR, 15 if deployed_in(2026) else 42)])
 def test_positive_control_registered_gt_matches_deployed_js(slug, n_fields):
@@ -175,7 +175,7 @@ def test_gt_defect_injection_bmi_22_49_to_22_50_is_mismatch():
     cases[0]["expected"]["bmi"] = 22.50
     r = EP.evaluate_engine_parity(BMI, _site_js(BMI), gt_cases=cases)
     assert r["status"] == EP.MISMATCH, r
-    assert r["counts"]["mismatch"] == 1 and r["counts"]["match"] == 4
+    assert r["counts"]["mismatch"] == 1 and r["counts"]["match"] == len(cases) - 1
     bad = next(c for c in r["cases"] if c["status"] == EP.MISMATCH)
     assert bad["case_id"] == f"{BMI}#1" and bad["expected"] == 22.50 and bad["actual"] == 22.49
     assert bad["difference"] == pytest.approx(0.01, abs=1e-9)
@@ -216,7 +216,7 @@ def test_bad_js_output_is_undetermined_never_match(body, reason):
     r = EP.evaluate_engine_parity(BMI, _fn(body))
     assert r["status"] == EP.UNDETERMINED, r
     assert r["reason"] == reason
-    assert r["counts"]["match"] == 0 and r["counts"]["undetermined"] == 5
+    assert r["counts"]["match"] == 0 and r["counts"]["undetermined"] == len(_contract_cases(BMI)) == 60
 
 
 @needs_node
@@ -224,7 +224,9 @@ def test_mismatch_takes_priority_over_undetermined_and_match():
     body = ("if (inputs.height_cm === 170) { return {bmi: 99}; }"
             " if (inputs.height_cm === 160) { return null; }"
             " return {bmi: {180: 30.86, 150: 13.33, 200: 37.5}[inputs.height_cm]};")
-    r = EP.evaluate_engine_parity(BMI, _fn(body))
+    # 세 가지 판정이 모두 나오는 처음 5건만 쓴다.
+    targets = {BMI: {**EP._PARITY_TARGETS[BMI], "expected_case_count": 5}}
+    r = EP.evaluate_engine_parity(BMI, _fn(body), targets=targets, gt_cases=_contract_cases(BMI)[:5])
     assert r["status"] == EP.MISMATCH
     assert (r["counts"]["match"], r["counts"]["mismatch"], r["counts"]["undetermined"]) == (3, 1, 1)
 
@@ -247,7 +249,7 @@ def test_non_numeric_expected_is_undetermined():
     cases[0]["expected"]["bmi"] = "22.49"
     r = EP.evaluate_engine_parity(BMI, _site_js(BMI), gt_cases=cases)
     assert r["status"] == EP.UNDETERMINED and r["reason"] == "EXPECTED_NOT_NUMERIC"
-    assert r["counts"]["match"] == 4
+    assert r["counts"]["match"] == len(cases) - 1
 
 
 # ── 5. GT·허용오차 문제 (Node 불필요) ──────────────────────────────────────────────────────────

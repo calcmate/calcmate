@@ -237,7 +237,7 @@ def _run_contract_parity(slug: str, expected_count: int) -> None:
 
 
 def test_bmi_contract_cases_match_production_js():
-    _run_contract_parity("bmi-calculator", expected_count=5)
+    _run_contract_parity("bmi-calculator", expected_count=60)
 
 
 def test_real_estate_brokerage_fee_contract_cases_match_production_js():
