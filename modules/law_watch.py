@@ -2,7 +2,8 @@
 """modules/law_watch.py — 법령 개정 공포 감시 (AP-6.1)
 
 국가법령정보센터의 연혁 목록을 읽어 새로 공포된 개정을 찾고 텔레그램으로 알린다.
-감지와 알림만 한다. 요율, Registry, 본문, 배포본은 건드리지 않는다.
+새 공포가 있으면 영향 계산기의 기존 검증을 다시 돌려 결과도 알린다(AP-6.2, impact_recheck).
+감지, 재검증, 알림만 한다. 요율, Registry, 본문, 배포본은 건드리지 않는다.
 
 연혁 목록을 쓰는 이유: 법령 페이지는 읽을 때마다 내용이 조금씩 달라 전체 비교(revision_detector)를
 하면 매번 "변경"으로 나오고, 공포됐지만 아직 시행 전인 개정은 보여 주지 않는다.
@@ -159,12 +160,31 @@ def save_state(cfg: dict, state: dict) -> None:
     os.replace(tmp, p)
 
 
+def _recheck_pending(cfg: dict, state: dict, now: datetime, notify, recheck) -> None:
+    """알린 개정의 영향 계산기를 재검증해 결과를 알린다(AP-6.2). 끝내지 못하면 남겨 두고 다음 실행에서 다시 한다."""
+    box = state["_recheck"]
+    try:
+        lines = recheck(cfg, box["items"], now)
+    except Exception as e:  # noqa: BLE001 - 재검증 실패가 감시를 멈추지 않게 한다
+        box["fails"] = box.get("fails", 0) + 1
+        LOG.error("[law_watch] 영향 재검증 실패 %d회: %s", box["fails"], e)
+        if box["fails"] >= FAIL_ALERT_AFTER and not box.get("alerted"):
+            box["alerted"] = bool(notify(cfg, "ERROR", "영향 계산기 재검증 실패가 이어짐 (직접 확인 필요)",
+                                         f"{type(e).__name__}: {str(e)[:200]}", event="legal_revision"))
+        return
+    # 일부만 보내졌으면 전부 다시 보낸다. 빠지는 것보다 겹치는 편이 낫다.
+    if all([notify(cfg, "WARNING", "영향 계산기 재검증 결과 (값은 바꾸지 않음)", text, event="legal_revision")
+            for text, _ in _chunks([(x, None) for x in lines])]):
+        del state["_recheck"]
+
+
 def run_once(cfg: dict, fetch=fetch_history, notify=None, watchlist: dict = None,
-             now: datetime = None, stop=None) -> dict:
-    """한 번 확인하고 알린 뒤 상태를 저장한다."""
+             now: datetime = None, stop=None, recheck=None) -> dict:
+    """한 번 확인하고 알린 뒤 상태를 저장한다. 새 공포가 있으면 영향 계산기를 재검증한다."""
     notify = notify or telegram_ops.notify_level
     watchlist = watchlist or load_watchlist()
-    stamp = (now or datetime.now(KST)).isoformat(timespec="seconds")
+    now = now or datetime.now(KST)
+    stamp = now.isoformat(timespec="seconds")
     state = load_state(cfg)
     rep = check(watchlist, state, fetch=fetch, stop=stop)
 
@@ -191,8 +211,18 @@ def run_once(cfg: dict, fetch=fetch_history, notify=None, watchlist: dict = None
             for st in sts:
                 st["fail_alerted"] = True
 
+    from . import impact_recheck
+    sent = [g for g in rep["new"] if not unsent & {(g["target"]["id"], k) for k in g["keys"]}]
+    if sent:
+        state.setdefault("_recheck", {"items": []})["items"] += [
+            {"name": g["target"]["name"], "number": g["number"], "effective": g["effective"],
+             "check": g["target"]["check"], "calculators": impact_recheck.affected(g["target"])} for g in sent]
+
     state["_meta"] = {"last_run": stamp}
-    save_state(cfg, state)
+    save_state(cfg, state)       # 재검증 중에 꺼져도 알림을 되풀이하지 않고 재검증은 남도록 먼저 저장한다
+    if state.get("_recheck") and not (stop is not None and stop.is_set()):
+        _recheck_pending(cfg, state, now, notify, recheck or impact_recheck.run)
+        save_state(cfg, state)
     LOG.info("[law_watch] 확인 %d / 새 공포 %d / 미전송 %d / 실패 %d",
              len(rep["entries"]), len(rep["new"]), len(unsent), len(rep["errors"]))
     return {"checked": len(rep["entries"]), "new": rep["new"], "unsent": len(unsent), "errors": rep["errors"]}
