@@ -241,7 +241,7 @@ def test_bmi_contract_cases_match_production_js():
 
 
 def test_real_estate_brokerage_fee_contract_cases_match_production_js():
-    _run_contract_parity("real-estate-brokerage-fee", expected_count=5)
+    _run_contract_parity("real-estate-brokerage-fee", expected_count=38)
 
 
 def _loan_cases() -> list:

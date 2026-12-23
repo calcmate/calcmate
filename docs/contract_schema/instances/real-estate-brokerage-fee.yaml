@@ -45,6 +45,171 @@ test_cases:
     deal_amount: 200000000
   expected:
     brokerage_fee: 600000
+- input:
+    deal_type: 1
+    deal_amount: 49990000
+  expected:
+    brokerage_fee: 250000
+- input:
+    deal_type: 1
+    deal_amount: 199990000
+  expected:
+    brokerage_fee: 800000
+- input:
+    deal_type: 1
+    deal_amount: 200000000
+  expected:
+    brokerage_fee: 800000
+- input:
+    deal_type: 1
+    deal_amount: 899990000
+  expected:
+    brokerage_fee: 3599960
+- input:
+    deal_type: 1
+    deal_amount: 900000000
+  expected:
+    brokerage_fee: 4500000
+- input:
+    deal_type: 1
+    deal_amount: 1199990000
+  expected:
+    brokerage_fee: 5999950
+- input:
+    deal_type: 1
+    deal_amount: 1200000000
+  expected:
+    brokerage_fee: 7200000
+- input:
+    deal_type: 1
+    deal_amount: 1499990000
+  expected:
+    brokerage_fee: 8999940
+- input:
+    deal_type: 1
+    deal_amount: 1500000000
+  expected:
+    brokerage_fee: 10500000
+- input:
+    deal_type: 1
+    deal_amount: 2000000000
+  expected:
+    brokerage_fee: 14000000
+- input:
+    deal_type: 1
+    deal_amount: 41660000
+  expected:
+    brokerage_fee: 249960
+- input:
+    deal_type: 1
+    deal_amount: 41670000
+  expected:
+    brokerage_fee: 250000
+- input:
+    deal_type: 1
+    deal_amount: 160000000
+  expected:
+    brokerage_fee: 800000
+- input:
+    deal_type: 1
+    deal_amount: 160010000
+  expected:
+    brokerage_fee: 800000
+- input:
+    deal_type: 2
+    deal_amount: 49990000
+  expected:
+    brokerage_fee: 200000
+- input:
+    deal_type: 2
+    deal_amount: 50000000
+  expected:
+    brokerage_fee: 200000
+- input:
+    deal_type: 2
+    deal_amount: 99990000
+  expected:
+    brokerage_fee: 300000
+- input:
+    deal_type: 2
+    deal_amount: 100000000
+  expected:
+    brokerage_fee: 300000
+- input:
+    deal_type: 2
+    deal_amount: 599990000
+  expected:
+    brokerage_fee: 1799970
+- input:
+    deal_type: 2
+    deal_amount: 600000000
+  expected:
+    brokerage_fee: 2400000
+- input:
+    deal_type: 2
+    deal_amount: 1199990000
+  expected:
+    brokerage_fee: 4799960
+- input:
+    deal_type: 2
+    deal_amount: 1200000000
+  expected:
+    brokerage_fee: 6000000
+- input:
+    deal_type: 2
+    deal_amount: 1499990000
+  expected:
+    brokerage_fee: 7499950
+- input:
+    deal_type: 2
+    deal_amount: 1500000000
+  expected:
+    brokerage_fee: 9000000
+- input:
+    deal_type: 2
+    deal_amount: 2000000000
+  expected:
+    brokerage_fee: 12000000
+- input:
+    deal_type: 2
+    deal_amount: 40000000
+  expected:
+    brokerage_fee: 200000
+- input:
+    deal_type: 2
+    deal_amount: 40010000
+  expected:
+    brokerage_fee: 200000
+- input:
+    deal_type: 2
+    deal_amount: 75000000
+  expected:
+    brokerage_fee: 300000
+- input:
+    deal_type: 2
+    deal_amount: 75010000
+  expected:
+    brokerage_fee: 300000
+- input:
+    deal_type: 1
+    deal_amount: 51000000
+  expected:
+    brokerage_fee: 255000
+- input:
+    deal_type: 1
+    deal_amount: 201000000
+  expected:
+    brokerage_fee: 804000
+- input:
+    deal_type: 2
+    deal_amount: 51000000
+  expected:
+    brokerage_fee: 204000
+- input:
+    deal_type: 2
+    deal_amount: 101000000
+  expected:
+    brokerage_fee: 303000
 test_cases_status: operator_confirmed
 desc: 주택 매매·교환 또는 임대차(전세·월세, 환산보증금 기준) 거래금액을 입력하면 공인중개사법 시행규칙 제20조 별표1의 구간별 상한요율(0.3~0.7%)과
   정액 한도액을 적용해 법정 중개보수 상한액을 계산합니다. 오피스텔·토지·상가는 범위 밖입니다.
@@ -60,5 +225,5 @@ generated_at: '2026-08-26T15:43:27.098211+09:00'
 tolerance: 0.0
 tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
 gt_independence: VERIFIED
-expected_case_count: 5
-gt_source: "docs/contract_schema/instances/real-estate-brokerage-fee.yaml test_cases 5건 — 출처 미기록; 공인중개사법 시행규칙 제20조 별표1 재산출은 보고 기록뿐"
+expected_case_count: 38
+gt_source: "docs/contract_schema/instances/real-estate-brokerage-fee.yaml test_cases 38건 — 공인중개사법 시행규칙 제20조 별표 1. 요율은 서울특별시 주택 중개보수 요율표(land.seoul.go.kr, 2026-12-23 확인)에서 옮겨 계산. 모든 구간의 경계와 한도액 전후 포함(CQ-19)"
