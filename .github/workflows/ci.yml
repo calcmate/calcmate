@@ -227,8 +227,12 @@ jobs:
         PYTHONPATH: .
       run: python scripts/run_ci_tests.py required -n 4 --dist loadfile
   weekly-full-tests:
-    name: Weekly Full Tests
+    name: Weekly Full Tests (${{ matrix.part }}/4)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     timeout-minutes: 30
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     steps:
@@ -266,7 +270,7 @@ jobs:
     - name: Run every test that needs no private settings
       env:
         PYTHONPATH: .
-      run: python scripts/run_ci_tests.py full -n 4 --dist loadfile
+      run: python scripts/run_ci_tests.py full --part ${{ matrix.part }}/4
   dryrun-2027:
     name: 2027 Rate Isolation Dry-Run
     runs-on: ubuntu-latest

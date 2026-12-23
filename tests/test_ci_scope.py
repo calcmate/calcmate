@@ -50,9 +50,19 @@ def test_external_exclusions_exist_and_have_reasons():
 def test_exclusions_become_deselect_options():
     scope = {"required": ["test_a.py"], "needs_external": [
         {"test": "tests/test_a.py::test_x", "reason": "x"}, {"test": "tests/test_b.py::test_y", "reason": "y"}]}
-    cmd = R.command("required", scope, ["test_a.py", "test_b.py"], ["-n", "4"])
+    cmd = R.command(scope, ["test_a.py"], ["-n", "4"])
     assert cmd[cmd.index("--deselect") + 1] == "tests/test_a.py::test_x"
     assert "tests/test_b.py::test_y" not in cmd and "tests/test_b.py" not in cmd and "tests/test_a.py" in cmd
+
+
+def test_parts_cover_every_file_once():
+    parts = [R.part_of(FILES, f"{k}/4") for k in range(1, 5)]
+    assert sorted(f for p in parts for f in p) == FILES
+    with pytest.raises(ValueError):
+        R.part_of(FILES, "5/4")
+    # 워크플로가 모든 묶음을 돌리고, 한 묶음이 실패해도 나머지를 멈추지 않는다.
+    strategy = WORKFLOW["jobs"]["weekly-full-tests"]["strategy"]
+    assert strategy == {"fail-fast": False, "matrix": {"part": [1, 2, 3, 4]}}
 
 
 def test_bad_scope_is_rejected(tmp_path):
