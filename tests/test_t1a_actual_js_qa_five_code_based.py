@@ -6,7 +6,6 @@ modules.app_generator._compute_js() through Node.js. They do not use the DB
 formula path, so they guard the slug-specific calculation branches.
 """
 import json
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -16,10 +15,15 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-os.environ.setdefault("CALCMATE_RATE_AS_OF", "2026-12-31")
-
 from modules import app_generator as AG
 from modules import review_center as RC
+
+
+@pytest.fixture(autouse=True)
+def _fixed_asof(monkeypatch):
+    """이 파일의 기대값은 2026년 기준이다. 전역으로 고정하면 함께 도는 다른 검사의 날짜까지 바뀐다."""
+    monkeypatch.setenv("CALCMATE_RATE_AS_OF", "2026-12-31")
+
 
 NODE_AVAILABLE = subprocess.run(
     ["node", "--version"], capture_output=True

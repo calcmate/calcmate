@@ -2,9 +2,8 @@
 """T1-A: Registry v2/v3 읽기 호환 계층(resolve) 검증."""
 
 import copy
-import os
 
-os.environ.setdefault("CALCMATE_RATE_AS_OF", "2026-12-31")
+import pytest
 
 from modules.registry_loader import (
     _is_empty_value,
@@ -12,6 +11,12 @@ from modules.registry_loader import (
     load_registry_v3,
     resolve,
 )
+
+
+@pytest.fixture(autouse=True)
+def _fixed_asof(monkeypatch):
+    """이 파일의 기대값은 2026년 기준이다. 전역으로 고정하면 함께 도는 다른 검사의 날짜까지 바뀐다."""
+    monkeypatch.setenv("CALCMATE_RATE_AS_OF", "2026-12-31")
 
 
 def test_resolve_returns_entry_for_every_v2_slug():
