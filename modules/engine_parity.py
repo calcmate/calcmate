@@ -133,7 +133,7 @@ for (var __i = 0; __i < __cases.length; __i++) {
       var __clean = {};
       for (var __k in __out) {
         if (!Object.prototype.hasOwnProperty.call(__out, __k)) continue;
-        if (__k.charAt(0) === "_") continue;
+        if (__k.charAt(0) === "_" && !__KEEP_PRIVATE__) continue;
         __clean[__k] = __enc(__out[__k]);
       }
       __results.push({"ok": true, "returned_null": false, "out": __clean});
@@ -216,13 +216,15 @@ def cases_effective_on(cases, as_of):
     return out
 
 
-def _run_node_cases(js_text: str, inputs_list: list) -> list:
-    """script.js 번들을 Node에서 한 번 실행해 케이스별 구조화 결과를 돌려준다. 문제는 _RunProblem."""
+def _run_node_cases(js_text: str, inputs_list: list, keep_private: bool = False) -> list:
+    """script.js 번들을 Node에서 한 번 실행해 케이스별 구조화 결과를 돌려준다. 문제는 _RunProblem.
+    keep_private=True면 _detail처럼 밑줄로 시작하는 항목도 돌려준다."""
     node = shutil.which("node")
     if not node:
         raise _RunProblem("NODE_UNAVAILABLE", "Node.js를 찾을 수 없음")
     harness = (_DOM_STUB + "\n" + js_text + "\n"
-               + _RUNNER.replace("__CASES_JSON__", json.dumps(inputs_list, ensure_ascii=False)))
+               + _RUNNER.replace("__KEEP_PRIVATE__", "true" if keep_private else "false")
+               .replace("__CASES_JSON__", json.dumps(inputs_list, ensure_ascii=False)))
     fd, path = tempfile.mkstemp(suffix=".js", prefix="cq07_")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
