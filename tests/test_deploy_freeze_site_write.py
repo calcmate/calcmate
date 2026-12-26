@@ -5,6 +5,7 @@
 CALCMATE_DEPLOY_FREEZE_MARKER로 tmp_path에만 만든다 — 실제 저장소 _site·DB·표식은 건드리지 않는다.
 """
 import runpy
+import sys
 from pathlib import Path
 
 import pytest
@@ -101,6 +102,7 @@ def test_rebuild_main_blocked_for_explicit_production_dir(frozen, prod_root):
 def test_rebuild_cli_exits_nonzero_when_frozen(frozen, prod_root, monkeypatch):
     import modules.config_loader as config_loader
     monkeypatch.setattr(config_loader, "load_config", _boom)
+    monkeypatch.setattr(sys, "argv", [str(REBUILD_SCRIPT)])      # pytest 인자가 스크립트 인자로 읽히지 않게
     with pytest.raises(SystemExit) as ei:
         runpy.run_path(str(REBUILD_SCRIPT), run_name="__main__")
     assert ei.value.code == 1

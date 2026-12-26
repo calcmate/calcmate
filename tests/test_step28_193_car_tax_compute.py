@@ -17,7 +17,13 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.stdout.reconfigure(encoding="utf-8")
-os.environ.setdefault("CALCMATE_RATE_AS_OF", "2026-12-18")
+
+
+@pytest.fixture(autouse=True)
+def _fixed_asof(monkeypatch):
+    """이 파일의 기대값은 2026년 기준이다. 전역으로 고정하면 함께 도는 다른 검사의 날짜까지 바뀐다."""
+    monkeypatch.setenv("CALCMATE_RATE_AS_OF", "2026-12-18")
+
 
 CALC = {
     "slug": "자동차_취등록세_계산기",
