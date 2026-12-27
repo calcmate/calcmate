@@ -59,6 +59,12 @@ def _confirmed_app(name, formula="a * 2"):
 
 
 @pytest.fixture
+def answers_match(monkeypatch):
+    """AP-8.8: 정답 비교가 일치한 계산기라는 전제. 승격이 성공해야 하는 테스트에만 쓴다."""
+    monkeypatch.setattr("modules.app_factory._answer_check_problem", lambda slug: None)
+
+
+@pytest.fixture
 def env(tmp_path, monkeypatch):
     root = tmp_path / "ws"
     reg_dir = root / "docs" / "registry"
@@ -246,7 +252,7 @@ def _race_with_save(env, monkeypatch, run_first):
     return _entries(env)
 
 
-def test_promote_and_save_do_not_lose_updates(env, monkeypatch):
+def test_promote_and_save_do_not_lose_updates(env, monkeypatch, answers_match):
     _save(env, "e1-calc")
     _make_promotable(env, "e1-calc")
     data = _race_with_save(env, monkeypatch, lambda: svc.promote_calculator_to_ready("e1-calc"))
@@ -279,7 +285,7 @@ def test_empty_checklist_promote_is_rejected_without_write(env):
     assert env["yaml"].read_bytes() == before
 
 
-def test_normal_checklist_flow_still_promotes(env):
+def test_normal_checklist_flow_still_promotes(env, answers_match):
     _save(env, "b1-calc")
     _make_promotable(env, "b1-calc")
     assert svc.promote_calculator_to_ready("b1-calc")["status"] == "READY"
@@ -357,7 +363,7 @@ def test_invalidation_failure_does_not_save_formula(env, monkeypatch):
     assert svc.get_calculator_formula("b2-calc")["formula"] == "a * 2"
 
 
-def test_reconfirm_current_formula_then_promote(env):
+def test_reconfirm_current_formula_then_promote(env, answers_match):
     _save(env, "b2-calc")
     _make_promotable(env, "b2-calc")
     assert env["client"].patch("/api/calculators/b2-calc/formula", json={"formula": "a * 3"}).status_code == 200
@@ -427,7 +433,7 @@ def test_formula_gate_scope_is_mode_a_with_formula_only(entry, slug, expected):
     assert af.formula_confirmation_required("x", {}, "{}") is False
 
 
-def test_mode_b_entry_is_not_blocked_by_formula_gate(env):
+def test_mode_b_entry_is_not_blocked_by_formula_gate(env, answers_match):
     _save(env, "b2-modeb")
     _make_promotable(env, "b2-modeb")
     _edit_entry(env, "b2-modeb", formula_confirmation=None,

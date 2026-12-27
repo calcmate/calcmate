@@ -394,6 +394,37 @@ def _has_successful_build(slug: str) -> bool:
         return False
 
 
+def _answer_check_problem(slug: str) -> str | None:
+    """빌드 스냅샷을 등록된 정답과 비교해, 승격할 수 없으면 이유를 돌려준다(일치하면 None).
+    비교하지 못한 경우도 통과가 아니라 HOLD 유지다."""
+    try:
+        from modules.config_loader import load_config
+        from modules.site_snapshot import read_site_snapshot
+        from modules.engine_parity import run_engine_parity_advisory
+        from repositories.calculator_repository import CalculatorRepository
+        from adapters.db.factory import get_calculator_storage_adapter
+        cfg = load_config()
+        calc = CalculatorRepository(get_calculator_storage_adapter(cfg)).get_by_slug(slug)
+        script = (read_site_snapshot(cfg, calc) or {}).get("script.js", "") if calc else ""
+        if not script:
+            return "🔒 HOLD 유지 — 정답과 비교할 계산기나 빌드 스냅샷(script.js)을 찾을 수 없습니다."
+        parity = run_engine_parity_advisory(slug, script)
+        status, reason = parity["status"], parity.get("reason") or ""
+    except Exception as e:  # noqa: BLE001 — 검사하지 못한 것을 통과로 보지 않는다
+        LOG.error("승격 전 정답 비교 실패(%s): %s", slug, e)
+        return f"🔒 HOLD 유지 — 정답 비교를 실행하지 못했습니다 ({type(e).__name__})."
+    if status == "MATCH":
+        return None
+    if status == "MISMATCH":
+        return ("🔒 계산 결과가 등록된 정답과 다릅니다 — READY로 승격할 수 없습니다. "
+                "계산기와 정답 중 어느 쪽이 틀렸는지 확인한 뒤 다시 Build하세요.")
+    if reason in {"NODE_UNAVAILABLE", "NODE_TIMEOUT", "NODE_NONZERO_EXIT", "RESULT_MARKER_MISSING",
+                  "RESULT_PARSE_ERROR", "RESULT_COUNT_MISMATCH", "PARITY_INTERNAL_ERROR"}:
+        return f"🔒 HOLD 유지 — 환경 문제로 엔진 패리티를 검증할 수 없습니다 ({reason})."
+    return (f"🔒 엔진 패리티 UNDETERMINED — GT/검증이 완료되지 않아 READY로 "
+            f"승격할 수 없습니다 ({reason}).")
+
+
 def promote_to_ready(slug: str, current_formula=_FORMULA_NOT_PROVIDED,
                      current_fp_hash: str | None = None) -> tuple:
     """App Factory 계산기의 v3 status를 HOLD → READY로 전환.
@@ -451,33 +482,10 @@ def promote_to_ready(slug: str, current_formula=_FORMULA_NOT_PROVIDED,
     except Exception:
         pass
 
-    # AP-2.5: UNDETERMINED 엔진 패리티(GT 미등록 또는 환경 문제)는 READY 승격을 차단한다.
-    # 환경 문제(node 누락 등)는 HOLD 상태를 유지한다.
-    try:
-        from modules.config_loader import load_config
-        from modules.site_snapshot import read_site_snapshot
-        from modules.engine_parity import run_engine_parity_advisory
-        from repositories.calculator_repository import CalculatorRepository
-        from adapters.db.factory import get_calculator_storage_adapter
-        _cfg = load_config()
-        _calc = CalculatorRepository(get_calculator_storage_adapter(_cfg)).get_by_slug(slug)
-        if _calc:
-            _files = read_site_snapshot(_cfg, _calc)
-            _js = _files.get("script.js", "")
-            if _js:
-                _parity = run_engine_parity_advisory(slug, _js)
-                if isinstance(_parity, dict) and _parity.get("status") == "UNDETERMINED":
-                    _reason = _parity.get("reason") or ""
-                    _env_reasons = {"NODE_UNAVAILABLE", "NODE_TIMEOUT", "NODE_NONZERO_EXIT",
-                                    "RESULT_MARKER_MISSING", "RESULT_PARSE_ERROR",
-                                    "RESULT_COUNT_MISMATCH", "PARITY_INTERNAL_ERROR"}
-                    if _reason in _env_reasons:
-                        return False, (f"🔒 HOLD 유지 — 환경 문제로 엔진 패리티를 검증할 수 없습니다 "
-                                       f"({_reason}).")
-                    return False, (f"🔒 엔진 패리티 UNDETERMINED — GT/검증이 완료되지 않아 READY로 "
-                                   f"승격할 수 없습니다 ({_reason}).")
-    except Exception:
-        pass
+    # AP-2.5·AP-8.8: 정답 비교가 일치(MATCH)한 계산기만 승격한다.
+    answer_problem = _answer_check_problem(slug)
+    if answer_problem:
+        return False, answer_problem
 
     # 법률 분류가 명시된 엔트리만 검사(필드가 없는 기존 엔트리는 기존 동작 그대로).
     # 체크리스트(기술 QA) 통과 후: REVIEW·REQUIRED+유효 legal_refs 없음 → 승격 차단.

@@ -18,6 +18,12 @@ from modules.review_center import extract_checklist, detect_tier2b_keywords, CRI
 
 import pytest
 
+@pytest.fixture
+def answers_match(monkeypatch):
+    """AP-8.8: 정답 비교가 일치한 계산기라는 전제. 승격이 성공해야 하는 테스트에만 쓴다."""
+    monkeypatch.setattr("modules.app_factory._answer_check_problem", lambda slug: None)
+
+
 @pytest.fixture(autouse=True)
 def _cq09_snapshot_available(monkeypatch):
     import modules.app_factory as _af
@@ -756,7 +762,7 @@ def test_promote_to_ready_blocks_when_input_validation_review_unchecked(tmp_path
     assert "입력값 검증 정책 확인" in msg or "필수" in msg
 
 
-def test_promote_to_ready_succeeds_when_input_validation_review_checked(tmp_path, monkeypatch):
+def test_promote_to_ready_succeeds_when_input_validation_review_checked(tmp_path, monkeypatch, answers_match):
     """compute_rules 없음 + input_validation_review 체크 완료 + 다른 critical 없음
     → READY 가능. 다른 critical 항목이 전혀 없는 최소 fixture 사용."""
     from modules import app_factory as AF
@@ -805,7 +811,7 @@ def test_promote_to_ready_blocks_when_edge_cases_unchecked_even_if_ivr_checked(t
     assert not ok, "edge_cases 미체크인데 READY 승격됨"
 
 
-def test_promote_to_ready_succeeds_when_both_checked(tmp_path, monkeypatch):
+def test_promote_to_ready_succeeds_when_both_checked(tmp_path, monkeypatch, answers_match):
     """compute_rules 있음 + input_validation_review 체크 + edge_cases 체크 →
     다른 critical 항목이 없다면 READY 가능."""
     from modules import app_factory as AF

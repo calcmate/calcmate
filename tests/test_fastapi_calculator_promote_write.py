@@ -69,6 +69,12 @@ non-app-factory-calc:
 """
 
 
+@pytest.fixture
+def answers_match(monkeypatch):
+    """AP-8.8: 정답 비교가 일치한 계산기라는 전제. 승격이 성공해야 하는 테스트에만 쓴다."""
+    monkeypatch.setattr("modules.app_factory._answer_check_problem", lambda slug: None)
+
+
 @pytest.fixture(autouse=True)
 def _cq09_snapshot_available(monkeypatch):
     import modules.app_factory as _af
@@ -180,7 +186,7 @@ def test_promote_as_viewer_returns_403(fake_registry, monkeypatch):
 # 정상 동작
 # ══════════════════════════════════════════════════════════════════════════
 
-def test_promote_as_admin_with_complete_checklist_succeeds(fake_registry, monkeypatch):
+def test_promote_as_admin_with_complete_checklist_succeeds(fake_registry, monkeypatch, answers_match):
     _block_external_http(monkeypatch)
     r = _client().post(
         "/api/calculators/test-calculator/promote", headers=_auth(ADMIN_TOKEN)
@@ -243,7 +249,7 @@ def test_promote_unknown_calculator_returns_404(fake_registry, monkeypatch):
 # Audit
 # ══════════════════════════════════════════════════════════════════════════
 
-def test_audit_event_recorded_on_successful_promote(fake_registry, monkeypatch):
+def test_audit_event_recorded_on_successful_promote(fake_registry, monkeypatch, answers_match):
     _block_external_http(monkeypatch)
     from api.auth.service import get_audit_events
 
@@ -277,7 +283,7 @@ def test_no_audit_event_on_401_or_403(fake_registry, monkeypatch):
 # DB 무영향 (실측)
 # ══════════════════════════════════════════════════════════════════════════
 
-def test_promote_never_touches_db(fake_registry, monkeypatch):
+def test_promote_never_touches_db(fake_registry, monkeypatch, answers_match):
     """fake_registry의 _FakeRepo.update/save는 호출되면 즉시 AssertionError를
     던지도록 만들어져 있다 — 예외가 없다는 것 자체가 DB write 0회의 증거다."""
     _block_external_http(monkeypatch)
