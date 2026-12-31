@@ -260,14 +260,16 @@ def _run_asof(asof, car_price, car_type, eco_type):
             os.environ["CALCMATE_RATE_AS_OF"] = old
 
 
-def test_n1_electric_sunset_2026():
+def test_n1_electric_cap_by_year():
     assert _run_asof("2026-12-31", 20_000_000, 1, 1)["acquisition_tax"] == 0
-    out = _run_asof("2027-01-01", 20_000_000, 1, 1)
-    assert out["acquisition_tax"] == 1_400_000
-    # 기한이 지나면 전기차 안내는 한 번만, 종료일과 근거 조문을 밝힌다(AP-7.2 예행연습 수정).
-    ended = [n for n in out["notices"] if "전기자동차" in n]
-    assert len(ended) == 1
-    assert "2026년 12월 31일 취득분까지여서" in ended[0] and "제66조제4항" in ended[0]
+    # 지방세특례제한법 제66조제4항(법률 제22178호): 2027년 90만원, 2028~2029년 70만원. 정답은 별도 에이전트가 조문으로 계산
+    for asof, tax in (("2027-01-01", 500_000), ("2027-12-31", 500_000),
+                      ("2028-01-01", 700_000), ("2029-12-31", 700_000),
+                      ("2030-01-01", 1_400_000)):
+        out = _run_asof(asof, 20_000_000, 1, 1)
+        assert out["acquisition_tax"] == tax, asof
+        assert sum("제66조제4항" in n for n in out["notices"]) == (asof < "2030"), asof
+        assert any("2029-12-31에 종료" in n for n in out["notices"]) is (asof > "2030"), asof
 
 
 def test_n2_hydrogen_sunset_2027():

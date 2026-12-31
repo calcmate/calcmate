@@ -228,11 +228,11 @@
         "national_pension": 150000,
         "health_insurance": 107850,
         "long_term_care": 14990,
-        "employment_insurance": 27000,
-        "total": 299840
+        "employment_insurance": 30000,
+        "total": 302840
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000)·시행령 제5조(천원 미만 버림)·제117조(10원 미만 버림), 건강보험 7.19%, 장기요양 13.14%(건강·장기요양 10원 미만 버림, 국민건강보험법 제107조·노인장기요양보험법 제9조·제64조), 고용보험 1.8% 근로자분(10원 미만 버림, 국고금 관리법 제47조①) — modules/statutory_reference.py 독립 산식",
+      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000)·시행령 제5조(천원 미만 버림)·제117조(10원 미만 버림), 건강보험 7.19%, 장기요양 13.14%(건강·장기요양 10원 미만 버림, 국민건강보험법 제107조·노인장기요양보험법 제9조·제64조), 고용보험 2.0% 근로자분(대통령령 제37053호)(10원 미만 버림, 국고금 관리법 제47조①) — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2027-01-01",
@@ -249,11 +249,11 @@
         "national_pension": 125000,
         "health_insurance": 89870,
         "long_term_care": 12490,
-        "employment_insurance": 22500,
-        "total": 249860
+        "employment_insurance": 25000,
+        "total": 252360
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000)·시행령 제5조(천원 미만 버림)·제117조(10원 미만 버림), 건강보험 7.19%, 장기요양 13.14%(건강·장기요양 10원 미만 버림, 국민건강보험법 제107조·노인장기요양보험법 제9조·제64조), 고용보험 1.8% 근로자분(10원 미만 버림, 국고금 관리법 제47조①) — modules/statutory_reference.py 독립 산식",
+      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000)·시행령 제5조(천원 미만 버림)·제117조(10원 미만 버림), 건강보험 7.19%, 장기요양 13.14%(건강·장기요양 10원 미만 버림, 국민건강보험법 제107조·노인장기요양보험법 제9조·제64조), 고용보험 2.0% 근로자분(대통령령 제37053호)(10원 미만 버림, 국고금 관리법 제47조①) — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2027-01-01",
@@ -270,11 +270,11 @@
         "national_pension": 20500,
         "health_insurance": 12580,
         "long_term_care": 1740,
-        "employment_insurance": 3150,
-        "total": 37970
+        "employment_insurance": 3500,
+        "total": 38320
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000)·시행령 제5조(천원 미만 버림)·제117조(10원 미만 버림), 건강보험 7.19%, 장기요양 13.14%(건강·장기요양 10원 미만 버림, 국민건강보험법 제107조·노인장기요양보험법 제9조·제64조), 고용보험 1.8% 근로자분(10원 미만 버림, 국고금 관리법 제47조①) — modules/statutory_reference.py 독립 산식",
+      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000)·시행령 제5조(천원 미만 버림)·제117조(10원 미만 버림), 건강보험 7.19%, 장기요양 13.14%(건강·장기요양 10원 미만 버림, 국민건강보험법 제107조·노인장기요양보험법 제9조·제64조), 고용보험 2.0% 근로자분(대통령령 제37053호)(10원 미만 버림, 국고금 관리법 제47조①) — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2027-01-01",
@@ -291,11 +291,11 @@
         "national_pension": 329500,
         "health_insurance": 287600,
         "long_term_care": 39970,
-        "employment_insurance": 72000,
-        "total": 729070
+        "employment_insurance": 80000,
+        "total": 737070
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000)·시행령 제5조(천원 미만 버림)·제117조(10원 미만 버림), 건강보험 7.19%, 장기요양 13.14%(건강·장기요양 10원 미만 버림, 국민건강보험법 제107조·노인장기요양보험법 제9조·제64조), 고용보험 1.8% 근로자분(10원 미만 버림, 국고금 관리법 제47조①) — modules/statutory_reference.py 독립 산식",
+      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000)·시행령 제5조(천원 미만 버림)·제117조(10원 미만 버림), 건강보험 7.19%, 장기요양 13.14%(건강·장기요양 10원 미만 버림, 국민건강보험법 제107조·노인장기요양보험법 제9조·제64조), 고용보험 2.0% 근로자분(대통령령 제37053호)(10원 미만 버림, 국고금 관리법 제47조①) — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2027-01-01",
@@ -312,11 +312,11 @@
         "national_pension": 329500,
         "health_insurance": 236910,
         "long_term_care": 32930,
-        "employment_insurance": 59310,
-        "total": 658650
+        "employment_insurance": 65900,
+        "total": 665240
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000)·시행령 제5조(천원 미만 버림)·제117조(10원 미만 버림), 건강보험 7.19%, 장기요양 13.14%(건강·장기요양 10원 미만 버림, 국민건강보험법 제107조·노인장기요양보험법 제9조·제64조), 고용보험 1.8% 근로자분(10원 미만 버림, 국고금 관리법 제47조①) — modules/statutory_reference.py 독립 산식",
+      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000)·시행령 제5조(천원 미만 버림)·제117조(10원 미만 버림), 건강보험 7.19%, 장기요양 13.14%(건강·장기요양 10원 미만 버림, 국민건강보험법 제107조·노인장기요양보험법 제9조·제64조), 고용보험 2.0% 근로자분(대통령령 제37053호)(10원 미만 버림, 국고금 관리법 제47조①) — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2027-01-01",
@@ -333,11 +333,11 @@
         "national_pension": 20500,
         "health_insurance": 14730,
         "long_term_care": 2040,
-        "employment_insurance": 3690,
-        "total": 40960
+        "employment_insurance": 4100,
+        "total": 41370
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000)·시행령 제5조(천원 미만 버림)·제117조(10원 미만 버림), 건강보험 7.19%, 장기요양 13.14%(건강·장기요양 10원 미만 버림, 국민건강보험법 제107조·노인장기요양보험법 제9조·제64조), 고용보험 1.8% 근로자분(10원 미만 버림, 국고금 관리법 제47조①) — modules/statutory_reference.py 독립 산식",
+      "source_reference": "국민연금법 제88조(9.5%, 기준소득월액 410,000~6,590,000)·시행령 제5조(천원 미만 버림)·제117조(10원 미만 버림), 건강보험 7.19%, 장기요양 13.14%(건강·장기요양 10원 미만 버림, 국민건강보험법 제107조·노인장기요양보험법 제9조·제64조), 고용보험 2.0% 근로자분(대통령령 제37053호)(10원 미만 버림, 국고금 관리법 제47조①) — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
       "tolerance": 1.0,
       "effective_from": "2027-01-01",

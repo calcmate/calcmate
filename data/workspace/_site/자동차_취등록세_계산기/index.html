@@ -37,7 +37,7 @@
       "name": "경차 감면은 어떻게 적용되나요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "산출된 취득세액이 75만원 이하이면 전액 감면되고, 75만원을 초과하면 초과분에 대해서만 과세됩니다. 차량 가격이 아니라 계산된 세액을 기준으로 감면이 적용됩니다(지방세특례제한법 제67조)."
+        "text": "산출된 취득세액이 75만원 이하이면 전액 감면되고, 75만원을 초과하면 초과분에 대해서만 과세됩니다. 차량 가격이 아니라 계산된 세액을 기준으로 감면이 적용됩니다(지방세특례제한법 제67조제1항). 경형 승합차와 화물차는 2027년 12월 31일 취득분까지 취득세가 면제되며, 산출된 세액이 200만원을 넘으면 85%만 감면됩니다(같은 조 제2항, 제177조의2)."
       }
     },
     {
@@ -45,7 +45,7 @@
       "name": "전기차·수소차 감면은 어떻게 적용되나요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "산출된 취득세액 기준 140만원까지 감면되며, 140만원을 초과하는 부분만 과세됩니다. 하이브리드 자동차는 이 감면 대상에 해당하지 않습니다(지방세특례제한법 제66조제4항·제5항). 현행 법률의 감면 기한은 전기자동차가 2026년 12월 31일(제66조제4항), 수소전기자동차가 2027년 12월 31일(같은 조 제5항) 취득분까지입니다. 기한 뒤에 취득한다면 감면이 이어지는지 위택스나 관할 지방자치단체에서 먼저 확인하세요."
+        "text": "수소전기자동차는 2027년 12월 31일 취득분까지 산출된 취득세액에서 140만원까지 감면되며, 140만원을 초과하는 부분만 과세됩니다(지방세특례제한법 제66조제5항). 수소 화물차와 특수차는 한도 없이 취득세의 50%를 2028년 12월 31일 취득분까지 경감합니다(같은 조 제6항). 하이브리드 자동차는 이 감면 대상에 해당하지 않습니다. 전기자동차는 2027년 취득분의 취득세액에서 90만원까지 감면되며, 한도는 2028년부터 2029년 12월 31일 취득분까지 70만원입니다(지방세특례제한법 제66조제4항, 법률 제22178호). 새 차의 취득일은 인도받은 날과 계약서상 잔금지급일 중 빠른 날입니다(지방세법 시행령 제20조제3항)."
       }
     },
     {
@@ -121,7 +121,7 @@
   <section class="sm-card" aria-label="계산 입력">
     <h2 class="sm-card-title">계산 입력</h2>
     <div class="sm-field"><label class="sm-label" for="in_car_price">차량 가격</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_car_price" name="in_car_price" placeholder="예) 30000000"></div></div>
-<div class="sm-field"><label class="sm-label" for="in_car_type">차량 종류</label><div class="sm-input-wrap"><select class="sm-input" id="in_car_type" name="in_car_type"><option value="1">비영업승용</option><option value="2">경차</option><option value="3">영업용</option><option value="4">승합·화물·특수</option><option value="5">이륜차</option></select></div></div>
+<div class="sm-field"><label class="sm-label" for="in_car_type">차량 종류</label><div class="sm-input-wrap"><select class="sm-input" id="in_car_type" name="in_car_type"><option value="1">비영업 승용차</option><option value="2">경차(승용)</option><option value="3">영업용(화물·특수 제외)</option><option value="4">승합차</option><option value="5">이륜차</option><option value="6">화물·특수차(비영업)</option><option value="7">화물·특수차(영업용)</option><option value="8">경형 승합·화물차</option></select></div></div>
 <div class="sm-field"><label class="sm-label" for="in_eco_type">친환경차 구분</label><div class="sm-input-wrap"><select class="sm-input" id="in_eco_type" name="in_eco_type"><option value="0">일반</option><option value="1">전기</option><option value="2">수소</option></select></div></div>
     <button class="sm-btn" type="button" onclick="calculate()">자동차 취등록세 계산하기</button>
   </section>
@@ -186,8 +186,8 @@
     <h2>계산 원리</h2>
 <p>2011년 지방세법 개정(법률 제10221호, 2011-1-1 시행)으로 자동차를 구매할 때 내던 취득세와 등록세가 "취득세" 하나로 통합되었습니다. 현재는 등록세라는 별도의 세목이 존재하지 않으며, 이 계산기도 취득세 한 가지만 계산합니다(지방세법 제12조).</p>
 <p>차종별로 적용되는 표준세율이 다릅니다 — 비영업용 승용차 7%, 경차·영업용 차량 4%, 승합·화물·특수차 5%, 이륜차 2%입니다(지방세법 제12조, 지방세법 시행령 제23조). 이륜차 2%는 총 배기량 125cc 이하이거나 최고정격출력 12kW 이하인 경우입니다. 이보다 큰 비영업용 이륜차는 5%이며 이 계산기에는 반영되어 있지 않습니다. 표준 취득세액은 입력한 차량 가격에 이 세율을 곱해 계산합니다.</p>
-<p>경형자동차는 산출된 취득세액이 75만원 이하이면 전액 감면되고, 75만원을 초과하면 초과분에 대해서만 과세됩니다(지방세특례제한법 제67조). 전기자동차·수소전기자동차는 산출된 취득세액 기준 140만원까지 감면되며, 140만원을 초과하는 부분만 과세됩니다(지방세특례제한법 제66조제4항·제5항). 현행 법률의 감면 기한은 전기자동차가 2026년 12월 31일(제66조제4항), 수소전기자동차가 2027년 12월 31일(같은 조 제5항) 취득분까지입니다. 기한 뒤에 취득한다면 감면이 이어지는지 위택스나 관할 지방자치단체에서 먼저 확인하세요. 하이브리드 자동차는 전기·수소차 감면 대상에 해당하지 않습니다.</p>
-<p>경차이면서 동시에 전기차·수소차인 경우에는 두 감면을 더하지 않고 감면되는 세액이 큰 하나만 적용합니다(지방세특례제한법 제180조). 두 감면의 기한이 모두 남아 있으면 한도가 더 큰 전기차·수소차 감면(140만원)을 적용해 계산합니다.</p>
+<p>경차(비영업용 승용)는 산출된 취득세액이 75만원 이하이면 전액 감면되고, 75만원을 초과하면 초과분에 대해서만 과세됩니다(지방세특례제한법 제67조제1항). 경형 승합차와 화물차는 2027년 12월 31일 취득분까지 취득세가 면제되며, 산출된 세액이 200만원을 넘으면 85%만 감면됩니다(같은 조 제2항, 제177조의2). 수소전기자동차는 2027년 12월 31일 취득분까지 산출된 취득세액에서 140만원까지 감면되며, 140만원을 초과하는 부분만 과세됩니다(지방세특례제한법 제66조제5항). 수소 화물차와 특수차는 한도 없이 취득세의 50%를 2028년 12월 31일 취득분까지 경감합니다(같은 조 제6항). 전기자동차는 2027년 취득분의 취득세액에서 90만원까지 감면되며, 한도는 2028년부터 2029년 12월 31일 취득분까지 70만원입니다(지방세특례제한법 제66조제4항, 법률 제22178호). 새 차의 취득일은 인도받은 날과 계약서상 잔금지급일 중 빠른 날입니다(지방세법 시행령 제20조제3항). 하이브리드 자동차는 전기·수소차 감면 대상에 해당하지 않습니다.</p>
+<p>경차이면서 동시에 전기차·수소차인 경우에는 두 감면을 더하지 않고 감면되는 세액이 큰 하나만 적용합니다(지방세특례제한법 제180조).</p>
 
 <h2>계산 결과 항목</h2>
 <dl>
@@ -218,8 +218,8 @@
     <div id="sm-dynamic-faq"></div>
     <div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">자동차 취득세는 어떻게 계산되나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">입력한 차량 가격에 차종별 표준세율을 곱해 표준 취득세액을 구하고, 경형자동차나 전기·수소차 감면 요건에 해당하면 감면액을 뺀 금액이 최종 취득세입니다(지방세법 제12조).</div></div>
 <div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">차량 종류에 따라 세율이 다른가요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">네. 비영업용 승용차 7%, 경차·영업용 차량 4%, 승합·화물·특수차 5%, 이륜차 2%로 차종별 표준세율이 다르게 적용됩니다(지방세법 제12조, 지방세법 시행령 제23조). 이륜차 2%는 총 배기량 125cc 이하이거나 최고정격출력 12kW 이하인 경우입니다. 이보다 큰 비영업용 이륜차는 5%이며 이 계산기에는 반영되어 있지 않습니다.</div></div>
-<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">경차 감면은 어떻게 적용되나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">산출된 취득세액이 75만원 이하이면 전액 감면되고, 75만원을 초과하면 초과분에 대해서만 과세됩니다. 차량 가격이 아니라 계산된 세액을 기준으로 감면이 적용됩니다(지방세특례제한법 제67조).</div></div>
-<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">전기차·수소차 감면은 어떻게 적용되나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">산출된 취득세액 기준 140만원까지 감면되며, 140만원을 초과하는 부분만 과세됩니다. 하이브리드 자동차는 이 감면 대상에 해당하지 않습니다(지방세특례제한법 제66조제4항·제5항). 현행 법률의 감면 기한은 전기자동차가 2026년 12월 31일(제66조제4항), 수소전기자동차가 2027년 12월 31일(같은 조 제5항) 취득분까지입니다. 기한 뒤에 취득한다면 감면이 이어지는지 위택스나 관할 지방자치단체에서 먼저 확인하세요.</div></div>
+<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">경차 감면은 어떻게 적용되나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">산출된 취득세액이 75만원 이하이면 전액 감면되고, 75만원을 초과하면 초과분에 대해서만 과세됩니다. 차량 가격이 아니라 계산된 세액을 기준으로 감면이 적용됩니다(지방세특례제한법 제67조제1항). 경형 승합차와 화물차는 2027년 12월 31일 취득분까지 취득세가 면제되며, 산출된 세액이 200만원을 넘으면 85%만 감면됩니다(같은 조 제2항, 제177조의2).</div></div>
+<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">전기차·수소차 감면은 어떻게 적용되나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">수소전기자동차는 2027년 12월 31일 취득분까지 산출된 취득세액에서 140만원까지 감면되며, 140만원을 초과하는 부분만 과세됩니다(지방세특례제한법 제66조제5항). 수소 화물차와 특수차는 한도 없이 취득세의 50%를 2028년 12월 31일 취득분까지 경감합니다(같은 조 제6항). 하이브리드 자동차는 이 감면 대상에 해당하지 않습니다. 전기자동차는 2027년 취득분의 취득세액에서 90만원까지 감면되며, 한도는 2028년부터 2029년 12월 31일 취득분까지 70만원입니다(지방세특례제한법 제66조제4항, 법률 제22178호). 새 차의 취득일은 인도받은 날과 계약서상 잔금지급일 중 빠른 날입니다(지방세법 시행령 제20조제3항).</div></div>
 <div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">등록세는 왜 별도로 계산하지 않나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">2011년 지방세법 개정으로 기존의 취득세와 등록세가 &quot;취득세&quot;로 통합되었습니다. 현재는 등록세라는 별도의 세목이 존재하지 않아 이 계산기도 취득세만 계산합니다(지방세법 제12조).</div></div>
 <div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">계산 결과의 표준 취득세액과 감면액은 무엇을 의미하나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">표준 취득세액은 감면을 적용하기 전 차종별 세율로 산출한 금액이며, 감면액은 경차 또는 전기·수소차 요건에 해당할 때 표준 취득세액에서 차감되는 금액입니다. 최종 취득세는 표준 취득세액에서 감면액을 뺀 값입니다.</div></div>
   </section>
@@ -266,6 +266,6 @@
 
 <!-- 계산기 설정(파라미터) — app_generator가 주입 -->
 <script>window.SM_CONFIG = {"name": "자동차 취등록세 계산기", "slug": "자동차_취등록세_계산기", "primaryOutput": "acquisition_tax", "resultUnit": "원", "inputs": [{"name": "car_price", "label": "차량 가격", "type": "number", "unit": ""}, {"name": "car_type", "label": "차량 종류", "type": "number", "unit": ""}, {"name": "eco_type", "label": "친환경차 구분", "type": "number", "unit": ""}], "outputs": [{"key": "acquisition_tax", "label": "취득세", "unit": "원"}, {"key": "standard_acquisition_tax", "label": "표준 취득세액", "unit": "원"}, {"key": "exemption_amount", "label": "감면액", "unit": "원"}], "show_adsense": false, "show_cpa": false, "show_share": true, "show_pwa": false, "show_result_save": true, "show_faq": true, "show_notice": true, "show_related": true, "show_detail": true, "show_article": true, "site_mode": "cpa", "result_export_type": "pdf", "kakao_js_key": "test_key", "calculator_version": "3.0.0", "law_version": "2027-01", "ga4_id": "G-EP2Q8035VF"};</script>
-<script src="script.js"></script>
+<script src="script.js?v=5f99ce9b63"></script>
 </body>
 </html>

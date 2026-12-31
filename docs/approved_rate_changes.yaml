@@ -11,4 +11,28 @@
 #     new: "0.02"
 #     effective_from: "2027-01-01"
 #     basis: 법령 이름, 공포번호, 조문
-changes: []
+changes:
+  - slug: unemployment-benefit
+    constant: DAILY_MIN
+    old: "66048"
+    new: "68480"
+    effective_from: "2027-01-01"
+    basis: 고용보험법 제45조제4항·제46조제2항, 2027년 최저임금 10,700원(고용노동부고시 제2026-60호)
+  - slug: freelancer-tax-3p3
+    constant: INCOME_TAX_RATE
+    old: "0.03"
+    new: "0.02"
+    effective_from: "2027-01-01"
+    basis: 소득세법 제129조제1항제3호(법률 제22151호, 2026-12-22 공포)
+  - slug: unemployment-benefit
+    constant: DAILY_MAX
+    old: "68100"
+    new: "70568.64"
+    effective_from: "2027-01-01"
+    basis: 고용보험법 시행령 제68조제1항(대통령령 제37052호, 2026-12-31 공포)
+  - slug: four-insurances
+    constant: HI_MAX
+    old: "4591740"
+    new: "4715790"
+    effective_from: "2027-01-01"
+    basis: 월별 건강보험료액의 상한과 하한에 관한 고시(보건복지부고시 제2026-280호, 2026-12-28 고시)

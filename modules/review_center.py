@@ -69,7 +69,7 @@ CODE_BASED_EVIDENCE = {
         ),
         "rate_constant": (
             "⚠️ DB formula 없음 — 코드 내 RATE_MAP={1:0.07,2:0.04,3:0.04,4:0.05,5:0.02}, "
-            "경차 감면 한도 750,000원, 친환경차 감면 한도 1,400,000원, 중복 시 큰 감면 하나만 적용(제180조)"
+            "경차 감면 한도 750,000원, 수소차 감면 한도 1,400,000원, 전기차 감면 한도 2027년 900,000원·2028~2029년 700,000원, 중복 시 큰 감면 하나만 적용(제180조)"
             "(modules/app_generator.py). 근거: legal_master local_tax_act_12, local_tax_special_act_67, "
             "local_tax_special_act_66_4, local_tax_special_act_180. "
             "관련 테스트: tests/test_step28_193_car_tax_compute.py(실행 결과 미연결)."

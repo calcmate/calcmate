@@ -17,19 +17,15 @@ def _ev_cases(as_of):
 
 def test_2026_ev_case_applies_only_through_2026():
     assert [c["expected"]["exemption_amount"] for c in _ev_cases(date(2026, 12, 31))] == [1_400_000]
-    # 경차 겸 전기차는 경형 감면 75만원, 경형 전기 화물차는 85% 감면만 남는다
-    assert sorted(c["expected"]["exemption_amount"] for c in _ev_cases(date(2027, 1, 1))) == [0, 0, 0, 750_000, 2_040_000]
+    # 2027년 전기차 한도 90만원(법률 제22178호). 경형 전기 화물차는 85% 감면이 더 크다
+    assert sorted(c["expected"]["exemption_amount"] for c in _ev_cases(date(2027, 1, 1))) == [900_000, 900_000, 900_000, 900_000, 2_040_000]
 
 
-# 기한이 지나면 "까지입니다"가 아니라 "까지여서 이 결과에는 반영하지 않았습니다"로 안내한다(AP-7.2 예행연습 수정).
-@pytest.mark.parametrize("as_of, notice", [
-    ("2026-12-31", "2026년 12월 31일 취득분까지입니다(지방세특례제한법 제66조제4항)"),
-    ("2027-01-01", "2026년 12월 31일 취득분까지여서 이 결과에는 반영하지 않았습니다(지방세특례제한법 제66조제4항)"),
-])
-def test_notice_states_current_law_without_unconfirmed_amount(monkeypatch, as_of, notice):
+@pytest.mark.parametrize("as_of, year", [("2026-12-31", "2026년"), ("2027-01-01", "2027년"), ("2028-01-01", "2028년")])
+def test_notice_states_basis_year_and_yearly_caps(monkeypatch, as_of, year):
     monkeypatch.setenv("CALCMATE_RATE_AS_OF", as_of)
     from modules.app_generator import _compute_js
     js = _compute_js({"slug": CAR})
-    assert notice in js
-    for unconfirmed in ("70만원", "90만원", "2029년"):
-        assert unconfirmed not in js
+    assert f"이 결과는 {year} 취득 기준입니다" in js
+    assert "취득일이 2026년이면 140만원, 2027년이면 90만원, 2028~2029년이면 70만원입니다(지방세특례제한법 제66조제4항" in js
+    assert "공포되지 않" not in js

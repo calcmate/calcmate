@@ -56,9 +56,8 @@ def test_master_four_insurances_switches_on_2027_01_01():
     r26 = RL.load_registry(as_of="2026-12-31")["four-insurances"]["insurance_rates"]
     r27 = RL.load_registry(as_of="2027-01-01")["four-insurances"]["insurance_rates"]
     assert (r26["np_rate"], r26["hi_rate"], r26["ltc_rate"], r26["ei_rate"]) == (0.0475, 0.03595, 0.1314, 0.009)
-    # D167: 장기요양 13.90%는 발표값(시행령 제4조 미개정) → 계산 적용 보류, 2027 빌드에서도 0.1314
-    assert (r27["np_rate"], r27["hi_rate"], r27["ltc_rate"]) == (0.05, 0.03595, 0.1314)
-    assert r27["ei_rate"] == 0.009                       # HOLD: 인상안 법 개정 확인 전
+    assert (r27["np_rate"], r27["hi_rate"], r27["ltc_rate"]) == (0.05, 0.03595, 0.139)   # 시행령 제4조, 대통령령 제37003호
+    assert r27["ei_rate"] == 0.01                        # 보험료징수법 시행령 제12조, 대통령령 제37053호
     assert (r27["np_min"], r27["np_max"]) == (410000, 6590000)   # 2027-06까지 현행
     assert r27["reference_year"] == 2027
 
@@ -71,7 +70,7 @@ def test_master_min_wage_switches_on_2027_01_01():
 
 
 def test_unemployment_benefit_held_at_2026_values():
-    """HOLD: 2027 구직급여 상한액 미확정 → 상한·하한 기준 모두 2026 값 유지."""
+    """benefit_amounts는 2026년 값이다. 2027년 이직자 상·하한은 benefit_periods에만 있다."""
     ba = RL.load_registry(as_of="2027-01-01")["unemployment-benefit"]["benefit_amounts"]
     assert (ba["daily_max"], ba["min_wage_hourly"]) == (68100, 10320)
 
@@ -121,27 +120,15 @@ def test_tax_year_rates_as_of_helper():
     assert RL.tax_year_rates_as_of({}) is None and RL.tax_year_rates_as_of(None) is None
 
 
-# ── D167: 장기요양 발표값 보류 ─────────────────────────────────
+# ── 장기요양 인상 적용(시행령 제4조) ─────────────────────────────────
 
-def test_ltc_2027_announced_not_applied():
-    import yaml
-    from pathlib import Path
-    raw = yaml.safe_load((Path(RL.__file__).resolve().parent.parent / "docs" / "legal_basis.master.yaml")
-                         .read_text(encoding="utf-8"))["four-insurances"]
-    for item in raw["rate_schedule"]:
-        assert "ltc_rate" not in item["overrides"].get("insurance_rates", {})
-    ann = {a["key"]: a for a in raw["announced_not_applied"]}
-    assert ann["insurance_rates.ltc_rate"]["announced_value"] == 0.139
-    assert ann["insurance_rates.ltc_rate"]["status"] == "ANNOUNCED_NOT_APPLIED"
+def test_ltc_2027_applied_by_build_date(monkeypatch):
     from modules.app_generator import _compute_js
-    for as_of in ("2026-12-31", "2027-01-01"):
-        import os
-        os.environ[RL.RATE_AS_OF_ENV] = as_of
-        try:
-            js = _compute_js({"slug": "four-insurances"})
-        finally:
-            os.environ.pop(RL.RATE_AS_OF_ENV, None)
-        assert "0.139" not in js, as_of
+    for as_of, ppm in (("2026-12-31", 131400), ("2027-01-01", 139000)):
+        monkeypatch.setenv(RL.RATE_AS_OF_ENV, as_of)
+        js = _compute_js({"slug": "four-insurances"})
+        assert f"health_insurance * {ppm} /" in js, as_of
+        assert "인상안" not in js, as_of
 
 
 # ── D167: 실업급여 이직일 구간·하한 우선 ─────────────────────────
@@ -156,10 +143,9 @@ def test_ub_benefit_periods_registry():
     ub = RL.load_registry(as_of="2026-12-15")["unemployment-benefit"]
     p = {x["separation_from"]: x for x in ub["benefit_periods"]}
     assert (p["2026-01-01"]["min_wage_hourly"], p["2026-01-01"]["daily_max"]) == (10320, 68100)
-    assert (p["2027-01-01"]["min_wage_hourly"], p["2027-01-01"]["daily_max"]) == (10700, 68100)
-    assert p["2027-01-01"]["min_wage_status"] == "VERIFIED"
-    assert p["2027-01-01"]["daily_max_status"] == "CURRENT_LAW_AS_OF_2026-12-15"
-    assert "재확인" in p["2027-01-01"]["daily_max_recheck"]
+    assert (p["2027-01-01"]["min_wage_hourly"], p["2027-01-01"]["wage_cap_permille"]) == (10700, 1374)
+    assert p["2027-01-01"]["min_wage_status"] == p["2027-01-01"]["daily_max_status"] == "VERIFIED"
+    assert "대통령령 제37052호" in p["2027-01-01"]["daily_max_source"]
     assert ub["extra_inputs"]["separation_date"]["type"] == "date"
 
 
@@ -172,7 +158,7 @@ def test_ub_2026_build_excludes_2027_min_wage_hourly(monkeypatch):
 def test_ub_2027_build_includes_both_periods(monkeypatch):
     js = _ub_js(monkeypatch, "2027-01-01")
     assert '{from:"2026-01-01",max:68100,min:66048}' in js
-    assert '{from:"2027-01-01",max:68100,min:68480}' in js
+    assert '{from:"2027-01-01",max:70568.64,min:68480}' in js
     assert "var PENDING_FROM = null;" in js
 
 
@@ -186,14 +172,16 @@ def _ub(js, wage, sep=None, age=40, months=48):
 
 
 @needs_node
-def test_ub_floor_prevails_over_cap_2027(monkeypatch):
-    """고용보험법 제46조 제2항: 하한(68,480) > 상한(68,100)이면 하한 적용."""
+def test_ub_cap_and_floor_2027(monkeypatch):
+    """2027년 이직자: 하한 68,480원(제46조 제2항), 상한 70,568.64원(고용보험법 시행령 제68조제1항, 대통령령 제37052호)."""
     js = _ub_js(monkeypatch, "2027-01-01")
-    for wage in (80000, 112000, 150000, 300000):
+    for wage, want in ((80000, 68480), (112000, 68480), (150000, 70568.64), (300000, 70568.64)):
         got = _ub(js, wage, "2027-01-01")
-        assert got["daily_benefit"] == 68480, wage
-        assert got["total_benefit"] == 68480 * 180
-    assert any("하한액이 적용" in n for n in _ub(js, 150000, "2027-01-01")["notices"])
+        assert got["daily_benefit"] == want, wage
+        assert got["total_benefit"] == pytest.approx(want * 180, abs=1e-6)
+    assert any("하한액이 적용" in n for n in _ub(js, 80000, "2027-01-01")["notices"])
+    assert any("상한액이 적용" in n for n in _ub(js, 150000, "2027-01-01")["notices"])
+    assert "70,568.64원/일" in _ub(js, 150000, "2027-01-01")["_formula"]
 
 
 @needs_node
@@ -203,11 +191,8 @@ def test_ub_separation_date_boundary(monkeypatch, as_of):
     assert _ub(js, 150000, "2026-12-31")["daily_benefit"] == 68100
     assert _ub(js, 80000, "2026-12-31")["daily_benefit"] == 66048
     got = _ub(js, 150000, "2027-01-01")
-    if as_of == "2026-12-31":
-        assert got["daily_benefit"] == 68480
-        assert any("상한액 연동" in n for n in got["notices"])
-    else:
-        assert got["daily_benefit"] == 68480
+    assert got["daily_benefit"] == 70568.64
+    assert not any("상한액 연동" in n for n in got["notices"])
 
 
 @needs_node
@@ -268,12 +253,12 @@ def _ub_cta(monkeypatch, as_of, inputs):
 @needs_node
 @pytest.mark.parametrize("sep", ["2027-01-01", "2027-03-15"])
 def test_ub_cta_future_period_calculates(monkeypatch, sep):
-    """CQ-17: 2026 빌드 + 2027 이직일 → 현행 법 기준으로 계산(하한 우선) + 안내."""
+    """CQ-17: 2026 빌드 + 2027 이직일 → 2027년 기준으로 계산."""
     cta, out = _ub_cta(monkeypatch, "2026-12-15",
                        {"avg_daily_wage": 150000, "age": 40, "employment_months": 48, "separation_date": sep})
     assert out["total_benefit"] > 0
-    assert cta == "cta_ub_eligible"
-    assert any("상한액 연동" in n for n in out["notices"])
+    assert out["daily_benefit"] == 70568.64 and cta == "cta_ub_eligible"
+    assert not any("상한액 연동" in n for n in out["notices"])
     # CQ-17-07: 수급 요건 심사 안내에는 피보험단위기간이 들어가지만, 미충족(수급 불가) 안내는 나오면 안 된다.
     assert not any("받을 수 없습니다" in n for n in out["notices"])
 
@@ -303,7 +288,7 @@ def test_ub_cta_calculated(monkeypatch, sep):
 def test_ub_cta_2027_build_calculates(monkeypatch):
     cta, out = _ub_cta(monkeypatch, "2027-01-01",
                        {"avg_daily_wage": 150000, "age": 40, "employment_months": 48, "separation_date": "2027-01-01"})
-    assert out["daily_benefit"] == 68480 and cta == "cta_ub_eligible"
+    assert out["daily_benefit"] == 70568.64 and cta == "cta_ub_eligible"
 
 
 def test_cta_rules_other_calculators_unchanged():
@@ -427,9 +412,9 @@ def test_ub_faq_calculated_keeps_existing(monkeypatch, wage, want, sep):
 
 
 @needs_node
-def test_ub_faq_floor_over_cap_2027_build(monkeypatch):
+def test_ub_faq_cap_2027_build(monkeypatch):
     cta, faq, out = _ub_state(monkeypatch, "2027-01-01", _inp(150000, 48, "2027-01-01"))
-    assert out["daily_benefit"] == 68480 and faq == [_Q_CLAMP, _Q_WHEN] and cta == "cta_ub_eligible"
+    assert out["daily_benefit"] == 70568.64 and faq == [_Q_CLAMP, _Q_WHEN] and cta == "cta_ub_eligible"
 
 
 @needs_node

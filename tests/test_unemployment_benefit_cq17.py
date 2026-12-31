@@ -134,7 +134,7 @@ def test_daily_amount_2026_with_official_citations():
     assert not any("고용노동부 고시" in n for n in r[4]["notices"])
 
 
-def test_2027_separation_date_floor_prevails_with_pending_notice():
+def test_2027_separation_date_uses_new_cap_and_floor():
     r = _run([
         {"avg_daily_wage": 150000, "age": 40, "employment_months": 48, "separation_date": "2026-12-31"},
         {"avg_daily_wage": 150000, "age": 40, "employment_months": 48, "separation_date": "2027-01-01"},
@@ -144,10 +144,11 @@ def test_2027_separation_date_floor_prevails_with_pending_notice():
     ])
     assert r[0]["daily_benefit"] == DAILY_MAX_2026
     assert r[0]["total_benefit"] == DAILY_MAX_2026 * 180
-    for out in r[1:3]:
-        assert out["daily_benefit"] == DAILY_MIN_2027
-        assert any("제46조 제2항" in n and "하한액이 적용" in n for n in out["notices"])
-    assert any("상한액 연동" in n for n in r[1]["notices"])
+    assert r[1]["daily_benefit"] == 70568.64          # 고용보험법 시행령 제68조제1항, 대통령령 제37052호
+    assert any("제68조제1항" in n and "상한액이 적용" in n for n in r[1]["notices"])
+    assert r[2]["daily_benefit"] == DAILY_MIN_2027
+    assert any("제46조 제2항" in n and "하한액이 적용" in n for n in r[2]["notices"])
+    assert not any("상한액 연동" in n for out in r[1:3] for n in out["notices"])
     assert r[3]["total_benefit"] == 0
     assert any("2026-01-01 이후 이직자 기준" in n for n in r[3]["notices"])
     assert r[4] is None
@@ -177,7 +178,8 @@ def test_registry_and_legal_docs_alignment():
     ub = load_registry()["unemployment-benefit"]
     periods = {p["separation_from"]: p for p in ub["benefit_periods"]}
     assert (periods["2026-01-01"]["min_wage_hourly"], periods["2026-01-01"]["daily_max"]) == (10320, 68100)
-    assert (periods["2027-01-01"]["min_wage_hourly"], periods["2027-01-01"]["daily_max"]) == (10700, 68100)
+    assert (periods["2027-01-01"]["min_wage_hourly"], periods["2027-01-01"]["wage_cap_permille"]) == (10700, 1374)
+    assert "daily_max" not in periods["2027-01-01"]
     assert ub["extra_inputs"]["is_disabled"]["type"] == "boolean"
     assert list(ub["extra_inputs"])[-1] == "separation_date"
     bdt = ub["benefit_days_table"]

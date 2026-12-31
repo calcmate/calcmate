@@ -54,7 +54,6 @@ def test_operating_js_matches_generated(monkeypatch):
     generated = generate_js(load_registry()["four-insurances"], {})
     operating = (SITE / "four-insurances" / "script.js").read_text(encoding="utf-8")
     assert generated == operating
-    assert "0.139" not in operating
     if deployed_in(2026):                    # 2027년 빌드는 인상안을 안내 문구로만 알린다
         assert "13.90%" not in operating
 
@@ -62,25 +61,19 @@ def test_operating_js_matches_generated(monkeypatch):
 @pytest.mark.parametrize("asof,expect_pending", [
     ("2026-12-18", False),
     ("2026-12-31", False),
-    ("2027-01-01", True),
+    ("2027-01-01", False),
 ])
-def test_ltc_pending_notice_from_2027_only(asof, expect_pending):
+def test_ltc_raise_is_applied_from_2027_without_pending_notice(asof, expect_pending):
     js, out = _build_and_run(asof, 3_000_000)
-    assert "0.139" not in js
-    # 계산값은 현행 요율(국민연금 2027년 5.0%, 장기요양 13.14%) 유지
+    # 2027년 값은 별도 에이전트가 조문으로 계산한 정답
     assert out["health_insurance"] == 107_850
-    assert out["long_term_care"] == 14_170
-    assert out["employment_insurance"] == 27_000
+    assert out["long_term_care"] == (14_990 if asof >= "2027-01-01" else 14_170)
+    assert out["employment_insurance"] == (30_000 if asof >= "2027-01-01" else 27_000)
     pending = [n for n in out["notices"] if "장기요양보험료율 인상안" in n]
-    if expect_pending:
-        assert out["national_pension"] == 150_000
-        assert len(pending) == 1
-        assert "13.90%" in pending[0] and "현행 13.14%" in pending[0]
-        assert "시행령" in pending[0]
-        assert any("2027년 기준 요율" in n for n in out["notices"])
-    else:
-        assert out["national_pension"] == 142_500
-        assert not pending
+    assert bool(pending) is expect_pending
+    year, ltc = ("2027년", "13.9%") if asof >= "2027-01-01" else ("2026년", "13.14%")
+    assert any(f"{year} 기준 요율" in n and f"장기요양 건강보험료의 {ltc}" in n for n in out["notices"])
+    assert out["national_pension"] == (150_000 if asof >= "2027-01-01" else 142_500)
 
 
 def test_index_html_official_basis_and_caps():
@@ -88,10 +81,10 @@ def test_index_html_official_basis_and_caps():
     assert "상한은 없습니다" not in html
     assert "산업재해보상보험법 제13조" not in html
     assert "보험료징수 등에 관한 법률 제13조제5항" in html
-    assert "9,183,480원" in html and "20,160원" in html
-    assert "4,591,740원" in html and "10,080원" in html
+    assert "9,431,580원" in html and "20,160원" in html
+    assert "4,715,790원" in html and "10,080원" in html
     assert "2026년 11월분부터" in html and "부칙 제3조" in html
-    assert "보건복지부고시 제2025-222호" in html
+    assert "보건복지부고시 제2026-280호" in html
     if deployed_in(2026):                    # 2027년 문구는 AP-7.2 교체안을 따른다
         assert "2026년 7월~2027년 6월" in html
         assert "400,000원" in html and "6,370,000원" in html

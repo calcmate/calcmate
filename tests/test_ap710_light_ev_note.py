@@ -29,7 +29,7 @@ def test_operating_js_applies_only_the_larger_exemption():
     from modules.js_node_runner import run_calculator
     script = (PAGE / "script.js").read_text(encoding="utf-8")
     rules = json.loads(re.search(r"EXEMPTION_RULES = (\{.*?\}\});", script).group(1))
-    assert rules["electric"]["cap"] == rules["hydrogen"]["cap"] == 1_400_000 > rules["light"]["cap"]
+    assert rules["hydrogen"]["cap"] == 1_400_000 > rules["electric"]["cap"] == 900_000 > rules["light"]["cap"]   # 2027년 배포본
     results, meta = run_calculator(F.CAR, [{"car_price": 40_000_000, "car_type": 2, "eco_type": e} for e in (1, 2)])
     assert meta["ok"], meta
     for key, out in zip(("electric", "hydrogen"), results):
