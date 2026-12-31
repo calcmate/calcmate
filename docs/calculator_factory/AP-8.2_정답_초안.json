@@ -1,0 +1,731 @@
+{
+ "status": "DRAFT",
+ "work_id": "AP-8.2",
+ "note": "새 입력의 정답 초안. 계산기 계약(docs/contract_schema)에는 아직 등록하지 않았다.",
+ "four-insurances": [
+  {
+   "name": "기본값: 비과세 0원, 나이 빈칸",
+   "input": {
+    "monthly_salary": 3000000,
+    "nontaxable": 0,
+    "age": null,
+    "hired_after_65": 0
+   },
+   "expected": {
+    "national_pension": 150000,
+    "health_insurance": 107850,
+    "long_term_care": 14990,
+    "employment_insurance": 30000,
+    "total": 302840
+   },
+   "effective_from": "2027-01-01",
+   "effective_to": "2027-06-30"
+  },
+  {
+   "name": "식대 20만원",
+   "input": {
+    "monthly_salary": 3000000,
+    "nontaxable": 200000,
+    "age": null,
+    "hired_after_65": 0
+   },
+   "expected": {
+    "national_pension": 140000,
+    "health_insurance": 100660,
+    "long_term_care": 13990,
+    "employment_insurance": 28000,
+    "total": 282650
+   },
+   "effective_from": "2027-01-01",
+   "effective_to": "2027-06-30"
+  },
+  {
+   "name": "식대·보육수당 40만원",
+   "input": {
+    "monthly_salary": 3500000,
+    "nontaxable": 400000,
+    "age": null,
+    "hired_after_65": 0
+   },
+   "expected": {
+    "national_pension": 155000,
+    "health_insurance": 111440,
+    "long_term_care": 15490,
+    "employment_insurance": 31000,
+    "total": 312930
+   },
+   "effective_from": "2027-01-01",
+   "effective_to": "2027-06-30"
+  },
+  {
+   "name": "비과세를 뺀 뒤 천원 미만 버림",
+   "input": {
+    "monthly_salary": 3000900,
+    "nontaxable": 200000,
+    "age": null,
+    "hired_after_65": 0
+   },
+   "expected": {
+    "national_pension": 140000,
+    "health_insurance": 100690,
+    "long_term_care": 13990,
+    "employment_insurance": 28000,
+    "total": 282680
+   },
+   "effective_from": "2027-01-01",
+   "effective_to": "2027-06-30"
+  },
+  {
+   "name": "비과세를 빼면 국민연금 상한 아래",
+   "input": {
+    "monthly_salary": 6700000,
+    "nontaxable": 200000,
+    "age": null,
+    "hired_after_65": 0
+   },
+   "expected": {
+    "national_pension": 325000,
+    "health_insurance": 233670,
+    "long_term_care": 32480,
+    "employment_insurance": 65000,
+    "total": 656150
+   },
+   "effective_from": "2027-01-01",
+   "effective_to": "2027-06-30"
+  },
+  {
+   "name": "비과세를 빼도 국민연금 상한 초과",
+   "input": {
+    "monthly_salary": 7000000,
+    "nontaxable": 200000,
+    "age": null,
+    "hired_after_65": 0
+   },
+   "expected": {
+    "national_pension": 329500,
+    "health_insurance": 244460,
+    "long_term_care": 33970,
+    "employment_insurance": 68000,
+    "total": 675930
+   },
+   "effective_from": "2027-01-01",
+   "effective_to": "2027-06-30"
+  },
+  {
+   "name": "비과세를 빼면 국민연금 하한 적용",
+   "input": {
+    "monthly_salary": 500000,
+    "nontaxable": 100000,
+    "age": null,
+    "hired_after_65": 0
+   },
+   "expected": {
+    "national_pension": 20500,
+    "health_insurance": 14380,
+    "long_term_care": 1990,
+    "employment_insurance": 4000,
+    "total": 40870
+   },
+   "effective_from": "2027-01-01",
+   "effective_to": "2027-06-30"
+  },
+  {
+   "name": "59세: 국민연금 있음",
+   "input": {
+    "monthly_salary": 3000000,
+    "nontaxable": 0,
+    "age": 59,
+    "hired_after_65": 0
+   },
+   "expected": {
+    "national_pension": 150000,
+    "health_insurance": 107850,
+    "long_term_care": 14990,
+    "employment_insurance": 30000,
+    "total": 302840
+   },
+   "effective_from": "2027-01-01",
+   "effective_to": "2027-06-30"
+  },
+  {
+   "name": "60세: 국민연금 없음",
+   "input": {
+    "monthly_salary": 3000000,
+    "nontaxable": 0,
+    "age": 60,
+    "hired_after_65": 0
+   },
+   "expected": {
+    "national_pension": 0,
+    "health_insurance": 107850,
+    "long_term_care": 14990,
+    "employment_insurance": 30000,
+    "total": 152840
+   },
+   "effective_from": "2027-01-01",
+   "effective_to": "2027-06-30"
+  },
+  {
+   "name": "60세, 식대 20만원",
+   "input": {
+    "monthly_salary": 3000000,
+    "nontaxable": 200000,
+    "age": 60,
+    "hired_after_65": 0
+   },
+   "expected": {
+    "national_pension": 0,
+    "health_insurance": 100660,
+    "long_term_care": 13990,
+    "employment_insurance": 28000,
+    "total": 142650
+   },
+   "effective_from": "2027-01-01",
+   "effective_to": "2027-06-30"
+  },
+  {
+   "name": "64세: 고용보험 있음",
+   "input": {
+    "monthly_salary": 3000000,
+    "nontaxable": 0,
+    "age": 64,
+    "hired_after_65": 0
+   },
+   "expected": {
+    "national_pension": 0,
+    "health_insurance": 107850,
+    "long_term_care": 14990,
+    "employment_insurance": 30000,
+    "total": 152840
+   },
+   "effective_from": "2027-01-01",
+   "effective_to": "2027-06-30"
+  },
+  {
+   "name": "65세, 65세 전부터 계속 근무",
+   "input": {
+    "monthly_salary": 3000000,
+    "nontaxable": 0,
+    "age": 65,
+    "hired_after_65": 0
+   },
+   "expected": {
+    "national_pension": 0,
+    "health_insurance": 107850,
+    "long_term_care": 14990,
+    "employment_insurance": 30000,
+    "total": 152840
+   },
+   "effective_from": "2027-01-01",
+   "effective_to": "2027-06-30"
+  },
+  {
+   "name": "65세 이후 새로 취업: 고용보험 없음",
+   "input": {
+    "monthly_salary": 3000000,
+    "nontaxable": 0,
+    "age": 65,
+    "hired_after_65": 1
+   },
+   "expected": {
+    "national_pension": 0,
+    "health_insurance": 107850,
+    "long_term_care": 14990,
+    "employment_insurance": 0,
+    "total": 122840
+   },
+   "effective_from": "2027-01-01",
+   "effective_to": "2027-06-30"
+  },
+  {
+   "name": "70세 새로 취업, 식대 20만원",
+   "input": {
+    "monthly_salary": 2500000,
+    "nontaxable": 200000,
+    "age": 70,
+    "hired_after_65": 1
+   },
+   "expected": {
+    "national_pension": 0,
+    "health_insurance": 82680,
+    "long_term_care": 11490,
+    "employment_insurance": 0,
+    "total": 94170
+   },
+   "effective_from": "2027-01-01",
+   "effective_to": "2027-06-30"
+  },
+  {
+   "name": "64세에 새로 취업 선택은 영향 없음",
+   "input": {
+    "monthly_salary": 3000000,
+    "nontaxable": 0,
+    "age": 64,
+    "hired_after_65": 1
+   },
+   "expected": {
+    "national_pension": 0,
+    "health_insurance": 107850,
+    "long_term_care": 14990,
+    "employment_insurance": 30000,
+    "total": 152840
+   },
+   "effective_from": "2027-01-01",
+   "effective_to": "2027-06-30"
+  },
+  {
+   "name": "17세: 본인이 빠지지 않으면 가입",
+   "input": {
+    "monthly_salary": 1500000,
+    "nontaxable": 0,
+    "age": 17,
+    "hired_after_65": 0
+   },
+   "expected": {
+    "national_pension": 75000,
+    "health_insurance": 53920,
+    "long_term_care": 7490,
+    "employment_insurance": 15000,
+    "total": 151410
+   },
+   "effective_from": "2027-01-01",
+   "effective_to": "2027-06-30"
+  },
+  {
+   "name": "60세, 상한 초과 월급",
+   "input": {
+    "monthly_salary": 7000000,
+    "nontaxable": 0,
+    "age": 60,
+    "hired_after_65": 0
+   },
+   "expected": {
+    "national_pension": 0,
+    "health_insurance": 251650,
+    "long_term_care": 34970,
+    "employment_insurance": 70000,
+    "total": 356620
+   },
+   "effective_from": "2027-01-01",
+   "effective_to": "2027-06-30"
+  }
+ ],
+ "unemployment-benefit": [
+  {
+   "name": "기본값 8시간, 하한",
+   "input": {
+    "avg_daily_wage": 100000,
+    "age": 35,
+    "employment_months": 24,
+    "is_disabled": 0,
+    "separation_date": "2027-01-15",
+    "daily_work_hours": 8
+   },
+   "expected": {
+    "daily_benefit": 68480,
+    "benefit_days": 150,
+    "total_benefit": 10272000
+   }
+  },
+  {
+   "name": "4시간, 하한",
+   "input": {
+    "avg_daily_wage": 50000,
+    "age": 35,
+    "employment_months": 24,
+    "is_disabled": 0,
+    "separation_date": "2027-01-15",
+    "daily_work_hours": 4
+   },
+   "expected": {
+    "daily_benefit": 34240,
+    "benefit_days": 150,
+    "total_benefit": 5136000
+   }
+  },
+  {
+   "name": "4시간, 60%가 하한보다 큼",
+   "input": {
+    "avg_daily_wage": 60000,
+    "age": 35,
+    "employment_months": 24,
+    "is_disabled": 0,
+    "separation_date": "2027-01-15",
+    "daily_work_hours": 4
+   },
+   "expected": {
+    "daily_benefit": 36000,
+    "benefit_days": 150,
+    "total_benefit": 5400000
+   }
+  },
+  {
+   "name": "4시간, 상한은 줄지 않음",
+   "input": {
+    "avg_daily_wage": 200000,
+    "age": 35,
+    "employment_months": 24,
+    "is_disabled": 0,
+    "separation_date": "2027-01-15",
+    "daily_work_hours": 4
+   },
+   "expected": {
+    "daily_benefit": 70568.64,
+    "benefit_days": 150,
+    "total_benefit": 10585296
+   }
+  },
+  {
+   "name": "6시간, 60%가 하한과 같음",
+   "input": {
+    "avg_daily_wage": 85600,
+    "age": 35,
+    "employment_months": 24,
+    "is_disabled": 0,
+    "separation_date": "2027-01-15",
+    "daily_work_hours": 6
+   },
+   "expected": {
+    "daily_benefit": 51360,
+    "benefit_days": 150,
+    "total_benefit": 7704000
+   }
+  },
+  {
+   "name": "6시간, 하한 바로 아래",
+   "input": {
+    "avg_daily_wage": 85000,
+    "age": 35,
+    "employment_months": 24,
+    "is_disabled": 0,
+    "separation_date": "2027-01-15",
+    "daily_work_hours": 6
+   },
+   "expected": {
+    "daily_benefit": 51360,
+    "benefit_days": 150,
+    "total_benefit": 7704000
+   }
+  },
+  {
+   "name": "6시간, 하한 바로 위",
+   "input": {
+    "avg_daily_wage": 86000,
+    "age": 35,
+    "employment_months": 24,
+    "is_disabled": 0,
+    "separation_date": "2027-01-15",
+    "daily_work_hours": 6
+   },
+   "expected": {
+    "daily_benefit": 51600,
+    "benefit_days": 150,
+    "total_benefit": 7740000
+   }
+  },
+  {
+   "name": "1시간",
+   "input": {
+    "avg_daily_wage": 10000,
+    "age": 35,
+    "employment_months": 24,
+    "is_disabled": 0,
+    "separation_date": "2027-01-15",
+    "daily_work_hours": 1
+   },
+   "expected": {
+    "daily_benefit": 8560,
+    "benefit_days": 150,
+    "total_benefit": 1284000
+   }
+  },
+  {
+   "name": "4.5시간은 5시간으로 올림",
+   "input": {
+    "avg_daily_wage": 50000,
+    "age": 35,
+    "employment_months": 24,
+    "is_disabled": 0,
+    "separation_date": "2027-01-15",
+    "daily_work_hours": 4.5
+   },
+   "expected": {
+    "daily_benefit": 42800,
+    "benefit_days": 150,
+    "total_benefit": 6420000
+   }
+  },
+  {
+   "name": "10시간은 8시간으로",
+   "input": {
+    "avg_daily_wage": 100000,
+    "age": 35,
+    "employment_months": 24,
+    "is_disabled": 0,
+    "separation_date": "2027-01-15",
+    "daily_work_hours": 10
+   },
+   "expected": {
+    "daily_benefit": 68480,
+    "benefit_days": 150,
+    "total_benefit": 10272000
+   }
+  },
+  {
+   "name": "4시간, 2026년 이직",
+   "input": {
+    "avg_daily_wage": 50000,
+    "age": 35,
+    "employment_months": 24,
+    "is_disabled": 0,
+    "separation_date": "2026-12-31",
+    "daily_work_hours": 4
+   },
+   "expected": {
+    "daily_benefit": 33024,
+    "benefit_days": 150,
+    "total_benefit": 4953600
+   }
+  },
+  {
+   "name": "상·하한이 모두 적용되지 않는 금액",
+   "input": {
+    "avg_daily_wage": 115000,
+    "age": 35,
+    "employment_months": 24,
+    "is_disabled": 0,
+    "separation_date": "2027-01-15",
+    "daily_work_hours": 8
+   },
+   "expected": {
+    "daily_benefit": 69000,
+    "benefit_days": 150,
+    "total_benefit": 10350000
+   }
+  },
+  {
+   "name": "가입 11개월, 49세",
+   "input": {
+    "avg_daily_wage": 115000,
+    "age": 49,
+    "employment_months": 11,
+    "is_disabled": 0,
+    "separation_date": "2027-01-15",
+    "daily_work_hours": 8
+   },
+   "expected": {
+    "daily_benefit": 69000,
+    "benefit_days": 120,
+    "total_benefit": 8280000
+   }
+  },
+  {
+   "name": "가입 12개월, 49세",
+   "input": {
+    "avg_daily_wage": 115000,
+    "age": 49,
+    "employment_months": 12,
+    "is_disabled": 0,
+    "separation_date": "2027-01-15",
+    "daily_work_hours": 8
+   },
+   "expected": {
+    "daily_benefit": 69000,
+    "benefit_days": 150,
+    "total_benefit": 10350000
+   }
+  },
+  {
+   "name": "가입 35개월, 49세",
+   "input": {
+    "avg_daily_wage": 115000,
+    "age": 49,
+    "employment_months": 35,
+    "is_disabled": 0,
+    "separation_date": "2027-01-15",
+    "daily_work_hours": 8
+   },
+   "expected": {
+    "daily_benefit": 69000,
+    "benefit_days": 150,
+    "total_benefit": 10350000
+   }
+  },
+  {
+   "name": "가입 36개월, 49세",
+   "input": {
+    "avg_daily_wage": 115000,
+    "age": 49,
+    "employment_months": 36,
+    "is_disabled": 0,
+    "separation_date": "2027-01-15",
+    "daily_work_hours": 8
+   },
+   "expected": {
+    "daily_benefit": 69000,
+    "benefit_days": 180,
+    "total_benefit": 12420000
+   }
+  },
+  {
+   "name": "가입 59개월, 49세",
+   "input": {
+    "avg_daily_wage": 115000,
+    "age": 49,
+    "employment_months": 59,
+    "is_disabled": 0,
+    "separation_date": "2027-01-15",
+    "daily_work_hours": 8
+   },
+   "expected": {
+    "daily_benefit": 69000,
+    "benefit_days": 180,
+    "total_benefit": 12420000
+   }
+  },
+  {
+   "name": "가입 60개월, 49세",
+   "input": {
+    "avg_daily_wage": 115000,
+    "age": 49,
+    "employment_months": 60,
+    "is_disabled": 0,
+    "separation_date": "2027-01-15",
+    "daily_work_hours": 8
+   },
+   "expected": {
+    "daily_benefit": 69000,
+    "benefit_days": 210,
+    "total_benefit": 14490000
+   }
+  },
+  {
+   "name": "가입 119개월, 49세",
+   "input": {
+    "avg_daily_wage": 115000,
+    "age": 49,
+    "employment_months": 119,
+    "is_disabled": 0,
+    "separation_date": "2027-01-15",
+    "daily_work_hours": 8
+   },
+   "expected": {
+    "daily_benefit": 69000,
+    "benefit_days": 210,
+    "total_benefit": 14490000
+   }
+  },
+  {
+   "name": "가입 120개월, 49세",
+   "input": {
+    "avg_daily_wage": 115000,
+    "age": 49,
+    "employment_months": 120,
+    "is_disabled": 0,
+    "separation_date": "2027-01-15",
+    "daily_work_hours": 8
+   },
+   "expected": {
+    "daily_benefit": 69000,
+    "benefit_days": 240,
+    "total_benefit": 16560000
+   }
+  },
+  {
+   "name": "가입 11개월, 50세",
+   "input": {
+    "avg_daily_wage": 115000,
+    "age": 50,
+    "employment_months": 11,
+    "is_disabled": 0,
+    "separation_date": "2027-01-15",
+    "daily_work_hours": 8
+   },
+   "expected": {
+    "daily_benefit": 69000,
+    "benefit_days": 120,
+    "total_benefit": 8280000
+   }
+  },
+  {
+   "name": "가입 12개월, 50세",
+   "input": {
+    "avg_daily_wage": 115000,
+    "age": 50,
+    "employment_months": 12,
+    "is_disabled": 0,
+    "separation_date": "2027-01-15",
+    "daily_work_hours": 8
+   },
+   "expected": {
+    "daily_benefit": 69000,
+    "benefit_days": 180,
+    "total_benefit": 12420000
+   }
+  },
+  {
+   "name": "가입 36개월, 50세",
+   "input": {
+    "avg_daily_wage": 115000,
+    "age": 50,
+    "employment_months": 36,
+    "is_disabled": 0,
+    "separation_date": "2027-01-15",
+    "daily_work_hours": 8
+   },
+   "expected": {
+    "daily_benefit": 69000,
+    "benefit_days": 210,
+    "total_benefit": 14490000
+   }
+  },
+  {
+   "name": "가입 60개월, 50세",
+   "input": {
+    "avg_daily_wage": 115000,
+    "age": 50,
+    "employment_months": 60,
+    "is_disabled": 0,
+    "separation_date": "2027-01-15",
+    "daily_work_hours": 8
+   },
+   "expected": {
+    "daily_benefit": 69000,
+    "benefit_days": 240,
+    "total_benefit": 16560000
+   }
+  },
+  {
+   "name": "가입 120개월, 50세",
+   "input": {
+    "avg_daily_wage": 115000,
+    "age": 50,
+    "employment_months": 120,
+    "is_disabled": 0,
+    "separation_date": "2027-01-15",
+    "daily_work_hours": 8
+   },
+   "expected": {
+    "daily_benefit": 69000,
+    "benefit_days": 270,
+    "total_benefit": 18630000
+   }
+  },
+  {
+   "name": "30세 장애인, 4시간",
+   "input": {
+    "avg_daily_wage": 50000,
+    "age": 30,
+    "employment_months": 36,
+    "is_disabled": 1,
+    "separation_date": "2027-01-15",
+    "daily_work_hours": 4
+   },
+   "expected": {
+    "daily_benefit": 34240,
+    "benefit_days": 210,
+    "total_benefit": 7190400
+   }
+  }
+ ]
+}
