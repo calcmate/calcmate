@@ -6,7 +6,7 @@ inputs:
   avg_daily_wage: {help: "그만두기 전 3개월 동안 받은 세전 임금을 그 기간의 날짜 수(89~92일)로 나눈 금액입니다. 하루 통상임금보다 적으면 통상임금을 넣으세요.", example: 120000}
   age: {help: "그만둔 날의 만 나이입니다.", example: 35}
   employment_months: {help: "고용보험에 가입한 개월 수입니다. 이전 직장 기간은 조건이 맞으면 더할 수 있습니다.", example: 24}
-  daily_work_hours: {help: "계약으로 정한 시간이며 연장근로는 넣지 않습니다. 1시간이 안 되는 부분은 올려서 고르세요. 주 단위로 정했다면 (주 근무시간 + 유급휴일 시간) ÷ 48 × 8입니다.", default: 8}
+  daily_work_hours: {help: "근로계약으로 정한 소정근로시간이며 연장근로는 넣지 않습니다. 1시간이 안 되는 부분은 올려서 고르세요. 주 단위로 정했다면 (주 근무시간 + 유급휴일 시간) ÷ 48 × 8입니다.", default: 8}
   separation_reason: {help: "금액은 같습니다. 받을 수 있는지에 대한 안내만 달라집니다.", default: 3}
   is_disabled: {help: "장애인이면 나이와 관계없이 50세 이상과 같은 날수를 적용합니다.", default: 0, advanced: true}
   separation_date: {help: "2026년에 그만뒀다면 꼭 넣으세요. 비워 두면 2027년 기준으로 계산합니다.", empty_text: 2027년 기준}

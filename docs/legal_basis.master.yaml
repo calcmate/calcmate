@@ -361,7 +361,7 @@ unemployment-benefit:
     # CQ-17: 별표1 '50세 이상 및 장애인' 열 — 장애인은 나이와 관계없이 50세 이상 구간 적용.
     is_disabled: {type: boolean, label: "장애인 여부 (해당 시 체크)"}
     # AP-8.2: 하한은 1일 소정근로시간에 비례(제45조제4항·제46조). 이직 사유는 금액을 바꾸지 않고 안내만 바꾼다(제58조).
-    daily_work_hours: {type: "select:8=8시간 이상,7=7시간,6=6시간,5=5시간,4=4시간,3=3시간,2=2시간,1=1시간 이하", label: "계약상 하루 근무시간(소정근로시간)"}
+    daily_work_hours: {type: "select:8=8시간 이상,7=7시간,6=6시간,5=5시간,4=4시간,3=3시간,2=2시간,1=1시간 이하", label: "계약상 하루 근무시간"}
     separation_reason: {type: "select:3=잘 모름,1=회사 사정·계약 만료,2=스스로 그만둠", label: "그만둔 이유"}
     separation_date: {type: date, label: "이직일 — 선택, 비우면 최신 기준"}
   benefit_periods:
