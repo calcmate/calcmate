@@ -59,7 +59,11 @@ def test_repo_list_is_valid():
     RA.load_approvals()
 
 
-@pytest.mark.parametrize("rows, passed", [([ROW], True), ([], False), ([{**ROW, "new": "68481"}], False)])
+CAP_ROW = {**ROW, "constant": "DAILY_MAX", "old": "68100", "new": "70568.64"}
+
+
+@pytest.mark.parametrize("rows, passed", [
+    ([ROW, CAP_ROW], True), ([ROW], False), ([CAP_ROW], False), ([], False), ([{**ROW, "new": "68481"}, CAP_ROW], False)])
 def test_step8_uses_the_list(monkeypatch, tmp_path, rows, passed):
     """실제 품질 검사에서 2026년 스크립트를 2027년 스크립트로 바꿀 때의 8단계 결과."""
     data = json.loads((_ROOT / "config" / "ci_dryrun_calculators.json").read_text(encoding="utf-8"))

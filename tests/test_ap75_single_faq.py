@@ -13,8 +13,7 @@ from scripts import merge_duplicate_faq as M
 SITE = Path(__file__).resolve().parent.parent / "data" / "workspace" / "_site"
 ARTICLE_FAQ = re.compile(r"<h2[^>]*>\s*FAQ\s*</h2>")
 # 내용을 다시 쓸 때 합친다(AP-8.2·AP-9.1). 고친 페이지는 이 목록에서 지운다 — 늘리지 않는다.
-PENDING = {"annual-leave-allowance", "four-insurances", "loan-repayment-calculator",
-           "unemployment-benefit", "weekly-holiday-allowance", "연말정산_환급액_계산기"}
+PENDING = {"annual-leave-allowance", "loan-repayment-calculator", "연말정산_환급액_계산기"}
 
 
 def _page(slug):

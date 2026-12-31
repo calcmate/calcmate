@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#2563EB">
 <meta name="naver-site-verification" content="de4ad3f1575284b5a8ea58baab7bc7a77b7cf07e">
 <meta name="description" content="시급과 주당 근무 시간을 입력하면 주휴수당을 자동 계산합니다. 주 15시간 미만 여부도 자동 판별.">
-<title>2026 주휴수당 계산기 | 시급·주간근무시간으로 즉시 계산</title>
+<title>2027 주휴수당 계산기 | 시급·주간근무시간으로 즉시 계산</title>
 <link rel="canonical" href="https://calcmate.kr/weekly-holiday-allowance/">
 <link rel="stylesheet" href="style.css">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-EP2Q8035VF"></script>
@@ -18,10 +18,10 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "아르바이트도 주휴수당을 받을 수 있나요?",
+      "name": "주휴수당은 누가 받을 수 있나요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "근로 형태와 관계없이 주 15시간 이상 근무하고 소정근로일을 개근한 근로자라면 받을 수 있습니다(근로기준법 제18조제3항). 단기 알바도 해당됩니다."
+        "text": "1주 소정근로시간이 15시간 이상이고 그 주의 소정근로일을 개근한 근로자입니다. 아르바이트·계약직·파견직 등 고용 형태와 관계없이 받을 수 있습니다(근로기준법 제55조·제18조 제3항, 시행령 제30조)."
       }
     },
     {
@@ -34,10 +34,10 @@
     },
     {
       "@type": "Question",
-      "name": "월급제 근로자도 주휴수당이 따로 지급되나요?",
+      "name": "월급에 주휴수당이 포함돼 있나요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "월급제는 통상적으로 월급에 주휴수당이 포함된 것으로 봅니다. 이 계산기는 시급제·일급제 근로자가 주로 활용합니다."
+        "text": "월급제는 통상 월급에 주휴수당이 포함된 것으로 봅니다. 다만 근로계약서에 따로 지급한다는 조항이 있으면 별도로 계산해야 합니다. 이 계산기는 시급제·일급제 근로자가 주로 활용합니다."
       }
     },
     {
@@ -45,7 +45,15 @@
       "name": "주 15시간 미만이면 주휴수당이 아예 없나요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "4주 평균 주 15시간 미만 근무자는 주휴수당 지급 대상에서 제외됩니다(근로기준법 제18조제3항). 계산기도 15시간 미만 입력 시 0원으로 안내합니다."
+        "text": "네. 4주를 평균해 1주 소정근로시간이 15시간 미만이면 주휴일 규정이 적용되지 않아 주휴수당 지급 의무가 없습니다(근로기준법 제18조 제3항). 근로계약으로 정한 시간을 기준으로 하므로, 어느 한 주에 연장근무로 15시간을 넘겼다고 바로 대상이 되는 것은 아닙니다. 계산기도 15시간 미만을 입력하면 0원으로 안내합니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "주휴수당 미지급 시 어떻게 하나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "고용노동부에 진정을 넣을 수 있습니다. 주휴수당을 주지 않은 사업주는 형사처벌 대상이 될 수 있습니다. 유급 주휴일을 보장하지 않으면 근로기준법 제55조·제110조가, 임금을 제때 전액 지급하지 않으면 제43조·제107조가 적용될 수 있으며, 적용 조항은 사안에 따라 다릅니다. 임금을 청구할 권리는 3년이 지나면 시효로 사라집니다(근로기준법 제49조)."
       }
     }
   ]
@@ -105,7 +113,7 @@
   <section class="sm-card" aria-label="계산 입력">
     <h2 class="sm-card-title">계산 입력</h2>
     <div class="sm-field"><label class="sm-label" for="in_weekly_hours">주당 근로시간</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_weekly_hours" name="in_weekly_hours" placeholder="예) 40"></div></div>
-<div class="sm-field"><label class="sm-label" for="in_hourly_wage">시급</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_hourly_wage" name="in_hourly_wage" placeholder="예) 10320"></div></div>
+<div class="sm-field"><label class="sm-label" for="in_hourly_wage">시급</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_hourly_wage" name="in_hourly_wage" placeholder="예) 10700"></div></div>
 <div class="sm-field"><label class="sm-label" for="in_four_week_hours">4주 총 근로시간 — 선택, 입력 시 4주 평균 적용</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_four_week_hours" name="in_four_week_hours" placeholder="예) 160"><span class="sm-unit">시간</span></div></div>
     <button class="sm-btn" type="button" onclick="calculate()">주휴수당 계산하기</button>
   </section>
@@ -167,7 +175,7 @@
     <h2>이용 절차</h2>
 <p>주휴수당을 정확하게 계산하려면 다음 순서대로 확인합니다.</p>
 <ol>
-<li><strong>시급 확인</strong> — 근로계약서에 기재된 시급(2026년 최저임금 10,320원 이상)을 확인합니다.</li>
+<li><strong>시급 확인</strong> — 근로계약서에 기재된 시급(2027년 최저임금 10,700원 이상)을 확인합니다.</li>
 <li><strong>주 소정근로시간 확인</strong> — 근로계약서상 1주 소정근로시간을 확인합니다. 주 15시간 이상이어야 주휴수당이 발생합니다.</li>
 <li><strong>4주 평균 근무시간 확인</strong> — 지급 여부는 해당 주 근무 시간이 아니라 4주 평균 소정근로시간으로 결정됩니다.</li>
 <li><strong>개근 여부 확인</strong> — 소정근로일 중 하루라도 무단결근하면 그 주는 개근 요건을 충족하지 못해 주휴수당이 없습니다.</li>
@@ -175,16 +183,16 @@
 </ol>
 
 <h2>계산 예시</h2>
-<h3>예시 1 — 편의점 주 25시간 아르바이트 (2026년 최저임금 10,320원)</h3>
-<p>주휴수당 = 10,320원 × (25 ÷ 40 × 8) = 10,320원 × 5시간 = <strong>51,600원/주</strong><br>
-월 환산(4.345주 기준): 약 224,202원. 월 급여를 계산할 때 시급 × 근무시간만 합산하면 주휴수당이 통째로 누락됩니다. 1년이면 268만 원 이상 차이가 납니다.</p>
+<h3>예시 1 — 편의점 주 25시간 아르바이트 (2027년 최저임금 10,700원)</h3>
+<p>주휴수당 = 10,700원 × (25 ÷ 40 × 8) = 10,700원 × 5시간 = <strong>53,500원/주</strong><br>
+월 환산(4.345주 기준): 약 232,457원. 월 급여를 계산할 때 시급 × 근무시간만 합산하면 주휴수당이 통째로 누락됩니다. 1년이면 278만 원 이상 차이가 납니다.</p>
 
 <h3>예시 2 — 주 40시간 풀타임, 시급 15,000원</h3>
 <p>주휴수당 = 15,000원 × (40 ÷ 40 × 8) = 15,000원 × 8시간 = <strong>120,000원/주</strong><br>
 월 환산: 약 521,400원. 시급 15,000원짜리 계약서를 쓰더라도 월급에 주휴수당이 포함됐는지 반드시 확인해야 합니다. 주 40시간 근무인데 주휴수당이 빠졌다면 48시간분 중 40시간분만 받는 셈이어서, 받아야 할 월급보다 약 16.7% 적습니다.</p>
 
 <h3>예시 3 — 주 14시간 단시간 근로 (주휴수당 미발생)</h3>
-<p>4주 평균 주 14시간 근무로, 주 15시간 미만에 해당해 주휴수당 지급 의무가 없습니다. 시급이 높아도 이 기준을 충족하지 못하면 주휴수당은 0원입니다. 일부 사업장에서 의도적으로 14시간 59분으로 조정하는 경우가 있으나, 4주 평균으로 판단하므로 어느 한 주가 15시간을 넘으면 평균으로 재산정됩니다.</p>
+<p>4주 평균 주 14시간 근무로, 주 15시간 미만에 해당해 주휴수당 지급 의무가 없습니다. 시급이 높아도 이 기준을 충족하지 못하면 주휴수당은 0원입니다. 기준은 실제로 일한 시간이 아니라 근로계약으로 정한 소정근로시간이며, 4주를 평균해 1주 15시간 이상인지 봅니다(근로기준법 제18조 제3항). 어느 한 주에 연장근무로 15시간을 넘겼다고 바로 대상이 되는 것은 아닙니다.</p>
 
 <h2>주의사항</h2>
 <ul>
@@ -192,23 +200,9 @@
 <li><strong>결근한 주에도 청구합니다.</strong> 소정근로일 중 하루라도 무단결근하면 그 주는 개근 요건을 충족하지 못해 주휴수당이 없습니다. 조퇴·지각은 결근으로 보지 않습니다.</li>
 <li><strong>월급제임에도 중복 청구합니다.</strong> 월급제는 통상 월급에 주휴수당이 포함된 것으로 봅니다. 근로계약서에 별도 지급 조항이 없는 한 이미 포함된 것이므로, 근거 없이 추가 청구할 수 없습니다.</li>
 <li><strong>소정근로시간과 실제 근로시간을 혼동합니다.</strong> 연장근무가 많더라도 계산 기준은 근로계약서상 소정근로시간입니다. 실제 총 시간을 넣으면 주휴수당이 과도하게 산정됩니다.</li>
-<li><strong>주휴수당 미지급 시 구제 방법을 모릅니다.</strong> 주휴수당 미지급은 임금 체불로 고용노동부에 진정할 수 있습니다. 진정 기한은 임금 지급 기일로부터 3년 이내입니다.</li>
+<li><strong>주휴수당 미지급 시 구제 방법을 모릅니다.</strong> 주휴수당 미지급은 임금 체불로 고용노동부에 진정할 수 있습니다. 임금을 청구할 권리는 3년이 지나면 시효로 사라지므로 미루지 않는 것이 좋습니다(근로기준법 제49조).</li>
 </ul>
 
-<h2>FAQ</h2>
-<dl>
-<dt>주휴수당은 누가 받을 수 있나요?</dt>
-<dd>주 15시간 이상 근무하고 소정근로일을 개근한 근로자입니다. 고용 형태(아르바이트·계약직·파견직)와 관계없이 이 조건을 충족하면 받습니다(근로기준법 제55조).</dd>
-
-<dt>월급에 주휴수당이 포함돼 있나요?</dt>
-<dd>월급제는 통상 월급에 주휴수당이 포함된 것으로 봅니다. 다만 근로계약서에 별도 지급 조항이 있다면 별도 산정이 필요합니다.</dd>
-
-<dt>주 14시간 근무하면 주휴수당이 없나요?</dt>
-<dd>네, 주 15시간 미만은 주휴일 규정이 적용되지 않아 주휴수당 지급 의무가 없습니다. 4주 평균으로 판단하므로, 어느 한 주가 15시간을 넘으면 평균으로 재산정됩니다.</dd>
-
-<dt>주휴수당 미지급 시 어떻게 하나요?</dt>
-<dd>고용노동부에 진정을 넣을 수 있습니다. 주휴수당 미지급은 임금 체불로 사업주에게 형사처벌이 가능합니다(근로기준법 제109조). 진정 기한은 임금 지급 기일로부터 3년 이내입니다.</dd>
-</dl>
   </section>
 
   <!-- Phase C: 본문 중간 CTA -->
@@ -224,10 +218,11 @@
   <section class="sm-card" id="faq-card">
     <h2 class="sm-card-title">자주 묻는 질문</h2>
     <div id="sm-dynamic-faq"></div>
-    <div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">아르바이트도 주휴수당을 받을 수 있나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">근로 형태와 관계없이 주 15시간 이상 근무하고 소정근로일을 개근한 근로자라면 받을 수 있습니다(근로기준법 제18조제3항). 단기 알바도 해당됩니다.</div></div>
+    <div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">주휴수당은 누가 받을 수 있나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">1주 소정근로시간이 15시간 이상이고 그 주의 소정근로일을 개근한 근로자입니다. 아르바이트·계약직·파견직 등 고용 형태와 관계없이 받을 수 있습니다(근로기준법 제55조·제18조 제3항, 시행령 제30조).</div></div>
 <div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">주휴수당 계산 방식은 무엇인가요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">통상적으로 「시급 × (주간근무시간 ÷ 40 × 8)」로 계산합니다. 주 40시간 근무자는 시급의 하루분(8시간)을 그대로 받습니다.</div></div>
-<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">월급제 근로자도 주휴수당이 따로 지급되나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">월급제는 통상적으로 월급에 주휴수당이 포함된 것으로 봅니다. 이 계산기는 시급제·일급제 근로자가 주로 활용합니다.</div></div>
-<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">주 15시간 미만이면 주휴수당이 아예 없나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">4주 평균 주 15시간 미만 근무자는 주휴수당 지급 대상에서 제외됩니다(근로기준법 제18조제3항). 계산기도 15시간 미만 입력 시 0원으로 안내합니다.</div></div>
+<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">월급에 주휴수당이 포함돼 있나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">월급제는 통상 월급에 주휴수당이 포함된 것으로 봅니다. 다만 근로계약서에 따로 지급한다는 조항이 있으면 별도로 계산해야 합니다. 이 계산기는 시급제·일급제 근로자가 주로 활용합니다.</div></div>
+<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">주 15시간 미만이면 주휴수당이 아예 없나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">네. 4주를 평균해 1주 소정근로시간이 15시간 미만이면 주휴일 규정이 적용되지 않아 주휴수당 지급 의무가 없습니다(근로기준법 제18조 제3항). 근로계약으로 정한 시간을 기준으로 하므로, 어느 한 주에 연장근무로 15시간을 넘겼다고 바로 대상이 되는 것은 아닙니다. 계산기도 15시간 미만을 입력하면 0원으로 안내합니다.</div></div>
+<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">주휴수당 미지급 시 어떻게 하나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">고용노동부에 진정을 넣을 수 있습니다. 주휴수당을 주지 않은 사업주는 형사처벌 대상이 될 수 있습니다. 유급 주휴일을 보장하지 않으면 근로기준법 제55조·제110조가, 임금을 제때 전액 지급하지 않으면 제43조·제107조가 적용될 수 있으며, 적용 조항은 사안에 따라 다릅니다. 임금을 청구할 권리는 3년이 지나면 시효로 사라집니다(근로기준법 제49조).</div></div>
   </section>
 
   <!-- ⑩ 관련 계산기 -->
@@ -283,6 +278,6 @@
 
 <!-- 계산기 설정(파라미터) — app_generator가 주입 -->
 <script>window.SM_CONFIG = {"name": "주휴수당 계산기", "slug": "weekly-holiday-allowance", "primaryOutput": "weekly_holiday_pay", "resultUnit": "원", "inputs": [{"name": "weekly_hours", "label": "주당 근로시간", "type": "number", "unit": ""}, {"name": "hourly_wage", "label": "시급", "type": "number", "unit": ""}, {"name": "four_week_hours", "label": "4주 총 근로시간 — 선택, 입력 시 4주 평균 적용", "type": "number", "unit": "시간"}], "outputs": [{"key": "weekly_holiday_pay", "label": "주휴수당", "unit": "원"}], "show_adsense": false, "show_cpa": false, "show_share": true, "show_pwa": false, "show_result_save": true, "show_faq": true, "show_notice": true, "show_related": true, "show_detail": true, "show_article": true, "site_mode": "cpa", "result_export_type": "pdf", "kakao_js_key": "test_key", "calculator_version": "3.0.0", "law_version": "2027-01", "ga4_id": "G-EP2Q8035VF"};</script>
-<script src="script.js"></script>
+<script src="script.js?v=bfad939520"></script>
 </body>
 </html>

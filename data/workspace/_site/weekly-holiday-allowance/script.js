@@ -967,8 +967,8 @@ window.computeResult = function(inputs){
     out._formula = basis_prefix + "주 " + effective_hours + "시간 미만(15시간 기준) — 주휴수당 미발생";
     return out;
   }
-  if (hourly_wage < 10320) {
-    out.notices.push("입력한 시급(" + hourly_wage.toLocaleString() + "원)이 2026년 최저임금(10,320원)보다 낮습니다.");
+  if (hourly_wage < 10700) {
+    out.notices.push("입력한 시급(" + hourly_wage.toLocaleString() + "원)이 2027년 최저임금(10,700원)보다 낮습니다.");
   }
   var applied_hours = Math.min(effective_hours, 40);
   if (effective_hours > 40) {

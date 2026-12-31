@@ -49,12 +49,8 @@ def _ids():
 # 계산기 불일치 목록(target별). strict xfail: 계산기가 고쳐지면 XPASS로 실패하므로 목록에서 지운다.
 # D52-a(2026-12-14): 생성기는 달력 기준 1년 판정으로 수정됨 → 생성기 목록은 비어 있다.
 # 2026-12-14 동결 해제 후 재빌드(_site 커밋 2ee916c)로 배포본도 수정됨 → SP-06·SP-08을 목록에서 지웠다.
-# D167(2026-12-15): 2027 장기요양 13.90%는 발표값(시행령 제4조 미개정)이라 계산 적용 보류 → 생성기는 2027 빌드에서도
-# 13.14%를 쓴다. GT(FI27-*)는 발표값 기준이므로 시행령 개정 확인·적용 승인 전까지 strict xfail로 둔다.
-_LTC_HOLD = "D167: 장기요양 2027 13.90% 발표값 계산 보류(시행령 제4조 미개정) — 적용 승인 시 목록에서 삭제"
 KNOWN_DISCREPANCIES = {
-    "generator": {("four-insurances", c["case_id"]): _LTC_HOLD
-                  for c in _suite("four-insurances")["cases"] if c["case_id"].startswith("FI27-")},
+    "generator": {},
     "deployed": {},
 }
 
@@ -124,11 +120,11 @@ def test_reference_constants_2026():
 
 
 def test_reference_constants_2027():
-    """2027 확인값(보건복지부): 국민연금 근로자 5.0%, 건강 3.595% 동결, 장기요양 13.90%. 고용 0.9%는 HOLD(현행)."""
+    """2027 확인값(보건복지부): 국민연금 근로자 5.0%, 건강 3.595% 동결, 장기요양 13.90%(대통령령 제37003호). 고용 1.0%(대통령령 제37053호)."""
     r = R.four_insurances(3000000, year=2027)
     # ARCH-X2(D181): 장기요양은 10원 미만 버림(107,850 × 13.90% = 14,991.15 → 14,990)
     want = {"national_pension": 150000, "health_insurance": 107850, "long_term_care": 14990,
-            "employment_insurance": 27000}
+            "employment_insurance": 30000}
     for k, v in want.items():
         assert abs(r[k] - v) < 1e-6, (k, r[k])
 

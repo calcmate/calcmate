@@ -142,18 +142,23 @@ def verify_loan():
 _NP_LAW = [("2026-07-01", "2026-12-31", (Decimal("0.0475"), Decimal(410000), Decimal(6590000))),
            ("2027-01-01", "2027-06-30", (Decimal("0.05"), Decimal(410000), Decimal(6590000)))]
 
+# (장기요양 비율, 고용보험 근로자 요율, 건강보험료 하한, 상한). 2027년: 장기요양 비율 = 시행령 제4조 100만분의 9,994(대통령령 제37003호) ÷ 1만분의 719; 고용보험 = 보험료징수법 시행령 제12조제1항제2호 1천분의 20(대통령령 제37053호)의 1/2; 건강보험 상·하한의 근로자 절반 = 보건복지부고시 제2026-280호.
+_HI_LTC_EI_LAW = [("2026-07-01", "2026-12-31", (Decimal("0.1314"), Decimal("0.009"), Decimal(10080), Decimal(4591740))),
+                  ("2027-01-01", "2027-06-30", (Decimal("0.139"), Decimal("0.01"), Decimal(10080), Decimal(4715790)))]
+
 
 def verify_four_insurances():
     out = []
     for tc in _load("four-insurances"):
         salary = Decimal(str(tc["input"]["monthly_salary"]))
         np_rate, np_min, np_max = _case_law(_NP_LAW, tc)
+        ltc_rate, ei_rate, hi_min, hi_max = _case_law(_HI_LTC_EI_LAW, tc)
         np_base = _clamp((salary // Decimal(1000)) * Decimal(1000), np_min, np_max)
         np = _floor10(np_base * np_rate)
         hi_raw = _floor10(salary * Decimal("0.03595"))
-        hi = _clamp(hi_raw, Decimal(10080), Decimal(4591740))
-        ltc = _floor10(hi * Decimal("0.1314"))
-        ei = _floor10(salary * Decimal("0.009"))
+        hi = _clamp(hi_raw, hi_min, hi_max)
+        ltc = _floor10(hi * ltc_rate)
+        ei = _floor10(salary * ei_rate)
         got = {"national_pension": int(np), "health_insurance": int(hi),
                "long_term_care": int(ltc), "employment_insurance": int(ei),
                "total": int(np + hi + ltc + ei)}
@@ -187,10 +192,11 @@ _UB_UNDER50 = [(0, 12, 120), (12, 36, 150), (36, 60, 180), (60, 120, 210), (120,
 _UB_AGE50 = [(0, 12, 120), (12, 36, 180), (36, 60, 210), (60, 120, 240), (120, None, 270)]
 
 
-# (상한, 하한). 상한: 고용보험법 시행령 제68조① 기초일액 113,500원 × 60%.
+# (상한, 하한). 상한: 고용보험법 시행령 제68조① 기초일액 상한 × 60% — 2026년 이직자 113,500원,
+#   2027년 이직자 최저임금 × 8시간 × 1,000분의 1,374(대통령령 제37052호, 부칙 제2조). 원 미만은 버리지 않는다.
 # 하한: 최저임금 × 8시간 × 80%(고용보험법 제45조④·제46조) — 2026년 10,320원, 2027년 10,700원.
 _UB_LAW = [("2026-01-01", "2026-12-31", (Decimal(113500) * Decimal("0.6"), Decimal(10320) * 8 * Decimal("0.8"))),
-           ("2027-01-01", "2027-12-31", (Decimal(113500) * Decimal("0.6"), Decimal(10700) * 8 * Decimal("0.8")))]
+           ("2027-01-01", "2027-12-31", (Decimal(10700) * 8 * Decimal(1374) / 1000 * Decimal("0.6"), Decimal(10700) * 8 * Decimal("0.8")))]
 
 
 def verify_unemployment():
@@ -202,12 +208,12 @@ def verify_unemployment():
         else:
             raw = Decimal(str(inp["avg_daily_wage"])) * Decimal("0.6")
             cap, floor = _case_law(_UB_LAW, tc, "separation_date")
-            daily = max(min(raw, cap), floor).quantize(Decimal(1), rounding=ROUND_HALF_UP)
+            daily = max(min(raw, cap), floor)
             table = _UB_AGE50 if (inp["age"] >= 50 or inp["is_disabled"] >= 1) else _UB_UNDER50
             days = next(d for lo, hi, d in table
                         if inp["employment_months"] >= lo and (hi is None or inp["employment_months"] < hi))
-            got = {"daily_benefit": int(daily), "benefit_days": days,
-                   "total_benefit": int(daily * days)}
+            got = {"daily_benefit": float(daily), "benefit_days": days,
+                   "total_benefit": float(daily * days)}
         exp = tc["expected"]
         out.append((tc, got, exp, got == exp))
     return out

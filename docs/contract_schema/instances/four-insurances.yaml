@@ -68,9 +68,9 @@ test_cases:
     expected:
       national_pension: 150000
       health_insurance: 107850
-      long_term_care: 14170
-      employment_insurance: 27000
-      total: 299020
+      long_term_care: 14990
+      employment_insurance: 30000
+      total: 302840
     effective_from: "2027-01-01"
     effective_to: "2027-06-30"
   - input:
@@ -78,9 +78,9 @@ test_cases:
     expected:
       national_pension: 50000
       health_insurance: 35950
-      long_term_care: 4720
-      employment_insurance: 9000
-      total: 99670
+      long_term_care: 4990
+      employment_insurance: 10000
+      total: 100940
     effective_from: "2027-01-01"
     effective_to: "2027-06-30"
   - input:
@@ -88,9 +88,9 @@ test_cases:
     expected:
       national_pension: 329500
       health_insurance: 359500
-      long_term_care: 47230
-      employment_insurance: 90000
-      total: 826230
+      long_term_care: 49970
+      employment_insurance: 100000
+      total: 838970
     effective_from: "2027-01-01"
     effective_to: "2027-06-30"
   - input:
@@ -98,9 +98,9 @@ test_cases:
     expected:
       national_pension: 25000
       health_insurance: 17970
-      long_term_care: 2360
-      employment_insurance: 4500
-      total: 49830
+      long_term_care: 2490
+      employment_insurance: 5000
+      total: 50460
     effective_from: "2027-01-01"
     effective_to: "2027-06-30"
   - input:
@@ -108,9 +108,9 @@ test_cases:
     expected:
       national_pension: 329500
       health_insurance: 251650
-      long_term_care: 33060
-      employment_insurance: 63000
-      total: 677210
+      long_term_care: 34970
+      employment_insurance: 70000
+      total: 686120
     effective_from: "2027-01-01"
     effective_to: "2027-06-30"
 
@@ -118,4 +118,4 @@ tolerance: 0.0
 tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
 gt_independence: VERIFIED
 expected_case_count: 10
-gt_source: "docs/contract_schema/instances/four-insurances.yaml test_cases 10건 — 재산출(Python, 공식 요율; 2026년 하반기 5건 + 2027년 상반기 5건, 국민연금법 법률 제20903호 부칙 제4조①)"
+gt_source: "docs/contract_schema/instances/four-insurances.yaml test_cases 10건 — 재산출(Python, 공식 요율; 2026년 하반기 5건 + 2027년 상반기 5건, 국민연금법 법률 제20903호 부칙 제4조①). 2027년 5건은 별도 에이전트가 공식 조문으로 다시 계산(대통령령 제37003호, 대통령령 제37053호, 보건복지부고시 제2026-280호)"

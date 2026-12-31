@@ -218,6 +218,28 @@ def _input_schema(calc: dict) -> dict:
     return ins
 
 
+def _ub_daily_max(p: dict, min_wage: int, where: str):
+    """구간의 1일 상한액. wage_cap_permille(고용보험법 시행령 제68조제1항의 1,000분의 비율)이 있으면
+    최저임금 × 8시간 × 비율 × 60%다. 원 단위로 떨어지지 않으면 소수를 그대로 돌려준다."""
+    if p.get("wage_cap_permille") is None:
+        return _require_positive_int(p.get("daily_max"), f"{where}.daily_max")
+    if "daily_max" in p:
+        raise ValueError(f"{where}: daily_max와 wage_cap_permille을 함께 쓸 수 없습니다")
+    n = min_wage * 8 * _require_positive_int(p["wage_cap_permille"], f"{where}.wage_cap_permille") * 6
+    return n // 10000 if n % 10000 == 0 else n / 10000
+
+
+def _ub_cap_text(ub_reg: dict) -> str:
+    """조건부 FAQ에 적을 1일 상한액. 이직 연도마다 다르면 연도를 함께 적는다."""
+    if not ub_reg.get("benefit_periods"):       # 구간이 없으면 상한액만 필요하다
+        cap = (ub_reg.get("benefit_amounts") or {}).get("daily_max")
+        return f"{_require_positive_int(cap, 'unemployment-benefit benefit_amounts.daily_max'):,}원"
+    active, _ = _ub_periods(ub_reg)
+    if len({p["max"] for p in active}) == 1:
+        return f"{active[-1]['max']:,}원"
+    return ", ".join(f"{p['from'][:4]}년 이직자 {p['max']:,}원" for p in active)
+
+
 def _ub_periods(ub_reg: dict):
     """D167: 실업급여 이직일 구간. 빌드 기준일(rate_as_of) 이후 구간은 제외해 미래 값이 빌드 산출물에
     들어가지 않게 한다. 반환: (활성 구간 [{from,max,min}] 오름차순, 제외된 가장 이른 구간 {from,max,min} 또는 None).
@@ -240,7 +262,7 @@ def _ub_periods(ub_reg: dict):
     for p in periods:
         start = _date.fromisoformat(str(p["separation_from"]))
         mw = _require_positive_int(p.get("min_wage_hourly"), f"benefit_periods[{start}].min_wage_hourly")
-        mx = _require_positive_int(p.get("daily_max"), f"benefit_periods[{start}].daily_max")
+        mx = _ub_daily_max(p, mw, f"benefit_periods[{start}]")
         (active if start <= today else pending).append(
             {"from": start.isoformat(), "max": mx, "min": round(mw * 8 * 0.8)})
     if not active:
@@ -619,15 +641,9 @@ def _compute_js(calc) -> str:
         ub_reg = (_registry().get("unemployment-benefit") or {})
         ub_periods, ub_pending = _ub_periods(ub_reg)
         periods_js = "[" + ",".join(
-            '{from:%s,max:%d,min:%d}' % (json.dumps(p["from"]), p["max"], p["min"]) for p in ub_periods) + "]"
+            '{from:%s,max:%s,min:%d}' % (json.dumps(p["from"]), json.dumps(p["max"]), p["min"]) for p in ub_periods) + "]"
         bdt = ub_reg.get("benefit_days_table") or {}
         u50_js = _ub_days_table_js(bdt.get("under_50") or [])
-        cap_notice_js = ('out.notices.push("상한액 연동 시행령 개정안(입법예고, 공포 전)이 통과되면 상한액이 약 70,568원으로 '
-                         '상향될 수 있습니다. 최신 법령을 확인하세요.");\n')
-        # AP-7.2: 하한이 상한을 넘는 구간이 현행이 된 뒤에도(2027년 빌드) 같은 안내를 유지한다.
-        # 레지스트리 상한이 개정값으로 바뀌면 하한 <= 상한이 되어 이 줄은 생성되지 않는다.
-        active_cap_notice_js = ('  if (period.min > period.max && period !== PENDING_PERIOD) { ' + cap_notice_js[:-1] + ' }\n'
-                                if any(p["min"] > p["max"] for p in ub_periods) else '')
         a50_js = _ub_days_table_js(bdt.get("age_50_plus") or [])
         return (
             _js_open()
@@ -663,7 +679,6 @@ def _compute_js(calc) -> str:
             '      period = PENDING_PERIOD;\n'
             '      DAILY_MAX = period.max;\n'
             '      DAILY_MIN = period.min;\n'
-            '      ' + cap_notice_js +
             '    } else if (PERIODS[0].from && separation_date < PERIODS[0].from) {\n'
             '      out["daily_benefit"] = 0; out["benefit_days"] = 0; out["total_benefit"] = 0;\n'
             '      out.notices.push("이 계산기는 " + PERIODS[0].from + " 이후 이직자 기준만 제공합니다.");\n'
@@ -677,7 +692,6 @@ def _compute_js(calc) -> str:
             '      DAILY_MIN = period.min;\n'
             '    }\n'
             '  }\n'
-            + active_cap_notice_js +
             '  var raw_daily = avg_daily_wage * 0.6;\n'
             # D167: 하한 우선(고용보험법 제46조 제2항) — 60% 산정액에 상한을 먼저 적용한 뒤 하한과 비교한다.
             # 하한 <= 상한이면 기존 Math.min(Math.max(...)) 결과와 같고, 하한 > 상한이면 하한이 적용된다.
@@ -709,7 +723,7 @@ def _compute_js(calc) -> str:
             '  if (raw_daily < DAILY_MIN || (raw_daily > DAILY_MAX && DAILY_MIN > DAILY_MAX)) {\n'
             '    _ub_formula = "기초일액의 60% " + Math.round(raw_daily).toLocaleString() + "원 → 하한액 적용(" + DAILY_MIN.toLocaleString() + "원) → " + Math.round(daily_benefit).toLocaleString() + "원/일 × " + benefit_days + "일 = " + Math.round(total_benefit).toLocaleString() + "원";\n'
             '  } else if (raw_daily > DAILY_MAX) {\n'
-            '    _ub_formula = "기초일액의 60% " + Math.round(raw_daily).toLocaleString() + "원 → 상한액 적용(" + DAILY_MAX.toLocaleString() + "원) → " + Math.round(daily_benefit).toLocaleString() + "원/일 × " + benefit_days + "일 = " + Math.round(total_benefit).toLocaleString() + "원";\n'
+            '    _ub_formula = "기초일액의 60% " + Math.round(raw_daily).toLocaleString() + "원 → 상한액 적용(" + DAILY_MAX.toLocaleString() + "원) → " + daily_benefit.toLocaleString() + "원/일 × " + benefit_days + "일 = " + Math.round(total_benefit).toLocaleString() + "원";\n'
             '  } else {\n'
             '    _ub_formula = "기초일액의 60% " + Math.round(raw_daily).toLocaleString() + "원/일 × " + benefit_days + "일 = " + Math.round(total_benefit).toLocaleString() + "원";\n'
             '  }\n'
@@ -866,9 +880,9 @@ def _compute_js(calc) -> str:
             '  var _basis_notices = [];\n'
             '  var _si_notices = [];\n'
             '  if (np_income < NP_MIN) {\n'
-            '    _np_notices.push("기준소득월액(천원 미만 버림 " + np_income.toLocaleString() + "원)이 하한(" + NP_MIN.toLocaleString() + "원)보다 낮아 국민연금은 하한 기준으로 계산됩니다 (국민연금법 제88조).");\n'
+            '    _np_notices.push("기준소득월액(천원 미만 버림 " + np_income.toLocaleString() + "원)이 하한(" + NP_MIN.toLocaleString() + "원)보다 낮아 국민연금은 하한 기준으로 계산됩니다 (국민연금법 시행령 제5조).");\n'
             '  } else if (np_income > NP_MAX) {\n'
-            '    _np_notices.push("기준소득월액(천원 미만 버림 " + np_income.toLocaleString() + "원)이 상한(" + NP_MAX.toLocaleString() + "원)을 초과하여 국민연금은 상한 기준으로 계산됩니다 (국민연금법 제88조).");\n'
+            '    _np_notices.push("기준소득월액(천원 미만 버림 " + np_income.toLocaleString() + "원)이 상한(" + NP_MAX.toLocaleString() + "원)을 초과하여 국민연금은 상한 기준으로 계산됩니다 (국민연금법 시행령 제5조).");\n'
             '  }\n'
             '  if (health_raw < HI_MIN) {\n'
             '    _hi_notices.push("보수월액 기준 건강보험료(" + health_raw.toLocaleString() + "원)가 월 보험료 하한(근로자 " + HI_MIN.toLocaleString() + "원, 노사 합계 " + (HI_MIN * 2).toLocaleString() + "원)보다 낮아 하한이 적용됩니다 (국민건강보험법 제69조제6항·시행령 제32조, " + HI_SOURCE + ").");\n'
@@ -2010,9 +2024,12 @@ def _dynamic_faq_js(calc: dict) -> str:
     """
     slug = str(calc.get("slug", ""))
     reg = _registry()
-    ub_amounts = (reg.get("unemployment-benefit") or {}).get("benefit_amounts") or {}
-    ub_daily_max = _comma(ub_amounts.get("daily_max", 68100))
-    fi_rates = (reg.get("four-insurances") or {}).get("insurance_rates") or {}
+    ub_cap = _ub_cap_text(reg.get(slug) or {}) if slug == "unemployment-benefit" else ""
+    fi_reg = reg
+    if slug == "연말정산_환급액_계산기":    # 계산과 같은 귀속연도 기준(D63-A)
+        from .registry_loader import load_registry, tax_year_rates_as_of
+        fi_reg = load_registry(as_of=tax_year_rates_as_of(reg.get(slug) or {}))
+    fi_rates = (fi_reg.get("four-insurances") or {}).get("insurance_rates") or {}
     np_max = _comma(fi_rates.get("np_max", 6590000))
     np_min = _comma(fi_rates.get("np_min", 410000))
     hi_max = _comma(fi_rates.get("hi_max_premium", 9183480) // 2)
@@ -2056,7 +2073,7 @@ def _dynamic_faq_js(calc: dict) -> str:
             #   8시간 기준…" 안내는 적용 여부와 무관하므로 제외(정상 계산 상태의 기존 FAQ 동작 유지).
             {"priority": 2, "condition": "(outputs.notices||[]).some(function(n){return (n.indexOf('상한')>=0 || n.indexOf('하한')>=0) && n.indexOf('적용됩니다')>=0;})",
              "q": "구직급여 상한액/하한액이 적용됐는데 왜 그런가요?",
-             "a": f"구직급여는 1일 상한액({ub_daily_max}원)과 하한액(최저임금의 80%)이 법으로 정해져 있습니다(고용보험법 제46조). "
+             "a": f"구직급여는 1일 상한액({ub_cap})과 하한액(최저임금의 80%)이 법으로 정해져 있습니다(고용보험법 제46조). "
                   "실제 임금과 무관하게 이 범위 내에서 지급됩니다."},
             {"priority": 3, "condition": "outputs.total_benefit > 0",
              "q": "실업급여는 언제부터 받을 수 있나요?",
@@ -2066,7 +2083,7 @@ def _dynamic_faq_js(calc: dict) -> str:
         "four-insurances": [
             {"priority": 2, "condition": "(outputs.notices||[]).some(function(n){return n.indexOf('상한')>=0 || n.indexOf('하한')>=0;})",
              "q": "국민연금 기준소득월액 상한/하한이 적용됐는데 왜 그런가요?",
-             "a": f"국민연금은 기준소득월액에 상한({np_max}원)과 하한({np_min}원)이 있습니다(국민연금법 제88조). "
+             "a": f"국민연금은 기준소득월액에 상한({np_max}원)과 하한({np_min}원)이 있습니다(국민연금법 시행령 제5조). "
                   "실제 월급과 무관하게 이 범위 내에서 보험료가 산정됩니다."},
             {"priority": 3, "condition": "outputs.total > 0",
              "q": "사업주가 부담하는 4대보험료는 얼마인가요?",

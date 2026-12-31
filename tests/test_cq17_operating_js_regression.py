@@ -268,10 +268,10 @@ def test_unemployment_benefit_operating_js_cq17_p7():
     assert r[9]["benefit_days"] == 120 and r[10]["benefit_days"] == 150
     assert r[11]["benefit_days"] == 180 and r[12]["benefit_days"] == 210
     assert r[13]["benefit_days"] == 240 and r[14]["benefit_days"] == 270
-    assert r[15]["daily_benefit"] == 68100 and r[16]["daily_benefit"] == 68480
-    assert any("상한액 연동" in n for n in r[16]["notices"])
-    assert any("하한액이 적용" in n and "제46조 제2항" in n for n in r[16]["notices"])
-    assert r[17]["daily_benefit"] == 68480
+    assert r[15]["daily_benefit"] == 68100 and r[16]["daily_benefit"] == 70568.64      # 고용보험법 시행령 제68조제1항, 대통령령 제37052호
+    assert not any("상한액 연동" in n for n in r[16]["notices"])
+    assert any("상한액이 적용" in n and "제68조제1항" in n for n in r[16]["notices"])
+    assert r[17]["daily_benefit"] == 70568.64
     assert r[18]["total_benefit"] == 0 and any("2026-01-01 이후" in n for n in r[18]["notices"])
     assert r[19] is None and r[20] is None
     # 모든 수급 가능 결과에 고용센터 심사·별표1(장애인) 안내

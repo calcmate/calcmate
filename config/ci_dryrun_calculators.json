@@ -37,7 +37,7 @@
   },
   {
     "slug": "freelancer-tax-3p3",
-    "name": "2026년 프리랜서 3.3% 원천징수 계산기",
+    "name": "프리랜서 원천징수 계산기",
     "formula": "gross_income * 0.033",
     "input_schema": "{\"gross_income\": \"number\"}",
     "output_schema": "{\"withholding_tax\": \"number\", \"net_income\": \"number\"}",
@@ -129,7 +129,7 @@
     "slug": "자동차_취등록세_계산기",
     "name": "자동차 취등록세 계산기",
     "formula": "{}",
-    "input_schema": "{\"car_price\": \"number\", \"car_type\": \"select:1=비영업승용,2=경차,3=영업용,4=승합·화물·특수,5=이륜차\", \"eco_type\": \"select:0=일반,1=전기,2=수소\"}",
+    "input_schema": "{\"car_price\": \"number\", \"car_type\": \"select:1=비영업 승용차,2=경차(승용),3=영업용(화물·특수 제외),4=승합차,5=이륜차,6=화물·특수차(비영업),7=화물·특수차(영업용),8=경형 승합·화물차\", \"eco_type\": \"select:0=일반,1=전기,2=수소\"}",
     "output_schema": "{\"acquisition_tax\": \"number\", \"standard_acquisition_tax\": \"number\", \"exemption_amount\": \"number\"}",
     "labels": "{\"car_type\": \"차량 종류\", \"car_price\": \"차량 가격\", \"eco_type\": \"친환경차 구분\", \"acquisition_tax\": \"취득세\", \"standard_acquisition_tax\": \"표준 취득세액\", \"exemption_amount\": \"감면액\"}",
     "status": "active"

@@ -98,14 +98,15 @@ EI_RATE_EMP = 0.009
 
 # 2027: 국민연금 10.0% → 근로자 5.0% (보건복지부 연금개혁 Q&A, (’27) 10.0%)
 #       건강보험 7.19% 동결 → 3.595% (보건복지부 2026-09-11)
-#       장기요양 건강보험료 대비 13.90% (보건복지부 2026-11-02, 소득 대비 0.9994%)
-#       고용보험 0.9%: 인상안(근로자 1.0%)은 법 개정 확인 전이라 현행값 유지(HOLD)
+#       장기요양 건강보험료 대비 13.90% (노인장기요양보험법 시행령 제4조, 대통령령 제37003호, 2026-12-29 공포)
+#       고용보험 실업급여 근로자 1.0% (보험료징수법 시행령 제12조제1항제2호, 대통령령 제37053호, 2026-12-31 공포)
 #       기준소득월액 하한·상한은 2027-06까지 2026-07 고시값 그대로
 FOUR_INS_RATES = {
     2026: {"np": NP_RATE_EMP, "np_min": NP_BASE_MIN, "np_max": NP_BASE_MAX,
            "hi": HI_RATE_EMP, "ltc": LTC_RATIO, "ei": EI_RATE_EMP},
     2027: {"np": 0.05, "np_min": 410000, "np_max": 6590000,
-           "hi": 0.03595, "ltc": 0.139, "ei": 0.009},
+           "hi": 0.03595, "ltc": 0.139, "ei": 0.01,
+           "hi_min": 20160, "hi_max": 9431580},
 }
 
 
@@ -127,7 +128,7 @@ def four_insurances(monthly_salary: float, year: int = 2026, legal_rounding: boo
     np_base = min(max(int(monthly_salary) // 1000 * 1000, r["np_min"]), r["np_max"])
     npv = _floor10(Fraction(np_base) * Fraction(str(r["np"])))
     hi_raw = _floor10(Fraction(int(monthly_salary)) * Fraction(str(r["hi"])))
-    hi = min(max(hi_raw, HI_PREM_MIN_TOTAL // 2), HI_PREM_MAX_TOTAL // 2)
+    hi = min(max(hi_raw, r.get("hi_min", HI_PREM_MIN_TOTAL) // 2), r.get("hi_max", HI_PREM_MAX_TOTAL) // 2)
     ltc = _floor10(Fraction(hi) * Fraction(str(r["ltc"])))
     # D184: 고용보험기금 납입액은 국고금 → 국고금 관리법 제47조① 10원 미만 버림
     ei = _floor10(Fraction(int(monthly_salary)) * Fraction(str(r["ei"])))

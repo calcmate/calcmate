@@ -953,12 +953,12 @@ window.computeResult = function(inputs){
   var car_type = inputs["car_type"] || 0;
   var eco_type = inputs["eco_type"] || 0;
   if (!Number.isFinite(car_price) || car_price <= 0) { return null; }
-  var RATE_MAP = {1: 0.07, 2: 0.04, 3: 0.04, 4: 0.05, 5: 0.02};
+  var RATE_MAP = {1: 0.07, 2: 0.04, 3: 0.04, 4: 0.05, 5: 0.02, 6: 0.05, 7: 0.04, 8: 0.04};
   if (!RATE_MAP.hasOwnProperty(car_type)) { return null; }
   if (eco_type !== 0 && eco_type !== 1 && eco_type !== 2) { return null; }
   var out = {};
   out.notices = [];
-  var EXEMPTION_RULES = {"light": {"active": true, "cap": 750000, "ends": "2027-12-31", "label": "경형자동차"}, "electric": {"active": true, "cap": 1400000, "ends": "2026-12-31", "label": "전기자동차"}, "hydrogen": {"active": true, "cap": 1400000, "ends": "2027-12-31", "label": "수소자동차"}};
+  var EXEMPTION_RULES = {"light": {"active": true, "cap": 750000, "ends": "2027-12-31", "label": "경형자동차"}, "electric": {"active": false, "cap": 1400000, "ends": "2026-12-31", "label": "전기자동차"}, "hydrogen": {"active": true, "cap": 1400000, "ends": "2027-12-31", "label": "수소자동차"}, "hydrogen_truck": {"active": true, "percent": 50, "ends": "2028-12-31", "label": "수소 화물·특수차"}, "light_commercial": {"active": true, "percent": 100, "ends": "2027-12-31", "label": "경형 승합·화물차"}};
   if (car_price <= 500000) {
     out["standard_acquisition_tax"] = 0;
     out["exemption_amount"] = 0;
@@ -972,15 +972,21 @@ window.computeResult = function(inputs){
   var exemption_keys = [];
   if (car_type === 2) { exemption_keys.push("light"); }
   if (eco_type === 1) { exemption_keys.push("electric"); }
-  else if (eco_type === 2) { exemption_keys.push("hydrogen"); }
+  else if (eco_type === 2) { exemption_keys.push(car_type === 6 || car_type === 7 ? "hydrogen_truck" : "hydrogen"); }
+  if (car_type === 8) { exemption_keys.push("light_commercial"); }
+  function exemptionOf(rule) {
+    if (!rule.percent) { return Math.min(standard_acquisition_tax, rule.cap); }
+    var percent = rule.percent === 100 && standard_acquisition_tax > 2000000 ? 85 : rule.percent;
+    return pyRound(standard_acquisition_tax * percent / 100, 0);
+  }
   var exemption_amount = 0;
   var active_rules = [];
   for (var i = 0; i < exemption_keys.length; i++) {
     var rule = EXEMPTION_RULES[exemption_keys[i]];
     if (rule.active) { active_rules.push(rule); }
-    else { out.notices.push(rule.label + " 취득세 감면은 " + rule.ends + "에 종료되었습니다."); }
+    else if (rule !== EXEMPTION_RULES.electric) { out.notices.push(rule.label + " 취득세 감면은 " + rule.ends + "에 종료되었습니다."); }
   }
-  out.notices.push("2027년 1월 1일 이후 전기자동차 취득세 감면을 70만원 한도로 2029년 12월 31일까지 연장하는 정부안(행정안전부 2026년 지방세제 개편안)이 국회 심의 중입니다. 통과 전에는 감면이 적용되지 않으니 최신 법령을 확인하세요.");
+  if (eco_type === 1) { out.notices.push("전기자동차 취득세 감면은 현행법상 2026년 12월 31일 취득분까지여서 이 결과에는 반영하지 않았습니다(지방세특례제한법 제66조제4항). 2026년에 취득했다면 140만원까지 감면받을 수 있으니 위택스나 관할 지방자치단체에서 확인하세요. 감면을 연장하는 개정안은 아직 공포되지 않았습니다."); }
   var overlap = active_rules.length > 1;
   if (overlap) {
     out.notices.push("경형자동차와 친환경자동차 감면이 중복되는 경우에는 감면액이 큰 하나만 적용합니다(지방세특례제한법 제180조).");
@@ -988,9 +994,18 @@ window.computeResult = function(inputs){
   if (active_rules.length > 0) {
     var chosen = active_rules[0];
     for (var j = 1; j < active_rules.length; j++) {
-      if (active_rules[j].cap > chosen.cap) { chosen = active_rules[j]; }
+      if (exemptionOf(active_rules[j]) >= exemptionOf(chosen)) { chosen = active_rules[j]; }
     }
-    exemption_amount = Math.min(standard_acquisition_tax, chosen.cap);
+    exemption_amount = exemptionOf(chosen);
+    if (chosen === EXEMPTION_RULES.hydrogen_truck) {
+      out.notices.push("수소 화물·특수차는 2028년 12월 31일까지 취득세의 50%를 경감합니다(지방세특례제한법 제66조제6항). 캠핑용 자동차 등 일부 차량은 대상이 아닐 수 있습니다.");
+    }
+    if (chosen === EXEMPTION_RULES.light_commercial) {
+      out.notices.push("경형 승합·화물차는 배기량 1,000cc 미만, 길이 3.6m·너비 1.6m·높이 2.0m 이하인 차량이며, 전기차는 크기만 봅니다(지방세특례제한법 제67조제2항, 같은 법 시행령 제31조제1항).");
+      if (standard_acquisition_tax > 2000000) {
+        out.notices.push("산출된 취득세액이 200만원을 넘어 전액 면제 대신 85%만 감면합니다(지방세특례제한법 제177조의2).");
+      }
+    }
     if (overlap) {
       out.notices.push(chosen.label + " 감면(" + exemption_amount.toLocaleString() + "원)을 적용합니다.");
     }
