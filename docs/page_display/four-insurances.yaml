@@ -4,9 +4,9 @@ intro: 월급에서 빠지는 국민연금, 건강보험, 장기요양보험, �
 basis: {from: 2027-01-01, until: 2027-06-30}
 inputs:
   monthly_salary: {help: "세금을 떼기 전 한 달 급여입니다. 비과세 금액도 포함해 넣으세요.", example: 3000000}
-  nontaxable: {help: "식대, 보육수당처럼 세금이 붙지 않는 금액입니다. 식대는 회사가 식사를 주지 않으면 한 달 20만 원까지입니다. 모르면 0으로 두세요.", example: 200000, default: 0}
-  age: {help: "60세부터 국민연금이 빠집니다. 비워 두면 18세부터 59세 사이로 계산합니다.", empty_text: 18~59세로 계산, advanced: true}
-  hired_after_65: {help: "해당하면 고용보험료를 내지 않습니다. 65세 전부터 계속 다녔다면 선택하지 마세요.", default: 0, advanced: true}
+  nontaxable: {help: "식대, 보육수당처럼 세금이 붙지 않는 금액입니다. 식대는 회사가 식사를 주지 않으면 한 달 20만 원까지입니다. 국외근로 소득 등 일부는 건강보험료를 계산할 때 빼지 않아 실제와 다를 수 있습니다. 모르면 0으로 두세요.", example: 200000, default: 0}
+  age: {help: "60세부터 국민연금이 빠집니다. 스스로 신청해 계속 가입한 경우는 계산하지 않습니다. 비워 두면 18세부터 59세 사이로 계산합니다.", empty_text: 18~59세로 계산, advanced: true}
+  hired_after_65: {help: "해당하면 본인이 내는 고용보험료가 없습니다. 65세 전부터 계속 다녔다면 선택하지 마세요.", default: 0, advanced: true}
 result:
   headline: {value: total, kind: amount, label: 월급에서 빠지는 4대보험 합계, period: 1개월, note: 소득세와 지방소득세는 빠져 있습니다}
   breakdown:
@@ -22,7 +22,7 @@ result:
     - {when: {field: _np_case, eq: 1}, text: "국민연금은 하한 {_np_base|won}을 기준으로 계산합니다."}
     - {when: {field: _hi_case, eq: 2}, text: 건강보험료 월 상한을 적용했습니다.}
     - {when: {field: _hi_case, eq: 1}, text: 건강보험료 월 하한을 적용했습니다.}
-    - {when: {field: _ei_excluded, eq: 1}, text: 65세가 된 뒤 새로 취업해 고용보험료를 뺐습니다.}
+    - {when: {field: _ei_excluded, eq: 1}, text: 65세가 된 뒤 새로 취업해 본인이 내는 고용보험료를 뺐습니다.}
     - {when: {field: _hired_ignored, eq: 1}, text: "'65세가 된 뒤 새로 취업'은 만 나이를 65세 이상으로 넣어야 반영됩니다."}
     - {when: [{field: age, gt: 0}, {field: age, lt: 18}], text: 18세 미만은 본인이 원하지 않으면 국민연금에서 빠질 수 있습니다.}
   steps:

@@ -181,7 +181,7 @@ def test_eligibility_card_and_unsupported_case(pages):
     _, s, stale, blocked, _, low = out["steps"]
     assert s["note"] == "요건을 모두 충족할 때의 예상 금액입니다" and s["status"] == ["1일 상한액 적용"]
     assert s["steps"] == ["총액70,568.64원 × 150일 = 10,585,296원"]
-    assert s["more"] == "장애인 여부: 아니요 · 하루 근무시간: 8시간 이상 · 그만둔 이유: 잘 모름 · 이직일: 최신 기준"
+    assert s["more"] == "장애인 여부: 아니요 · 계약상 하루 근무시간(소정근로시간): 8시간 이상 · 그만둔 이유: 잘 모름 · 이직일: 최신 기준"
     assert stale["stale"] and stale["card"] and stale["main"] == "10,585,296원"
     assert blocked["card"] and not blocked["ok"] and not blocked["actions"] and not blocked["stale"]
     assert blocked["blocked"].startswith("고용보험 가입 기간이 3개월이면")
