@@ -33,10 +33,10 @@ examples:
     derived:
       np_raw: np_max * np_rate
       ltc_raw: health_insurance * ltc_rate
-    expect: ["monthly_salary > np_max"]              # "국민연금 상한 적용"
+    expect: ["monthly_salary > np_max", "np_raw == national_pension"]    # "국민연금 상한 적용", 끝수 없이 떨어짐(아니면 문장에 버림 설명이 필요)
     lines:
       - "월급 {monthly_salary|만}만 원 고소득자 (국민연금 상한 적용)"
-      - "국민연금: 기준소득월액 상한 {np_max|n}원 적용 → {np_max|n} × {np_rate|pct} = {np_raw|소수} → {national_pension|n}원 (10원 미만 버림)"
+      - "국민연금: 기준소득월액 상한 {np_max|n}원 적용 → {np_max|n} × {np_rate|pct} = {national_pension|n}원"
       - "건강보험 = {monthly_salary|n} × {hi_rate|pct} = {health_insurance|n}원"
       - "장기요양 = {health_insurance|n} × {ltc_rate|pct2} = {ltc_raw|소수} → {long_term_care|n}원 (10원 미만 버림)"
       - "고용보험 = {monthly_salary|n} × {ei_rate|pct} = {employment_insurance|n}원"
@@ -71,7 +71,8 @@ examples:
       np_min: insurance_rates.np_min
     expect: ["monthly_salary > np_max"]
     lines:
-      - "기준소득월액 상한은 {np_max|n}원, 하한은 {np_min|n}원입니다(국민연금법 제88조)."
-      - "월급이 상한을 초과해도 국민연금은 최대 {national_pension|n}원만 공제됩니다."
+      - "2027년 6월까지 기준소득월액 상한은 {np_max|n}원, 하한은 {np_min|n}원입니다(국민연금법 시행령 제5조)."
+      - "월급이 상한을 넘어도 국민연금 근로자 부담분은 월 최대 {national_pension|n}원입니다."
     explained:
-      - {text: "국민연금법 제88조", reason: "본문이 적은 연금보험료 조항. 상·하한의 직접 근거는 시행령 제5조로 기록돼 있어 본문 보완 대상(AP-8.5 B4)"}
+      - {text: "2027년 6월까지", reason: "상·하한 고시의 적용 기간(2026년 7월~2027년 6월). 7월에 본문과 함께 고친다"}
+      - {text: "국민연금법 시행령 제5조", reason: 기준소득월액 상·하한의 근거 조문}
