@@ -29,7 +29,7 @@ _COMPARE = re.compile(r"^(.+?)\s*(==|<=|>=|<|>)\s*(.+)$")
 _CIRCLED = re.compile(r"^[\u2460-\u2473]\s*")
 
 _EXAMPLE_KEYS = {"id", "where", "given", "inputs", "rates", "detail", "derived", "expect", "lines", "explained",
-                 "not_calculated"}
+                 "not_calculated", "valid_until"}
 
 
 class SpecError(ValueError):
@@ -220,6 +220,8 @@ def _check_shape(spec):
                 raise SpecError(f"{ex['id']}: explained에 이유가 없음")
             if not re.search(r"[^\d\s.,]", str(item.get("text") or "")):
                 raise SpecError(f"{ex['id']}: explained에 숫자만 적을 수 없음: {item.get('text')!r}")
+        if "valid_until" in ex and type(ex["valid_until"]) is not date:
+            raise SpecError(f"{ex['id']}: valid_until이 날짜가 아님: {ex['valid_until']!r}")
         if "not_calculated" in ex:
             if not str(ex["not_calculated"] or "").strip() or ex.get("inputs") or not ex.get("lines"):
                 raise SpecError(f"{ex['id']}: not_calculated에는 이유와 lines를 적고 inputs는 두지 않는다")
@@ -402,6 +404,9 @@ def check_page(slug, html, js_text, spec, entry, as_of) -> dict:
                 claimed.update(hits)
                 continue
             claimed.add(hits[0])
+            if "valid_until" in ex and as_of > ex["valid_until"]:
+                problems.append({"example": ex["id"], "where": ex["where"], "expected": "", "found": "",
+                                 "kind": f"기한이 지난 문장({ex['valid_until']}까지). 본문과 예시를 함께 고쳐야 함"})
             explained = {_norm(str(i["text"])) for i in ex.get("explained") or []}
             sentences, used, names = [], set(), {}
             try:

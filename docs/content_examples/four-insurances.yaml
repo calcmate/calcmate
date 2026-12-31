@@ -12,6 +12,9 @@ examples:
     derived:
       ltc_raw: health_insurance * ltc_rate
       net: monthly_salary - total
+    # 문장의 요율(Registry)과 금액(계산기)이 어긋나면 막는다. "= ○원"으로 끝나는 식은 끝수가 없어야 한다
+    expect: ["monthly_salary * np_rate == national_pension", "monthly_salary * hi_rate == health_insurance", "ltc_raw // 10 * 10 == long_term_care",
+             "monthly_salary * ei_rate == employment_insurance"]
     lines:
       - "월급 {monthly_salary|만}만 원 근로자"
       - "국민연금 = {monthly_salary|n} × {np_rate|pct} = {national_pension|n}원"
@@ -33,7 +36,9 @@ examples:
     derived:
       np_raw: np_max * np_rate
       ltc_raw: health_insurance * ltc_rate
-    expect: ["monthly_salary > np_max", "np_raw == national_pension"]    # "국민연금 상한 적용", 끝수 없이 떨어짐(아니면 문장에 버림 설명이 필요)
+    expect: ["monthly_salary > np_max", "np_raw == national_pension",         # "국민연금 상한 적용"
+             "monthly_salary * hi_rate == health_insurance", "ltc_raw // 10 * 10 == long_term_care",
+             "monthly_salary * ei_rate == employment_insurance"]
     lines:
       - "월급 {monthly_salary|만}만 원 고소득자 (국민연금 상한 적용)"
       - "국민연금: 기준소득월액 상한 {np_max|n}원 적용 → {np_max|n} × {np_rate|pct} = {national_pension|n}원"
@@ -52,6 +57,9 @@ examples:
     derived:
       ltc_raw: health_insurance * ltc_rate
       net: monthly_salary - total
+    # 문장의 요율(Registry)과 금액(계산기)이 어긋나면 막는다. "= ○원"으로 끝나는 식은 끝수가 없어야 한다
+    expect: ["monthly_salary * np_rate == national_pension", "monthly_salary * hi_rate == health_insurance", "ltc_raw // 10 * 10 == long_term_care",
+             "monthly_salary * ei_rate == employment_insurance"]
     lines:
       - "월급 {monthly_salary|만}만 원"
       - "국민연금 = {monthly_salary|n} × {np_rate|pct} = {national_pension|n}원"
@@ -69,10 +77,12 @@ examples:
     rates:
       np_max: insurance_rates.np_max
       np_min: insurance_rates.np_min
-    expect: ["monthly_salary > np_max"]
+      np_rate: insurance_rates.np_rate
+    expect: ["monthly_salary > np_max", "np_max * np_rate == national_pension"]
+    valid_until: 2027-06-30                          # "2027년 6월까지"
     lines:
       - "2027년 6월까지 기준소득월액 상한은 {np_max|n}원, 하한은 {np_min|n}원입니다(국민연금법 시행령 제5조)."
       - "월급이 상한을 넘어도 국민연금 근로자 부담분은 월 최대 {national_pension|n}원입니다."
     explained:
-      - {text: "2027년 6월까지", reason: "상·하한 고시의 적용 기간(2026년 7월~2027년 6월). 7월에 본문과 함께 고친다"}
+      - {text: "2027년 6월까지", reason: "상·하한 고시의 적용 기간(2026년 7월~2027년 6월). 지나면 valid_until이 불일치로 알린다"}
       - {text: "국민연금법 시행령 제5조", reason: 기준소득월액 상·하한의 근거 조문}

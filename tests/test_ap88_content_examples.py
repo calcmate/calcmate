@@ -177,8 +177,8 @@ def test_last_years_page_with_new_rates(pages):
     assert {p["example"] for p in report["problems"]} == {"ex1", "ex2", "ex3", "faq-max"}
     report = check(pages["unemployment-benefit"], "unemployment-benefit", year=Y2027)
     assert {"ex1", "ex2"} <= {p["example"] for p in report["problems"]}
-    # 2027년에는 하한이 상한보다 높다. 금액만 고치고 "상한 적용"을 남기면 안 된다.
-    assert "daily_benefit == cap" in kinds(report)
+    # 2027년 상한은 고정 금액이 아니라 최저임금 비율이다(대통령령 제37052호). 옛 고정 금액을 찾는 예시는 막혀야 한다.
+    assert "daily_max 값이 없음" in " / ".join(p["kind"] for p in report["problems"] if p["example"] == "ex2")
 
 
 # 6. 별도 에이전트의 검토에서 나온, 숫자는 맞지만 뜻이 틀린 본문
@@ -225,11 +225,42 @@ def _edit(spec, **changes):
     ({"derived": {"x": "__import__('os')"}}, "계산식 오류"),
     ({"rates": {"np_rate": "insurance_rates.none"}}, "Registry에"),
     ({"extra": 1}, "모르는 항목"),
+    ({"valid_until": "2026-12-31"}, "날짜가 아님"),
+    ({"valid_until": date(2026, 12, 13)}, "기한이 지난 문장"),
 ])
 def test_bad_spec_is_blocked(pages, change, message):
     page = pages["four-insurances"]
     report = check(page, "four-insurances", spec=_edit(page["spec"], **change))
     assert report["status"] == CE.BLOCK and message in kinds(report)
+
+
+def test_valid_until_includes_the_last_day(pages):
+    page = pages["four-insurances"]
+    assert check(page, "four-insurances", spec=_edit(page["spec"], valid_until=date(2026, 12, 14)))["status"] == CE.PASS
+
+
+def test_rate_changed_without_the_calculator_is_caught_by_expect(pages):
+    """Registry와 본문의 요율만 바뀌고 계산기가 옛값이면, 요율로 다시 계산하는 expect가 있어야 막힌다."""
+    page = pages["four-insurances"]
+    script, entry = page[Y2026]
+    entry = copy.deepcopy(entry)
+    entry["insurance_rates"]["hi_rate"] = 0.0365
+    html = page["html"].replace("3.595%", "3.65%")
+    run = lambda spec: CE.check_page("four-insurances", html, script, spec, entry, date.fromisoformat(Y2026))
+    assert run(page["spec"])["status"] == CE.PASS                     # 조건이 없으면 통과해 버린다
+    report = run(_edit(page["spec"], expect=["monthly_salary * hi_rate == health_insurance"]))
+    assert report["status"] == CE.BLOCK and "설명의 조건" in kinds(report)
+
+
+def test_operating_specs_tie_every_rate_to_the_calculator():
+    """요율을 쓰는 운영 예시는 그 요율로 다시 계산하는 조건(expect)을 가져야 한다."""
+    for ex in CE.load_spec("four-insurances")["examples"]:
+        derived = ex.get("derived") or {}
+        text = " ".join(ex["expect"])
+        text += "".join(f" {expr}" for name, expr in derived.items() if name in text)
+        for name in ex["rates"]:
+            if name.endswith("_rate"):
+                assert name in text, (ex["id"], name)
 
 
 def test_not_applicable_needs_reason_and_no_examples(pages):

@@ -15,7 +15,8 @@ examples:
     derived:
       sixty: avg_daily_wage * 0.6
       floor: min_wage * 8 * 0.8
-    expect: ["sixty < floor", "daily_benefit == floor"]    # "하한 미달이므로 하한 적용"
+    expect: ["sixty < floor", "daily_benefit == floor",    # "하한 미달이므로 하한 적용"
+             "age < 50", "years >= 1", "years < 3"]             # "피보험 1~3년"
     lines:
       - "2027년 이직, 만 {age|n}세, 피보험기간 {years|n}년, 월 평균임금 {monthly_wage|만}만 원"
       - "일 평균임금 = {monthly_wage|n} ÷ 30 = {avg_daily_wage|n}원"
@@ -44,7 +45,8 @@ examples:
     derived:
       sixty: avg_daily_wage * 0.6
       cap: min_wage * 8 * permille / 1000 * 0.6      # 고용보험법 시행령 제68조제1항(대통령령 제37052호)
-    expect: ["sixty > cap", "daily_benefit == cap"]        # "상한 초과이므로 상한 적용"
+    expect: ["sixty > cap", "daily_benefit == cap",        # "상한 초과이므로 상한 적용"
+             "age >= 50", "years >= 5", "years < 10"]           # "50세 이상·5년 이상·10년 미만"
     lines:
       - "2027년 이직, 만 {age|n}세, 피보험기간 {years|n}년, 월 평균임금 {monthly_wage|만}만 원"
       - "일 평균임금 = {monthly_wage|n} ÷ 30 = {avg_daily_wage|n}원"
