@@ -8,7 +8,7 @@
 import calendar
 import sys
 from datetime import date, timedelta
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_CEILING, Decimal, ROUND_HALF_UP
 from pathlib import Path
 
 import yaml
@@ -150,15 +150,20 @@ _HI_LTC_EI_LAW = [("2026-07-01", "2026-12-31", (Decimal("0.1314"), Decimal("0.00
 def verify_four_insurances():
     out = []
     for tc in _load("four-insurances"):
-        salary = Decimal(str(tc["input"]["monthly_salary"]))
+        # AP-8.2: 비과세를 뺀 금액이 기준(국민연금법 제3조, 건보법 시행령 제33조, 보험료징수법 제2조).
+        #   60세부터 국민연금 없음(국민연금법 제8조①), 65세 이후 새로 고용되면 근로자 고용보험료 없음(보험료징수법 제13조③).
+        inp = tc["input"]
+        salary = Decimal(str(inp["monthly_salary"])) - Decimal(str(inp.get("nontaxable") or 0))
+        age = inp.get("age")
         np_rate, np_min, np_max = _case_law(_NP_LAW, tc)
         ltc_rate, ei_rate, hi_min, hi_max = _case_law(_HI_LTC_EI_LAW, tc)
         np_base = _clamp((salary // Decimal(1000)) * Decimal(1000), np_min, np_max)
-        np = _floor10(np_base * np_rate)
+        np = Decimal(0) if age is not None and age >= 60 else _floor10(np_base * np_rate)
         hi_raw = _floor10(salary * Decimal("0.03595"))
         hi = _clamp(hi_raw, hi_min, hi_max)
         ltc = _floor10(hi * ltc_rate)
-        ei = _floor10(salary * ei_rate)
+        new_after_65 = bool(inp.get("hired_after_65")) and age is not None and age >= 65
+        ei = Decimal(0) if new_after_65 else _floor10(salary * ei_rate)
         got = {"national_pension": int(np), "health_insurance": int(hi),
                "long_term_care": int(ltc), "employment_insurance": int(ei),
                "total": int(np + hi + ltc + ei)}
@@ -208,7 +213,9 @@ def verify_unemployment():
         else:
             raw = Decimal(str(inp["avg_daily_wage"])) * Decimal("0.6")
             cap, floor = _case_law(_UB_LAW, tc, "separation_date")
-            daily = max(min(raw, cap), floor)
+            # AP-8.2: 하한은 1일 소정근로시간에 비례(1시간 미만 올림, 8시간까지). 상한은 그대로(시행령 제68조①)
+            hours = min(Decimal(str(inp.get("daily_work_hours", 8))).to_integral_value(rounding=ROUND_CEILING), Decimal(8))
+            daily = max(min(raw, cap), floor * hours / 8)
             table = _UB_AGE50 if (inp["age"] >= 50 or inp["is_disabled"] >= 1) else _UB_UNDER50
             days = next(d for lo, hi, d in table
                         if inp["employment_months"] >= lo and (hi is None or inp["employment_months"] < hi))

@@ -1,0 +1,75 @@
+# 4대보험 계산기 표시 정의 (AP-8.2). 쓰는 법은 README.md 참고
+version: 3
+intro: 월급에서 빠지는 국민연금, 건강보험, 장기요양보험, 고용보험을 계산합니다.
+basis: {from: 2027-01-01, until: 2027-06-30}
+inputs:
+  monthly_salary: {help: "세금을 떼기 전 한 달 급여입니다. 비과세 금액도 포함해 넣으세요.", example: 3000000}
+  nontaxable: {help: "식대, 보육수당처럼 세금이 붙지 않는 금액입니다. 식대는 회사가 식사를 주지 않으면 한 달 20만 원까지입니다. 모르면 0으로 두세요.", example: 200000, default: 0}
+  age: {help: "60세부터 국민연금이 빠집니다. 비워 두면 18세부터 59세 사이로 계산합니다.", empty_text: 18~59세로 계산, advanced: true}
+  hired_after_65: {help: "해당하면 고용보험료를 내지 않습니다. 65세 전부터 계속 다녔다면 선택하지 마세요.", default: 0, advanced: true}
+result:
+  headline: {value: total, kind: amount, label: 월급에서 빠지는 4대보험 합계, period: 1개월, note: 소득세와 지방소득세는 빠져 있습니다}
+  breakdown:
+    sum: true
+    items:
+      - {value: national_pension, label: 국민연금}
+      - {value: health_insurance, label: 건강보험}
+      - {value: long_term_care, label: 장기요양보험}
+      - {value: employment_insurance, label: 고용보험}
+  status:
+    - {when: {field: _np_case, eq: 3}, text: "만 60세 이상이라 국민연금을 뺐습니다. 60세가 된 달에는 생일에 따라 보험료가 있을 수 있습니다."}
+    - {when: {field: _np_case, eq: 2}, text: "국민연금은 상한 {_np_base|won}까지만 계산합니다."}
+    - {when: {field: _np_case, eq: 1}, text: "국민연금은 하한 {_np_base|won}을 기준으로 계산합니다."}
+    - {when: {field: _hi_case, eq: 2}, text: 건강보험료 월 상한을 적용했습니다.}
+    - {when: {field: _hi_case, eq: 1}, text: 건강보험료 월 하한을 적용했습니다.}
+    - {when: {field: _ei_excluded, eq: 1}, text: 65세가 된 뒤 새로 취업해 고용보험료를 뺐습니다.}
+    - {when: {field: _hired_ignored, eq: 1}, text: "'65세가 된 뒤 새로 취업'은 만 나이를 65세 이상으로 넣어야 반영됩니다."}
+    - {when: [{field: age, gt: 0}, {field: age, lt: 18}], text: 18세 미만은 본인이 원하지 않으면 국민연금에서 빠질 수 있습니다.}
+  steps:
+    - {label: 기준 금액, text: "월급 {monthly_salary} − 비과세 {nontaxable} = {_taxable|won}"}
+    - {when: {field: _np_case, ne: 3}, label: 국민연금, text: "{_np_base|won} × {_np_rate|percent} → {national_pension}"}
+    - {when: {field: _np_case, eq: 3}, label: 국민연금, text: "만 60세 이상 → {national_pension}"}
+    - {when: {field: _hi_case, eq: 0}, label: 건강보험, text: "{_taxable|won} × {_hi_rate|percent} → {health_insurance}"}
+    - {when: {field: _hi_case, ne: 0}, label: 건강보험, text: "월 보험료 상한 또는 하한 → {health_insurance}"}
+    - {label: 장기요양보험, text: "건강보험료 {health_insurance} × {_ltc_rate|percent} → {long_term_care}"}
+    - {when: {field: _ei_excluded, eq: 0}, label: 고용보험, text: "{_taxable|won} × {_ei_rate|percent} → {employment_insurance}"}
+    - {when: {field: _ei_excluded, eq: 1}, label: 고용보험, text: "65세가 된 뒤 새로 취업 → {employment_insurance}"}
+    - {label: 끝수, text: "국민연금 기준 금액은 천 원 미만을, 보험료는 각각 {_cut|won} 미만을 버립니다."}
+  unavailable:
+    - when: {field: _no_taxable, eq: 1}
+      text: "비과세 금액 {nontaxable}이 월급 {monthly_salary}과 같거나 많습니다. 두 금액을 확인해 주세요."
+  premises: ["세전 월급 {monthly_salary}, 그중 비과세 {nontaxable}", 회사에 다니는 직장가입자의 본인 부담분, 산재보험은 회사가 모두 내므로 제외]
+  caution: 예상 금액입니다. 실제 공제액은 회사가 신고한 소득과 연말 정산에 따라 다를 수 있습니다.
+compare:
+  title: 조건이 달라지면
+  note: 다른 조건은 그대로 두고 하나만 바꾼 금액입니다.
+  cases:
+    - {label: 비과세 금액이 없을 때, set: {nontaxable: 0}}
+    - {label: 비과세 식대가 20만 원일 때, set: {nontaxable: 200000}}
+    - {label: 월급이 50만 원 많을 때, add: {monthly_salary: 500000}}
+criteria:
+  items:
+    - {label: 국민연금 (본인 부담), registry: insurance_rates.np_rate, format: percent}
+    - {label: 건강보험 (본인 부담), registry: insurance_rates.hi_rate, format: percent}
+    - {label: 장기요양보험 (건강보험료의), registry: insurance_rates.ltc_rate, format: percent}
+    - {label: 고용보험 (본인 부담), registry: insurance_rates.ei_rate, format: percent}
+    - {label: 국민연금 기준소득월액 상한, registry: insurance_rates.np_max, format: won}
+    - {label: 국민연금 기준소득월액 하한, registry: insurance_rates.np_min, format: won}
+    - {label: 건강보험 월 보험료 상한 (회사와 합쳐), registry: insurance_rates.hi_max_premium, format: won}
+    - {label: 건강보험 월 보험료 하한 (회사와 합쳐), registry: insurance_rates.hi_min_premium, format: won}
+  changes:
+    - 국민연금 본인 부담이 4.75%에서 5.0%로 올랐습니다.
+    - 장기요양보험은 건강보험료의 13.14%에서 13.90%로 올랐습니다.
+    - 고용보험 본인 부담이 0.9%에서 1.0%로 올랐습니다.
+    - 국민연금 기준소득월액 상한과 하한은 2027년 7월에 새 금액으로 바뀝니다.
+    - 건강보험 월 보험료 상한 9,431,580원과 하한 20,160원은 회사와 합친 금액입니다. 본인 부담은 4,715,790원과 10,080원입니다(국민건강보험법 시행령 제32조, 보건복지부고시 제2026-280호).
+    - 장기요양보험 비율은 2026년 11월분부터 소수점 다섯째 자리에서 반올림합니다(노인장기요양보험법 제9조제1항·부칙 제3조).
+  links:
+    - {label: 국민연금법, url: "https://www.law.go.kr/법령/국민연금법"}
+    - {label: 국민건강보험법 시행령, url: "https://www.law.go.kr/법령/국민건강보험법시행령"}
+    - {label: 노인장기요양보험법 시행령, url: "https://www.law.go.kr/법령/노인장기요양보험법시행령"}
+    - {label: 고용·산재보험료징수법 시행령, url: "https://www.law.go.kr/법령/고용보험및산업재해보상보험의보험료징수등에관한법률시행령"}
+related:
+  - {slug: 연말정산_환급액_계산기, reason: 낸 세금을 얼마나 돌려받는지 볼 때}
+  - {slug: freelancer-tax-3p3, reason: 4대보험 대신 세금만 떼고 받는다면}
+  - {slug: unemployment-benefit, reason: 고용보험으로 받을 수 있는 금액이 궁금할 때}

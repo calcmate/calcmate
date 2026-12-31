@@ -1,0 +1,70 @@
+# 실업급여 계산기 표시 정의 (AP-8.2). 쓰는 법은 README.md 참고
+version: 3
+intro: 회사를 그만둔 뒤 받을 수 있는 실업급여(구직급여)의 예상 금액을 계산합니다.
+basis: {from: 2027-01-01, text: "2026년 이직자는 2026년 기준"}
+inputs:
+  avg_daily_wage: {help: "그만두기 전 3개월 동안 받은 세전 임금을 그 기간의 날짜 수(89~92일)로 나눈 금액입니다.", example: 120000}
+  age: {help: "그만둔 날의 만 나이입니다.", example: 35}
+  employment_months: {help: "고용보험에 가입한 개월 수입니다. 이전 직장 기간은 조건이 맞으면 더할 수 있습니다.", example: 24}
+  daily_work_hours: {help: "계약으로 정한 하루 근무시간입니다. 1시간이 안 되는 부분은 올려서 고르세요. 주 단위로 정했다면 (주 근무시간 + 유급휴일 시간) ÷ 48 × 8입니다.", default: 8}
+  separation_reason: {help: "금액은 같습니다. 받을 수 있는지에 대한 안내만 달라집니다.", default: 3}
+  is_disabled: {help: "장애인이면 나이와 관계없이 50세 이상과 같은 날수를 적용합니다.", default: 0, advanced: true}
+  separation_date: {help: "2026년에 그만뒀다면 꼭 넣으세요. 비워 두면 2027년 기준으로 계산합니다.", empty_text: 2027년 기준, advanced: true}
+result:
+  headline: {value: total_benefit, kind: amount, label: 예상 실업급여, period: 총액, conditional: true, note: 한 번에 받지 않고 나누어 받습니다}
+  status:
+    - {when: {field: separation_reason, eq: 2}, text: "스스로 그만두면 원칙적으로 받을 수 없습니다. 임금 체불처럼 법에서 정한 정당한 사유로 인정되는지 고용센터가 심사합니다."}
+    - {when: {field: separation_reason, eq: 3}, text: 그만둔 이유에 따라 받지 못할 수 있습니다.}
+    - {when: {field: employment_months, lt: 8}, text: "가입 기간이 짧습니다. 그만두기 전 18개월 동안 임금을 받은 날이 180일 이상인지 확인하세요. 주 5일 근무라면 6개월로는 모자랄 수 있습니다."}
+    - {when: {field: age, gte: 65}, text: 65세가 된 뒤 새로 고용된 직장이라면 실업급여를 받을 수 없습니다. 65세 전부터 계속 고용되었다면 해당하지 않습니다.}
+    - {when: {field: _limit, eq: 1}, text: "평균임금의 {_pay_rate|percent}가 하한보다 적어 1일 하한액을 적용했습니다."}
+    - {when: {field: _limit, eq: 2}, text: "평균임금의 {_pay_rate|percent}가 상한보다 많아 1일 상한액을 적용했습니다."}
+  breakdown:
+    sum: false
+    items:
+      - {value: daily_benefit, label: 하루에 받는 금액}
+      - {value: benefit_days, label: 받는 날수}
+  steps:
+    - {label: 평균임금에 지급 비율 적용, text: "{avg_daily_wage} × {_pay_rate|percent} = {_sixty|won}"}
+    - {label: 1일 하한, text: "하루 {_hours}시간 근무 기준 {_daily_min|won}"}
+    - {label: 1일 상한, text: "근무시간과 관계없이 {_daily_max|won}"}
+    - {label: 하루에 받는 금액, text: "상한과 하한을 적용해 {daily_benefit}"}
+    - {when: {field: _over_50, eq: 0}, label: 받는 날수, text: "50세 미만, 가입 {employment_months} → {benefit_days}"}
+    - {when: {field: _over_50, eq: 1}, label: 받는 날수, text: "50세 이상 또는 장애인, 가입 {employment_months} → {benefit_days}"}
+    - {label: 총액, text: "{daily_benefit} × {benefit_days} = {total_benefit}"}
+  unavailable:
+    - when: {field: employment_months, lt: 6}
+      text: "고용보험 가입 기간이 {employment_months}이면 그만두기 전 18개월 동안 임금을 받은 날 180일을 채우기 어렵습니다. 다른 직장에서 일한 기간이 있으면 더해서 확인하세요."
+    - when: {field: daily_benefit, lte: 0}
+      text: 이 계산기는 2026년 1월 1일 이후에 그만둔 경우만 계산합니다.
+  decimals: {daily_benefit: 2}
+  premises: ["하루 평균임금 {avg_daily_wage}, 하루 {_hours}시간 근무", "만 {age}, 고용보험 가입 {employment_months}"]
+  caution: 예상 금액입니다. 받을 수 있는지와 실제 금액은 고용센터가 심사해 정합니다.
+compare:
+  title: 가입 기간에 따른 차이
+  note: 다른 조건은 그대로 두고 가입 기간만 바꾼 금액입니다.
+  cases:
+    - {label: 1년 더 길 때, add: {employment_months: 12}}
+    - {label: 3년 더 길 때, add: {employment_months: 36}}
+next:
+  - {text: "회사가 이직확인서와 고용보험 상실 신고를 냈는지 확인합니다."}
+  - {text: 고용24에서 구직 등록을 합니다., url: "https://www.work24.go.kr/", link: 고용24 열기}
+  - {text: "가까운 고용센터에서 수급자격을 신청합니다. 그만둔 다음 날부터 12개월이 지나면 날수가 남아도 받을 수 없으니 미루지 마세요."}
+criteria:
+  items:
+    - {label: 2027년 이직자 최저임금 (시간당), registry: benefit_periods.1.min_wage_hourly, format: won}
+    - {label: 2026년 이직자 최저임금 (시간당), registry: benefit_periods.0.min_wage_hourly, format: won}
+    - {label: 받는 날수, text: 나이와 가입 기간에 따라 120일에서 270일}
+  changes:
+    - 하루에 받는 금액은 하루 평균임금의 60%입니다. 하한은 이직할 때의 최저임금 × 하루 근무시간 × 80%이고(고용보험법 제45조제4항·제46조제2항), 2027년 이직자의 상한은 최저임금 × 8시간 × 1.374 × 60%입니다(시행령 제68조제1항).
+    - 받는 날수는 이직일의 만 나이와 가입 기간에 따라 120일에서 270일입니다. 장애인은 나이와 관계없이 50세 이상과 같은 날수를 적용합니다(고용보험법 제50조·별표1).
+    - 2027년 1월 1일 이후 그만두면 1일 상한액은 68,100원에서 70,568.64원으로, 8시간 근무 기준 1일 하한액은 66,048원에서 68,480원으로 오릅니다.
+    - 2027년에 신청해도 2026년에 그만뒀다면 2026년 기준을 적용합니다.
+  links:
+    - {label: 고용보험법, url: "https://www.law.go.kr/법령/고용보험법"}
+    - {label: 고용보험법 시행령, url: "https://www.law.go.kr/법령/고용보험법시행령"}
+    - {label: 고용보험법 시행규칙, url: "https://www.law.go.kr/법령/고용보험법시행규칙"}
+related:
+  - {slug: severance-pay, reason: 그만둘 때 받는 퇴직금도 확인할 때}
+  - {slug: annual-leave-allowance, reason: 쓰지 못한 연차를 돈으로 받을 때}
+  - {slug: four-insurances, reason: 고용보험료를 얼마나 냈는지 볼 때}

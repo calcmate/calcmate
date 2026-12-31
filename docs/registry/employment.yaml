@@ -9,19 +9,25 @@ unemployment-benefit:
   date_fields: []
   validation_mode: formula
   field_labels:
-    avg_daily_wage: "평균 일임금(원)"
-    age: "나이"
-    employment_months: "고용 개월수"
+    avg_daily_wage: "하루 평균임금(원)"
+    age: "만 나이(세)"
+    employment_months: "고용보험 가입 기간(개월)"
     is_disabled: "장애인 여부 (해당 시 체크)"
+    daily_work_hours: "하루 근무시간"
+    separation_reason: "그만둔 이유"
     daily_benefit: "1일 구직급여"
+    benefit_days: "받는 날수(일)"
     total_benefit: "예상 총액"
   input_labels:
     - avg_daily_wage
     - age
     - employment_months
     - is_disabled
+    - daily_work_hours
+    - separation_reason
   output_labels:
     - daily_benefit
+    - benefit_days
     - total_benefit
   display_order: 4
   card_desc: "고용보험 가입기간 기준 예상 수급액을 확인하세요"

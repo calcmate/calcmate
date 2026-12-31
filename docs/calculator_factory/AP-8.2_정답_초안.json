@@ -1,7 +1,7 @@
 {
  "status": "DRAFT",
  "work_id": "AP-8.2",
- "note": "새 입력의 정답 초안. 계산기 계약(docs/contract_schema)에는 아직 등록하지 않았다.",
+ "note": "새 입력의 정답 초안. 계산기 계약(docs/contract_schema)에는 2027-01-01에 등록했다. 정답의 기준은 계약 파일이다.",
  "four-insurances": [
   {
    "name": "기본값: 비과세 0원, 나이 빈칸",

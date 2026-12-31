@@ -81,7 +81,7 @@ BMI_LINE = 'out["bmi"] = (pyRound(weight_kg / ((height_cm / 100) ** 2), 2));'
 
 # ── 1. positive control ────────────────────────────────────────────────────────────────────────
 @needs_node
-@pytest.mark.parametrize("slug,n_fields", [(BMI, 60), (RE, 38), (FI, 25), (SEV, 5), (LOAN, 15), (ALA, 42), (ALR, 126), (UB, 27), (WHA, 60), (YR, 69), (CH, 77),
+@pytest.mark.parametrize("slug,n_fields", [(BMI, 60), (RE, 38), (FI, 110), (SEV, 5), (LOAN, 15), (ALA, 42), (ALR, 126), (UB, 105), (WHA, 60), (YR, 69), (CH, 77),
     # 자동차: 기한 있는 사례를 뺀 5건×3칸(2026년), 2027년에는 14건×3칸이 적용 대상이다.
     (CAR, 15 if deployed_in(2026) else 42)])
 def test_positive_control_registered_gt_matches_deployed_js(slug, n_fields):
@@ -120,8 +120,9 @@ def _generated_js(slug, monkeypatch, as_of):
 
 @needs_node
 @pytest.mark.parametrize("slug,as_of,applicable", [
-    (FI, "2026-12-31", 5), (FI, "2027-01-01", 5), (FI, "2027-06-30", 5),
-    (UB, "2026-12-31", 9), (UB, "2027-01-01", 9),
+    # AP-8.2: 새 입력 정답 추가 — 4대보험 17건(2027년 상반기), 실업급여 26건(이직일로 구간을 고르므로 기한 없음)
+    (FI, "2026-12-31", 5), (FI, "2027-01-01", 22), (FI, "2027-06-30", 22),
+    (UB, "2026-12-31", 35), (UB, "2027-01-01", 35),
     (FT, "2026-12-31", 13), (FT, "2027-01-01", 13)])
 def test_generated_js_matches_cases_effective_on_build_date(slug, as_of, applicable, monkeypatch):
     r = EP.evaluate_engine_parity(slug, _generated_js(slug, monkeypatch, as_of))

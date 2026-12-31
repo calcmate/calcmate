@@ -94,7 +94,7 @@
     "name": "실업급여 계산기",
     "formula": "avg_daily_wage * 0.6",
     "input_schema": "{\"avg_daily_wage\": \"number\", \"age\": \"number\", \"employment_months\": \"number\"}",
-    "output_schema": "{\"daily_benefit\": \"number\", \"total_benefit\": \"number\"}",
+    "output_schema": "{\"daily_benefit\": \"number\", \"benefit_days\": \"number\", \"total_benefit\": \"number\"}",
     "labels": "",
     "status": "active"
   },
