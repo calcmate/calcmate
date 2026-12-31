@@ -1,0 +1,75 @@
+
+/* ── AP-8.7 새 페이지 구조(calculator_v3) — 표시 정의가 있는 계산기에만 붙는다 ── */
+.pg-basis{display:inline-block;margin-top:10px;font-size:13px;font-weight:600;color:var(--c-deep-dk);background:var(--c-deep-bg);padding:5px 12px;border-radius:8px}
+.pg-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:var(--sp-2)}
+.pg-card-head .sm-card-title{margin-bottom:0}
+.pg-text-btn{min-height:44px;padding:0 12px;background:none;border:1.5px solid var(--c-border);border-radius:12px;font-size:13px;font-weight:600;font-family:inherit;color:var(--c-primary-dark);cursor:pointer}
+.pg-text-btn:hover{border-color:var(--c-primary);background:var(--c-primary-bg)}
+.pg-reset{display:block;margin:10px auto 0;border-color:transparent;color:var(--c-text-sub)}
+.pg-help{font-size:13px;color:#4B5563;line-height:1.5;margin-top:6px}
+.pg-error{color:var(--c-danger);font-size:14px;font-weight:600;margin-top:10px}
+.pg-error:empty{display:none}
+.sm-input[aria-invalid="true"]{border-color:var(--c-danger)}
+.pg-more{border:1.5px solid var(--c-border);border-radius:var(--r-input);margin-bottom:var(--sp-2);padding:0 var(--sp-2)}
+.pg-more summary{cursor:pointer;padding:14px 0;font-size:14px;font-weight:600;min-height:44px}
+.pg-more-now{display:block;font-size:13px;font-weight:500;color:#4B5563;margin-top:2px}
+.pg-stale{background:#FFFBEB;border:1px solid #FDE68A;border-radius:var(--r-input);padding:12px var(--sp-2);font-size:14px;color:#92400E;margin-bottom:10px}
+.pg-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.pg-result{padding-bottom:var(--sp-3)}
+.pg-result.is-stale{filter:saturate(.35)}
+.pg-label{font-size:15px;font-weight:600}
+.pg-main{font-size:var(--t-result);font-weight:800;letter-spacing:-1px;line-height:1.2;margin-top:4px;word-break:keep-all;overflow-wrap:anywhere}
+.pg-main .pg-unit{font-size:20px;font-weight:600;letter-spacing:0;margin-left:3px}
+.pg-main.is-text{font-size:24px;letter-spacing:-.5px;line-height:1.35}
+.pg-note{font-size:14px;margin-top:4px}
+.pg-status{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.pg-status li{background:#FEF3C7;color:#78350F;font-size:13px;font-weight:600;padding:4px 10px;border-radius:8px}
+.pg-rows{margin-top:14px;border-top:1px solid rgba(255,255,255,.3);padding-top:8px}
+.pg-rows div{display:flex;justify-content:space-between;gap:12px;padding:4px 0;font-size:15px}
+.pg-rows dd{font-weight:700;text-align:right}
+.pg-steps{margin-top:8px;border-top:1px solid rgba(255,255,255,.3)}
+.pg-steps summary{cursor:pointer;padding:12px 0;font-size:14px;font-weight:600;min-height:44px}
+.pg-steps ol{list-style:none;padding-bottom:8px}
+.pg-steps li{font-size:14px;padding:6px 0;line-height:1.55}
+.pg-steps li b{display:block;font-size:13px}
+.pg-premises{border-top:1px solid rgba(255,255,255,.3);padding-top:10px;margin-top:8px;font-size:13px;line-height:1.6}
+.pg-premises ul{list-style:none}
+.pg-premises li::before{content:"·";margin-right:6px}
+.pg-caution{font-size:13px;margin-top:8px;line-height:1.55}
+.pg-result [hidden]{display:none}
+.pg-actions{grid-template-columns:repeat(auto-fit,minmax(76px,1fr))}
+.pg-after{margin-bottom:var(--sp-2)}
+.pg-toast{font-size:14px;font-weight:600;color:#166534;text-align:center}
+.pg-toast:not(:empty){margin-bottom:8px}
+.pg-notices{background:var(--c-card);border:1px solid var(--c-border);border-radius:var(--r-input);padding:0 var(--sp-2)}
+.pg-notices summary{cursor:pointer;padding:12px 0;font-size:14px;font-weight:600;min-height:44px}
+.pg-notices ul{padding:0 0 12px 18px;font-size:14px;color:#4B5563}
+.pg-notices li{margin-bottom:6px}
+.pg-report{text-align:center;margin-top:6px}
+.pg-report a{display:inline-block;padding:10px;font-size:13px;color:#4B5563}
+.pg-table{width:100%;border-collapse:collapse;font-size:14px}
+.pg-table th,.pg-table td{padding:10px 4px;border-bottom:1px solid var(--c-border);text-align:left;vertical-align:top;line-height:1.5}
+.pg-table th{font-weight:500;color:#4B5563}
+.pg-table td{font-weight:600;text-align:right}
+.pg-table small{display:block;font-size:13px;font-weight:500;color:#4B5563}
+.pg-table .is-now th,.pg-table .is-now td{color:var(--c-primary-dark);font-weight:700}
+.pg-sub{font-size:13px;color:#4B5563;margin-top:10px;line-height:1.6}
+.pg-next{padding-left:20px;font-size:15px}
+.pg-next li{margin-bottom:10px;line-height:1.6}
+.pg-links{list-style:none;margin-top:12px;font-size:14px}
+.pg-links li{padding:4px 0}
+.pg-next a{display:inline-block}
+.pg-next a,.pg-links a{color:var(--c-primary-dark);font-weight:600;text-underline-offset:2px}
+.pg-reason{display:block;font-size:13px;color:#4B5563;margin-top:4px;line-height:1.5}
+.sm-mobile-cta.is-hidden{display:none}
+.pg-text-btn:focus-visible,.pg-more summary:focus-visible,.pg-notices summary:focus-visible,.pg-report a:focus-visible,.pg-next a:focus-visible,.pg-links a:focus-visible{outline:3px solid var(--c-primary);outline-offset:2px}
+.pg-steps summary:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media(max-width:480px){.pg-main{font-size:30px}.pg-main.is-text{font-size:21px}}
+@media(prefers-reduced-motion:reduce){.sm-result-card.show{animation:none}}
+/* 이미지로 저장하는 카드 — 화면 밖에서만 만든다 */
+.pg-save{position:fixed;left:-10000px;top:0;width:480px;background:#fff;color:#111827;padding:28px;font-size:15px;line-height:1.6}
+.pg-save h3{font-size:16px;color:#1D4ED8;margin-bottom:12px}
+.pg-save .pg-main{font-size:34px;color:#1D4ED8}
+.pg-save .pg-main.is-text{font-size:24px}
+.pg-save .pg-rows,.pg-save .pg-premises{border-color:#D1D5DB}
+.pg-save .pg-foot{margin-top:14px;padding-top:12px;border-top:1px solid #D1D5DB;font-size:13px;color:#4B5563;overflow-wrap:anywhere}

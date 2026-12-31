@@ -1164,7 +1164,7 @@ def pre_build_qa(calc: dict, cfg: dict, prev_files: dict = None, files: dict = N
 
     # ── Step 3: output_schema ↔ HTML id="out_*" 1:1 대응 ─────
     # D42-a(2026-12-14): 날짜형도 같은 out_* 구조로 생성되므로 Step 3·5는 그대로 검사한다.
-    html_out_ids = set(re.findall(r'id="out_([^"]+)"', html))
+    html_out_ids = _html_output_keys(html)
     schema_keys = set(outs.keys())
     missing = schema_keys - html_out_ids
     extra = html_out_ids - schema_keys
@@ -1202,7 +1202,7 @@ def pre_build_qa(calc: dict, cfg: dict, prev_files: dict = None, files: dict = N
 
     # ── Step 5: 복수 출력 완전성 ──────────────────────────────
     schema_keys = set(outs.keys())
-    html_out_ids = set(re.findall(r'id="out_([^"]+)"', html))
+    html_out_ids = _html_output_keys(html)
     passed5 = not (len(schema_keys) > 1 and len(html_out_ids) < len(schema_keys))
     detail5 = (f"✅ 출력 {len(schema_keys)}개, HTML {len(html_out_ids)}개 ID" if passed5 else
                f"출력 {len(schema_keys)}개 중 HTML ID {len(html_out_ids)}개만 존재")
@@ -1351,6 +1351,11 @@ def pre_build_qa(calc: dict, cfg: dict, prev_files: dict = None, files: dict = N
     results.append(_r10)
 
     return results
+
+
+def _html_output_keys(html: str) -> set:
+    """HTML에 자리가 있는 출력 키. 지금 화면은 id="out_*", 새 페이지 구조(AP-8.7)는 data-out="*"을 쓴다."""
+    return set(re.findall(r'(?:id="out_|data-out=")([^"]+)"', html or ""))
 
 
 def _html_js_input_consistency(html: str, js: str) -> tuple:

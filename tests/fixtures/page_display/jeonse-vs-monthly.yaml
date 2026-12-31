@@ -1,0 +1,27 @@
+# 시험용 정의(AP-8.7). 공개 페이지에 쓰지 않는다.
+version: 3
+intro: 전세와 월세 중 한 달 비용이 적은 쪽을 비교합니다.
+basis: {text: 입력한 전환율}
+inputs:
+  jeonse_deposit: {help: 전세로 살 때 맡기는 보증금입니다., example: 300000000}
+  wolse_deposit: {help: 월세로 살 때 맡기는 보증금입니다., example: 50000000}
+  wolse_amount: {help: 매달 내는 월세입니다., example: 1000000}
+  rate: {help: "보증금을 월세로 바꿀 때 쓰는 연 비율입니다.", example: 4.5, decimal: true}
+result:
+  headline:
+    value: monthly_savings
+    kind: compare
+    label: 한 달 비용 비교
+    positive: "월세가 한 달에 {monthly_savings|abs} 더 듭니다"
+    negative: "전세가 한 달에 {monthly_savings|abs} 더 듭니다"
+    zero: 한 달 비용이 같습니다
+  breakdown:
+    sum: false
+    items:
+      - {value: jeonse_opp_cost, label: 전세 보증금 차이의 한 달 비용}
+      - {value: wolse_to_jeonse_equiv, label: 월세를 전세로 바꾼 금액}
+  premises: ["전세 {jeonse_deposit|won}, 월세 {wolse_deposit|won}에 {wolse_amount|won}", "전환율 연 {rate}퍼센트"]
+  caution: 이사 비용과 중개 수수료는 넣지 않았습니다.
+criteria:
+  links:
+    - {label: 주택임대차보호법 (국가법령정보센터), url: "https://www.law.go.kr/법령/주택임대차보호법"}

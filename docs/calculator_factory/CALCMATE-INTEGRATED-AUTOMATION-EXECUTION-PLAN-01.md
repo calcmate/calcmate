@@ -867,8 +867,8 @@ flowchart TD
 | AP-8.4 | 공통 페이지 구조 분석·설계 | RO·DOC | DONE | Claude (docs/ap-8.4-page-structure) | AP-8.4_공통_페이지_구조_설계.md, PR #81, 병합 `5a9ea5a` | 2026-12-22 | 사용자가 2026-12-22 구조와 결과 카드 구성을 확정 |
 | AP-8.5 | 15개 본문 사실 점검 | RO·DOC | DONE | Claude (docs/ap-8.5-fact-check) | AP-8.5_본문_사실점검_15개.md, PR #85, 병합 `e63aa69` | 2026-12-22 | A 등급 11건은 AP-7.7. B·C 등급은 AP-8.2·9.1 |
 | AP-8.6 | AI 공통 제작 안내서 | DOC·GIT | DONE | Claude (docs/ap-8.6-direct-authoring) | AP-8.6_AI_공통_제작_안내서.md, PR #92, 병합 `0f7c635` | 2026-12-22 | CI 통과. 문서만 변경 |
-| AP-8.7 | 공통 템플릿에 새 페이지 구조 반영 | CODE·GIT | BLOCKED | | | 2026-12-22 | AP-7.3·8.3-U 선행. 별도 PR |
-| AP-8.8 | 본문 예시 검증 1단계 | CODE·GIT | IN_PROGRESS | Claude (feat/ap-8.8-content-examples) | 설계: CQ-20_본문_예시_검증_설계.md, modules/content_examples.py, docs/content_examples/, tests/test_ap88_*.py | 2027-01-01 | 개정 03c에서 추가. AP-7.3 선행, AP-8.2보다 먼저. 관련 CQ-20. 본문 예시는 보고만 하고, 정답과 다른 계산기는 전체 재빌드·예약 실행·READY 승격에서 차단. 구현 승인 2026-12-26, PR 생성 승인 2027-01-01, 병합은 별도 승인 |
+| AP-8.7 | 공통 템플릿에 새 페이지 구조 반영 | CODE·GIT | IN_PROGRESS | Claude (feat/ap-8.7-page-structure) | templates/calculators/calculator_v3.html, assets/page_v3.css·page_v3.js, modules/page_display.py, docs/page_display/README.md, tests/test_ap87_page_structure.py | 2027-01-01 | 표시 정의가 없는 기존 15개는 생성 결과가 변경 전과 같음. 운영 정의는 아직 없음(AP-8.2에서 추가). 구현 승인 2027-01-01, PR과 병합은 별도 승인 |
+| AP-8.8 | 본문 예시 검증 1단계 | CODE·GIT | DONE | Claude (feat/ap-8.8-content-examples) | PR #132, 병합 `8139107`. 설계: CQ-20_본문_예시_검증_설계.md, modules/content_examples.py, docs/content_examples/, tests/test_ap88_*.py | 2027-01-01 | 개정 03c에서 추가. AP-7.3 선행, AP-8.2보다 먼저. 관련 CQ-20. 본문 예시는 보고만 하고, 정답과 다른 계산기는 전체 재빌드·예약 실행·READY 승격에서 차단. 구현 승인 2026-12-26, PR 생성과 병합 승인 2027-01-01 |
 | AP-9.1 | 기존 13개 개선 | CODE·DATA·GIT | BLOCKED | | | 2026-12-22 | 개정 03: AP-8.2·8.3 선행. AP-3.7은 제외 |
 | AP-9.2 | 주제 선정 | RO·DOC | BLOCKED | | | 2026-12-22 | AP-9.4 선행 |
 | AP-9.3 | 10개 단위 확장 | EXT·DATA·GIT | BLOCKED | | | 2026-12-22 | AP-4.1·9.1·9.2 선행, E9 결정 |

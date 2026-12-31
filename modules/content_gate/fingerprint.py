@@ -76,7 +76,7 @@ def ssot_items_hash(ssot_status: str, items) -> str | None:
 
 ENGINE_START = "window.computeResult = function"
 # 생성기(app_generator.generate_js)가 computeResult 뒤에 덧붙이는 블록의 줄 시작 표지.
-ENGINE_END_MARKERS = ("window.SM_CTA_RULES = ", "window.SM_DYNAMIC_FAQ = ")
+ENGINE_END_MARKERS = ("window.SM_CTA_RULES = ", "window.SM_DYNAMIC_FAQ = ", "window.SM_PAGE = ")
 NO_ENGINE_BLOCK = "NO_ENGINE_BLOCK"
 
 

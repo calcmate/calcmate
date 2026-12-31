@@ -1,0 +1,20 @@
+# 시험용 정의(AP-8.7). 공개 페이지에 쓰지 않는다.
+version: 3
+intro: 연말정산에서 돌려받거나 더 낼 소득세를 계산합니다.
+basis: {text: 2026년 귀속}
+inputs:
+  total_salary: {help: "1년 동안 받은 세전 급여에서 비과세를 뺀 금액입니다.", example: 40000000}
+  family_count: {help: "본인을 포함한 인원입니다.", example: 1}
+  paid_tax: {help: "이미 뗀 소득세입니다. 지방소득세는 빼고 넣습니다.", example: 1000000}
+result:
+  headline: {value: estimated_refund, kind: direction, positive: 돌려받을 세금, negative: 더 낼 세금, zero: 더 내거나 돌려받을 세금 없음, note: 지방소득세 제외}
+  steps: engine
+  premises: ["총급여 {total_salary}, 부양가족 {family_count}(본인 포함)"]
+  caution: 의료비, 교육비, 신용카드 같은 공제는 넣지 않은 예상 금액입니다.
+compare:
+  title: 부양가족이 달라지면
+  cases:
+    - {label: 한 명 더 있을 때, add: {family_count: 1}}
+criteria:
+  links:
+    - {label: 소득세법 (국가법령정보센터), url: "https://www.law.go.kr/법령/소득세법"}

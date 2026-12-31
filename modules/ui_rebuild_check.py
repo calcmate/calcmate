@@ -24,6 +24,9 @@ PROTECTED_FUNCTIONS = (
     "_rawValue", "_hasNonFiniteNumericOutput", "_negativeFields", "_accepts", "_rejectedFields",
     "_bmiGrade", "_renderBmiGrade", "_renderBmiWeightRange", "_renderBmiGauge",
     "renderDynamicFaq", "updateArticlePlaceholders",
+    # AP-8.7 새 구조(page_v3.js). 옛 화면에는 없어 비교에 영향을 주지 않는다.
+    "digits", "dateText", "parts", "show", "fill", "holds", "pick", "headline", "makeView", "mainHtml",
+    "draw", "drawCompare", "snapshot", "setField", "summary", "runCalculate", "plainText", "saveCard",
 )
 _ENGINE = "window.computeResult = function"
 _VOID = {"input", "br", "img", "meta", "link", "hr", "source", "wbr"}
