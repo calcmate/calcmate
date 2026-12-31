@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2563EB">
+<meta name="naver-site-verification" content="de4ad3f1575284b5a8ea58baab7bc7a77b7cf07e">
+<meta name="description" content="{{DESCRIPTION}}">
+<title>{{TITLE}}</title>
+{{CANONICAL}}
+<link rel="stylesheet" href="style.css">
+{{GA4_SCRIPT}}
+{{JSON_LD}}
+</head>
+<body>
+<div class="sm-wrap">
+
+  <!-- 1 소개 -->
+  <header class="sm-hero">
+    {{TOP_NAV}}
+    <div class="sm-hero-badge">{{CATEGORY}}</div>
+    <h1>{{NAME}}</h1>
+    <p class="sm-hero-sub">{{HERO_SUB}}</p>
+    <p class="pg-basis">적용 기준: {{BASIS}}</p>
+  </header>
+
+  <!-- 2 입력 -->
+  <section class="sm-card" id="input-card" aria-label="계산 입력">
+    <div class="pg-card-head">
+      <h2 class="sm-card-title">계산 입력</h2>
+      <button class="pg-text-btn" type="button" onclick="smLoadExample()">예시 불러오기</button>
+    </div>
+{{FORM_FIELDS}}
+    <button class="sm-btn" id="calc-btn" type="button" onclick="calculate()">{{CALC_BTN}}</button>
+    <p class="pg-error" id="calc-error" role="alert"></p>
+    <button class="pg-text-btn pg-reset" type="button" onclick="smResetForm()">입력 초기화</button>
+  </section>
+
+  <!-- 3 결과 -->
+  <p class="pg-stale" id="result-stale" role="status" hidden>입력을 바꾸었습니다. 아래는 바꾸기 전 값으로 계산한 결과이니 다시 계산해 주세요.</p>
+  <p class="pg-sr" id="result-live" role="status"></p>
+  <section class="sm-result-card pg-result" id="result-card" aria-label="계산 결과">
+{{RESULT_BODY}}
+  </section>
+  <div class="sm-result-actions pg-actions" id="result-actions">
+    <button class="sm-action-btn" type="button" data-action="result_save" onclick="saveResultPng()">
+      <span class="sm-action-icon" aria-hidden="true">📄</span>이미지 저장
+    </button>
+    <button class="sm-action-btn" type="button" data-action="copy" onclick="smCopyResult()">
+      <span class="sm-action-icon" aria-hidden="true">📋</span>결과 복사
+    </button>
+    <button class="sm-action-btn" type="button" data-action="share" onclick="kakaoShare()">
+      <span class="sm-action-icon" aria-hidden="true">💬</span>공유
+    </button>
+    <button class="sm-action-btn" type="button" data-action="pwa" id="pwa-btn" onclick="pwaInstall()">
+      <span class="sm-action-icon" aria-hidden="true">📱</span>홈 화면 추가
+    </button>
+  </div>
+  <div class="pg-after" id="result-after" hidden>
+    <p class="pg-toast" id="result-toast" role="status"></p>
+    <details class="pg-notices" id="page-notices" hidden>
+      <summary>함께 확인할 내용 <span id="page-notices-count"></span></summary>
+      <ul id="page-notices-list"></ul>
+    </details>
+    <p class="pg-report"><a href="{{CONTACT_URL}}">계산이 이상한가요? 알려 주세요</a></p>
+  </div>
+
+  <!-- 4 비교와 다음 할 일 -->
+{{COMPARE_SECTION}}
+
+{{NEXT_SECTION}}
+
+{{ADSENSE_SLOT}}
+
+  <!-- 5~7 적용 대상, 계산 기준, 자주 하는 실수 -->
+{{ARTICLE_SECTION}}
+
+{{CPA_SLOT}}
+
+{{FAQ_SECTION}}
+
+  <!-- 8 관련 계산기 -->
+{{RELATED_SECTION}}
+
+{{ADSENSE_SLOT_2}}
+
+{{SITE_FOOTER}}
+
+</div>
+
+<!-- 휴대폰 고정 버튼: 입력란의 계산 버튼이 보이면 숨긴다 -->
+<div class="sm-mobile-cta" id="mobile-cta">
+  <button class="sm-btn" id="mobile-cta-btn" type="button" onclick="smPrimaryAction()">지금 계산하기</button>
+</div>
+
+<script>window.SM_CONFIG = {{SM_CONFIG}};</script>
+<script src="script.js"></script>
+</body>
+</html>

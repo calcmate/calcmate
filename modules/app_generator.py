@@ -360,6 +360,7 @@ def _to_js(expr: str) -> str:
 # ── Design System v2 (마스터 시안 + assets) ──────────────────────────
 _BASE_DIR = Path(__file__).resolve().parent.parent
 _TPL_V2 = _BASE_DIR / "templates" / "calculators" / "calculator_v2.html"
+_TPL_V3 = _BASE_DIR / "templates" / "calculators" / "calculator_v3.html"   # AP-8.7
 _ASSETS = _BASE_DIR / "templates" / "calculators" / "assets"
 # components.js는 init을 실행하므로 마지막(다른 모듈 정의 후)
 _JS_ORDER = ["analytics.js", "number_input.js", "result_save.js", "share.js", "pwa.js",
@@ -450,6 +451,37 @@ def _form_fields_v2(ins, labels=None, slug="") -> str:
                 f'data-comma id="in_{k}" name="in_{k}"{ph_attr}>'
                 f'{u}</div></div>')
     return "\n".join(rows)
+
+
+def _form_fields_v3(calc: dict, display: dict) -> str:
+    """AP-8.7: 입력칸은 _form_fields_v2가 만든 것을 그대로 쓰고 도움말·기본값·접기만 더한다."""
+    ins, labels = _input_schema(calc), _effective_labels(calc)
+    slug = str(calc.get("slug", ""))
+    main, more = [], []
+    for k, spec in ins.items():
+        d = display["inputs"][k]
+        row = _form_fields_v2({k: spec}, labels, slug)
+        row = row.replace(f'id="in_{k}"', f'id="in_{k}" aria-describedby="help_{k}"', 1)
+        if d.get("decimal"):
+            row = row.replace('inputmode="numeric"', 'inputmode="decimal"', 1)
+        default = d.get("default")
+        if default is not None:
+            v = _html.escape(str(int(default) if isinstance(default, float) and default.is_integer() else default))
+            if "<select" in row:
+                row = row.replace(f'<option value="{v}">', f'<option value="{v}" selected>', 1)
+            elif 'type="checkbox"' in row:
+                row = row.replace('type="checkbox"', 'type="checkbox" checked', 1) if default else row
+            else:
+                shown = f"{default:,}" if isinstance(default, (int, float)) else v
+                row = row.replace(f'id="in_{k}"', f'id="in_{k}" value="{shown}"', 1)
+        end = row.rindex("</div>")
+        row = row[:end] + f'<p class="pg-help" id="help_{k}">{_html.escape(str(d["help"]))}</p>' + row[end:]
+        (more if d.get("advanced") else main).append("    " + row)
+    if more:
+        main.append('    <details class="pg-more" id="more-fields">\n'
+                    '      <summary>상세 조건<span class="pg-more-now" id="more-now"></span></summary>\n'
+                    + "\n".join(more) + "\n    </details>")
+    return "\n".join(main)
 
 
 def _faq_items_v2(calc) -> str:
@@ -578,9 +610,9 @@ def _sm_config(calc, cfg) -> dict:
     }
 
 
-def _read_assets_js() -> str:
+def _read_assets_js(extra=()) -> str:
     parts = []
-    for f in _JS_ORDER:
+    for f in _JS_ORDER + list(extra):
         p = _ASSETS / f
         parts.append(p.read_text(encoding="utf-8") if p.exists() else "")
     return "\n".join(parts)
@@ -1831,9 +1863,28 @@ def _formula_map(formula, output_schema) -> dict:
     return {(keys[0] if keys else "result"): formula}
 
 
+# ── 새 페이지 구조(AP-8.7) ─────────────────────────────────────────
+def _display_of(calc: dict):
+    """검사를 통과한 표시 정의. 정의가 없는 계산기는 None(지금 화면 그대로)."""
+    from .page_display import load_display, validate_display
+    slug = str(calc.get("slug", ""))
+    display = load_display(slug)
+    if display is None:
+        return None
+    return validate_display(slug, display, _input_schema(calc), _pj(calc.get("output_schema"), {}),
+                            str(calc.get("article_content") or ""))
+
+
 # ── JS (design v2: 공통 컴포넌트 모듈 + 계산기별 computeResult) ────
 def generate_js(calc: dict, cfg: dict = None) -> str:
-    """script.js = 공통 컴포넌트 모듈 + 계산기별 computeResult() + Phase D 동적 설정."""
+    """script.js = 공통 컴포넌트 모듈 + 계산기별 computeResult() + Phase D 동적 설정.
+    표시 정의가 있는 계산기(AP-8.7)는 동적 CTA·FAQ 대신 새 화면 동작과 SM_PAGE를 붙인다."""
+    display = _display_of(calc)
+    if display:
+        from .page_display import basis_text, client_config
+        page = json.dumps(client_config(display, basis_text(display["basis"])), ensure_ascii=False)
+        return "".join([_read_assets_js(["page_v3.js"]), "\n\n", _compute_js(calc),
+                        "\nwindow.SM_PAGE = ", page.replace("</", "<\\/"), ";\n"])
     parts = [_read_assets_js(), "\n\n", _compute_js(calc)]
     # Phase D-3: CTA Rule Engine 설정
     cta_js = _cta_rules_js(calc)
@@ -1850,7 +1901,10 @@ def generate_js(calc: dict, cfg: dict = None) -> str:
 def generate_css(calc: dict = None) -> str:
     """style.css = design_system.css(공식 마스터 시안). 모든 계산기 공통(UI 불변)."""
     p = _ASSETS / "design_system.css"
-    return p.read_text(encoding="utf-8") if p.exists() else ""
+    css = p.read_text(encoding="utf-8") if p.exists() else ""
+    if calc and _display_of(calc):   # AP-8.7
+        css += (_ASSETS / "page_v3.css").read_text(encoding="utf-8")
+    return css
 
 
 # ── 섹션 빌더 ─────────────────────────────────────────────────────
@@ -2571,6 +2625,114 @@ def render_related(calc: dict, cfg: dict = None, related_items: str = None) -> s
     return section
 
 
+def _result_body_v3(display: dict) -> str:
+    """결과 카드: 결론 → 상태 → 내역 → 이유(접음) → 전제. 값은 page_v3.js가 채운다."""
+    r = display["result"]
+    rows = "".join(
+        f'        <div><dt>{_html.escape(i["label"])}</dt><dd data-out="{_html.escape(i["value"])}">-</dd></div>\n'
+        for i in (r.get("breakdown") or {}).get("items") or [])
+    return (
+        '    <div id="pg-ok">\n'
+        '      <p class="pg-label" id="pg-label"></p>\n'
+        f'      <p class="pg-main" id="pg-main" data-out="{_html.escape(r["headline"]["value"])}">-</p>\n'
+        '      <p class="pg-note" id="pg-note" hidden></p>\n'
+        '      <ul class="pg-status" id="pg-status" hidden></ul>\n'
+        + (f'      <dl class="pg-rows">\n{rows}      </dl>\n' if rows else "")
+        + '      <details class="pg-steps" id="pg-steps" hidden>\n'
+        '        <summary>이렇게 계산했습니다</summary>\n'
+        '        <ol id="pg-steps-list"></ol>\n'
+        '      </details>\n'
+        '      <div class="pg-premises"><ul id="pg-premises-list"></ul></div>\n'
+        f'      <p class="pg-caution">{_html.escape(r["caution"])}</p>\n'
+        '    </div>\n'
+        '    <div id="pg-blocked" hidden>\n'
+        '      <p class="pg-label">계산할 수 없습니다</p>\n'
+        '      <p class="pg-main is-text" id="pg-blocked-text"></p>\n'
+        '    </div>')
+
+
+def _card_v3(card_id: str, title: str, body: str, hidden: bool = False) -> str:
+    return (f'  <section class="sm-card" id="{card_id}"{" hidden" if hidden else ""}>\n'
+            f'    <h2 class="sm-card-title">{_html.escape(title)}</h2>\n{body}\n  </section>')
+
+
+def _compare_v3(display: dict) -> str:
+    c = display.get("compare")
+    if not c:
+        return ""
+    note = f'\n    <p class="pg-sub">{_html.escape(c["note"])}</p>' if c.get("note") else ""
+    return _card_v3("compare-card", c["title"],
+                    '    <table class="pg-table"><tbody id="compare-rows"></tbody></table>' + note, hidden=True)
+
+
+def _next_v3(display: dict) -> str:
+    items = "".join(
+        "      <li>" + _html.escape(i["text"])
+        + (f' <a href="{_html.escape(i["url"])}">{_html.escape(i["link"])}</a>' if i.get("url") else "") + "</li>\n"
+        for i in display.get("next") or [])
+    return _card_v3("next-card", "다음에 할 일", f'    <ol class="pg-next">\n{items}    </ol>') if items else ""
+
+
+def _criteria_v3(display: dict, slug: str) -> str:
+    from .page_display import basis_text, registry_text
+    c, entry = display["criteria"], _registry().get(slug) or {}
+    rows = [("적용 기간", basis_text(display["basis"]))] + [
+        (i["label"], i.get("text") or registry_text(entry, i)) for i in c.get("items") or []]
+    table = "".join(f'<tr><th scope="row">{_html.escape(str(a))}</th><td>{_html.escape(str(b))}</td></tr>' for a, b in rows)
+    changes = "".join(f'\n    <p class="pg-sub">{_html.escape(t)}</p>' for t in c.get("changes") or [])
+    links = "".join(f'<li><a href="{_html.escape(l["url"])}" rel="noopener">{_html.escape(l["label"])}</a></li>'
+                    for l in c["links"])
+    return _card_v3("criteria-card", "계산 기준",
+                    f'    <table class="pg-table"><tbody>{table}</tbody></table>{changes}\n'
+                    f'    <ul class="pg-links">{links}</ul>')
+
+
+def _related_v3(display: dict, slug: str) -> str:
+    reg, items = _registry(), []
+    for i in display.get("related") or []:
+        e = reg.get(i["slug"])
+        if not e or i["slug"] == slug:
+            from .page_display import PageDisplayError
+            raise PageDisplayError(f"{slug}: 관련 계산기 '{i['slug']}'을(를) 쓸 수 없음")
+        items.append(
+            f'<a class="sm-related-item" href="../{i["slug"]}/" target="_self">'
+            f'<span class="sm-related-emoji" aria-hidden="true">{e.get("emoji") or ""}</span>'
+            f'<span class="sm-related-name">{_html.escape(str(e.get("card_label") or e.get("name") or i["slug"]))}</span>'
+            f'<span class="pg-reason">{_html.escape(i["reason"])}</span></a>')
+    return _card_v3("related-card", "관련 계산기",
+                    '    <div class="sm-related-grid">' + "".join(items) + "</div>") if items else ""
+
+
+def _article_v3(calc: dict, cfg: dict, criteria: str) -> str:
+    """본문(적용 대상, 자주 하는 실수)과 계산 기준. 본문에 자리 표시가 있으면 그 자리에, 없으면 본문 뒤에 넣는다."""
+    from .page_display import CRITERIA_MARK
+    out = []
+    pieces = str(calc.get("article_content") or "").split(CRITERIA_MARK) + [""]
+    for piece, extra in zip(pieces[:2], (criteria, "")):
+        if piece.strip():
+            out.append(render_article({**calc, "article_content": piece}, cfg))
+        if extra:
+            out.append(extra)
+    return "\n\n".join(x for x in out if x)
+
+
+def _generate_html_v3(calc: dict, cfg: dict, display: dict, common: dict) -> str:
+    slug, flags = str(calc.get("slug", "")), _show_flags(cfg)
+    has_faq = any(isinstance(f, dict) for f in _pj(calc.get("faq"), []) or [])
+    from .page_display import basis_text
+    repl = {**common,
+            "HERO_SUB": _html.escape(display["intro"]), "BASIS": _html.escape(basis_text(display["basis"])),
+            "FORM_FIELDS": _form_fields_v3(calc, display), "RESULT_BODY": _result_body_v3(display),
+            "CONTACT_URL": _html.escape(str((cfg or {}).get("SITE_URL", "")).rstrip("/") + "/contact/"),
+            "COMPARE_SECTION": _compare_v3(display), "NEXT_SECTION": _next_v3(display),
+            "ARTICLE_SECTION": _article_v3(calc, cfg, _criteria_v3(display, slug)),
+            "FAQ_SECTION": render_faq(calc, cfg) if has_faq else "",
+            "RELATED_SECTION": _related_v3(display, slug) if flags["show_related"] else ""}
+    html = _TPL_V3.read_text(encoding="utf-8")
+    # 한 번에 바꾼다 — 본문에 {{...}} 글자가 있어도 다시 바꾸지 않는다.
+    return re.sub(r"\{\{([A-Z0-9_]+)\}\}", lambda m: repl[m.group(1)], html)
+
+
 # ── HTML (design v2 마스터 시안 치환) ─────────────────────────────
 def generate_html(calc: dict, cfg: dict = None) -> str:
     """index.html = calculator_v2.html 시안에 계산기 데이터만 치환. UI는 모든 계산기 동일."""
@@ -2636,6 +2798,9 @@ def generate_html(calc: dict, cfg: dict = None) -> str:
         "ADSENSE_SLOT_2": render_adsense_slot_2(cfg),
         "SM_CONFIG": json.dumps(_sm_config(calc, cfg), ensure_ascii=False),
     }
+    display = _display_of(calc)
+    if display:
+        return _generate_html_v3(calc, cfg, display, repl)
     if _TPL_V2.exists():
         html = _TPL_V2.read_text(encoding="utf-8")
         for k, v in repl.items():

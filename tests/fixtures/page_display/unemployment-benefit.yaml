@@ -1,0 +1,41 @@
+# 시험용 정의(AP-8.7). 공개 페이지에 쓰지 않는다.
+version: 3
+intro: 회사를 그만둔 뒤 받을 수 있는 구직급여의 예상 금액을 계산합니다.
+basis: {from: 2027-01-01}
+inputs:
+  avg_daily_wage: {help: "그만두기 전 3개월 임금을 그 기간의 날짜 수로 나눈 금액입니다.", example: 120000}
+  age: {help: "그만둔 날의 만 나이입니다.", example: 35}
+  employment_months: {help: "고용보험에 가입한 개월 수입니다.", example: 24}
+  is_disabled: {help: "장애인이면 받는 날수가 달라집니다.", default: 0, advanced: true}
+  separation_date: {help: "비워 두면 최신 기준으로 계산합니다.", empty_text: 최신 기준, advanced: true}
+result:
+  headline: {value: total_benefit, kind: amount, label: 예상 실업급여, period: 총액, conditional: true}
+  status:
+    - {when: {field: daily_benefit, gte: 70568}, text: 1일 상한액 적용}
+  breakdown:
+    sum: false
+    items:
+      - {value: daily_benefit, label: 1일 금액}
+      - {value: benefit_days, label: 받는 날수}
+  steps:
+    - {label: 총액, text: "{daily_benefit} × {benefit_days} = {total_benefit}"}
+  unavailable:
+    - when: {field: employment_months, lt: 6}
+      text: 고용보험 가입 기간이 {employment_months}개월이면 받을 수 있는 최소 기간에 못 미칩니다.
+  decimals: {daily_benefit: 2}
+  premises: ["평균 일임금 {avg_daily_wage}", "만 {age}세, 고용보험 {employment_months}개월", 하루 8시간 근무 기준]
+  caution: 실제로 받을 수 있는지는 고용센터가 심사합니다.
+compare:
+  title: 가입 기간에 따른 차이
+  note: 다른 조건은 그대로 두고 가입 기간만 바꾼 금액입니다.
+  cases:
+    - {label: 12개월 더 길 때, add: {employment_months: 12}}
+    - {label: 4년 더 길 때, add: {employment_months: 48}}
+next:
+  - {text: 회사가 이직확인서를 냈는지 확인합니다.}
+  - {text: 고용24에서 구직 신청을 합니다., url: "https://www.work24.go.kr/", link: 고용24 열기}
+criteria:
+  links:
+    - {label: 고용보험법 (국가법령정보센터), url: "https://www.law.go.kr/법령/고용보험법"}
+related:
+  - {slug: severance-pay, reason: 퇴직금도 함께 확인할 때}
