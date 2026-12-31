@@ -351,8 +351,13 @@ def test_slug_cannot_leave_the_folder(tmp_path):
 
 def test_ui_only_check_protects_the_new_number_functions(monkeypatch):
     from modules.ui_rebuild_check import compare
+    from modules.ui_rebuild_check import PAGE_V3_FUNCTIONS
     f = build(FI, monkeypatch)[2]
     assert compare(f, f)["ok"]
+    for name in PAGE_V3_FUNCTIONS:
+        head = re.search(rf"function {name}\([^)]*\) \{{", f["script.js"]).group(0)
+        assert compare(f, {**f, "script.js": f["script.js"].replace(head, head + " void 0;")})["blocked"] \
+            == ["숫자를 다루는 공통 함수"], name
     for old, new in (("v * 100, 4", "v * 10, 4"), ('(diff > 0 ? " 많음"', '(diff < 0 ? " 많음"'),
                      ("Number(inputs[k]) + one.add[k]", "Number(inputs[k])"), ("국민연금", "국민 연금")):
         assert old in f["script.js"], old

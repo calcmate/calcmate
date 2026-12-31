@@ -24,7 +24,9 @@ PROTECTED_FUNCTIONS = (
     "_rawValue", "_hasNonFiniteNumericOutput", "_negativeFields", "_accepts", "_rejectedFields",
     "_bmiGrade", "_renderBmiGrade", "_renderBmiWeightRange", "_renderBmiGauge",
     "renderDynamicFaq", "updateArticlePlaceholders",
-    # AP-8.7 새 구조(page_v3.js). 옛 화면에는 없어 비교에 영향을 주지 않는다.
+)
+# AP-8.7 새 구조(page_v3.js)의 같은 함수. 옛 화면에는 없어 비교에 영향을 주지 않는다.
+PAGE_V3_FUNCTIONS = (
     "digits", "dateText", "parts", "show", "fill", "holds", "pick", "headline", "makeView", "mainHtml",
     "draw", "drawCompare", "snapshot", "setField", "summary", "runCalculate", "plainText", "saveCard",
 )
@@ -144,11 +146,12 @@ def signature(files):
     before = js[:at]
     functions = _split_functions(before)
     first = _FUNC_RE.search(before)
-    behavior = {k: v for k, v in functions.items() if k not in PROTECTED_FUNCTIONS}
+    protected = PROTECTED_FUNCTIONS + PAGE_V3_FUNCTIONS
+    behavior = {k: v for k, v in functions.items() if k not in protected}
     behavior["(함수 밖)"] = before[:first.start()] if first else before
     return {
         "계산 코드": js[at:],
-        "숫자를 다루는 공통 함수": {k: functions.get(k) for k in PROTECTED_FUNCTIONS},
+        "숫자를 다루는 공통 함수": {k: functions.get(k) for k in protected},
         "입력칸": page.fields,
         "페이지 설정": config,
         "글": (sorted(page.sections), page.outside),
