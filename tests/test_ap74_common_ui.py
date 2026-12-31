@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "data" / "workspace" / "_site"
 JSDOM = ROOT / "frontend" / "node_modules" / "jsdom"
 CTA = ROOT / "docs" / "cta_rules.yaml"
+DISPLAY = ROOT / "docs" / "page_display"      # 표시 정의가 있으면 새 화면 구조(AP-8.7)
 
 # slug -> 정상 입력
 VALID = {
@@ -67,11 +68,13 @@ const out = p.cases.map(c => {
   w.eval(c.script);
   const shown = id => d.getElementById(id).classList.contains("show");
   const snap = () => ({
-    label: d.querySelector(".sm-result-label").textContent.trim(),
-    value: d.getElementById("out_" + w.SM_CONFIG.primaryOutput).textContent,
-    formula: d.getElementById("result-formula").textContent,
-    card: shown("result-card"), actions: shown("result-actions"), notices: shown("notices-container"),
-    steps: d.getElementById("steps-card").style.display,
+    label: d.querySelector(".sm-result-label, #pg-label").textContent.trim(),
+    value: (d.getElementById("out_" + w.SM_CONFIG.primaryOutput) || d.getElementById("pg-main")).textContent,
+    formula: (d.getElementById("result-formula") || d.getElementById("pg-steps-list")).textContent,
+    card: shown("result-card"), actions: shown("result-actions"),
+    notices: d.getElementById("notices-container") ? shown("notices-container") : !d.getElementById("result-after").hidden,
+    steps: d.getElementById("steps-card") ? d.getElementById("steps-card").style.display
+      : d.getElementById("compare-card") && !d.getElementById("compare-card").hidden ? "" : "none",
     faq: (d.getElementById("sm-dynamic-faq") || {}).innerHTML || "",
     error: (d.getElementById("calc-error") || {}).textContent || "",
     fields: Array.from(d.querySelectorAll('[id^="err_"]')).map(e => [e.id.slice(4), e.textContent]),
@@ -113,7 +116,8 @@ def test_valid_input_shows_result_and_scrolls(tmp_path):
     slugs = list(VALID)
     for slug, (s,) in zip(slugs, _run(tmp_path, [(x, [VALID[x]]) for x in slugs])):
         assert s["card"] and s["actions"] and not s["error"] and not s["fields"], (slug, s)
-        assert s["scrolls"] == 1, slug
+        # 새 화면은 결과를 그린 뒤 같은 카드로 한 번 더 맞춘다
+        assert s["scrolls"] == (2 if (DISPLAY / f"{slug}.yaml").is_file() else 1), slug
         assert not re.search(r"\d\.\d{6,}", s["formula"]), (slug, s["formula"])
 
 
@@ -159,6 +163,8 @@ def test_result_links_point_to_existing_pages():
     rules = yaml.safe_load(CTA.read_text(encoding="utf-8"))
     bad = []
     for slug, r in rules.items():
+        if (DISPLAY / f"{slug}.yaml").is_file():
+            continue    # 새 화면에는 결과 링크가 없다. 관련 계산기 링크는 표시 정의 검사가 확인한다
         deployed = (SITE / slug / "script.js").read_text(encoding="utf-8")
         for block in [r["default"], *r.get("rules", [])]:
             for link in block["links"]:

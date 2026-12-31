@@ -152,15 +152,15 @@ def test_text_number_changes_blocked():
     """구역 안 글의 숫자를 하나씩 바꾸면 모두 막힌다."""
     old = page()
     html = old["index.html"]
-    article = re.search(r"<article.*?</article>|<section[^>]*article.*?</section>", html, re.S)
-    assert article
-    spots = [m for m in re.finditer(r"\d[\d,.]*\d|\d", article.group())
-             if article.group().rfind("<", 0, m.start()) <= article.group().rfind(">", 0, m.start())]
+    articles = list(re.finditer(r"<article.*?</article>|<section[^>]*article.*?</section>", html, re.S))
+    assert articles
+    spots = [(a.start() + m.start(), a.start() + m.end()) for a in articles
+             for m in re.finditer(r"\d[\d,.]*\d|\d", a.group())
+             if a.group().rfind("<", 0, m.start()) <= a.group().rfind(">", 0, m.start())]
     assert len(spots) > 20
-    for m in spots:
-        s, e = article.start() + m.start(), article.start() + m.end()
+    for s, e in spots:
         r = compare(old, {**old, "index.html": html[:s] + "999999" + html[e:]})
-        assert r["blocked"] == ["글"], m.group()
+        assert r["blocked"] == ["글"], html[s:e]
 
 
 def test_swapped_numbers_blocked():
@@ -179,7 +179,7 @@ def test_page_parts_blocked():
     cases = {
         "입력칸": edit(old, "index.html", field, ""),
         "페이지 설정": edit(old, "index.html", '"show_notice": true', '"show_notice": false'),
-        "링크": edit(old, "index.html", 'href="../severance-pay/"', 'href="../bmi-calculator/"'),
+        "링크": edit(old, "index.html", 'href="../unemployment-benefit/"', 'href="../bmi-calculator/"'),
         "검색 정보": edit(old, "index.html", ld, ld + " "),
         "페이지 안 스크립트": edit(old, "index.html", "</body>", "<script>window.x=1</script></body>"),
         "CSS로 넣은 글자": {**old, "style.css": old["style.css"] + '.x:after{content:"3%"}'},

@@ -32,7 +32,9 @@ def test_no_page_carries_forbidden_text():
             checked += 1
             bad = [x["value"] for x in law_ssot.get_forbidden_in_content(f.parent.name) if x["value"] in m.group(1)]
             assert not bad, (f.parent.name, bad)
-    assert checked >= 7
+    # 새 화면(표시 정의가 있는 계산기)에는 조건부 FAQ가 없다
+    new = {p.stem for p in (SITE.parents[2] / "docs" / "page_display").glob("*.yaml")}
+    assert checked == 7 - len(new & {"four-insurances", "unemployment-benefit"})
 
 
 def test_forbidden_text_stops_the_build(monkeypatch):

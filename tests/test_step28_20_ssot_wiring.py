@@ -83,7 +83,7 @@ class TestIntegrityGateDetectsStaleValue:
             "slug": "unemployment-benefit",
             "name": "실업급여 계산기",
             "input_schema": '{"avg_daily_wage": "number", "age": "number", "employment_months": "number"}',
-            "output_schema": '{"daily_benefit": "number", "total_benefit": "number"}',
+            "output_schema": '{"daily_benefit": "number", "benefit_days": "number", "total_benefit": "number"}',
             "formula": "",
             "article_content": "<p>구직급여 상한액은 66,000원입니다.</p>",
         }

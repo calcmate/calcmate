@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "data" / "workspace" / "_site"
 ASSETS = ROOT / "templates" / "calculators" / "assets"
 JSDOM = ROOT / "frontend" / "node_modules" / "jsdom"
+NEW_PAGE = {p.stem for p in (ROOT / "docs" / "page_display").glob("*.yaml")}    # 새 화면 구조(AP-8.7)
 
 COMMON = {"calc_name", "calc_slug"}
 # 보내도 되는 이벤트와 항목. 늘릴 때는 결과나 입력을 알 수 있는지 먼저 확인한다.
@@ -112,7 +113,10 @@ def test_events_do_not_reveal_which_result(tmp_path):
     b = _run(tmp_path, [(s, OPPOSITE[s]) for s in slugs])
     kinds = lambda r: {json.dumps(e, sort_keys=True, ensure_ascii=False) for e in r["sent"][:r["upto"]] if e[1] != "faq_open"}
     for slug, x, y in zip(slugs, a, b):
-        assert x["cta"] != y["cta"] or x["dyn"] != y["dyn"], (slug, "입력이 결과를 가르지 않음")
+        # 새 화면에는 결과별 링크·질문이 없으므로 계산 결과로 확인한다
+        apart = x["out"]["total_benefit"] > 0 == y["out"]["total_benefit"] if slug in NEW_PAGE else \
+            x["cta"] != y["cta"] or x["dyn"] != y["dyn"]
+        assert apart, (slug, "입력이 결과를 가르지 않음")
         assert kinds(x) == kinds(y), slug
         for r in (x, y):
             sent = json.dumps(r["sent"][:r["upto"]], ensure_ascii=False)
@@ -126,6 +130,8 @@ def test_site_uses_current_common_assets():
         js = (SITE / slug / "script.js").read_text(encoding="utf-8")
         for name, body in parts.items():
             assert body in js, (slug, name)
-        assert js.count("gtag(") == 1, slug
+        if slug in NEW_PAGE:    # 새 화면의 횟수 측정은 calc_name과 calc_slug만 보낸다(test_ap87_page_structure)
+            assert (ASSETS / "page_v3.js").read_text(encoding="utf-8").strip() in js, slug
+        assert js.count("gtag(") == (2 if slug in NEW_PAGE else 1), slug
     other = (SITE / "military-discharge-date" / "script.js").read_text(encoding="utf-8")
     assert "gtag(" not in other and "smTrack" not in other
