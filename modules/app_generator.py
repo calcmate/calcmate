@@ -1496,11 +1496,14 @@ def _compute_js(calc) -> str:
         # 어휘로 표현할 수 없어 slug 조건부 전용 분기로 구현한다(opt-in, 회귀 영향 없음).
         from .registry_loader import rate_as_of
         _asof = rate_as_of().isoformat()
+        # 전기차 한도는 취득 연도에 따라 다르다(제66조제4항, 법률 제22178호). 취득일 입력이 없어 빌드 기준일의 연도로 고른다.
+        ev_cap, ev_ends = ((1_400_000, "2026-12-31") if _asof <= "2026-12-31" else
+                           (900_000, "2029-12-31") if _asof <= "2027-12-31" else (700_000, "2029-12-31"))
         exemption_rules = {
             "light": {"active": _asof <= "2027-12-31", "cap": 750_000,
                       "ends": "2027-12-31", "label": "경형자동차"},
-            "electric": {"active": _asof <= "2026-12-31", "cap": 1_400_000,
-                         "ends": "2026-12-31", "label": "전기자동차"},
+            "electric": {"active": _asof <= ev_ends, "cap": ev_cap,
+                         "ends": ev_ends, "label": "전기자동차"},
             "hydrogen": {"active": _asof <= "2027-12-31", "cap": 1_400_000,
                          "ends": "2027-12-31", "label": "수소자동차"},
             "hydrogen_truck": {"active": _asof <= "2028-12-31", "percent": 50,
@@ -1509,19 +1512,13 @@ def _compute_js(calc) -> str:
                                  "ends": "2027-12-31", "label": "경형 승합·화물차"},
         }
         exemption_rules_js = json.dumps(exemption_rules, ensure_ascii=False)
-        if exemption_rules["electric"]["active"]:
-            ended_js = '    else {'
-            ev_notice_js = (
-                '  out.notices.push("전기자동차 취득세 감면은 현행법상 2026년 12월 31일 취득분까지입니다(지방세특례제한법 제66조제4항). 감면을 연장하는 개정안은 아직 공포되지 않아 계산에 반영하지 않았습니다. 취득 전에 위택스나 관할 지방자치단체에서 최신 기준을 확인하세요.");\n'
-            )
-        else:
-            # AP-7.2: 기한이 지나면 전기차를 고른 경우에만 한 번 안내한다. 취득일 입력이 없으므로 2026년 취득분도 알린다.
-            ended_js = '    else if (rule !== EXEMPTION_RULES.electric) {'
-            ev_notice_js = (
-                '  if (eco_type === 1) { out.notices.push("전기자동차 취득세 감면은 현행법상 2026년 12월 31일 취득분까지여서 '
-                '이 결과에는 반영하지 않았습니다(지방세특례제한법 제66조제4항). 2026년에 취득했다면 140만원까지 감면받을 수 있으니 '
-                '위택스나 관할 지방자치단체에서 확인하세요. 감면을 연장하는 개정안은 아직 공포되지 않았습니다."); }\n'
-            )
+        # 취득일 입력이 없으므로 어느 해 기준인지와 다른 해의 한도를 알린다.
+        ev_notice_js = (
+            '  if (eco_type === 1 && EXEMPTION_RULES.electric.active) { out.notices.push("전기자동차 취득세 감면 한도는 취득일이 2026년이면 140만원, '
+            '2027년이면 90만원, 2028~2029년이면 70만원입니다(지방세특례제한법 제66조제4항, 법률 제22178호). '
+            f'이 결과는 {_asof[:4]}년 취득 기준입니다. '
+            '다른 해에 취득했다면 위택스나 관할 지방자치단체에서 확인하세요."); }\n'
+        )
         return (
             _js_open()
             + _js_read("car_price")
@@ -1564,8 +1561,7 @@ def _compute_js(calc) -> str:
             '  for (var i = 0; i < exemption_keys.length; i++) {\n'
             '    var rule = EXEMPTION_RULES[exemption_keys[i]];\n'
             '    if (rule.active) { active_rules.push(rule); }\n'
-            + ended_js +
-            ' out.notices.push(rule.label + " 취득세 감면은 " + rule.ends + "에 종료되었습니다."); }\n'
+            '    else { out.notices.push(rule.label + " 취득세 감면은 " + rule.ends + "에 종료되었습니다."); }\n'
             '  }\n'
             + ev_notice_js +
             '  var overlap = active_rules.length > 1;\n'

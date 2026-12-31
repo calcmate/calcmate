@@ -388,8 +388,10 @@ def verify_parental_leave():
 
 # ── 자동차 취등록세 (지방세법 제12조·제17조, 지방세특례제한법 제66조의4·67·180) ──
 _CAR_RATES = {1: "0.07", 2: "0.04", 3: "0.04", 4: "0.05", 5: "0.02", 6: "0.05", 7: "0.04", 8: "0.04"}
-# 감면 한도와 마지막 취득일: 경형 제67조①, 전기 제66조④, 수소 제66조⑤ (법률 제21738호, 2026-12-22 확인)
-_CAR_EXEMPTIONS = {"light": (750_000, "2027-12-31"), "electric": (1_400_000, "2026-12-31"),
+# 감면 한도와 마지막 취득일: 경형 제67조①, 수소 제66조⑤ (법률 제21738호, 2026-12-22 확인)
+# 전기 제66조④: 2026년까지 140만원, 2027년 90만원, 2028~2029년 70만원(법률 제22178호)
+_EV_CAPS = [("2026-12-31", 1_400_000), ("2027-12-31", 900_000), ("2029-12-31", 700_000)]
+_CAR_EXEMPTIONS = {"light": (750_000, "2027-12-31"),
                    "hydrogen": (1_400_000, "2027-12-31"),
                    # 수소 화물·특수차 50%: 제66조⑥. 경형 승합·화물 면제: 제67조②(200만원 초과 시 85%: 제177조의2①)
                    "hydrogen_truck": (Decimal("0.50"), "2028-12-31"), "light_commercial": (Decimal("1"), "2027-12-31")}
@@ -397,7 +399,10 @@ _CAR_EXEMPTIONS = {"light": (750_000, "2027-12-31"), "electric": (1_400_000, "20
 
 def _car_cap(tc, kind):
     """케이스 기간에 감면이 유효하면 한도, 끝났으면 None. 기한이 기간 중간에 걸리면 ValueError."""
-    cap, last = _CAR_EXEMPTIONS[kind]
+    if kind == "electric":
+        cap, last = next(((c, end) for end, c in _EV_CAPS if tc.get("effective_from", "") <= end), (0, _EV_CAPS[-1][0]))
+    else:
+        cap, last = _CAR_EXEMPTIONS[kind]
     if tc.get("effective_from", "") > last:
         return None
     if tc.get("effective_to", last) > last:

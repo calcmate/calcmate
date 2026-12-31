@@ -5,7 +5,7 @@
 기대값은 아래 기준으로 손으로 계산했다.
 - 국민연금 5.0%, 건강보험 3.595%, 장기요양 13.90%, 고용보험 1.0%, 각 10원 미만 버림(별도 에이전트가 조문으로 계산)
 - 최저임금 10,700원 → 구직급여 하한 10,700×8×80% = 68,480원, 2027년 이직자 상한 70,568.64원(대통령령 제37052호)
-- 일반 인적용역 2% + 지방소득세 10%, 전기차 감면은 2026-12-31 취득분까지
+- 일반 인적용역 2% + 지방소득세 10%, 전기차 감면 한도는 2027년 취득분 90만원(법률 제22178호)
 """
 import html as _html
 import json
@@ -50,7 +50,7 @@ def _run(monkeypatch, tmp_path, slug, inputs, as_of="2027-01-01"):
     ("unemployment-benefit", {"avg_daily_wage": 150_000, "age": 40, "employment_months": 24,
                               "separation_date": "2026-12-31"},
      {"daily_benefit": 68_100, "benefit_days": 150, "total_benefit": 10_215_000}),
-    (CAR, {"car_price": 20_000_000, "car_type": 1, "eco_type": 1}, {"exemption_amount": 0, "acquisition_tax": 1_400_000}),
+    (CAR, {"car_price": 20_000_000, "car_type": 1, "eco_type": 1}, {"exemption_amount": 900_000, "acquisition_tax": 500_000}),
     (CAR, {"car_price": 20_000_000, "car_type": 1, "eco_type": 2}, {"exemption_amount": 1_400_000, "acquisition_tax": 0}),
 ])
 def test_2027_amounts(monkeypatch, tmp_path, slug, inputs, expected):
@@ -72,10 +72,10 @@ def test_unemployment_cap_bill_notice_is_gone(monkeypatch, tmp_path, as_of, sepa
 @pytest.mark.parametrize("car_type,eco_type,shown", [(1, 0, 0), (1, 1, 1), (1, 2, 0), (2, 1, 1), (2, 2, 0)])
 def test_ev_notice_once_and_only_for_electric(monkeypatch, tmp_path, car_type, eco_type, shown):
     out = _run(monkeypatch, tmp_path, CAR, {"car_price": 30_000_000, "car_type": car_type, "eco_type": eco_type})
-    ev = [n for n in out["notices"] if "전기자동차" in n]
+    ev = [n for n in out["notices"] if "제66조제4항" in n]
     assert len(ev) == shown
-    if shown:      # 취득일 입력이 없으므로 2026년 취득분의 감면 가능성을 알려야 한다
-        assert "2026년에 취득했다면 140만원까지" in ev[0] and "제66조제4항" in ev[0]
+    if shown:      # 취득일 입력이 없으므로 어느 해 기준인지와 다른 해의 한도를 알려야 한다
+        assert "2026년이면 140만원" in ev[0] and "2027년이면 90만원" in ev[0] and "2027년 취득 기준" in ev[0]
 
 
 @pytest.mark.parametrize("ref,ok", [

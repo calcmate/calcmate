@@ -958,7 +958,7 @@ window.computeResult = function(inputs){
   if (eco_type !== 0 && eco_type !== 1 && eco_type !== 2) { return null; }
   var out = {};
   out.notices = [];
-  var EXEMPTION_RULES = {"light": {"active": true, "cap": 750000, "ends": "2027-12-31", "label": "경형자동차"}, "electric": {"active": false, "cap": 1400000, "ends": "2026-12-31", "label": "전기자동차"}, "hydrogen": {"active": true, "cap": 1400000, "ends": "2027-12-31", "label": "수소자동차"}, "hydrogen_truck": {"active": true, "percent": 50, "ends": "2028-12-31", "label": "수소 화물·특수차"}, "light_commercial": {"active": true, "percent": 100, "ends": "2027-12-31", "label": "경형 승합·화물차"}};
+  var EXEMPTION_RULES = {"light": {"active": true, "cap": 750000, "ends": "2027-12-31", "label": "경형자동차"}, "electric": {"active": true, "cap": 900000, "ends": "2029-12-31", "label": "전기자동차"}, "hydrogen": {"active": true, "cap": 1400000, "ends": "2027-12-31", "label": "수소자동차"}, "hydrogen_truck": {"active": true, "percent": 50, "ends": "2028-12-31", "label": "수소 화물·특수차"}, "light_commercial": {"active": true, "percent": 100, "ends": "2027-12-31", "label": "경형 승합·화물차"}};
   if (car_price <= 500000) {
     out["standard_acquisition_tax"] = 0;
     out["exemption_amount"] = 0;
@@ -984,9 +984,9 @@ window.computeResult = function(inputs){
   for (var i = 0; i < exemption_keys.length; i++) {
     var rule = EXEMPTION_RULES[exemption_keys[i]];
     if (rule.active) { active_rules.push(rule); }
-    else if (rule !== EXEMPTION_RULES.electric) { out.notices.push(rule.label + " 취득세 감면은 " + rule.ends + "에 종료되었습니다."); }
+    else { out.notices.push(rule.label + " 취득세 감면은 " + rule.ends + "에 종료되었습니다."); }
   }
-  if (eco_type === 1) { out.notices.push("전기자동차 취득세 감면은 현행법상 2026년 12월 31일 취득분까지여서 이 결과에는 반영하지 않았습니다(지방세특례제한법 제66조제4항). 2026년에 취득했다면 140만원까지 감면받을 수 있으니 위택스나 관할 지방자치단체에서 확인하세요. 감면을 연장하는 개정안은 아직 공포되지 않았습니다."); }
+  if (eco_type === 1 && EXEMPTION_RULES.electric.active) { out.notices.push("전기자동차 취득세 감면 한도는 취득일이 2026년이면 140만원, 2027년이면 90만원, 2028~2029년이면 70만원입니다(지방세특례제한법 제66조제4항, 법률 제22178호). 이 결과는 2027년 취득 기준입니다. 다른 해에 취득했다면 위택스나 관할 지방자치단체에서 확인하세요."); }
   var overlap = active_rules.length > 1;
   if (overlap) {
     out.notices.push("경형자동차와 친환경자동차 감면이 중복되는 경우에는 감면액이 큰 하나만 적용합니다(지방세특례제한법 제180조).");

@@ -43,7 +43,7 @@ def test_rent_examples_match_rule_and_operating_js():
 def test_exemption_deadlines_match_engine_and_appear_in_article_and_faq():
     script = (SITE / F.CAR / "script.js").read_text(encoding="utf-8")
     ends = dict(re.findall(r'"(electric|hydrogen)": \{[^}]*?"ends": "([\d-]+)"', script))
-    assert ends == {"electric": "2026-12-31", "hydrogen": "2027-12-31"}
+    assert ends == {"electric": "2029-12-31", "hydrogen": "2027-12-31"}      # 법률 제22178호
     if not deployed_in(2026):
         return    # 2027년 문구는 AP-7.2 교체안을 따른다(test_ap72_transition_2027.py)
     # 본문 1곳, 화면 FAQ 1곳, 구조화 데이터 1곳

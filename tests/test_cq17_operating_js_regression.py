@@ -130,14 +130,14 @@ def test_car_tax_sunset_by_build_date(monkeypatch):
     from modules.app_generator import generate_js
     cases = [
         ({"car_price": 20000000, "car_type": 1, "eco_type": 1}, "2026-12-31", 0),
-        ({"car_price": 20000000, "car_type": 1, "eco_type": 1}, "2027-01-01", 1400000),
+        ({"car_price": 20000000, "car_type": 1, "eco_type": 1}, "2027-01-01", 500000),      # 법률 제22178호
         ({"car_price": 20000000, "car_type": 1, "eco_type": 2}, "2027-12-31", 0),
         ({"car_price": 20000000, "car_type": 1, "eco_type": 2}, "2028-01-01", 1400000),
         ({"car_price": 20000000, "car_type": 2, "eco_type": 0}, "2027-12-31", 50000),
         ({"car_price": 20000000, "car_type": 2, "eco_type": 0}, "2028-01-01", 800000),
         # 경차+친환경 중복: 활성 감면 중 큰 하나만 적용
         ({"car_price": 50000000, "car_type": 2, "eco_type": 1}, "2026-12-31", 600000),
-        ({"car_price": 50000000, "car_type": 2, "eco_type": 1}, "2027-01-01", 1250000),
+        ({"car_price": 50000000, "car_type": 2, "eco_type": 1}, "2027-01-01", 1100000),
         ({"car_price": 50000000, "car_type": 2, "eco_type": 2}, "2028-01-01", 2000000),
     ]
     for inputs, asof, expected in cases:
