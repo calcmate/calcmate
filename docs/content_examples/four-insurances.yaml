@@ -1,0 +1,88 @@
+# 4대보험 본문의 계산 예시 (AP-8.8). 형식은 README.md 참고
+slug: four-insurances
+examples:
+  - id: ex1
+    where: "예시 1"
+    inputs: {monthly_salary: 3000000}
+    rates: &rates
+      np_rate: insurance_rates.np_rate
+      hi_rate: insurance_rates.hi_rate
+      ltc_rate: insurance_rates.ltc_rate
+      ei_rate: insurance_rates.ei_rate
+    derived:
+      ltc_raw: health_insurance * ltc_rate
+      net: monthly_salary - total
+    # 문장의 요율(Registry)과 금액(계산기)이 어긋나면 막는다. "= ○원"으로 끝나는 식은 끝수가 없어야 한다
+    expect: ["monthly_salary * np_rate == national_pension", "monthly_salary * hi_rate == health_insurance", "ltc_raw // 10 * 10 == long_term_care",
+             "monthly_salary * ei_rate == employment_insurance"]
+    lines:
+      - "월급 {monthly_salary|만}만 원 근로자"
+      - "국민연금 = {monthly_salary|n} × {np_rate|pct} = {national_pension|n}원"
+      - "건강보험 = {monthly_salary|n} × {hi_rate|pct} = {health_insurance|n}원"
+      - "장기요양 = {health_insurance|n} × {ltc_rate|pct2} = {ltc_raw|소수} → {long_term_care|n}원 (10원 미만 버림)"
+      - "고용보험 = {monthly_salary|n} × {ei_rate|pct} = {employment_insurance|n}원"
+      - "총 공제액 {total|n}원"
+      - "세전 {monthly_salary|만}만 원 → 4대보험만 빠져도 실수령 {net|n}원(소득세 별도)"
+    explained:
+      - {text: "10원 미만 버림", reason: 보험료 끝수 처리 규칙}
+      - {text: "4대보험", reason: 제도 이름}
+
+  - id: ex2
+    where: "예시 2"
+    inputs: {monthly_salary: 7000000}
+    rates:
+      <<: *rates
+      np_max: insurance_rates.np_max
+    derived:
+      np_raw: np_max * np_rate
+      ltc_raw: health_insurance * ltc_rate
+    expect: ["monthly_salary > np_max", "np_raw == national_pension",         # "국민연금 상한 적용"
+             "monthly_salary * hi_rate == health_insurance", "ltc_raw // 10 * 10 == long_term_care",
+             "monthly_salary * ei_rate == employment_insurance"]
+    lines:
+      - "월급 {monthly_salary|만}만 원 고소득자 (국민연금 상한 적용)"
+      - "국민연금: 기준소득월액 상한 {np_max|n}원 적용 → {np_max|n} × {np_rate|pct} = {national_pension|n}원"
+      - "건강보험 = {monthly_salary|n} × {hi_rate|pct} = {health_insurance|n}원"
+      - "장기요양 = {health_insurance|n} × {ltc_rate|pct2} = {ltc_raw|소수} → {long_term_care|n}원 (10원 미만 버림)"
+      - "고용보험 = {monthly_salary|n} × {ei_rate|pct} = {employment_insurance|n}원"
+      - "총 공제액 {total|n}원"
+      - "월급이 두 배 이상이어도 국민연금은 상한이 있어 고소득자의 실질 부담률은 낮아집니다."
+    explained:
+      - {text: "10원 미만 버림", reason: 보험료 끝수 처리 규칙}
+
+  - id: ex3
+    where: "예시 3"
+    inputs: {monthly_salary: 2000000}
+    rates: *rates
+    derived:
+      ltc_raw: health_insurance * ltc_rate
+      net: monthly_salary - total
+    # 문장의 요율(Registry)과 금액(계산기)이 어긋나면 막는다. "= ○원"으로 끝나는 식은 끝수가 없어야 한다
+    expect: ["monthly_salary * np_rate == national_pension", "monthly_salary * hi_rate == health_insurance", "ltc_raw // 10 * 10 == long_term_care",
+             "monthly_salary * ei_rate == employment_insurance"]
+    lines:
+      - "월급 {monthly_salary|만}만 원"
+      - "국민연금 = {monthly_salary|n} × {np_rate|pct} = {national_pension|n}원"
+      - "건강보험 = {monthly_salary|n} × {hi_rate|pct} = {health_insurance|n}원"
+      - "장기요양 = {health_insurance|n} × {ltc_rate|pct2} = {ltc_raw|소수} → {long_term_care|n}원 (10원 미만 버림)"
+      - "고용보험 = {monthly_salary|n} × {ei_rate|pct} = {employment_insurance|n}원"
+      - "총 공제액 {total|n}원"
+      - "실수령 약 {net|n}원(소득세 별도)"
+    explained:
+      - {text: "10원 미만 버림", reason: 보험료 끝수 처리 규칙}
+
+  - id: faq-max
+    where: "국민연금에 상한액·하한액이 있나요?"      # 화면 아래 FAQ의 질문
+    inputs: {monthly_salary: 7000000}
+    rates:
+      np_max: insurance_rates.np_max
+      np_min: insurance_rates.np_min
+      np_rate: insurance_rates.np_rate
+    expect: ["monthly_salary > np_max", "np_max * np_rate == national_pension"]
+    valid_until: 2027-06-30                          # "2027년 6월까지"
+    lines:
+      - "2027년 6월까지 기준소득월액 상한은 {np_max|n}원, 하한은 {np_min|n}원입니다(국민연금법 시행령 제5조)."
+      - "월급이 상한을 넘어도 국민연금 근로자 부담분은 월 최대 {national_pension|n}원입니다."
+    explained:
+      - {text: "2027년 6월까지", reason: "상·하한 고시의 적용 기간(2026년 7월~2027년 6월). 지나면 valid_until이 불일치로 알린다"}
+      - {text: "국민연금법 시행령 제5조", reason: 기준소득월액 상·하한의 근거 조문}

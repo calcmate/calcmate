@@ -47,7 +47,26 @@ def _default_gate(c: dict, cfg: dict, files: dict, slug_dir) -> tuple:
         r.get("step") if isinstance(r, dict) else None for r in (qa if isinstance(qa, list) else [])
         if not (isinstance(r, dict) and r.get("passed") is True and r.get("skipped") is False)
         and r not in non_blocking]
+    # AP-8.8: 단일 Build와 같은 정답 비교. 틀린 결과(MISMATCH)만 막고 판정 불가는 알리기만 한다.
+    from modules.engine_parity import run_engine_parity_advisory
+    parity = run_engine_parity_advisory(c.get("slug", ""), files.get("script.js", ""))
+    if parity["blocking"]:
+        ok, bad = False, bad + ["정답 비교"]
+    elif parity["status"] != "MATCH":
+        print(f"  [WARN] {c.get('slug', '')} — 정답 비교 판정 불가: {parity['reason']}")
+    _report_content_examples(c.get("slug", ""), files)
     return ok, bad
+
+
+def _report_content_examples(slug: str, files: dict) -> None:
+    """AP-8.8(CQ-20 1단계): 본문 예시가 계산기 결과와 맞는지 알린다. 빌드를 막지 않는다(차단은 AP-8.3)."""
+    try:
+        from modules.content_examples import NO_SPEC, check_calculator, format_report
+        report = check_calculator(slug, files.get("index.html", ""), files.get("script.js", ""))
+        if report["status"] != NO_SPEC:
+            print("\n".join("  " + line for line in format_report(report)))
+    except Exception as e:  # noqa: BLE001 — 보고 실패가 빌드 결과를 바꾸면 안 된다
+        print(f"  [WARN] {slug} — 본문 예시 검사 실패: {type(e).__name__}")
 
 
 def main(cfg=None, repo=None, site_dir=None, ag=None, sg=None, gate=None, ui_only=False):

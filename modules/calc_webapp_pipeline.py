@@ -98,6 +98,10 @@ def run_calc_webapp_once(cfg: dict, max_count: int = 1) -> dict:
         # (실패 산출물이 기존 성공 스냅샷을 덮어쓰지 않도록). SKIPPED 는 PASS 가 아니다.
         qa_results = pre_build_qa(calc, cfg, prev_files=prev_files, files=files)  # M4-c A: 기록할 G1 을 그대로 QA
         qa_pass = _qa_strict_pass(qa_results)
+        # AP-8.8: 단일 Build와 같은 정답 비교. 틀린 결과는 스냅샷으로 쓰지 않는다.
+        from modules.engine_parity import run_engine_parity_advisory
+        parity_blocked = run_engine_parity_advisory(calc.get("slug", ""), files.get("script.js", ""))["blocking"]
+        qa_pass = qa_pass and not parity_blocked
 
         fail_reason = None
         snapshot_written = False
@@ -109,7 +113,7 @@ def run_calc_webapp_once(cfg: dict, max_count: int = 1) -> dict:
                 fail_reason = f"snapshot_write_failed:{type(e).__name__}"
                 LOG.error("계산기 웹앱 스냅샷 기록 실패(id=%s): %s", calc_id, e)
         else:
-            fail_reason = "qa_not_passed"
+            fail_reason = "engine_parity_mismatch" if parity_blocked else "qa_not_passed"
             LOG.warning("계산기 웹앱 QA 미통과 — 스냅샷 미기록(id=%s)", calc_id)
 
         deployed = False   # 자동 경로는 배포하지 않는다(M4-c)

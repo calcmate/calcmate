@@ -969,7 +969,7 @@ def build_calculator(slug: str) -> dict:
         "qa_steps": qa_steps,
         "non_blocking_skips": non_blocking_skips,   # 감사용: 비차단 처리된 skip(여전히 passed=False)
         "snapshot_dir": snapshot_dir,
-        "engine_parity": engine_parity,             # CQ-07 ADVISORY — 판정에 쓰이지 않음
+        "engine_parity": engine_parity,             # CQ-07 정답 비교. MISMATCH면 위에서 Build를 막는다
     }
 
 
