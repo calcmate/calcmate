@@ -8,7 +8,7 @@ inputs:
   wages_3m: {help: "퇴직일 바로 앞 3개월 동안의 세전 임금을 모두 더한 금액입니다. 한 달 치가 아닙니다. 연장·야간·휴일 수당은 넣고, 상여금과 연차수당은 아래에 따로 넣으세요.", example: 9000000}
   monthly_ordinary: {help: "기본급과 매달 고정으로 받는 수당을 더한 한 달 금액입니다. 연장·야간·휴일 수당은 넣지 마세요. 넣으면 평균임금과 비교해 많은 쪽으로 계산합니다. 월급이 대부분 기본급이면 꼭 넣으세요.", example: 3000000, empty_text: 비교하지 않음}
   annual_bonus: {help: "퇴직 전 12개월 동안 받은 정기 상여금의 합계입니다. 3개월분만 계산에 들어갑니다. 회사가 그때그때 정해 준 격려금은 넣지 마세요.", empty_text: 없음, advanced: true}
-  leave_pay: {help: "퇴직 전에 이미 받은 미사용 휴가 수당입니다. 3개월분만 계산에 들어갑니다. 퇴직하면서 새로 정산받는 수당은 넣지 마세요.", empty_text: 없음, advanced: true}
+  leave_pay: {help: "퇴직 전 12개월 동안 이미 받은 미사용 휴가 수당입니다. 3개월분만 계산에 들어갑니다. 퇴직하면서 새로 정산받는 수당은 넣지 마세요.", empty_text: 없음, advanced: true}
   weekly_hours: {help: "근로계약으로 정한 시간이며 연장근로는 넣지 않습니다. 주 5일 근무로 보고 하루 시간을 계산합니다.", default: 40, advanced: true, decimal: true}
 result:
   headline: {value: severance_pay, kind: amount, label: 예상 퇴직금, period: 총액, note: 퇴직소득세를 빼기 전 금액입니다}
@@ -45,7 +45,7 @@ compare:
   cases:
     - {label: 월 통상임금이 20만 원 많을 때, add: {monthly_ordinary: 200000}}
     - {label: 3개월 임금 합계가 200만 원 많을 때, add: {wages_3m: 2000000}}
-    - {label: 1년 상여금이 600만 원 많을 때, add: {annual_bonus: 6000000}}
+    - {label: 1년 상여금이 1200만 원 많을 때, add: {annual_bonus: 12000000}}
 next:
   - {text: "퇴직금을 받을 개인형퇴직연금(IRP) 계좌를 만들어 회사에 알려 줍니다. 55세 이후에 퇴직하는 경우 등은 일반 계좌로 받을 수 있습니다."}
   - {text: "퇴직한 날부터 14일 안에 퇴직금이 들어왔는지 확인합니다. 회사와 합의해 늦췄다면 그 날짜를 봅니다."}

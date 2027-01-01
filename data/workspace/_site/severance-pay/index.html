@@ -123,7 +123,7 @@
     <details class="pg-more" id="more-fields">
       <summary>상세 조건<span class="pg-more-now" id="more-now"></span></summary>
     <div class="sm-field"><label class="sm-label" for="in_annual_bonus">퇴직 전 1년 상여금</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_annual_bonus" aria-describedby="help_annual_bonus" name="in_annual_bonus"><span class="sm-unit">원</span></div><p class="pg-help" id="help_annual_bonus">퇴직 전 12개월 동안 받은 정기 상여금의 합계입니다. 3개월분만 계산에 들어갑니다. 회사가 그때그때 정해 준 격려금은 넣지 마세요.</p></div>
-    <div class="sm-field"><label class="sm-label" for="in_leave_pay">연차수당</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_leave_pay" aria-describedby="help_leave_pay" name="in_leave_pay"><span class="sm-unit">원</span></div><p class="pg-help" id="help_leave_pay">퇴직 전에 이미 받은 미사용 휴가 수당입니다. 3개월분만 계산에 들어갑니다. 퇴직하면서 새로 정산받는 수당은 넣지 마세요.</p></div>
+    <div class="sm-field"><label class="sm-label" for="in_leave_pay">연차수당</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_leave_pay" aria-describedby="help_leave_pay" name="in_leave_pay"><span class="sm-unit">원</span></div><p class="pg-help" id="help_leave_pay">퇴직 전 12개월 동안 이미 받은 미사용 휴가 수당입니다. 3개월분만 계산에 들어갑니다. 퇴직하면서 새로 정산받는 수당은 넣지 마세요.</p></div>
     <div class="sm-field"><label class="sm-label" for="in_weekly_hours">1주 소정근로시간</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="decimal" data-comma id="in_weekly_hours" value="40" aria-describedby="help_weekly_hours" name="in_weekly_hours" placeholder="예) 40"><span class="sm-unit">시간</span></div><p class="pg-help" id="help_weekly_hours">근로계약으로 정한 시간이며 연장근로는 넣지 않습니다. 주 5일 근무로 보고 하루 시간을 계산합니다.</p></div>
     </details>
     <button class="sm-btn" id="calc-btn" type="button" onclick="calculate()">퇴직금 계산하기</button>
@@ -210,7 +210,7 @@
 <table>
 <thead><tr><th>구분</th><th>뜻</th><th>넣는 것</th></tr></thead>
 <tbody>
-<tr><td>평균임금</td><td>퇴직일 이전 3개월 동안의 임금 총액을 그 기간의 총일수로 나눈 하루 금액(근로기준법 제2조제1항제6호)</td><td>기본급, 고정 수당, 연장·야간·휴일 수당, 상여금과 <a href="https://calcmate.kr/annual-leave-allowance/" class="sm-internal-link">연차수당 계산</a>의 3개월분</td></tr>
+<tr><td>평균임금</td><td>퇴직일 이전 3개월 동안의 임금 총액을 그 기간의 총일수로 나눈 하루 금액(근로기준법 제2조제1항제6호)</td><td>기본급, 고정 수당, 연장·야간·휴일 수당, 상여금과 미사용 휴가 수당의 3개월분</td></tr>
 <tr><td>통상임금</td><td>일하기로 정한 시간의 대가로 정기적이고 일률적으로 주기로 정한 금액(시행령 제6조제1항)</td><td>기본급과 매달 고정으로 받는 수당</td></tr>
 </tbody>
 </table>
@@ -289,6 +289,6 @@
 </div>
 
 <script>window.SM_CONFIG = {"name": "퇴직금 계산기", "slug": "severance-pay", "primaryOutput": "severance_pay", "resultUnit": "원", "inputs": [{"name": "start_date", "label": "입사일", "type": "date", "unit": ""}, {"name": "end_date", "label": "퇴직일 · 마지막 근무일 다음 날", "type": "date", "unit": ""}, {"name": "wages_3m", "label": "퇴직 전 3개월 임금 합계", "type": "number", "unit": "원"}, {"name": "monthly_ordinary", "label": "월 통상임금", "type": "number", "unit": "원"}, {"name": "annual_bonus", "label": "퇴직 전 1년 상여금", "type": "number", "unit": "원"}, {"name": "leave_pay", "label": "연차수당", "type": "number", "unit": "원"}, {"name": "weekly_hours", "label": "1주 소정근로시간", "type": "number", "unit": "시간"}], "outputs": [{"key": "severance_pay", "label": "퇴직금", "unit": "원"}, {"key": "average_daily", "label": "1일 평균임금", "unit": "원"}, {"key": "ordinary_daily", "label": "1일 통상임금", "unit": "원"}, {"key": "service_days", "label": "재직일수", "unit": "일"}, {"key": "basis_days", "label": "퇴직 전 3개월의 날짜 수", "unit": "일"}], "show_adsense": false, "show_cpa": false, "show_share": true, "show_pwa": false, "show_result_save": true, "show_faq": true, "show_notice": true, "show_related": true, "show_detail": true, "show_article": true, "site_mode": "cpa", "result_export_type": "pdf", "kakao_js_key": "test_key", "calculator_version": "3.0.0", "law_version": "2027-01", "ga4_id": "G-EP2Q8035VF"};</script>
-<script src="script.js?v=d1026eae90"></script>
+<script src="script.js?v=7da53a08ad"></script>
 </body>
 </html>
