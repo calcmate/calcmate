@@ -115,10 +115,6 @@ def test_all_active_calculators_produce_non_empty_verified_examples(active_calcs
 # ─── 2. Type A: 공통 formula provider ────────────────────────────────────────
 
 @pytest.mark.parametrize("slug, inputs, result_keys", [
-    ("jeonse-vs-monthly",
-     {"jeonse_deposit": 300_000_000, "wolse_deposit": 50_000_000,
-      "wolse_amount": 900_000, "savings_rate": 3},
-     {"jeonse_monthly", "wolse_monthly", "monthly_gap", "two_year_gap"}),
     ("weekly-holiday-allowance", {"weekly_hours": 40, "hourly_wage": 10_320},
      {"weekly_holiday_pay"}),
     ("annual-leave-allowance", {"daily_wage": 100_000, "unused_days": 5},
@@ -385,6 +381,17 @@ def test_military_provider_facts_and_reference_date(active_calcs):
 
 
 # ─── 4b. S6-6: 표시 반올림 규칙 (원값 유지 + 표시 버림) ─────────────────────
+
+def test_jeonse_provider_matches_hand_calculation(active_calcs):
+    """AP-9.1: 전세 월세 비교는 DB 계산식이 없다. 손으로 푼 값과 비교한다."""
+    first, second = EB.build_example_context(active_calcs["jeonse-vs-monthly"])["verified_examples"][:2]
+    # 모두 내 돈: 3억 × 3% ÷ 12, 90만 + 5천만 × 3% ÷ 12
+    assert first["result"] == {"jeonse_monthly": 750_000, "wolse_monthly": 1_025_000,
+                               "monthly_gap": 275_000, "two_year_gap": 6_600_000}
+    # 내 돈 1억, 대출 2억: 1억 × 2.5% ÷ 12 + 2억 × 4% ÷ 12, 90만 + 5천만 × 2.5% ÷ 12
+    assert second["result"]["jeonse_monthly"] == round(1e8 * .025 / 12 + 2e8 * .04 / 12) == 875_000
+    assert second["result"]["wolse_monthly"] == round(900_000 + 5e7 * .025 / 12) == 1_004_167
+
 
 def _loan_example(active_calcs):
     """1,000만원, 연 5%, 3년 원리금균등. AP-9.1부터 전세 월세 비교는 원 단위라 소수가 남는 대출로 확인한다."""

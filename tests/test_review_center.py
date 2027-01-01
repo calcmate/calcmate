@@ -331,6 +331,9 @@ def test_pre_build_qa_jeonse_all_pass():
     jeonse = calcs.get("jeonse-vs-monthly")
     if jeonse is None:
         return  # DB에 없으면 스킵
+    # CI용 자료에는 본문이 없다. 공개할 본문과 FAQ로 16단계(본문 예시)까지 검사한다
+    draft = Path(__file__).resolve().parent.parent / "docs/calculator_factory/AP-9.1_본문_FAQ_교체안/jeonse-vs-monthly.json"
+    jeonse = {**jeonse, **json.loads(draft.read_text(encoding="utf-8"))}
     results = pre_build_qa(jeonse, cfg)
     failed = [r for r in results if not r["passed"] and not r["skipped"]]
     assert not failed, f"jeonse-vs-monthly QA 실패: {[(r['step'], r['detail']) for r in failed]}"
