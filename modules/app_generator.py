@@ -693,7 +693,7 @@ def _brokerage_js(rules) -> str:
     return (
         _js_open()
         + _js_read("deal_type")
-        + _js_read("deal_amount")
+        + '  var deal_amount = inputs["deal_amount"];\n'
         + _js_read("monthly_rent")
         + '  var property_type = Number(inputs["property_type"]) || 1;\n'
         + f'  var RULES = {json.dumps(data)};\n'
@@ -793,6 +793,7 @@ def _rent_compare_js(rules) -> str:
   out._with_loan = most > own ? 1 : 0;
   out._all_own = allOwn ? 1 : 0;
   out._own_money_text = allOwn ? "보증금 전부" : own_money.toLocaleString("ko-KR") + "원";
+  out._loan_rate_text = noRate ? "넣지 않음" : "연 " + loan_rate + "%";
   out._loan_ignored = most <= own && loan_rate > 0 ? 1 : 0;
   // 두 비용이 같아지는 전세보증금
   var even = null;
@@ -883,7 +884,7 @@ def _loan_js() -> str:
   out["total_payment"] = repay_type === 1 && grace === 0 && r > 0 ? now.first * n : principal + now.interest;
   out._month_rate = r;
   out._pay_name = repay_type === 1 ? "매달 낼 돈" : repay_type === 2 ? "첫 달에 낼 돈" : "매달 낼 이자";
-  out._pay_text = repay_type === 3 ? "이자만" : (grace > 0 ? "거치가 끝난 뒤" : "") + (repay_type === 2 ? (grace > 0 ? " 첫 달" : "첫 달") : grace > 0 ? "" : "매달 같음");
+  out._pay_text = repay_type === 3 ? "이자만" : (grace > 0 ? "거치가 끝난 뒤" : "") + (repay_type === 2 ? (grace > 0 ? " 첫 달" : "첫 달") : grace > 0 ? "" : "끝까지 같음");
   out._has_interest = r > 0 ? 1 : 0;
   out._even_type = repay_type === 1 ? 1 : 0;
   out._principal_type = repay_type === 2 ? 1 : 0;
@@ -1367,7 +1368,8 @@ def _sm_config(calc, cfg) -> dict:
     # 같은 slug 한정 주입이며, 플래그가 없는 다른 계산기는 기존과 동일하게 동작한다.
     # AP-9.1: 전세 월세 비교의 금리와 내 돈도 0과 빈칸의 뜻이 다르다.
     _required = {"loan-repayment-calculator": None,
-                 "jeonse-vs-monthly": ("own_money", "loan_rate", "savings_rate")}
+                 "jeonse-vs-monthly": ("own_money", "loan_rate", "savings_rate"),
+                 "real-estate-brokerage-fee": ("deal_amount",)}    # 월세의 보증금 빈칸을 0원으로 보지 않는다
     if str(calc.get("slug", "")) in _required:
         _names = _required[str(calc.get("slug", ""))]
         for _i in inputs:

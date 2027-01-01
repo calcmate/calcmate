@@ -26,18 +26,15 @@ def _deal_amount(deposit, rent):
 
 
 @pytest.mark.skipif(not NODE, reason="Node.js not installed")
-def test_rent_examples_match_rule_and_operating_js():
+def test_rent_conversion_matches_rule_on_both_sides_of_the_limit():
+    """AP-9.1부터 월세를 넣으면 계산기가 거래금액을 환산한다. 두 방법과 경계(딱 5천만원, 1원 모자람)를 확인한다."""
     from modules.js_node_runner import run_calculator
-    found = re.findall(r"보증금 ([\d,]+)만원, 월세 ([\d,]+)만원</h3>\s*<p>.*?거래 금액에 ([\d,]+)원을 넣으면 상한은 <strong>([\d,]+)원",
-                       _page(F.BROKERAGE), re.S)
-    rows = [[int(v.replace(",", "")) for v in row] for row in found]
-    assert len(rows) == 2
-    assert {d + r * 100 >= 5_000 for d, r, _, _ in rows} == {True, False}  # 두 방법을 모두 보여 준다
-    results, meta = run_calculator(F.BROKERAGE, [{"deal_type": 2, "deal_amount": row[2]} for row in rows])
+    rows = [(50_000_000, 900_000), (5_000_000, 400_000), (10_000_000, 400_000), (9_999_999, 400_000), (0, 500_000), (0, 499_999)]
+    results, meta = run_calculator(F.BROKERAGE, [
+        {"property_type": 1, "deal_type": 3, "deal_amount": d, "monthly_rent": r} for d, r in rows])
     assert meta["ok"], meta
-    for (deposit, rent, amount, fee), out in zip(rows, results):
-        assert _deal_amount(deposit * 10_000, rent * 10_000) == amount
-        assert out["brokerage_fee"] == fee
+    assert [out["deal_value"] for out in results] == [_deal_amount(d, r) for d, r in rows]
+    assert {d + r * 100 >= 50_000_000 for d, r in rows} == {True, False}
 
 
 def test_exemption_deadlines_match_engine_and_appear_in_article_and_faq():

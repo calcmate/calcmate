@@ -199,9 +199,9 @@ def test_direction_card(pages):
 
 
 def test_compare_card(pages):
-    _, wolse, jeonse = pages(JW, EXAMPLE + [{"set": {"wolse_amount": "900000"}, "call": "calculate"}])["steps"]
-    assert wolse["main"] == "월세가 한 달에 62,500원 더 듭니다"
-    assert jeonse["main"] == "전세가 한 달에 37,500원 더 듭니다"
+    _, jeonse, wolse = pages(JW, EXAMPLE + [{"set": {"loan_rate": "5.5"}, "call": "calculate"}])["steps"]
+    assert jeonse["main"] == "전세가 한 달에 129,167원 적게 듭니다"
+    assert wolse["main"] == "월세가 한 달에 120,833원 적게 듭니다"
 
 
 def test_error_hides_the_old_result_and_points_to_the_field(pages):

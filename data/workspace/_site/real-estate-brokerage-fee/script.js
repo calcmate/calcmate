@@ -1357,7 +1357,7 @@
 
 window.computeResult = function(inputs){
   var deal_type = inputs["deal_type"] || 0;
-  var deal_amount = inputs["deal_amount"] || 0;
+  var deal_amount = inputs["deal_amount"];
   var monthly_rent = inputs["monthly_rent"] || 0;
   var property_type = Number(inputs["property_type"]) || 1;
   var RULES = {"house": {"1": [[50000000, 6, 250000], [200000000, 5, 800000], [900000000, 4, null], [1200000000, 5, null], [1500000000, 6, null], [null, 7, null]], "2": [[50000000, 5, 200000], [100000000, 4, 300000], [600000000, 3, null], [1200000000, 4, null], [1500000000, 5, null], [null, 6, null]]}, "officetel": {"1": 5, "2": 4}, "other": 9, "multiple": 100, "small_multiple": 70, "small_below": 50000000, "vat": 10};

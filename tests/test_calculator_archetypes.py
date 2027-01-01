@@ -46,7 +46,7 @@ def test_unknown_slug_is_rejected():
 
 def test_missing_param_is_rejected():
     archetype, params = CA.params_for_slug("loan-repayment-calculator")
-    bad = {k: v for k, v in params.items() if k != "rate_field"}
+    bad = {k: v for k, v in params.items() if k != "annual_rate_field"}
     with pytest.raises(CA.ArchetypeError):
         CA.generate_js(archetype, bad)
 

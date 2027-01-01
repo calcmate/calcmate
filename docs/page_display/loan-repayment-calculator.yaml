@@ -10,7 +10,7 @@ inputs:
   repay_type: {help: "원리금균등은 매달 내는 돈이 같고, 원금균등은 매달 갚는 원금이 같습니다. 만기일시는 이자만 내다가 마지막에 원금을 갚습니다.", default: 1}
   grace_months: {help: "원금은 갚지 않고 이자만 내는 달 수입니다. 전체 기간에 들어갑니다. 만기일시에는 쓰지 않습니다.", default: 0, advanced: true}
 result:
-  headline: {value: monthly_payment, kind: amount, label: "매달 내는 금액 ({_pay_text})", period: 1개월, note: "중도상환수수료, 보증료, 연체이자는 들어 있지 않습니다"}
+  headline: {value: monthly_payment, kind: plain, label: "매달 내는 금액 ({_pay_text})", note: "중도상환수수료, 보증료, 연체이자는 들어 있지 않습니다"}
   unavailable:
     - {when: {field: _principal_excluded, eq: 1}, text: 대출 원금은 소수점 없이 넣어 주세요.}
     - {when: {field: _grace_excluded, eq: 1}, text: 거치기간이 전체 상환 기간과 같거나 더 깁니다. 거치기간을 줄여 주세요.}

@@ -55,7 +55,8 @@ jeonse-vs-monthly:
     calculation_story: []
   compute_rules:
     positive_inputs:
-    - rate
+    - jeonse_deposit
+    - wolse_amount
 real-estate-brokerage-fee:
   name: 부동산 중개수수료 계산기
   slug: real-estate-brokerage-fee

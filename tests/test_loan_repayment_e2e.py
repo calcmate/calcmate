@@ -101,7 +101,7 @@ def _close(a, b):
 
 _D1_STRICT_READ = '  var annual_rate = inputs["annual_rate"];\n'
 # BD-05: 정수 회차 검사 — 2026-12-14 재빌드(2ee916c)부터 배포본에도 반영됨
-_BD05_INTEGER_TERM = 'if (!Number.isFinite(n) || n <= 0 || !Number.isInteger(n)) { return {_error: "non_integer_term"}; }'
+_BD05_INTEGER_TERM = 'if (!Number.isInteger(n)) { return {_error: "non_integer_term"}; }'
 
 
 def test_generator_compute_matches_deployed_snapshot():
@@ -133,13 +133,17 @@ def _db_row() -> dict:
     return dict(row)
 
 
+INPUTS = ["principal", "annual_rate", "term_years", "term_months", "repay_type", "grace_months"]      # AP-9.1
+OUTPUTS = ["monthly_payment", "last_payment", "total_interest", "total_payment"]
+
+
 def test_spec_inputs_outputs_match_engine_contract():
     row = _db_row()
     in_keys = list(json.loads(row["input_schema"]).keys())
     out_keys = list(json.loads(row["output_schema"]).keys())
     cfg = _sm_config()
-    assert [f["name"] for f in cfg["inputs"]] == in_keys == ["principal", "annual_rate", "term_years"]
-    assert [o["key"] for o in cfg["outputs"]] == out_keys == ["monthly_payment", "total_payment", "total_interest"]
+    assert [f["name"] for f in cfg["inputs"]] == in_keys == INPUTS
+    assert [o["key"] for o in cfg["outputs"]] == out_keys == OUTPUTS
     assert cfg["primaryOutput"] == "monthly_payment"
     block = _compute_block((SITE / "script.js").read_text(encoding="utf-8"))
     for k in in_keys:
@@ -162,8 +166,7 @@ def test_engine_normal_cases_match_decimal_arithmetic(tmp_path):
         assert o is not None and "error" not in o, (p, a, y, o)
         m, t, i = _ref(p, a, y)
         assert _close(o["m"], m) and _close(o["t"], t) and _close(o["i"], i), ((p, a, y), o, (m, t, i))
-        assert o["keys"] == ["notices", "monthly_payment", "total_payment", "total_interest",
-                             "_disclaimer", "_formula"]
+        assert {k for k in o["keys"] if not k.startswith("_")} == {"notices", *OUTPUTS}
         assert o["notices"] == []
         # 계약: total = monthly × 개월수, interest = total − principal (반올림 없는 float)
         assert _close(o["t"], o["m"] * y * 12) or a == 0
@@ -233,8 +236,9 @@ const out = p.cases.map(vals => {
   for (const k of Object.keys(vals)) { d.getElementById("in_" + k).value = vals[k]; }
   w.calculate();
   const g = id => { const e = d.getElementById(id); return e ? e.textContent.trim() : null; };
-  return { m: g("out_monthly_payment"), t: g("out_total_payment"), i: g("out_total_interest"),
-           formula: g("result-formula"), error: g("calc-error") };
+  const won = k => { const e = d.querySelector(`.pg-rows [data-out="${k}"]`); return e ? e.textContent.trim().replace(/원$/, "") : null; };
+  return { m: g("pg-main").replace(/원$/, ""), t: won("total_payment"), i: won("total_interest"),
+           formula: g("pg-premises-list"), error: g("calc-error") };
 });
 process.stdout.write(JSON.stringify(out));
 """
@@ -267,7 +271,7 @@ def test_ui_renders_engine_values_and_errors(tmp_path):
     for (p, a, y), o in zip(UI_OK, res[:len(UI_OK)]):
         m, t, i = _ref(float(p), float(a), float(y))
         assert (o["m"], o["t"], o["i"]) == (_won(m), _won(t), _won(i)), o
-        assert o["error"] in (None, "") and o["formula"].startswith("원리금균등상환")
+        assert o["error"] in (None, "") and "원리금균등상환" in o["formula"]
     for o in res[len(UI_OK):]:
         assert o["error"] == "입력값을 확인해주세요." and o["m"] == "-", o
 
@@ -291,8 +295,7 @@ def generated_files():
 def test_generated_spec_marks_loan_inputs_required(generated_files):
     m = re.search(r"SM_CONFIG\s*=\s*(\{.*?\});?\s*</script>", generated_files["index.html"], re.S)
     cfg = json.loads(m.group(1))
-    assert [(f["name"], f.get("required")) for f in cfg["inputs"]] == [
-        ("principal", True), ("annual_rate", True), ("term_years", True)]
+    assert [(f["name"], f.get("required")) for f in cfg["inputs"]] == [(k, True) for k in INPUTS]
 
 
 def test_generated_engine_distinguishes_missing_null_blank_and_zero(tmp_path, generated_files):
@@ -405,7 +408,7 @@ def test_api_formula_and_not_found_contract(api_client):
     r = api_client.get(f"/api/calculators/{SLUG}/formula")
     body = r.json()
     assert r.status_code == 200 and body["success"] is True
-    assert list(body["data"]["input_schema"].keys()) == ["principal", "annual_rate", "term_years"]
+    assert list(body["data"]["input_schema"].keys()) == INPUTS
     r = api_client.get("/api/calculators/no-such-calculator-cq24/formula")
     assert r.status_code == 200 and r.json()["success"] is False
     assert r.json()["error"]["code"] == "NOT_FOUND"
@@ -424,21 +427,30 @@ def test_api_preview_serves_deployed_engine_and_renders(api_client, tmp_path):
 
 # ── F. Content ↔ 엔진 ───────────────────────────────────────────────────────
 
-def test_content_formula_text_matches_engine_definition():
-    html = (SITE / "index.html").read_text(encoding="utf-8")
-    assert "(연이율 ÷ 1200)" in html and "(대출기간 × 12)" in html
+def _plan(principal, rate, n, method, wait=0):
+    """달마다 남은 원금을 줄여 가며 구한 (거치 뒤 첫 달, 마지막 달, 총이자). 계산기의 공식과 다른 방법이다."""
+    left, r, total, paid = Decimal(principal), Decimal(rate) / 1200, Decimal(0), []
+    k = n - wait
+    level = left * r * (1 + r) ** k / ((1 + r) ** k - 1)
+    for month in range(1, n + 1):
+        interest = left * r
+        part = Decimal(0) if month <= wait else Decimal(principal) / k if method == "원금균등" else level - interest
+        left -= part
+        total += interest
+        paid.append(part + interest)
+    return paid[wait], paid[-1], total
 
 
-def test_content_worked_example_matches_engine():
-    """CQ24-D2 정정(PR #36, d265d0f) 이후 본문 '계산 예시'와 FAQ의 원 단위 값이 엔진 결과와 일치한다."""
-    html = (SITE / "index.html").read_text(encoding="utf-8")
-    m, t, i = _ref(10000000, 5, 3)
-    total = re.search(r"총상환액은[^(<]*\(([\d,]+)원\)", html)
-    interest = re.search(r"총이자는[^(<]*\(([\d,]+)원\)", html)
-    monthly = re.findall(r"월 상환액은[^(<]*\(([\d,]+)원\)", html)
-    assert total and interest and len(monthly) == 2, "계산 예시·FAQ 수치를 찾지 못함"
-    assert int(total.group(1).replace(",", "")) == round(t)
-    assert int(interest.group(1).replace(",", "")) == round(i)
-    assert all(int(x.replace(",", "")) == round(m) for x in monthly)
-    for wrong in ("1,040만원", "총이자는 40만원", "약 29만원"):
-        assert wrong not in html
+def test_content_worked_examples_match_schedule():
+    """본문의 계산 예시 3개가 달마다 계산한 상환표와 같다."""
+    text = re.sub(r"<[^>]+>", " ", (SITE / "index.html").read_text(encoding="utf-8"))
+    text = text[text.index("예시 1 — "):]
+    parts = re.split(r"예시 \d — ", text)[1:4]
+    for part, (method, wait) in zip(parts, (("원리금균등", 0), ("원금균등", 0), ("원리금균등", 12))):
+        assert part.startswith(f"{method}, 300,000,000원, 연 4%, 30년")
+        first, last, interest = _plan(300_000_000, 4, 360, method, wait)
+        assert _won(first) + "원" in part and _won(interest) + "원" in part, (method, wait)
+        if method == "원금균등":
+            assert _won(last) + "원" in part
+        if wait:
+            assert f"거치 {wait}개월" in part and "1,000,000원" in part

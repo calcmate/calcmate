@@ -23,7 +23,7 @@ VALID = {
     "four-insurances": {"monthly_salary": "3000000"},
     "freelancer-tax-3p3": {"gross_income": "3000000"},
     "jeonse-vs-monthly": {"jeonse_deposit": "300000000", "wolse_deposit": "50000000",
-                          "wolse_amount": "1000000", "rate": "5"},
+                          "wolse_amount": "900000", "own_money": "100000000", "loan_rate": "4", "savings_rate": "2.5"},
     "loan-repayment-calculator": {"principal": "200000000", "annual_rate": "4", "term_years": "30"},
     "real-estate-brokerage-fee": {"deal_amount": "500000000"},
     "severance-pay": {"wages_3m": "9000000", "start_date": "2023-01-01", "end_date": "2026-01-01"},
@@ -39,7 +39,13 @@ BAD = [
     ("four-insurances", {"monthly_salary": "0"}, ["monthly_salary"], "0보다 큰"),
     ("four-insurances", {"monthly_salary": "-3000000"}, ["monthly_salary"], "0보다 작은"),
     ("jeonse-vs-monthly", {"jeonse_deposit": "-1"}, ["jeonse_deposit"], "0보다 작은"),
-    ("jeonse-vs-monthly", {"rate": ""}, ["rate"], "입력해 주세요"),
+    ("jeonse-vs-monthly", {"savings_rate": ""}, ["savings_rate"], "입력해 주세요"),
+    ("jeonse-vs-monthly", {"loan_rate": ""}, ["loan_rate"], "입력해 주세요"),     # 내 돈이 모자라면 대출금리가 필요하다
+    ("real-estate-brokerage-fee", {"deal_amount": ""}, ["deal_amount"], "입력해 주세요"),
+    # AP-9.1: 월세만 넣고 보증금을 비우면 0원으로 짐작하지 않는다
+    ("real-estate-brokerage-fee", {"deal_type": "3", "monthly_rent": "900000", "deal_amount": ""}, ["deal_amount"], "입력해 주세요"),
+    ("real-estate-brokerage-fee", {"deal_type": "3", "monthly_rent": ""}, ["monthly_rent"], "입력해 주세요"),
+    ("loan-repayment-calculator", {"annual_rate": ""}, ["annual_rate"], "입력해 주세요"),
     ("bmi-calculator", {"height_cm": "17"}, ["height_cm"], "예) 170"),
     ("bmi-calculator", {"height_cm": "", "weight_kg": ""}, ["height_cm", "weight_kg"], "입력해 주세요"),
     ("loan-repayment-calculator", {"principal": ""}, ["principal"], "입력해 주세요"),

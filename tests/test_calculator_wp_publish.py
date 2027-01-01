@@ -267,18 +267,13 @@ def test_case10_real_provider_value_matches_example_builder_directly():
 
     # provider는 calc['formula']를 실제로 execute_formula()에 넘겨 계산하므로,
     # STEP132에서 검증된 production formula 문자열을 그대로 채운 calc로 재현한다.
-    real_formula = (
-        '{"jeonse_opp_cost": "(jeonse_deposit - wolse_deposit) * rate / 100 / 12", '
-        '"wolse_to_jeonse_equiv": "wolse_deposit + wolse_amount * 1200 / rate", '
-        '"monthly_savings": "wolse_amount - (jeonse_deposit - wolse_deposit) * rate / 100 / 12"}'
-    )
+    real_formula = ""
     output_schema = (
-        '{"jeonse_opp_cost": "number", "wolse_to_jeonse_equiv": "number", '
-        '"monthly_savings": "number"}'
+        '{"jeonse_monthly": "number", "wolse_monthly": "number", "monthly_gap": "number", "two_year_gap": "number"}'
     )
     calc = {"slug": "jeonse-vs-monthly", "formula": real_formula, "output_schema": output_schema}
     ctx = eb.build_example_context(calc)
     result = ctx["verified_examples"][0]["result"]
-    assert result["jeonse_opp_cost"] == pytest.approx(708_333, abs=1)
-    assert result["wolse_to_jeonse_equiv"] == pytest.approx(222_000_000, abs=1)
-    assert result["monthly_savings"] == pytest.approx(91_667, abs=1)
+    # 전세 300,000,000원 × 3% ÷ 12, 월세 900,000원 + 50,000,000원 × 3% ÷ 12
+    assert (result["jeonse_monthly"], result["wolse_monthly"]) == (750_000, 1_025_000)
+    assert (result["monthly_gap"], result["two_year_gap"]) == (275_000, 6_600_000)

@@ -38,7 +38,7 @@ result:
     - {label: 한 달 차이, text: "월세 {wolse_monthly} − 전세 {jeonse_monthly} → {monthly_gap}"}
     - {when: {field: _has_gap, eq: 1}, label: 전환율, text: "월세 {wolse_amount} × 12 ÷ 보증금 차이 {_deposit_gap|won} → {_conversion_text}"}
     - {label: 2년 차이, text: "{monthly_gap} × 24 → {two_year_gap}"}
-  premises: ["전세보증금 {jeonse_deposit}, 월세보증금 {wolse_deposit}에 월세 {wolse_amount}", "내 돈 {_own_money_text}, 대출금리 연 {loan_rate}, 예금금리 연 {savings_rate}", 법으로 정한 비교 방법은 없어 이 계산기가 정한 방법으로 계산, 내 돈을 먼저 쓰고 모자란 만큼만 대출, 계약 기간 동안 금리와 월세가 그대로인 경우]
+  premises: ["전세보증금 {jeonse_deposit}, 월세보증금 {wolse_deposit}에 월세 {wolse_amount}", "내 돈 {_own_money_text}, 대출금리 {_loan_rate_text}, 예금금리 연 {savings_rate}", 법으로 정한 비교 방법은 없어 이 계산기가 정한 방법으로 계산, 내 돈을 먼저 쓰고 모자란 만큼만 대출, 계약 기간 동안 금리와 월세가 그대로인 경우]
   caution: 예상 금액입니다. 실제 대출금리와 한도는 금융회사의 심사 결과에 따라 달라집니다.
 compare:
   title: 금리나 월세가 달라지면

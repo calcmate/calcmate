@@ -23,18 +23,13 @@ import content.calculator.writer as writer_mod
 
 _JEONSE_CALC = {
     "slug": "jeonse-vs-monthly", "name": "전세 vs 월세 비교 계산기", "category": "부동산/임대",
-    "formula": (
-        '{"jeonse_opp_cost": "(jeonse_deposit - wolse_deposit) * rate / 100 / 12", '
-        '"wolse_to_jeonse_equiv": "wolse_deposit + wolse_amount * 1200 / rate", '
-        '"monthly_savings": "wolse_amount - (jeonse_deposit - wolse_deposit) * rate / 100 / 12"}'
-    ),
+    "formula": "",
     "input_schema": (
         '{"jeonse_deposit": "number", "wolse_deposit": "number", '
-        '"wolse_amount": "number", "rate": "number"}'
+        '"wolse_amount": "number", "own_money": "number", "loan_rate": "number", "savings_rate": "number"}'
     ),
     "output_schema": (
-        '{"jeonse_opp_cost": "number", "wolse_to_jeonse_equiv": "number", '
-        '"monthly_savings": "number"}'
+        '{"jeonse_monthly": "number", "wolse_monthly": "number", "monthly_gap": "number", "two_year_gap": "number"}'
     ),
 }
 
@@ -57,11 +52,7 @@ def test_a_builder_verified_examples_reach_check_g_calc():
     ctx = build_example_context(_JEONSE_CALC)
     assert ctx is not None and ctx.get("verified_examples")
     result = ctx["verified_examples"][0]["result"]
-    body = (
-        f"<p>전세 기회비용은 {_format_krw(int(result['jeonse_opp_cost']))[0]}, "
-        f"월세 환산액은 {_format_krw(int(result['wolse_to_jeonse_equiv']))[0]}, "
-        f"월 절감액은 {_format_krw(int(result['monthly_savings']))[0]}입니다.</p>"
-    )
+    body = "<p>" + ", ".join(_format_krw(int(v))[0] for v in result.values()) + "입니다.</p>"
     fails = check_g_calc(body, ctx)
     assert fails == []
 
