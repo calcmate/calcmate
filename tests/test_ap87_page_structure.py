@@ -67,7 +67,7 @@ const { JSDOM, VirtualConsole } = require(p.jsdom);
     out.push({ steps, sent, clips, canvas, errors, left: d.querySelectorAll(".pg-save").length });
     w.close();
   }
-  process.stdout.write(JSON.stringify(out)); process.exit(0);
+  process.stdout.write(JSON.stringify(out), () => process.exit(0));   // 다 쓴 뒤에 끝낸다(리눅스에서 잘림)
 })();
 """
 
