@@ -1,0 +1,34 @@
+# 페이지 품질 공통 자료 (AP-8.3). 쓰는 법은 README.md 참고
+
+# 아직 옛 화면인 계산기. 여기에 새 계산기를 넣지 않는다. AP-9.1에서 새 구조로 옮기면 지운다.
+legacy:
+  - annual-leave-allowance
+  - annual-leave-remaining
+  - bmi-calculator
+  - freelancer-tax-3p3
+  - jeonse-vs-monthly
+  - loan-repayment-calculator
+  - military-discharge-date
+  - real-estate-brokerage-fee
+  - severance-pay
+  - weekly-holiday-allowance
+  - 연말정산_환급액_계산기
+  - 육아휴직_급여_계산기
+  - 자동차_취등록세_계산기
+
+# 새 화면으로 만든 계산기의 공통 틀 버전 (C3-1)
+versions: {four-insurances: 3, unemployment-benefit: 3}
+
+# 여러 페이지에 같이 써도 되는 문장 (Q6-2). kind: frame(공통 틀), notice(공통 고지), law(법령 설명), rule(산정 기준).
+# law와 rule은 공식 근거(source)가 필요하다. 입력 설명, 결과 설명, 비교는 등록하지 않는다.
+phrases:
+  - {text: 아래는 바꾸기 전 값으로 계산한 결과이니 다시 계산해 주세요., kind: frame}
+  - {text: "본 계산 결과는 참고용이며, 정확한 정보는 관련 기관 또는 전문가에게 확인하시기 바랍니다.", kind: notice}
+  - {text: All rights reserved., kind: frame}
+
+# 용어 사전 (Q1-2, C2-1). when에 맞는 입력칸은 이름(label)과 설명(explain)에 아래 말이 있어야 한다.
+terms:
+  - {name: 평균임금, when: '평균\s*일?\s*임금', label: 평균임금, explain: [3개월, 날짜 수], avoid: [평균 일임금]}
+  - {name: 비과세 금액, when: 비과세, label: 비과세 금액, explain: [식대]}
+  - {name: 고용보험 가입 기간, when: employment_months, label: 가입 기간, explain: [고용보험], avoid: ['고용 개월\s?수']}
+  - {name: 만 나이, when: '\bage$', label: 만 나이}

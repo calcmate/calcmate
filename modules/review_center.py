@@ -1350,6 +1350,12 @@ def pre_build_qa(calc: dict, cfg: dict, prev_files: dict = None, files: dict = N
         _r10["skip_reason"] = "no_forbidden_phrases_registered"   # M4C D5 10-b: 검증 공백(비차단 아님)
     results.append(_r10)
 
+    # 16단계 (AP-8.3): 새 구조 페이지의 필수 품질 항목. 옛 화면은 대상이 아니라 단계를 만들지 않는다.
+    from modules.page_quality import qa_step
+    from modules.site_snapshot import PRODUCTION_SITE_DIR
+    _page = qa_step(_slug, {"index.html": html, "script.js": js}, calc, PRODUCTION_SITE_DIR)
+    if _page:
+        results.append(_page)
     return results
 
 

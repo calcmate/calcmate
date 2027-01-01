@@ -24,6 +24,8 @@ from modules.content_integrity import check_g_legal_current
 def _as_of_2026(monkeypatch, tmp_path):
     """시험용 본문이 2026년 상한 68,100원을 쓴다. 해가 바뀌어도 같은 기준일의 계산기로 판정한다(AP-7.2)."""
     use_build(monkeypatch, tmp_path, "2026-12-31")
+    # 예시 파일이 있는 계산기의 문장 비교는 test_ap83에서 본다. 여기서는 법정수치 경고만 본다.
+    monkeypatch.setattr("modules.content_examples.load_spec", lambda slug, spec_dir=None: None)
 
 
 class FakeRepo:

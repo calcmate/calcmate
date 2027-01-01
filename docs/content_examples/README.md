@@ -2,11 +2,12 @@
 
 계산기 본문의 계산 예시를 **입력값과 문장 틀**로 적어 둔 파일이다. 검사기(`modules/content_examples.py`)가 배포할 `script.js`를 실행해 문장을 만들고, 그 문장이 본문에 정확히 한 번 있는지 비교한다. 설계와 판정 기준은 [CQ-20 설계](../calculator_factory/CQ-20_본문_예시_검증_설계.md)에 있다.
 
-지금은 1단계(AP-8.8)라 **결과만 알리고 아무것도 막지 않는다.** 전체 재빌드 때 자동으로 출력되고, 직접 볼 수도 있다.
+AP-8.3부터 **새 구조 페이지는 불일치가 있거나 이 파일이 없으면 빌드와 CI에서 막힌다.** 이 파일이 있는 계산기는 본문을 저장하기 전에도 확인한다. 옛 화면은 결과만 알린다. 새 원고에는 숫자를 직접 쓰지 않고 `--fill`로 채운 문장을 쓴다.
 
 ```bash
 python scripts/check_content_examples.py                     # 모든 계산기
 python scripts/check_content_examples.py four-insurances --as-of 2026-12-14
+python scripts/check_content_examples.py four-insurances --fill   # 계산 결과를 채운 문장
 ```
 
 ## 항목

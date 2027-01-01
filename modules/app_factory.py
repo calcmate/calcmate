@@ -479,13 +479,20 @@ def promote_to_ready(slug: str, current_formula=_FORMULA_NOT_PROVIDED,
                 slug, "HOLD", "READY", current_fp_hash=current_fp_hash):
             return False, ("🔒 content gate verdict가 ACCEPTED가 아닙니다 — "
                            "콘텐츠 검증(READY) 통과 후 재시도하세요.")
-    except Exception:
-        pass
+    except Exception as e:  # noqa: BLE001 — AP-8.3: 확인하지 못한 것을 통과로 보지 않는다
+        LOG.error("승격 전 content gate 확인 실패(%s): %s", slug, e)
+        return False, f"🔒 HOLD 유지 — content gate 결과를 확인하지 못했습니다 ({type(e).__name__})."
 
     # AP-2.5·AP-8.8: 정답 비교가 일치(MATCH)한 계산기만 승격한다.
     answer_problem = _answer_check_problem(slug)
     if answer_problem:
         return False, answer_problem
+
+    # AP-8.3: 새 계산기는 새 페이지 구조로만 공개한다. 그 페이지의 품질 항목은 Build에서 이미 막는다.
+    from .page_quality import publish_problem
+    page_problem = publish_problem(slug)
+    if page_problem:
+        return False, f"🔒 HOLD 유지 — {page_problem}"
 
     # 법률 분류가 명시된 엔트리만 검사(필드가 없는 기존 엔트리는 기존 동작 그대로).
     # 체크리스트(기술 QA) 통과 후: REVIEW·REQUIRED+유효 legal_refs 없음 → 승격 차단.
