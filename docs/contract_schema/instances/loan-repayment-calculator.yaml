@@ -1,56 +1,415 @@
 slug: loan-repayment-calculator
-provenance: >
-  Python recomputation (원리금균등: M = P*r*(1+r)^n / ((1+r)^n - 1)). Verified against official rules.
-  Result: identical to prior JS-derived values. 0 mismatch.
+provenance: 'AP-9.1: 회차마다 남은 원금을 직접 줄여 가며 구한 값(반올림하지 않음). 원 단위로 반올림한 값은 별도 에이전트가 계산기를 보지 않고 법령과 규칙만으로 계산한 답과 모두 같다(2027-01-02).'
 source_urls: docs/engine_parity_sources.md
 output_fields:
-  - monthly_payment
-  - total_payment
-  - total_interest
-test_cases:
-  - input:
-      principal: 100000000
-      annual_rate: 5.0
-      term_years: 30
-    expected:
-      monthly_payment: 536821.6230121398
-      total_payment: 193255784.28437033
-      total_interest: 93255784.28437033
-  - input:
-      principal: 12000000
-      annual_rate: 0.0
-      term_years: 1
-    expected:
-      monthly_payment: 1000000
-      total_payment: 12000000
-      total_interest: 0
-  - input:
-      principal: 10000000
-      annual_rate: 6.0
-      term_years: 1
-    expected:
-      monthly_payment: 860664.2970708235
-      total_payment: 10327971.564849881
-      total_interest: 327971.56484988146
-  - input:
-      principal: 50000000
-      annual_rate: 15.0
-      term_years: 5
-    expected:
-      monthly_payment: 1189496.5043179393
-      total_payment: 71369790.25907636
-      total_interest: 21369790.259076357
-  - input:
-      principal: 300000000
-      annual_rate: 4.5
-      term_years: 40
-    expected:
-      monthly_payment: 1348688.5120346772
-      total_payment: 647370485.7766451
-      total_interest: 347370485.77664506
-
-tolerance: 0.0
-tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
+- monthly_payment
+- last_payment
+- total_interest
+- total_payment
+tolerance: 0.01
+tolerance_source: 'AP-9.1: 결과가 반올림 전 소수라 계산 순서에 따라 아주 작은 차이가 난다. 0.01원까지만 허용한다. 이전 사례 5건은 tests/test_ap91_batch5.py가 차이 0으로
+  따로 확인한다'
 gt_independence: VERIFIED
-expected_case_count: 5
-gt_source: "docs/contract_schema/instances/loan-repayment-calculator.yaml test_cases 5건 — 재산출(Python, 원리금균등 공식)"
+expected_case_count: 35
+gt_source: 35건 — 이전 사례 5건(기대값 그대로) + 독립 계산 30건(2027-01-02)
+test_cases:
+- input:
+    principal: 100000000
+    annual_rate: 5.0
+    term_years: 30
+  expected:
+    monthly_payment: 536821.6230121398
+    total_payment: 193255784.28437033
+    total_interest: 93255784.28437033
+- input:
+    principal: 12000000
+    annual_rate: 0.0
+    term_years: 1
+  expected:
+    monthly_payment: 1000000
+    total_payment: 12000000
+    total_interest: 0
+- input:
+    principal: 10000000
+    annual_rate: 6.0
+    term_years: 1
+  expected:
+    monthly_payment: 860664.2970708235
+    total_payment: 10327971.564849881
+    total_interest: 327971.56484988146
+- input:
+    principal: 50000000
+    annual_rate: 15.0
+    term_years: 5
+  expected:
+    monthly_payment: 1189496.5043179393
+    total_payment: 71369790.25907636
+    total_interest: 21369790.259076357
+- input:
+    principal: 300000000
+    annual_rate: 4.5
+    term_years: 40
+  expected:
+    monthly_payment: 1348688.5120346772
+    total_payment: 647370485.7766451
+    total_interest: 347370485.77664506
+- input:
+    principal: 300000000
+    annual_rate: 4
+    term_years: 30
+    term_months: 0
+    repay_type: 1
+    grace_months: 0
+  expected:
+    monthly_payment: 1432245.886396
+    last_payment: 1432245.886396
+    total_interest: 215608519.102696
+    total_payment: 515608519.102696
+- input:
+    principal: 10000000
+    annual_rate: 5
+    term_years: 3
+    term_months: 0
+    repay_type: 1
+    grace_months: 0
+  expected:
+    monthly_payment: 299708.971047
+    last_payment: 299708.971047
+    total_interest: 789522.95768
+    total_payment: 10789522.95768
+- input:
+    principal: 20000000
+    annual_rate: 6.5
+    term_years: 3
+    term_months: 4
+    repay_type: 1
+    grace_months: 0
+  expected:
+    monthly_payment: 557468.837781
+    last_payment: 557468.837781
+    total_interest: 2298753.511244
+    total_payment: 22298753.511244
+- input:
+    principal: 10000000
+    annual_rate: 0
+    term_years: 3
+    term_months: 0
+    repay_type: 1
+    grace_months: 0
+  expected:
+    monthly_payment: 277777.777778
+    last_payment: 277777.777778
+    total_interest: 0.0
+    total_payment: 10000000.0
+- input:
+    principal: 1000000
+    annual_rate: 6
+    term_years: 0
+    term_months: 1
+    repay_type: 1
+    grace_months: 0
+  expected:
+    monthly_payment: 1005000.0
+    last_payment: 1005000.0
+    total_interest: 5000.0
+    total_payment: 1005000.0
+- input:
+    principal: 123450000
+    annual_rate: 3.875
+    term_years: 15
+    term_months: 0
+    repay_type: 1
+    grace_months: 0
+  expected:
+    monthly_payment: 905431.089765
+    last_payment: 905431.089765
+    total_interest: 39527596.157635
+    total_payment: 162977596.157635
+- input:
+    principal: 500000000
+    annual_rate: 4.25
+    term_years: 50
+    term_months: 0
+    repay_type: 1
+    grace_months: 0
+  expected:
+    monthly_payment: 2012041.224276
+    last_payment: 2012041.224276
+    total_interest: 707224734.565682
+    total_payment: 1207224734.565682
+- input:
+    principal: 300000000
+    annual_rate: 4
+    term_years: 30
+    term_months: 0
+    repay_type: 2
+    grace_months: 0
+  expected:
+    monthly_payment: 1833333.333333
+    last_payment: 836111.111111
+    total_interest: 180500000.0
+    total_payment: 480500000.0
+- input:
+    principal: 10000000
+    annual_rate: 5
+    term_years: 3
+    term_months: 0
+    repay_type: 2
+    grace_months: 0
+  expected:
+    monthly_payment: 319444.444444
+    last_payment: 278935.185185
+    total_interest: 770833.333333
+    total_payment: 10770833.333333
+- input:
+    principal: 20000000
+    annual_rate: 6.5
+    term_years: 3
+    term_months: 4
+    repay_type: 2
+    grace_months: 0
+  expected:
+    monthly_payment: 608333.333333
+    last_payment: 502708.333333
+    total_interest: 2220833.333333
+    total_payment: 22220833.333333
+- input:
+    principal: 10000000
+    annual_rate: 0
+    term_years: 3
+    term_months: 0
+    repay_type: 2
+    grace_months: 0
+  expected:
+    monthly_payment: 277777.777778
+    last_payment: 277777.777778
+    total_interest: 0.0
+    total_payment: 10000000.0
+- input:
+    principal: 1000000
+    annual_rate: 6
+    term_years: 0
+    term_months: 1
+    repay_type: 2
+    grace_months: 0
+  expected:
+    monthly_payment: 1005000.0
+    last_payment: 1005000.0
+    total_interest: 5000.0
+    total_payment: 1005000.0
+- input:
+    principal: 123450000
+    annual_rate: 3.875
+    term_years: 15
+    term_months: 0
+    repay_type: 2
+    grace_months: 0
+  expected:
+    monthly_payment: 1084473.958333
+    last_payment: 688048.003472
+    total_interest: 36076976.5625
+    total_payment: 159526976.5625
+- input:
+    principal: 500000000
+    annual_rate: 4.25
+    term_years: 50
+    term_months: 0
+    repay_type: 2
+    grace_months: 0
+  expected:
+    monthly_payment: 2604166.666667
+    last_payment: 836284.722222
+    total_interest: 532135416.666667
+    total_payment: 1032135416.666667
+- input:
+    principal: 300000000
+    annual_rate: 4
+    term_years: 30
+    term_months: 0
+    repay_type: 3
+    grace_months: 0
+  expected:
+    monthly_payment: 1000000.0
+    last_payment: 301000000.0
+    total_interest: 360000000.0
+    total_payment: 660000000.0
+- input:
+    principal: 10000000
+    annual_rate: 5
+    term_years: 3
+    term_months: 0
+    repay_type: 3
+    grace_months: 0
+  expected:
+    monthly_payment: 41666.666667
+    last_payment: 10041666.666667
+    total_interest: 1500000.0
+    total_payment: 11500000.0
+- input:
+    principal: 20000000
+    annual_rate: 6.5
+    term_years: 3
+    term_months: 4
+    repay_type: 3
+    grace_months: 0
+  expected:
+    monthly_payment: 108333.333333
+    last_payment: 20108333.333333
+    total_interest: 4333333.333333
+    total_payment: 24333333.333333
+- input:
+    principal: 10000000
+    annual_rate: 0
+    term_years: 3
+    term_months: 0
+    repay_type: 3
+    grace_months: 0
+  expected:
+    monthly_payment: 0.0
+    last_payment: 10000000.0
+    total_interest: 0.0
+    total_payment: 10000000.0
+- input:
+    principal: 1000000
+    annual_rate: 6
+    term_years: 0
+    term_months: 1
+    repay_type: 3
+    grace_months: 0
+  expected:
+    monthly_payment: 5000.0
+    last_payment: 1005000.0
+    total_interest: 5000.0
+    total_payment: 1005000.0
+- input:
+    principal: 123450000
+    annual_rate: 3.875
+    term_years: 15
+    term_months: 0
+    repay_type: 3
+    grace_months: 0
+  expected:
+    monthly_payment: 398640.625
+    last_payment: 123848640.625
+    total_interest: 71755312.5
+    total_payment: 195205312.5
+- input:
+    principal: 500000000
+    annual_rate: 4.25
+    term_years: 50
+    term_months: 0
+    repay_type: 3
+    grace_months: 0
+  expected:
+    monthly_payment: 1770833.333333
+    last_payment: 501770833.333333
+    total_interest: 1062500000.0
+    total_payment: 1562500000.0
+- input:
+    principal: 300000000
+    annual_rate: 4
+    term_years: 30
+    term_months: 0
+    repay_type: 1
+    grace_months: 12
+  expected:
+    monthly_payment: 1457920.395733
+    last_payment: 1457920.395733
+    total_interest: 219356297.715101
+    total_payment: 519356297.715101
+- input:
+    principal: 10000000
+    annual_rate: 5
+    term_years: 1
+    term_months: 0
+    repay_type: 1
+    grace_months: 11
+  expected:
+    monthly_payment: 10041666.666667
+    last_payment: 10041666.666667
+    total_interest: 500000.0
+    total_payment: 10500000.0
+- input:
+    principal: 12000000
+    annual_rate: 0
+    term_years: 2
+    term_months: 0
+    repay_type: 1
+    grace_months: 12
+  expected:
+    monthly_payment: 1000000.0
+    last_payment: 1000000.0
+    total_interest: 0.0
+    total_payment: 12000000.0
+- input:
+    principal: 300000000
+    annual_rate: 4
+    term_years: 30
+    term_months: 0
+    repay_type: 2
+    grace_months: 12
+  expected:
+    monthly_payment: 1862068.965517
+    last_payment: 864942.528736
+    total_interest: 186500000.0
+    total_payment: 486500000.0
+- input:
+    principal: 10000000
+    annual_rate: 5
+    term_years: 1
+    term_months: 0
+    repay_type: 2
+    grace_months: 11
+  expected:
+    monthly_payment: 10041666.666667
+    last_payment: 10041666.666667
+    total_interest: 500000.0
+    total_payment: 10500000.0
+- input:
+    principal: 12000000
+    annual_rate: 0
+    term_years: 2
+    term_months: 0
+    repay_type: 2
+    grace_months: 12
+  expected:
+    monthly_payment: 1000000.0
+    last_payment: 1000000.0
+    total_interest: 0.0
+    total_payment: 12000000.0
+- input:
+    principal: 10000000
+    annual_rate: 5
+    term_years: 2
+    term_months: 0
+    repay_type: 3
+    grace_months: 6
+  expected:
+    monthly_payment: 41666.666667
+    last_payment: 10041666.666667
+    total_interest: 1000000.0
+    total_payment: 11000000.0
+- input:
+    principal: 10000000
+    annual_rate: 24
+    term_years: 2
+    term_months: 0
+    repay_type: 1
+    grace_months: 0
+  expected:
+    monthly_payment: 528710.972532
+    last_payment: 528710.972532
+    total_interest: 2689063.34078
+    total_payment: 12689063.34078
+- input:
+    principal: 33333333
+    annual_rate: 4.7
+    term_years: 7
+    term_months: 7
+    repay_type: 1
+    grace_months: 0
+  expected:
+    monthly_payment: 436156.980536
+    last_payment: 436156.980536
+    total_interest: 6356952.228752
+    total_payment: 39690285.228752

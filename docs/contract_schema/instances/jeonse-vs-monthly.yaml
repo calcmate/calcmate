@@ -1,136 +1,302 @@
 slug: jeonse-vs-monthly
-name: 전세 vs 월세 비교 계산기
-category: 부동산
-tier: Tier2-A
-input_fields:
-- jeonse_deposit
-- wolse_deposit
-- wolse_amount
-- rate
+provenance: 'AP-9.1: 비교 방법은 계산기가 정한 규칙, 전환율 상한은 주택임대차보호법 제7조의2와 시행령 제9조. 별도 에이전트가 계산기를 보지 않고 법령과 규칙만으로 계산한 답과 모두 같다(2027-01-02).'
+source_urls: docs/engine_parity_sources.md
 output_fields:
-- jeonse_opp_cost
-- wolse_to_jeonse_equiv
-- monthly_savings
-formula_status: operator_confirmed
+- monthly_gap
+- jeonse_monthly
+- wolse_monthly
+- two_year_gap
+tolerance: 0.0
+tolerance_source: Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)
+gt_independence: VERIFIED
+expected_case_count: 24
+gt_source: 24건 독립 계산(2027-01-02). 이전 사례 39건은 tests/fixtures/ap91_batch5_previous_answers.json으로 옮겨 회귀 시험에 쓴다
 test_cases:
 - input:
-    jeonse_deposit: 30000
-    wolse_deposit: 10000
-    wolse_amount: 100
-    rate: 5.25
+    jeonse_deposit: 300000000
+    wolse_deposit: 50000000
+    wolse_amount: 900000
+    own_money: null
+    loan_rate: null
+    savings_rate: 3
   expected:
-    jeonse_opp_cost: 87.5
-    wolse_to_jeonse_equiv: 32857.142857142855
-    monthly_savings: 12.5
+    monthly_gap: 275000
+    jeonse_monthly: 750000
+    wolse_monthly: 1025000
+    two_year_gap: 6600000
 - input:
-    jeonse_deposit: 50000
-    wolse_deposit: 20000
-    wolse_amount: 150
-    rate: 4.5
+    jeonse_deposit: 300000000
+    wolse_deposit: 50000000
+    wolse_amount: 900000
+    own_money: null
+    loan_rate: null
+    savings_rate: 2.5
   expected:
-    jeonse_opp_cost: 112.5
-    wolse_to_jeonse_equiv: 60000.0
-    monthly_savings: 37.5
+    monthly_gap: 379167
+    jeonse_monthly: 625000
+    wolse_monthly: 1004167
+    two_year_gap: 9100008
 - input:
-    jeonse_deposit: 10000
+    jeonse_deposit: 300000000
+    wolse_deposit: 50000000
+    wolse_amount: 900000
+    own_money: 100000000
+    loan_rate: 4
+    savings_rate: 2.5
+  expected:
+    monthly_gap: 129167
+    jeonse_monthly: 875000
+    wolse_monthly: 1004167
+    two_year_gap: 3100008
+- input:
+    jeonse_deposit: 300000000
+    wolse_deposit: 50000000
+    wolse_amount: 900000
+    own_money: 100000000
+    loan_rate: 5.5
+    savings_rate: 2.5
+  expected:
+    monthly_gap: -120833
+    jeonse_monthly: 1125000
+    wolse_monthly: 1004167
+    two_year_gap: -2899992
+- input:
+    jeonse_deposit: 200000000
+    wolse_deposit: 10000000
+    wolse_amount: 700000
+    own_money: 0
+    loan_rate: 4
+    savings_rate: 2.5
+  expected:
+    monthly_gap: 66666
+    jeonse_monthly: 666667
+    wolse_monthly: 733333
+    two_year_gap: 1599984
+- input:
+    jeonse_deposit: 200000000
+    wolse_deposit: 50000000
+    wolse_amount: 500000
+    own_money: 30000000
+    loan_rate: 4.2
+    savings_rate: 2.5
+  expected:
+    monthly_gap: -25000
+    jeonse_monthly: 657500
+    wolse_monthly: 632500
+    two_year_gap: -600000
+- input:
+    jeonse_deposit: 200000000
+    wolse_deposit: 20000000
+    wolse_amount: 600000
+    own_money: 200000000
+    loan_rate: 4
+    savings_rate: 3
+  expected:
+    monthly_gap: 150000
+    jeonse_monthly: 500000
+    wolse_monthly: 650000
+    two_year_gap: 3600000
+- input:
+    jeonse_deposit: 200000000
+    wolse_deposit: 20000000
+    wolse_amount: 600000
+    own_money: 500000000
+    loan_rate: 4
+    savings_rate: 3
+  expected:
+    monthly_gap: 150000
+    jeonse_monthly: 500000
+    wolse_monthly: 650000
+    two_year_gap: 3600000
+- input:
+    jeonse_deposit: 200000000
+    wolse_deposit: 20000000
+    wolse_amount: 600000
+    own_money: 20000000
+    loan_rate: 4
+    savings_rate: 3
+  expected:
+    monthly_gap: 0
+    jeonse_monthly: 650000
+    wolse_monthly: 650000
+    two_year_gap: 0
+- input:
+    jeonse_deposit: 240000000
     wolse_deposit: 0
-    wolse_amount: 50
-    rate: 10.0
+    wolse_amount: 800000
+    own_money: 0
+    loan_rate: 4
+    savings_rate: 0
   expected:
-    jeonse_opp_cost: 83.33333333333333
-    wolse_to_jeonse_equiv: 6000.0
-    monthly_savings: -33.33333333333333
+    monthly_gap: 0
+    jeonse_monthly: 800000
+    wolse_monthly: 800000
+    two_year_gap: 0
 - input:
-    jeonse_deposit: 20000
-    wolse_deposit: 20000
-    wolse_amount: 80
-    rate: 3.0
+    jeonse_deposit: 500000000
+    wolse_deposit: 100000000
+    wolse_amount: 1000000
+    own_money: 100000000
+    loan_rate: 4.5
+    savings_rate: 2
   expected:
-    jeonse_opp_cost: 0.0
-    wolse_to_jeonse_equiv: 52000.0
-    monthly_savings: 80.0
+    monthly_gap: -500000
+    jeonse_monthly: 1666667
+    wolse_monthly: 1166667
+    two_year_gap: -12000000
 - input:
-    jeonse_deposit: 100000
-    wolse_deposit: 50000
-    wolse_amount: 200
-    rate: 6.0
+    jeonse_deposit: 200000000
+    wolse_deposit: 10000000
+    wolse_amount: 700000
+    own_money: null
+    loan_rate: null
+    savings_rate: 0
   expected:
-    jeonse_opp_cost: 250.0
-    wolse_to_jeonse_equiv: 90000.0
-    monthly_savings: -50.0
-# CQ-19 (2026-12-23): 계산기 코드를 보지 않은 별도 에이전트가 공식 자료만 보고 계산한 34건. 소수 계산 꼬리만 다른 6건은 넣지 않았다(CQ-19 문서의 기록 참고)
-- input: { jeonse_deposit: 30000, wolse_deposit: 10000, wolse_amount: 80, rate: 4.5 }
-  expected: { jeonse_opp_cost: 75, wolse_to_jeonse_equiv: 31333.333333333332, monthly_savings: 5 }
-- input: { jeonse_deposit: 30000, wolse_deposit: 10000, wolse_amount: 75, rate: 4.5 }
-  expected: { jeonse_opp_cost: 75, wolse_to_jeonse_equiv: 30000, monthly_savings: 0 }
-- input: { jeonse_deposit: 30000, wolse_deposit: 10000, wolse_amount: 70, rate: 4.5 }
-  expected: { jeonse_opp_cost: 75, wolse_to_jeonse_equiv: 28666.666666666668, monthly_savings: -5 }
-- input: { jeonse_deposit: 30000, wolse_deposit: 30000, wolse_amount: 0, rate: 5 }
-  expected: { jeonse_opp_cost: 0, wolse_to_jeonse_equiv: 30000, monthly_savings: 0 }
-- input: { jeonse_deposit: 20000, wolse_deposit: 20000, wolse_amount: 50, rate: 6 }
-  expected: { jeonse_opp_cost: 0, wolse_to_jeonse_equiv: 30000, monthly_savings: 50 }
-- input: { jeonse_deposit: 10000, wolse_deposit: 20000, wolse_amount: 30, rate: 6 }
-  expected: { jeonse_opp_cost: -50, wolse_to_jeonse_equiv: 26000, monthly_savings: 80 }
-- input: { jeonse_deposit: 50000, wolse_deposit: 0, wolse_amount: 200, rate: 4.8 }
-  expected: { jeonse_opp_cost: 200, wolse_to_jeonse_equiv: 50000, monthly_savings: 0 }
-- input: { jeonse_deposit: 50000, wolse_deposit: 5000, wolse_amount: 180, rate: 4.8 }
-  expected: { jeonse_opp_cost: 180, wolse_to_jeonse_equiv: 50000, monthly_savings: 0 }
-- input: { jeonse_deposit: 24000, wolse_deposit: 0, wolse_amount: 100, rate: 5 }
-  expected: { jeonse_opp_cost: 100, wolse_to_jeonse_equiv: 24000, monthly_savings: 0 }
-- input: { jeonse_deposit: 36000, wolse_deposit: 12000, wolse_amount: 90, rate: 4.5 }
-  expected: { jeonse_opp_cost: 90, wolse_to_jeonse_equiv: 36000, monthly_savings: 0 }
-- input: { jeonse_deposit: 100000, wolse_deposit: 40000, wolse_amount: 250, rate: 5 }
-  expected: { jeonse_opp_cost: 250, wolse_to_jeonse_equiv: 100000, monthly_savings: 0 }
-- input: { jeonse_deposit: 100000, wolse_deposit: 40000, wolse_amount: 251, rate: 5 }
-  expected: { jeonse_opp_cost: 250, wolse_to_jeonse_equiv: 100240, monthly_savings: 1 }
-- input: { jeonse_deposit: 15000, wolse_deposit: 1000, wolse_amount: 55, rate: 6 }
-  expected: { jeonse_opp_cost: 70, wolse_to_jeonse_equiv: 12000, monthly_savings: -15 }
-- input: { jeonse_deposit: 15000, wolse_deposit: 1000, wolse_amount: 70, rate: 6 }
-  expected: { jeonse_opp_cost: 70, wolse_to_jeonse_equiv: 15000, monthly_savings: 0 }
-- input: { jeonse_deposit: 15000, wolse_deposit: 1000, wolse_amount: 71, rate: 6 }
-  expected: { jeonse_opp_cost: 70, wolse_to_jeonse_equiv: 15200, monthly_savings: 1 }
-- input: { jeonse_deposit: 12000, wolse_deposit: 500, wolse_amount: 45, rate: 7.5 }
-  expected: { jeonse_opp_cost: 71.875, wolse_to_jeonse_equiv: 7700, monthly_savings: -26.875 }
-- input: { jeonse_deposit: 40000, wolse_deposit: 10000, wolse_amount: 120, rate: 3 }
-  expected: { jeonse_opp_cost: 75, wolse_to_jeonse_equiv: 58000, monthly_savings: 45 }
-- input: { jeonse_deposit: 40000, wolse_deposit: 10000, wolse_amount: 75, rate: 3 }
-  expected: { jeonse_opp_cost: 75, wolse_to_jeonse_equiv: 40000, monthly_savings: 0 }
-- input: { jeonse_deposit: 40000, wolse_deposit: 10000, wolse_amount: 74, rate: 3 }
-  expected: { jeonse_opp_cost: 75, wolse_to_jeonse_equiv: 39600, monthly_savings: -1 }
-- input: { jeonse_deposit: 60000, wolse_deposit: 30000, wolse_amount: 100, rate: 4 }
-  expected: { jeonse_opp_cost: 100, wolse_to_jeonse_equiv: 60000, monthly_savings: 0 }
-- input: { jeonse_deposit: 60000, wolse_deposit: 30000, wolse_amount: 101, rate: 4 }
-  expected: { jeonse_opp_cost: 100, wolse_to_jeonse_equiv: 60300, monthly_savings: 1 }
-- input: { jeonse_deposit: 80000, wolse_deposit: 20000, wolse_amount: 225, rate: 4.5 }
-  expected: { jeonse_opp_cost: 225, wolse_to_jeonse_equiv: 80000, monthly_savings: 0 }
-- input: { jeonse_deposit: 0, wolse_deposit: 1000, wolse_amount: 50, rate: 5 }
-  expected: { jeonse_opp_cost: -4.166666666666667, wolse_to_jeonse_equiv: 13000, monthly_savings: 54.166666666666664 }
-- input: { jeonse_deposit: 25000, wolse_deposit: 5000, wolse_amount: 0, rate: 6 }
-  expected: { jeonse_opp_cost: 100, wolse_to_jeonse_equiv: 5000, monthly_savings: -100 }
-- input: { jeonse_deposit: 30000, wolse_deposit: 10000, wolse_amount: 200, rate: 12 }
-  expected: { jeonse_opp_cost: 200, wolse_to_jeonse_equiv: 30000, monthly_savings: 0 }
-- input: { jeonse_deposit: 48000, wolse_deposit: 0, wolse_amount: 160, rate: 4 }
-  expected: { jeonse_opp_cost: 160, wolse_to_jeonse_equiv: 48000, monthly_savings: 0 }
-- input: { jeonse_deposit: 18000, wolse_deposit: 3000, wolse_amount: 62.5, rate: 5 }
-  expected: { jeonse_opp_cost: 62.5, wolse_to_jeonse_equiv: 18000, monthly_savings: 0 }
-- input: { jeonse_deposit: 18000, wolse_deposit: 3000, wolse_amount: 65.5, rate: 5 }
-  expected: { jeonse_opp_cost: 62.5, wolse_to_jeonse_equiv: 18720, monthly_savings: 3 }
-- input: { jeonse_deposit: 27500, wolse_deposit: 2500, wolse_amount: 100, rate: 4.8 }
-  expected: { jeonse_opp_cost: 100, wolse_to_jeonse_equiv: 27500, monthly_savings: 0 }
-- input: { jeonse_deposit: 33000, wolse_deposit: 1500, wolse_amount: 118.125, rate: 4.5 }
-  expected: { jeonse_opp_cost: 118.125, wolse_to_jeonse_equiv: 33000, monthly_savings: 0 }
-- input: { jeonse_deposit: 200000, wolse_deposit: 50000, wolse_amount: 500, rate: 4 }
-  expected: { jeonse_opp_cost: 500, wolse_to_jeonse_equiv: 200000, monthly_savings: 0 }
-- input: { jeonse_deposit: 5000, wolse_deposit: 500, wolse_amount: 30, rate: 8 }
-  expected: { jeonse_opp_cost: 30, wolse_to_jeonse_equiv: 5000, monthly_savings: 0 }
-- input: { jeonse_deposit: 30000, wolse_deposit: 10000, wolse_amount: 80, rate: 5.25 }
-  expected: { jeonse_opp_cost: 87.5, wolse_to_jeonse_equiv: 28285.714285714286, monthly_savings: -7.5 }
-- input: { jeonse_deposit: 22000, wolse_deposit: 2000, wolse_amount: 65, rate: 0.5 }
-  expected: { jeonse_opp_cost: 8.333333333333334, wolse_to_jeonse_equiv: 158000, monthly_savings: 56.666666666666664 }
-test_cases_status: generated
-
-tolerance: 0.0
-tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
-gt_independence: VERIFIED
-expected_case_count: 39
-gt_source: "docs/contract_schema/instances/jeonse-vs-monthly.yaml test_cases 39건 — 34건 독립 계산(전환율 정의(한국부동산원), 주택임대차보호법 제7조의2·시행령 제9조, 2026-12-23 조회) + 5건 재산출(Python; 주택임대차보호법 제7조의2·시행령 제9조)"
+    monthly_gap: 700000
+    jeonse_monthly: 0
+    wolse_monthly: 700000
+    two_year_gap: 16800000
+- input:
+    jeonse_deposit: 200000000
+    wolse_deposit: 10000000
+    wolse_amount: 700000
+    own_money: 100000000
+    loan_rate: 4
+    savings_rate: 0
+  expected:
+    monthly_gap: 366667
+    jeonse_monthly: 333333
+    wolse_monthly: 700000
+    two_year_gap: 8800008
+- input:
+    jeonse_deposit: 200000000
+    wolse_deposit: 10000000
+    wolse_amount: 700000
+    own_money: 100000000
+    loan_rate: 0
+    savings_rate: 2
+  expected:
+    monthly_gap: 550000
+    jeonse_monthly: 166667
+    wolse_monthly: 716667
+    two_year_gap: 13200000
+- input:
+    jeonse_deposit: 150000000
+    wolse_deposit: 0
+    wolse_amount: 650000
+    own_money: 50000000
+    loan_rate: 4
+    savings_rate: 2.5
+  expected:
+    monthly_gap: 212500
+    jeonse_monthly: 437500
+    wolse_monthly: 650000
+    two_year_gap: 5100000
+- input:
+    jeonse_deposit: 50000000
+    wolse_deposit: 50000000
+    wolse_amount: 100000
+    own_money: null
+    loan_rate: null
+    savings_rate: 3
+  expected:
+    monthly_gap: 100000
+    jeonse_monthly: 125000
+    wolse_monthly: 225000
+    two_year_gap: 2400000
+- input:
+    jeonse_deposit: 30000000
+    wolse_deposit: 50000000
+    wolse_amount: 300000
+    own_money: null
+    loan_rate: null
+    savings_rate: 3
+  expected:
+    monthly_gap: 350000
+    jeonse_monthly: 75000
+    wolse_monthly: 425000
+    two_year_gap: 8400000
+- input:
+    jeonse_deposit: 200000000
+    wolse_deposit: 50000000
+    wolse_amount: 800000
+    own_money: null
+    loan_rate: null
+    savings_rate: 3
+  expected:
+    monthly_gap: 425000
+    jeonse_monthly: 500000
+    wolse_monthly: 925000
+    two_year_gap: 10200000
+- input:
+    jeonse_deposit: 250000000
+    wolse_deposit: 10000000
+    wolse_amount: 1050000
+    own_money: null
+    loan_rate: null
+    savings_rate: 3
+  expected:
+    monthly_gap: 450000
+    jeonse_monthly: 625000
+    wolse_monthly: 1075000
+    two_year_gap: 10800000
+- input:
+    jeonse_deposit: 200000001
+    wolse_deposit: 0
+    wolse_amount: 800000
+    own_money: null
+    loan_rate: null
+    savings_rate: 3
+  expected:
+    monthly_gap: 300000
+    jeonse_monthly: 500000
+    wolse_monthly: 800000
+    two_year_gap: 7200000
+- input:
+    jeonse_deposit: 123456789
+    wolse_deposit: 10000000
+    wolse_amount: 543210
+    own_money: 60000000
+    loan_rate: 4.35
+    savings_rate: 2.85
+  expected:
+    monthly_gap: 194429
+    jeonse_monthly: 372531
+    wolse_monthly: 566960
+    two_year_gap: 4666296
+- input:
+    jeonse_deposit: 1500000000
+    wolse_deposit: 300000000
+    wolse_amount: 4000000
+    own_money: 700000000
+    loan_rate: 3.9
+    savings_rate: 2.7
+  expected:
+    monthly_gap: 500000
+    jeonse_monthly: 4175000
+    wolse_monthly: 4675000
+    two_year_gap: 12000000
+- input:
+    jeonse_deposit: 100000000
+    wolse_deposit: 10000000
+    wolse_amount: 500000
+    own_money: 0
+    loan_rate: 20
+    savings_rate: 3
+  expected:
+    monthly_gap: -1000000
+    jeonse_monthly: 1666667
+    wolse_monthly: 666667
+    two_year_gap: -24000000
+- input:
+    jeonse_deposit: 300000000
+    wolse_deposit: 10000000
+    wolse_amount: 200000
+    own_money: 200000000
+    loan_rate: 4
+    savings_rate: 3
+  expected:
+    monthly_gap: -608333
+    jeonse_monthly: 833333
+    wolse_monthly: 225000
+    two_year_gap: -14599992

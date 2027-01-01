@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TIMEOUT_SEC = 300
 # 계산식이 운영 DB에만 있어 저장소의 코드로는 만들 수 없는 계산기. 공개 페이지로 판정한다.
-DB_FORMULA = frozenset({"jeonse-vs-monthly", "military-discharge-date"})
+DB_FORMULA = frozenset({"military-discharge-date"})
 
 NOTE = "통과는 등록된 정답과 맞다는 뜻입니다. 새 조문을 반영했는지는 직접 확인하세요."
 

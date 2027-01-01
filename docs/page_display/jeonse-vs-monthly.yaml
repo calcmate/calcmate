@@ -1,0 +1,70 @@
+# 전세 vs 월세 비교 계산기 표시 정의 (AP-9.1). 쓰는 법은 README.md 참고
+version: 3
+intro: 보증금에 들어가는 내 돈과 대출을 나누어, 전세와 월세 가운데 한 달 비용이 적은 쪽을 찾습니다.
+basis: {from: 2026-11-26, text: 한국은행 기준금리}
+inputs:
+  jeonse_deposit: {help: 전세로 계약할 때 맡기는 돈 전부입니다., example: 300000000}
+  wolse_deposit: {help: "월세로 계약할 때 맡기는 돈입니다. 없으면 0을 넣으세요.", example: 50000000, default: 0}
+  wolse_amount: {help: 매달 내는 월세입니다. 두 집의 관리비가 다르면 월세 쪽이 더 내는 만큼 더하세요., example: 900000}
+  own_money: {help: "대출받지 않고 마련할 수 있는 돈입니다. 비우면 보증금을 모두 내 돈으로 냅니다. 모두 대출이면 0을 넣으세요.", example: 100000000, empty_text: 보증금 전부}
+  loan_rate: {help: "전세대출의 연 금리입니다. 보증금이 내 돈보다 클 때만 필요합니다.", example: 4, empty_text: 입력 안 함, decimal: true}
+  savings_rate: {help: "보증금으로 쓰지 않고 은행에 맡겼다면 받을 연 금리입니다.", example: 2.5, decimal: true}
+result:
+  headline:
+    value: monthly_gap
+    kind: compare
+    label: 한 달 비용이 적은 쪽
+    positive: "전세가 한 달에 {monthly_gap|abs} 적게 듭니다"
+    negative: "월세가 한 달에 {monthly_gap|abs} 적게 듭니다"
+    zero: 전세와 월세의 한 달 비용이 같습니다
+    note: "대출 원금을 갚는 돈, 세금 공제, 보증보험료, 이사 비용은 들어 있지 않습니다"
+  status:
+    - {when: {field: _jeonse_loan, gt: 0}, text: "전세보증금 가운데 {_jeonse_loan|won}은 대출받는 것으로 계산했습니다."}
+    - {when: {field: _wolse_loan, gt: 0}, text: "월세보증금도 {_wolse_loan|won}을 대출받는 것으로 계산했습니다."}
+    - {when: {field: _loan_ignored, eq: 1}, text: "내 돈으로 보증금을 모두 낼 수 있어 대출금리는 한 달 비용에 쓰지 않았습니다."}
+    - {when: {field: _even_case, eq: 1}, text: "전세보증금이 {_break_even|won}이면 전세와 월세의 비용이 같아집니다."}
+    - {when: [{field: _has_gap, eq: 1}, {field: _over_case, eq: 0}], text: "살던 집의 보증금 {_deposit_gap|won}을 월세로 바꿀 때 집주인이 받을 수 있는 월세는 {_legal_rent|won}까지입니다."}
+    - {when: {field: _over_case, eq: 1}, text: "이 월세는 살던 집의 보증금 {_deposit_gap|won}을 월세로 바꿀 때의 상한 {_legal_rent|won}보다 많습니다."}
+  breakdown:
+    sum: false
+    items:
+      - {value: jeonse_monthly, label: 전세의 한 달 비용}
+      - {value: wolse_monthly, label: 월세의 한 달 비용}
+      - {value: two_year_gap, label: 2년 동안 벌어지는 차이, format: abs}
+      - {value: _conversion_text, label: 보증금 차이를 월세로 바꾼 비율 (전환율)}
+  steps:
+    - {label: 전세의 한 달 비용, text: "내 돈 {_jeonse_own|won}의 예금 이자 {_jeonse_saving|won}, 대출 {_jeonse_loan|won}의 이자 {_jeonse_interest|won}을 더함 → {jeonse_monthly}"}
+    - {label: 월세의 한 달 비용, text: "월세 {wolse_amount}, 내 돈 {_wolse_own|won}의 예금 이자 {_wolse_saving|won}, 대출 {_wolse_loan|won}의 이자 {_wolse_interest|won}을 더함 → {wolse_monthly}"}
+    - {label: 한 달 차이, text: "월세 {wolse_monthly} − 전세 {jeonse_monthly} → {monthly_gap}"}
+    - {when: {field: _has_gap, eq: 1}, label: 전환율, text: "월세 {wolse_amount} × 12 ÷ 보증금 차이 {_deposit_gap|won} → {_conversion_text}"}
+    - {label: 2년 차이, text: "{monthly_gap} × 24 → {two_year_gap}"}
+  premises: ["전세보증금 {jeonse_deposit}, 월세보증금 {wolse_deposit}에 월세 {wolse_amount}", "내 돈 {_own_money_text}, 대출금리 연 {loan_rate}, 예금금리 연 {savings_rate}", 법으로 정한 비교 방법은 없어 이 계산기가 정한 방법으로 계산, 내 돈을 먼저 쓰고 모자란 만큼만 대출, 계약 기간 동안 금리와 월세가 그대로인 경우]
+  caution: 예상 금액입니다. 실제 대출금리와 한도는 금융회사의 심사 결과에 따라 달라집니다.
+compare:
+  title: 금리나 월세가 달라지면
+  note: 한 가지만 바꾼 결과입니다. 대출이 없으면 대출금리가 달라져도 결과가 같습니다.
+  cases:
+    - {label: 대출금리가 1%포인트 오르면, add: {loan_rate: 1}}
+    - {label: 예금금리가 1%포인트 오르면, add: {savings_rate: 1}}
+    - {label: 월세가 10만원 오르면, add: {wolse_amount: 100000}}
+    - {label: 보증금을 모두 대출받으면, set: {own_money: 0}}
+next:
+  - {text: "대출이 필요하면 계약하기 전에 은행에서 대출받을 수 있는 금액과 금리를 확인합니다. 등기사항증명서에서 집의 빚도 봅니다."}
+  - {text: "보증금이 6천만원을 넘거나 월세가 30만원을 넘으면 계약한 날부터 30일 안에 신고해야 합니다. 주민센터나 부동산거래관리시스템에서 합니다.", url: "https://rtms.molit.go.kr/", link: 부동산거래관리시스템 열기}
+  - {text: "이사한 날 전입신고를 하고 계약서에 확정일자를 받아 보증금을 지킵니다."}
+criteria:
+  items:
+    - {label: 한국은행 기준금리, registry: rent_conversion_rules.base_rate, format: percent}
+    - {label: 기준금리가 시작된 날, registry: rent_conversion_rules.base_rate_from}
+    - {label: 보증금을 월세로 바꿀 때 기준금리에 더하는 비율, registry: rent_conversion_rules.add_rate, format: percent}
+    - {label: 그 합이 넘을 수 없는 비율, registry: rent_conversion_rules.max_rate, format: percent}
+  links:
+    - {label: 주택임대차보호법, url: "https://www.law.go.kr/법령/주택임대차보호법"}
+    - {label: 주택임대차보호법 시행령, url: "https://www.law.go.kr/법령/주택임대차보호법시행령"}
+    - {label: 부동산 거래신고 등에 관한 법률, url: "https://www.law.go.kr/법령/부동산거래신고등에관한법률"}
+    - {label: 한국은행 기준금리 추이, url: "https://www.bok.or.kr/portal/singl/baseRate/list.do?dataSeCd=01&menuNo=200643"}
+  changes:
+    - "기준금리가 2026년 11월 26일부터 3.25%가 되어, 살던 집의 보증금을 월세로 바꿀 때의 상한은 연 5.25%입니다."
+related:
+  - {slug: real-estate-brokerage-fee, reason: 계약할 때 낼 중개수수료를 볼 때}
+  - {slug: loan-repayment-calculator, reason: 전세대출의 이자와 갚을 금액을 자세히 볼 때}

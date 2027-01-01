@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2563EB">
 <meta name="naver-site-verification" content="de4ad3f1575284b5a8ea58baab7bc7a77b7cf07e">
-<meta name="description" content="대출 원금, 연이율, 기간을 입력하여 월상환액과 총상환액, 총이자를 계산해보세요. 금융 계획에 도움을 드립니다.">
-<title>대출 상환 계산기 - 월별 납부액 확인</title>
+<meta name="description" content="대출금과 금리, 기간을 넣으면 매달 갚을 돈과 총이자를 계산합니다. 원리금균등, 원금균등, 만기일시를 비교하고 거치기간과 개월 단위 기간도 넣을 수 있습니다.">
+<title>대출 상환 계산기 | 원리금균등·원금균등·만기일시 월 상환액과 총이자</title>
 <link rel="canonical" href="https://calcmate.kr/loan-repayment-calculator/">
 <link rel="stylesheet" href="style.css">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-EP2Q8035VF"></script>
@@ -18,66 +18,34 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "대출 상환은 누가 하나요?",
+      "name": "미리 갚으면 수수료를 내나요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "대출금을 받은 차입자(채무자)가 약정한 이율과 기간에 따라 매월 원금과 이자를 대출 기관에 상환합니다. 이 계산기는 차입자가 매월 부담하는 상환액을 계산합니다."
+        "text": "대출 계약을 맺은 날부터 3년 안에 갚으면 중도상환수수료가 있을 수 있습니다. 3년이 지나면 다른 법령이 허용하는 경우 등을 빼고는 받을 수 없습니다(금융소비자 보호에 관한 법률 제20조제1항제4호). 계약서에서 기간과 요율을 확인하세요."
       }
     },
     {
       "@type": "Question",
-      "name": "대출 상환을 연체하면 어떻게 되나요?",
+      "name": "미리 갚으면 이자는 얼마나 줄어드나요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "약정한 상환일에 원금이나 이자를 내지 못하면 연체이자가 부과되고 신용상 불이익을 받을 수 있습니다. 대출 약관에 정한 연체이율과 기한의 이익 상실 조건을 확인하세요."
+        "text": "갚은 원금에 그 뒤로 붙을 이자가 줄어듭니다. 남은 원금과 남은 기간을 넣어 다시 계산하면 그때부터 낼 이자를 볼 수 있습니다. 줄어드는 이자와 중도상환수수료를 비교해 보세요."
       }
     },
     {
       "@type": "Question",
-      "name": "대출 상환 금액은 어떻게 계산하나요?",
+      "name": "은행이 알려 준 금액과 조금 다른 이유는 무엇인가요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "대출 상환 금액은 대출원금에 대한 이율과 대출기간을 고려하여 계산합니다. 정확한 월상환액은 대출원금 × (연이율 ÷ 1200) × (1 + 연이율 ÷ 1200)^(대출기간 × 12) ÷ [(1 + 연이율 ÷ 1200)^(대출기간 × 12) - 1] 형식으로 계산됩니다."
+        "text": "은행은 한 달을 날짜 수로 세어 이자를 매기기도 하고, 매달 원 미만을 버리거나 마지막 달에 차이를 맞추기도 합니다. 첫 달은 대출받은 날에 따라 이자가 더 적거나 많을 수 있습니다. 실제로 낼 금액은 은행의 상환표를 따릅니다."
       }
     },
     {
       "@type": "Question",
-      "name": "대출 상환에서 자주 발생하는 실수는 무엇인가요?",
+      "name": "개인에게 빌릴 때도 이 계산을 쓸 수 있나요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "가장 흔한 오해는 원금과 이자의 비율을 잘못 이해하는 것입니다. 대출 초기에는 이자가 많고 원금이 적게 상환되므로, 초기 몇 개월 동안의 지불 금액을 기준으로 큰 그림을 보지 않으면 잘못된 판단을 할 수 있습니다."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "대출 상환의 법적 근거는 무엇인가요?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "대출은 민법 제598조의 소비대차 계약에 따라 차입자가 빌린 금액을 반환할 의무가 생기며, 이자는 민법 제600조에 따라 목적물을 인도받은 때부터 계산합니다. 약정한 기한에 갚지 않으면 민법 제387조의 이행지체 책임이 생깁니다. 최고이자율은 이자제한법 제2조제1항과 대통령령 제31593호(연 20%)에서 정하며, 금융회사 대출 등에는 다른 법령이 적용될 수 있습니다."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "대출 상환 시 주의해야 할 점은 무엇인가요?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "대출 상환을 진행할 때는 매월 상환 날짜를 잊지 않고 지정된 금액을 정확히 납부하는 것이 중요합니다. 연체가 발생할 경우 높은 이자 및 추가 비용이 발생할 수 있으므로, 자동이체 설정이나 알림 기능을 사용하는 것이 좋습니다."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "대출 상환 중 추가 상환이 가능한가요?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "대출 상환 중에는 추가 상환이 가능합니다. 그러나 일부 대출 상품에서는 중도상환 수수료가 부과될 수 있으니, 사전에 대출 약관을 확인하는 것이 중요합니다."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "상환 기간을 단축할 수 있는 방법은 무엇인가요?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "대출 상환 기간을 단축하려면 월상환액을 높이거나, 추가 상환을 진행하는 것이 가능합니다. 이 경우 총 이자를 절감할 수 있으므로 계획적으로 활용할 수 있습니다."
+        "text": "쓸 수 있습니다. 다만 빌린 돈이 10만원 이상이면 이자는 연 20%를 넘을 수 없고, 넘는 부분의 약속은 무효입니다(이자제한법 제2조). 이미 낸 초과 이자는 원금을 갚은 것으로 봅니다."
       }
     }
   ]
@@ -122,7 +90,7 @@
 <body>
 <div class="sm-wrap">
 
-  <!-- ① Hero -->
+  <!-- 1 소개 -->
   <header class="sm-hero">
         <nav class="sm-hero-nav" aria-label="사이트 내비게이션">
       <a class="sm-hero-nav-link" href="https://calcmate.kr/">홈</a>
@@ -130,124 +98,150 @@
     </nav>
     <div class="sm-hero-badge">🧮 금융/대출</div>
     <h1>대출 상환 계산기</h1>
-    <p class="sm-hero-sub">대출 원금, 연이율, 기간을 입력하여 월상환액과 총상환액, 총이자를 계산해보세요. 금융 계획에 도움을 드립니다.</p>
+    <p class="sm-hero-sub">대출금과 금리, 기간을 넣으면 매달 갚을 돈과 총이자를 상환 방식별로 계산합니다.</p>
+    <p class="pg-basis">적용 기준: 2021년 7월 7일부터 · 법정 최고이자율</p>
   </header>
 
-  <!-- ② 계산 입력 -->
-  <section class="sm-card" aria-label="계산 입력">
-    <h2 class="sm-card-title">계산 입력</h2>
-    <div class="sm-field"><label class="sm-label" for="in_principal">대출 원금</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_principal" name="in_principal" placeholder="예) 200000000"><span class="sm-unit">원</span></div></div>
-<div class="sm-field"><label class="sm-label" for="in_annual_rate">연이율</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_annual_rate" name="in_annual_rate" placeholder="예) 4"><span class="sm-unit">%</span></div></div>
-<div class="sm-field"><label class="sm-label" for="in_term_years">상환 기간</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_term_years" name="in_term_years" placeholder="예) 30"><span class="sm-unit">년</span></div></div>
-    <button class="sm-btn" type="button" onclick="calculate()">대출 상환 계산하기</button>
+  <!-- 2 입력 -->
+  <section class="sm-card" id="input-card" aria-label="계산 입력">
+    <div class="pg-card-head">
+      <h2 class="sm-card-title">계산 입력</h2>
+      <button class="pg-text-btn" type="button" onclick="smLoadExample()">예시 불러오기</button>
+    </div>
+    <div class="sm-field"><label class="sm-label" for="in_principal">대출 원금</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_principal" aria-describedby="help_principal" name="in_principal" placeholder="예) 200000000"><span class="sm-unit">원</span></div><p class="pg-help" id="help_principal">빌리는 돈 전부입니다. 소수점 없이 넣습니다.</p></div>
+    <div class="sm-field"><label class="sm-label" for="in_annual_rate">연이율</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="decimal" data-comma id="in_annual_rate" aria-describedby="help_annual_rate" name="in_annual_rate" placeholder="예) 4"><span class="sm-unit">%</span></div><p class="pg-help" id="help_annual_rate">대출 계약서에 적힌 연 금리입니다. 이자가 없으면 0을 넣으세요.</p></div>
+    <div class="sm-field"><label class="sm-label" for="in_term_years">상환 기간</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_term_years" aria-describedby="help_term_years" name="in_term_years" placeholder="예) 30"><span class="sm-unit">년</span></div><p class="pg-help" id="help_term_years">처음 빌린 날부터 다 갚는 날까지의 햇수입니다. 1년이 안 되면 0을 넣으세요.</p></div>
+    <div class="sm-field"><label class="sm-label" for="in_term_months">상환 기간의 남는 개월 — 선택</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_term_months" value="0" aria-describedby="help_term_months" name="in_term_months" placeholder="예) 6"><span class="sm-unit">개월</span></div><p class="pg-help" id="help_term_months">햇수로 나누고 남는 달입니다. 40개월이면 3년 4개월이므로 4를 넣습니다.</p></div>
+    <div class="sm-field"><label class="sm-label" for="in_repay_type">상환 방식</label><div class="sm-input-wrap"><select class="sm-input" id="in_repay_type" aria-describedby="help_repay_type" name="in_repay_type"><option value="1" selected>원리금균등상환</option><option value="2">원금균등상환</option><option value="3">만기일시상환</option></select></div><p class="pg-help" id="help_repay_type">원리금균등은 매달 내는 돈이 같고, 원금균등은 매달 갚는 원금이 같습니다. 만기일시는 이자만 내다가 마지막에 원금을 갚습니다.</p></div>
+    <details class="pg-more" id="more-fields">
+      <summary>상세 조건<span class="pg-more-now" id="more-now"></span></summary>
+    <div class="sm-field"><label class="sm-label" for="in_grace_months">거치기간 — 선택</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_grace_months" value="0" aria-describedby="help_grace_months" name="in_grace_months" placeholder="예) 12"><span class="sm-unit">개월</span></div><p class="pg-help" id="help_grace_months">원금은 갚지 않고 이자만 내는 달 수입니다. 전체 기간에 들어갑니다. 만기일시에는 쓰지 않습니다.</p></div>
+    </details>
+    <button class="sm-btn" id="calc-btn" type="button" onclick="calculate()">대출 상환 계산하기</button>
+    <p class="pg-error" id="calc-error" role="alert"></p>
+    <button class="pg-text-btn pg-reset" type="button" onclick="smResetForm()">입력 초기화</button>
   </section>
 
-  <!-- ③ 결과 카드 -->
-  <div class="sm-result-card" id="result-card" role="region" aria-label="계산 결과" aria-live="polite">
-    <div class="sm-result-label">예상 월 상환액</div>
-    <div>
-      <span class="sm-result-value" id="out_monthly_payment">-</span>
-      <span class="sm-result-unit">원</span>
+  <!-- 3 결과 -->
+  <p class="pg-stale" id="result-stale" role="status" hidden>입력을 바꾸었습니다. 아래는 바꾸기 전 값으로 계산한 결과이니 다시 계산해 주세요.</p>
+  <p class="pg-sr" id="result-live" role="status"></p>
+  <section class="sm-result-card pg-result" id="result-card" aria-label="계산 결과">
+    <div id="pg-ok">
+      <p class="pg-label" id="pg-label"></p>
+      <p class="pg-main" id="pg-main" data-out="monthly_payment">-</p>
+      <p class="pg-note" id="pg-note" hidden></p>
+      <ul class="pg-status" id="pg-status" hidden></ul>
+      <dl class="pg-rows">
+        <div><dt>마지막 달에 내는 금액</dt><dd data-out="last_payment">-</dd></div>
+        <div><dt>총이자</dt><dd data-out="total_interest">-</dd></div>
+        <div><dt>총상환액 (원금 + 총이자)</dt><dd data-out="total_payment">-</dd></div>
+      </dl>
+      <details class="pg-steps" id="pg-steps" hidden>
+        <summary>이렇게 계산했습니다</summary>
+        <ol id="pg-steps-list"></ol>
+      </details>
+      <div class="pg-premises"><ul id="pg-premises-list"></ul></div>
+      <p class="pg-caution">예상 금액입니다. 은행은 날짜 수로 이자를 계산하거나 원 단위를 다르게 처리해 상환표와 조금 다를 수 있습니다.</p>
     </div>
-    <div class="sm-result-extra">
-      <div class="sm-result-extra-row"><span class="sm-result-extra-label">총 상환액</span><span><span class="sm-result-extra-value" id="out_total_payment">-</span><span class="sm-result-extra-unit">원</span></span></div>
-      <div class="sm-result-extra-row"><span class="sm-result-extra-label">총 이자</span><span><span class="sm-result-extra-value" id="out_total_interest">-</span><span class="sm-result-extra-unit">원</span></span></div>
+    <div id="pg-blocked" hidden>
+      <p class="pg-label">계산할 수 없습니다</p>
+      <p class="pg-main is-text" id="pg-blocked-text"></p>
     </div>
-    <div class="sm-result-sub" id="result-formula"></div>
-    <!-- ③-CTA: 결과 하단 CTA (정적, Phase D에서 개인화) -->
-        <div id="sm-result-cta" class="sm-result-cta">
-      <p class="sm-result-cta-text">자동차 취득세도 계산해 보기</p>
-      <div class="sm-result-cta-links"><a class="sm-result-cta-link" href="https://calcmate.kr/자동차_취등록세_계산기/">자동차 취득세도 계산해 보기</a><a class="sm-result-cta-link" href="https://calcmate.kr/">전체 계산기 보기</a></div>
-    </div>
-  </div>
-
-  <!-- ④ 결과 액션 버튼 (계산 후에만 표시) -->
-  <div class="sm-result-actions" id="result-actions">
+  </section>
+  <div class="sm-result-actions pg-actions" id="result-actions">
     <button class="sm-action-btn" type="button" data-action="result_save" onclick="saveResultPng()">
-      <span class="sm-action-icon" aria-hidden="true">📄</span>결과 저장
+      <span class="sm-action-icon" aria-hidden="true">📄</span>이미지 저장
+    </button>
+    <button class="sm-action-btn" type="button" data-action="copy" onclick="smCopyResult()">
+      <span class="sm-action-icon" aria-hidden="true">📋</span>결과 복사
     </button>
     <button class="sm-action-btn" type="button" data-action="share" onclick="kakaoShare()">
-      <span class="sm-action-icon" aria-hidden="true">💬</span>카카오 공유
+      <span class="sm-action-icon" aria-hidden="true">💬</span>공유
     </button>
     <button class="sm-action-btn" type="button" data-action="pwa" id="pwa-btn" onclick="pwaInstall()">
       <span class="sm-action-icon" aria-hidden="true">📱</span>홈 화면 추가
     </button>
   </div>
-
-  <!-- ⑤ Notices: 계산 결과 안내 메시지 (JS가 동적으로 채움) -->
-  <div class="sm-notices" id="notices-container" role="status" aria-label="계산 결과 안내"></div>
-
-  <!-- ⑥ 계산 과정 보기 (Phase C: step accordion, JS가 채움) -->
-  <section class="sm-card" id="steps-card" style="display:none" aria-label="계산 과정">
-    <h2 class="sm-card-title">계산 과정 보기</h2>
-    <div id="steps-list"></div>
-  </section>
-
-  <!-- ⑦ 기존 계산 상세 (steps-card 없는 계산기 폴백) -->
-  <section class="sm-card" id="detail-card" style="display:none" aria-label="계산 상세">
-    <h2 class="sm-card-title">계산 상세</h2>
-    <div id="detail-rows"></div>
-  </section>
-
-  <!-- ⑧ 안내사항 -->
-  <div class="sm-notice" role="note">
-    <span class="sm-notice-icon" aria-hidden="true">⚠️</span>
-    <span>본 계산 결과는 참고용이며, 실제 상환 조건은 금융기관별 상품 약관 및 관련 법령에 따라 달라질 수 있습니다.</span>
+  <div class="pg-after" id="result-after" hidden>
+    <p class="pg-toast" id="result-toast" role="status"></p>
+    <details class="pg-notices" id="page-notices" hidden>
+      <summary>함께 확인할 내용 <span id="page-notices-count"></span></summary>
+      <ul id="page-notices-list"></ul>
+    </details>
+    <p class="pg-report"><a href="https://calcmate.kr/contact/">계산이 이상한가요? 알려 주세요</a></p>
   </div>
 
+  <!-- 4 비교와 다음 할 일 -->
+  <section class="sm-card" id="compare-card" hidden>
+    <h2 class="sm-card-title">상환 방식이나 기간을 바꾸면</h2>
+    <table class="pg-table"><tbody id="compare-rows"></tbody></table>
+    <p class="pg-sub">매달 내는 금액이 적을수록 보통 총이자는 늘어납니다. 원금균등은 첫 달, 만기일시는 매달 내는 이자입니다.</p>
+  </section>
 
+  <section class="sm-card" id="next-card">
+    <h2 class="sm-card-title">다음에 할 일</h2>
+    <ol class="pg-next">
+      <li>대출받을 금융회사에 상환표를 달라고 해 첫 달 금액과 총이자를 비교합니다. 매달 내는 날은 약정한 상환일입니다.</li>
+      <li>여러 금융회사의 금리를 비교하려면 금융감독원의 비교 공시를 봅니다. <a href="https://finlife.fss.or.kr/">금융상품 한눈에 열기</a></li>
+      <li>미리 갚을 생각이라면 중도상환수수료가 있는 기간과 요율을 계약서에서 확인합니다.</li>
+    </ol>
+  </section>
+
+
+
+  <!-- 5~7 적용 대상, 계산 기준, 자주 하는 실수 -->
+  <!-- ⑧ 본문 -->
+  <section class="sm-card sm-article">
+    <h2>상환 방식은 무엇이 다른가요</h2>
+<table>
+<thead><tr><th>방식</th><th>매달 내는 돈</th><th>총이자</th></tr></thead>
+<tbody>
+<tr><td>원리금균등상환</td><td>처음부터 끝까지 같습니다</td><td>중간</td></tr>
+<tr><td>원금균등상환</td><td>첫 달이 가장 많고 갈수록 줄어듭니다</td><td>가장 적음</td></tr>
+<tr><td>만기일시상환</td><td>이자만 내다가 마지막에 원금을 한꺼번에 갚습니다</td><td>가장 많음</td></tr>
+</tbody>
+</table>
+<p>이자는 남은 원금에 붙습니다. 그래서 원금을 빨리 갚는 방식일수록 총이자가 적습니다.</p>
+
+<h2>거치기간을 두면 어떻게 되나요</h2>
+<p>거치기간에는 이자만 냅니다. 원금을 갚는 기간이 그만큼 짧아져 거치가 끝나면 매달 내는 돈이 늘고, 원금이 줄지 않는 동안 붙은 이자 때문에 총이자도 늘어납니다. 예시 1과 예시 3을 비교해 보세요.</p>
+
+<h2>자주 하는 실수</h2>
+<ul>
+<li><strong>총이자를 원금 × 금리 × 기간으로 구합니다.</strong> 이 식은 만기일시에만 맞습니다. 매달 원금을 갚으면 이자가 점점 줄어듭니다.</li>
+<li><strong>변동금리의 첫 금리로 끝까지 계산합니다.</strong> 금리가 오르면 매달 내는 돈도 늘어납니다. 비교 표에서 금리가 오를 때의 금액을 함께 보세요.</li>
+<li><strong>매달 내는 돈만 보고 기간을 늘립니다.</strong> 기간이 길면 한 달 부담은 줄지만 총이자는 늘어납니다.</li>
+</ul>
+
+
+  </section>
+
+  <section class="sm-card" id="criteria-card">
+    <h2 class="sm-card-title">계산 기준</h2>
+    <table class="pg-table"><tbody><tr><th scope="row">적용 기간</th><td>2021년 7월 7일부터 · 법정 최고이자율</td></tr><tr><th scope="row">한 달 이자</th><td>남은 원금 × 연이율 ÷ 12</td></tr><tr><th scope="row">총이자의 끝수</th><td>반올림하지 않은 금액으로 더하고 마지막에 한 번만 원 단위로 반올림</td></tr><tr><th scope="row">계산하는 기간</th><td>1개월부터 50년까지</td></tr></tbody></table>
+    <p class="pg-sub">개인 사이의 대출에 적용하는 최고이자율은 2021년 7월 7일부터 연 20%입니다.</p>
+    <ul class="pg-links"><li><a href="https://www.law.go.kr/법령/이자제한법" rel="noopener">이자제한법</a></li><li><a href="https://www.law.go.kr/법령/이자제한법제2조제1항의최고이자율에관한규정" rel="noopener">이자제한법 제2조제1항의 최고이자율에 관한 규정</a></li><li><a href="https://www.law.go.kr/법령/금융소비자보호에관한법률" rel="noopener">금융소비자 보호에 관한 법률</a></li></ul>
+  </section>
 
   <!-- ⑧ 본문 -->
   <section class="sm-card sm-article">
-    <h2>계산 원리</h2>
-<p>대출 상환 계산은 원금과 이자를 매월 같은 금액으로 나누어 갚는 원리금균등상환 방식을 따릅니다. 월상환액은 대출 원금에 월이율과 상환 횟수를 적용한 원리금균등 공식으로 구하고, 월이율은 명목 연이율을 12개월로 나눈 값(연이율 ÷ 1200)입니다. 상환 횟수는 대출기간(년) × 12개월입니다.</p>
-
-<h2>계산 방법</h2>
-<p>대출 상환액 계산 과정은 다음과 같습니다:</p>
-<ol>
-    <li>대출원금(예: 1,000만원)과 연이율(예: 5%)을 준비합니다.</li>
-    <li>대출기간을 연 단위로 입력합니다 (예: 3년).</li>
-    <li>월상환액 = 대출원금 × (연이율 ÷ 1200) × (1 + 연이율 ÷ 1200)^(대출기간 × 12) ÷ [(1 + 연이율 ÷ 1200)^(대출기간 × 12) − 1] 공식으로 월 상환액을 구합니다. 연이율이 0%이면 월 상환액은 대출원금 ÷ (대출기간 × 12)입니다.</li>
-    <li>총상환액은 반올림하기 전 월 상환액 × 상환 횟수(대출기간 × 12)로, 총이자는 총상환액 − 대출원금으로 계산합니다.</li>
-</ol>
-
+    
 <h2>계산 예시</h2>
-<p>예를 들어, 대출원금이 1,000만원, 연이율이 5%, 대출기간이 3년(36개월)인 경우를 가정해 보겠습니다. 이러한 값으로 계산 시, 월 상환액은 약 30만원(299,709원), 총상환액은 약 1,079만원(10,789,523원), 총이자는 약 79만원(789,523원)이 됩니다.</p>
+<h3>예시 1 — 원리금균등, 300,000,000원, 연 4%, 30년</h3>
+<p>매달 1,432,246원<br>
+총이자 <strong>215,608,519원</strong></p>
 
-<h2>주의사항</h2>
-<p>대출금 상환 시 주의해야 할 점은 다음과 같습니다:</p>
-<ul>
-    <li>이 계산기는 고정금리와 원리금균등상환(매월 같은 금액)을 가정합니다. 변동금리 대출은 금리 변동에 따라 월 상환액이 달라집니다.</li>
-    <li>이 계산기의 연이율은 명목 연이율이며 월복리(연이율 ÷ 12를 월이율로 적용)로 계산합니다. 일수 기준이나 단리로 이자를 계산하는 상품은 결과가 다를 수 있습니다.</li>
-    <li>거치기간(이자만 납부)·원금상환유예·중도상환수수료·연체이자·세금은 반영하지 않았습니다. 실제 상환 스케줄은 금융기관 약관을 확인하세요.</li>
-    <li>총상환액과 총이자는 반올림 전 월 상환액을 기준으로 한 추정값이므로 화면에 표시된 월 상환액 × 납부 횟수와 1원 정도 차이가 날 수 있습니다.</li>
-</ul>
+<h3>예시 2 — 원금균등, 300,000,000원, 연 4%, 30년</h3>
+<p>매달 갚는 원금 833,333원에 첫 달 이자 1,000,000원을 더해 첫 달은 1,833,333원<br>
+마지막 달 836,111원<br>
+총이자 <strong>180,500,000원</strong></p>
 
-<h2>FAQ</h2>
-<dl>
-    <dt>대출 상환금은 언제 어떻게 내나요?</dt>
-    <dd>대출금을 받은 차입자가 약정한 상환일에 매월 원금과 이자를 내는 방식이 일반적이며, 첫 상환일과 납부일은 대출 약관에서 정합니다.</dd>
-    
-    <dt>대출 상환을 연체하면 어떻게 되나요?</dt>
-    <dd>약정한 상환일에 원금이나 이자를 내지 못하면 연체이자가 부과되고 신용상 불이익을 받을 수 있습니다. 연체이율과 기한의 이익 상실 조건은 대출 약관을 확인하세요.</dd>
-    
-    <dt>대출 상환금은 어떻게 계산하나요?</dt>
-    <dd>대출 상환금은 대출원금에 연이율을 적용한 후, 대출기간에 따라 월 상환액을 계산합니다. 예를 들어, 대출원금이 1,000만원, 연이율이 5%, 대출기간이 3년일 경우 월 상환액은 약 30만원(299,709원)입니다.</dd>
-    
-    <dt>대출 상환금 계산 시 흔히 틀리는 부분은 무엇인가요?</dt>
-    <dd>흔히 연이율을 월이율로 바꾸지 않고 그대로 적용하거나, 상환 기간을 개월 수로 착각하는 경우가 있습니다. 변동금리·거치기간·중도상환수수료가 있는 상품은 이 계산기 결과와 실제 상환액이 달라질 수 있습니다.</dd>
-    
-    <dt>어떤 법적 근거로 대출 상환 의무가 발생하나요?</dt>
-    <dd>대출은 민법 제598조의 소비대차 계약에 따라 차입자가 빌린 금액을 반환할 의무가 생기며, 이자는 민법 제600조에 따라 목적물을 인도받은 때부터 계산합니다. 약정한 기한에 갚지 않으면 민법 제387조의 이행지체 책임이 생깁니다. 최고이자율은 이자제한법 제2조제1항과 대통령령 제31593호(연 20%)에서 정하며, 금융회사 대출 등에는 다른 법령이 적용될 수 있습니다.</dd>
-</dl>
+<h3>예시 3 — 원리금균등, 300,000,000원, 연 4%, 30년, 거치 12개월</h3>
+<p>처음 12개월은 이자만 1,000,000원<br>
+그 뒤로는 매달 1,457,920원<br>
+총이자 <strong>219,356,298원</strong></p>
+
   </section>
-
-  <!-- Phase C: 본문 중간 CTA -->
-  <div class="sm-inline-cta">
-    <p class="sm-inline-cta-title">지금 바로 대출 상환 계산해 보세요</p>
-    <p class="sm-inline-cta-sub">무료 · 회원가입 불필요 · 결과 즉시 확인</p>
-    <a class="sm-inline-cta-btn" href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">계산 바로 하기 ↑</a>
-  </div>
 
 
 
@@ -255,37 +249,19 @@
   <section class="sm-card" id="faq-card">
     <h2 class="sm-card-title">자주 묻는 질문</h2>
     <div id="sm-dynamic-faq"></div>
-    <div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">대출 상환은 누가 하나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">대출금을 받은 차입자(채무자)가 약정한 이율과 기간에 따라 매월 원금과 이자를 대출 기관에 상환합니다. 이 계산기는 차입자가 매월 부담하는 상환액을 계산합니다.</div></div>
-<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">대출 상환을 연체하면 어떻게 되나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">약정한 상환일에 원금이나 이자를 내지 못하면 연체이자가 부과되고 신용상 불이익을 받을 수 있습니다. 대출 약관에 정한 연체이율과 기한의 이익 상실 조건을 확인하세요.</div></div>
-<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">대출 상환 금액은 어떻게 계산하나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">대출 상환 금액은 대출원금에 대한 이율과 대출기간을 고려하여 계산합니다. 정확한 월상환액은 대출원금 × (연이율 ÷ 1200) × (1 + 연이율 ÷ 1200)^(대출기간 × 12) ÷ [(1 + 연이율 ÷ 1200)^(대출기간 × 12) - 1] 형식으로 계산됩니다.</div></div>
-<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">대출 상환에서 자주 발생하는 실수는 무엇인가요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">가장 흔한 오해는 원금과 이자의 비율을 잘못 이해하는 것입니다. 대출 초기에는 이자가 많고 원금이 적게 상환되므로, 초기 몇 개월 동안의 지불 금액을 기준으로 큰 그림을 보지 않으면 잘못된 판단을 할 수 있습니다.</div></div>
-<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">대출 상환의 법적 근거는 무엇인가요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">대출은 민법 제598조의 소비대차 계약에 따라 차입자가 빌린 금액을 반환할 의무가 생기며, 이자는 민법 제600조에 따라 목적물을 인도받은 때부터 계산합니다. 약정한 기한에 갚지 않으면 민법 제387조의 이행지체 책임이 생깁니다. 최고이자율은 이자제한법 제2조제1항과 대통령령 제31593호(연 20%)에서 정하며, 금융회사 대출 등에는 다른 법령이 적용될 수 있습니다.</div></div>
-<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">대출 상환 시 주의해야 할 점은 무엇인가요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">대출 상환을 진행할 때는 매월 상환 날짜를 잊지 않고 지정된 금액을 정확히 납부하는 것이 중요합니다. 연체가 발생할 경우 높은 이자 및 추가 비용이 발생할 수 있으므로, 자동이체 설정이나 알림 기능을 사용하는 것이 좋습니다.</div></div>
-<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">대출 상환 중 추가 상환이 가능한가요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">대출 상환 중에는 추가 상환이 가능합니다. 그러나 일부 대출 상품에서는 중도상환 수수료가 부과될 수 있으니, 사전에 대출 약관을 확인하는 것이 중요합니다.</div></div>
-<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">상환 기간을 단축할 수 있는 방법은 무엇인가요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">대출 상환 기간을 단축하려면 월상환액을 높이거나, 추가 상환을 진행하는 것이 가능합니다. 이 경우 총 이자를 절감할 수 있으므로 계획적으로 활용할 수 있습니다.</div></div>
+    <div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">미리 갚으면 수수료를 내나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">대출 계약을 맺은 날부터 3년 안에 갚으면 중도상환수수료가 있을 수 있습니다. 3년이 지나면 다른 법령이 허용하는 경우 등을 빼고는 받을 수 없습니다(금융소비자 보호에 관한 법률 제20조제1항제4호). 계약서에서 기간과 요율을 확인하세요.</div></div>
+<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">미리 갚으면 이자는 얼마나 줄어드나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">갚은 원금에 그 뒤로 붙을 이자가 줄어듭니다. 남은 원금과 남은 기간을 넣어 다시 계산하면 그때부터 낼 이자를 볼 수 있습니다. 줄어드는 이자와 중도상환수수료를 비교해 보세요.</div></div>
+<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">은행이 알려 준 금액과 조금 다른 이유는 무엇인가요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">은행은 한 달을 날짜 수로 세어 이자를 매기기도 하고, 매달 원 미만을 버리거나 마지막 달에 차이를 맞추기도 합니다. 첫 달은 대출받은 날에 따라 이자가 더 적거나 많을 수 있습니다. 실제로 낼 금액은 은행의 상환표를 따릅니다.</div></div>
+<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">개인에게 빌릴 때도 이 계산을 쓸 수 있나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">쓸 수 있습니다. 다만 빌린 돈이 10만원 이상이면 이자는 연 20%를 넘을 수 없고, 넘는 부분의 약속은 무효입니다(이자제한법 제2조). 이미 낸 초과 이자는 원금을 갚은 것으로 봅니다.</div></div>
   </section>
 
-  <!-- ⑩ 관련 계산기 -->
+  <!-- 8 관련 계산기 -->
   <section class="sm-card" id="related-card">
     <h2 class="sm-card-title">관련 계산기</h2>
-    <div class="sm-related-grid">
-      
-    </div>
+    <div class="sm-related-grid"><a class="sm-related-item" href="../jeonse-vs-monthly/" target="_self"><span class="sm-related-emoji" aria-hidden="true">🧮</span><span class="sm-related-name">전세 vs 월세 비교 계산기</span><span class="pg-reason">전세대출을 받을지 월세로 살지 견줄 때</span></a><a class="sm-related-item" href="../자동차_취등록세_계산기/" target="_self"><span class="sm-related-emoji" aria-hidden="true">🧮</span><span class="sm-related-name">자동차 취득세 계산기</span><span class="pg-reason">차를 사면서 등록할 때 낼 세금을 볼 때</span></a></div>
   </section>
 
 
-
-
-
-  <!-- Phase C: 페이지 하단 CTA -->
-  <div class="sm-footer-cta">
-    <p class="sm-footer-cta-title">CalcMate — 실생활 계산기 모음</p>
-    <p class="sm-footer-cta-sub">필요한 계산을 쉽고 빠르게, 한곳에서 확인하세요.</p>
-    <div class="sm-footer-cta-links">
-      <a class="sm-footer-cta-link" href="https://calcmate.kr">전체 계산기</a>
-      <a class="sm-footer-cta-link" href="https://calcmate.kr">다른 계산기 보기</a>
-    </div>
-  </div>
 
 
   <!-- ⑫ Footer -->
@@ -298,15 +274,12 @@
 
 </div>
 
-<!-- Mobile Fixed CTA -->
-<div class="sm-mobile-cta">
-  <button class="sm-btn" type="button" onclick="calculate()">
-    지금 계산하기
-  </button>
+<!-- 휴대폰 고정 버튼: 입력란의 계산 버튼이 보이면 숨긴다 -->
+<div class="sm-mobile-cta" id="mobile-cta">
+  <button class="sm-btn" id="mobile-cta-btn" type="button" onclick="smPrimaryAction()">지금 계산하기</button>
 </div>
 
-<!-- 계산기 설정(파라미터) — app_generator가 주입 -->
-<script>window.SM_CONFIG = {"name": "대출 상환 계산기", "slug": "loan-repayment-calculator", "primaryOutput": "monthly_payment", "resultUnit": "원", "inputs": [{"name": "principal", "label": "대출 원금", "type": "number", "unit": "원", "required": true}, {"name": "annual_rate", "label": "연이율", "type": "number", "unit": "%", "required": true}, {"name": "term_years", "label": "상환 기간", "type": "number", "unit": "년", "required": true}], "outputs": [{"key": "monthly_payment", "label": "월 상환액", "unit": "원"}, {"key": "total_payment", "label": "총 상환액", "unit": "원"}, {"key": "total_interest", "label": "총 이자", "unit": "원"}], "show_adsense": false, "show_cpa": false, "show_share": true, "show_pwa": false, "show_result_save": true, "show_faq": true, "show_notice": true, "show_related": true, "show_detail": true, "show_article": true, "site_mode": "cpa", "result_export_type": "pdf", "kakao_js_key": "test_key", "calculator_version": "3.0.0", "law_version": "2027-01", "ga4_id": "G-EP2Q8035VF"};</script>
-<script src="script.js?v=607433e969"></script>
+<script>window.SM_CONFIG = {"name": "대출 상환 계산기", "slug": "loan-repayment-calculator", "primaryOutput": "monthly_payment", "resultUnit": "원", "inputs": [{"name": "principal", "label": "대출 원금", "type": "number", "unit": "원", "required": true}, {"name": "annual_rate", "label": "연이율", "type": "number", "unit": "%", "required": true}, {"name": "term_years", "label": "상환 기간", "type": "number", "unit": "년", "required": true}, {"name": "term_months", "label": "상환 기간의 남는 개월 — 선택", "type": "number", "unit": "개월", "required": true}, {"name": "repay_type", "label": "상환 방식", "type": "number", "unit": "", "required": true}, {"name": "grace_months", "label": "거치기간 — 선택", "type": "number", "unit": "개월", "required": true}], "outputs": [{"key": "monthly_payment", "label": "매달 내는 금액", "unit": "원"}, {"key": "last_payment", "label": "마지막 달에 내는 금액", "unit": "원"}, {"key": "total_interest", "label": "총이자", "unit": "원"}, {"key": "total_payment", "label": "총상환액", "unit": "원"}], "show_adsense": false, "show_cpa": false, "show_share": true, "show_pwa": false, "show_result_save": true, "show_faq": true, "show_notice": true, "show_related": true, "show_detail": true, "show_article": true, "site_mode": "cpa", "result_export_type": "pdf", "kakao_js_key": "test_key", "calculator_version": "3.0.0", "law_version": "2027-01", "ga4_id": "G-EP2Q8035VF"};</script>
+<script src="script.js?v=8d001cc557"></script>
 </body>
 </html>

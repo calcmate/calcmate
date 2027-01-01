@@ -1,24 +1,15 @@
 slug: real-estate-brokerage-fee
-provenance: >
-  Python recomputation (공인중개사법 시행규칙 제20조 별표1: 중개보수 = 거래금액 x 요율, 상한). Verified
-  against official rules. Result: identical to prior JS-derived values. 0 mismatch.
-name: 부동산 중개수수료 계산기
-category: 부동산/임대
-tier: Tier2-A
-input_fields:
-- deal_type
-- deal_amount
+provenance: 'AP-9.1: 공인중개사법 시행규칙 제20조, 별표 1·2(2026-08-28 시행본). 별도 에이전트가 계산기를 보지 않고 법령과 규칙만으로 계산한 답과 모두 같다(2027-01-02).'
 source_urls: docs/engine_parity_sources.md
 output_fields:
 - brokerage_fee
-- applied_rate_pct
-formula:
-  brokerage_fee: min(deal_amount * 0.004, 800000)
-  applied_rate_pct: '0.4'
-formula_status: pending_validation
-scope_exclusions:
-- 거래금액 구간 및 거래 유형에 따라 상한요율이 다르게 적용됩니다 (단일 상한요율이 무조건 적용되지 않음)
-- 협의 없이 요율표대로 지급해야 합니다
+- deal_value
+- fee_with_vat
+tolerance: 0.0
+tolerance_source: Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)
+gt_independence: VERIFIED
+expected_case_count: 74
+gt_source: 74건 — 이전 사례 38건(기대값 그대로) + 독립 계산 36건(2027-01-02)
 test_cases:
 - input:
     deal_type: 1
@@ -210,20 +201,302 @@ test_cases:
     deal_amount: 101000000
   expected:
     brokerage_fee: 303000
-test_cases_status: operator_confirmed
-desc: 주택 매매·교환 또는 임대차(전세·월세, 환산보증금 기준) 거래금액을 입력하면 공인중개사법 시행규칙 제20조 별표1의 구간별 상한요율(0.3~0.7%)과
-  정액 한도액을 적용해 법정 중개보수 상한액을 계산합니다. 오피스텔·토지·상가는 범위 밖입니다.
-  Contract의 `formula` 필드(`min(deal_amount * 0.004, 800000)`)은 기존 Contract에 보존된 참조용 값으로,
-  현재 법정 구간별 중개보수 규칙을 완전하게 표현하지 못합니다.
-  이 값을 "operator_confirmed" 또는 계산 정확성의 증거로 사용하면 안 됩니다.
-  실제 계산 로직과 법적 적용 범위는 별도의 검증된 규칙 및 증거를 통해 판단해야 합니다.
-  실제 계산은 app_generator.py의 거래금액 구간별 tiered 요율 분기에 따릅니다.
-legal_refs:
-- real_estate_agent_act_rule_20
-generated_at: '2026-08-26T15:43:27.098211+09:00'
-
-tolerance: 0.0
-tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
-gt_independence: VERIFIED
-expected_case_count: 38
-gt_source: "docs/contract_schema/instances/real-estate-brokerage-fee.yaml test_cases 38건 — 공인중개사법 시행규칙 제20조 별표 1. 요율은 서울특별시 주택 중개보수 요율표(land.seoul.go.kr, 2026-12-23 확인)에서 옮겨 계산. 모든 구간의 경계와 한도액 전후 포함(CQ-19)"
+- input:
+    property_type: 1
+    deal_type: 1
+    deal_amount: 49999999
+  expected:
+    brokerage_fee: 250000
+    deal_value: 49999999
+    fee_with_vat: 275000
+- input:
+    property_type: 1
+    deal_type: 1
+    deal_amount: 40000000
+  expected:
+    brokerage_fee: 240000
+    deal_value: 40000000
+    fee_with_vat: 264000
+- input:
+    property_type: 1
+    deal_type: 1
+    deal_amount: 50000000
+  expected:
+    brokerage_fee: 250000
+    deal_value: 50000000
+    fee_with_vat: 275000
+- input:
+    property_type: 1
+    deal_type: 1
+    deal_amount: 190000000
+  expected:
+    brokerage_fee: 800000
+    deal_value: 190000000
+    fee_with_vat: 880000
+- input:
+    property_type: 1
+    deal_type: 1
+    deal_amount: 160000000
+  expected:
+    brokerage_fee: 800000
+    deal_value: 160000000
+    fee_with_vat: 880000
+- input:
+    property_type: 1
+    deal_type: 1
+    deal_amount: 200000000
+  expected:
+    brokerage_fee: 800000
+    deal_value: 200000000
+    fee_with_vat: 880000
+- input:
+    property_type: 1
+    deal_type: 1
+    deal_amount: 700000000
+  expected:
+    brokerage_fee: 2800000
+    deal_value: 700000000
+    fee_with_vat: 3080000
+- input:
+    property_type: 1
+    deal_type: 1
+    deal_amount: 899999999
+  expected:
+    brokerage_fee: 3600000
+    deal_value: 899999999
+    fee_with_vat: 3960000
+- input:
+    property_type: 1
+    deal_type: 1
+    deal_amount: 900000000
+  expected:
+    brokerage_fee: 4500000
+    deal_value: 900000000
+    fee_with_vat: 4950000
+- input:
+    property_type: 1
+    deal_type: 1
+    deal_amount: 1200000000
+  expected:
+    brokerage_fee: 7200000
+    deal_value: 1200000000
+    fee_with_vat: 7920000
+- input:
+    property_type: 1
+    deal_type: 1
+    deal_amount: 1500000000
+  expected:
+    brokerage_fee: 10500000
+    deal_value: 1500000000
+    fee_with_vat: 11550000
+- input:
+    property_type: 1
+    deal_type: 1
+    deal_amount: 333333333
+  expected:
+    brokerage_fee: 1333333
+    deal_value: 333333333
+    fee_with_vat: 1466666
+- input:
+    property_type: 1
+    deal_type: 2
+    deal_amount: 45000000
+  expected:
+    brokerage_fee: 200000
+    deal_value: 45000000
+    fee_with_vat: 220000
+- input:
+    property_type: 1
+    deal_type: 2
+    deal_amount: 30000000
+  expected:
+    brokerage_fee: 150000
+    deal_value: 30000000
+    fee_with_vat: 165000
+- input:
+    property_type: 1
+    deal_type: 2
+    deal_amount: 50000000
+  expected:
+    brokerage_fee: 200000
+    deal_value: 50000000
+    fee_with_vat: 220000
+- input:
+    property_type: 1
+    deal_type: 2
+    deal_amount: 80000000
+  expected:
+    brokerage_fee: 300000
+    deal_value: 80000000
+    fee_with_vat: 330000
+- input:
+    property_type: 1
+    deal_type: 2
+    deal_amount: 100000000
+  expected:
+    brokerage_fee: 300000
+    deal_value: 100000000
+    fee_with_vat: 330000
+- input:
+    property_type: 1
+    deal_type: 2
+    deal_amount: 300000000
+  expected:
+    brokerage_fee: 900000
+    deal_value: 300000000
+    fee_with_vat: 990000
+- input:
+    property_type: 1
+    deal_type: 2
+    deal_amount: 600000000
+  expected:
+    brokerage_fee: 2400000
+    deal_value: 600000000
+    fee_with_vat: 2640000
+- input:
+    property_type: 1
+    deal_type: 2
+    deal_amount: 1200000000
+  expected:
+    brokerage_fee: 6000000
+    deal_value: 1200000000
+    fee_with_vat: 6600000
+- input:
+    property_type: 1
+    deal_type: 2
+    deal_amount: 1500000000
+  expected:
+    brokerage_fee: 9000000
+    deal_value: 1500000000
+    fee_with_vat: 9900000
+- input:
+    property_type: 1
+    deal_type: 3
+    deal_amount: 20000000
+    monthly_rent: 500000
+  expected:
+    brokerage_fee: 280000
+    deal_value: 70000000
+    fee_with_vat: 308000
+- input:
+    property_type: 1
+    deal_type: 3
+    deal_amount: 5000000
+    monthly_rent: 400000
+  expected:
+    brokerage_fee: 165000
+    deal_value: 33000000
+    fee_with_vat: 181500
+- input:
+    property_type: 1
+    deal_type: 3
+    deal_amount: 10000000
+    monthly_rent: 400000
+  expected:
+    brokerage_fee: 200000
+    deal_value: 50000000
+    fee_with_vat: 220000
+- input:
+    property_type: 1
+    deal_type: 3
+    deal_amount: 9990000
+    monthly_rent: 400000
+  expected:
+    brokerage_fee: 189950
+    deal_value: 37990000
+    fee_with_vat: 208945
+- input:
+    property_type: 1
+    deal_type: 3
+    deal_amount: 50000000
+    monthly_rent: 900000
+  expected:
+    brokerage_fee: 420000
+    deal_value: 140000000
+    fee_with_vat: 462000
+- input:
+    property_type: 1
+    deal_type: 3
+    deal_amount: 0
+    monthly_rent: 600000
+  expected:
+    brokerage_fee: 240000
+    deal_value: 60000000
+    fee_with_vat: 264000
+- input:
+    property_type: 1
+    deal_type: 3
+    deal_amount: 500000000
+    monthly_rent: 1500000
+  expected:
+    brokerage_fee: 2600000
+    deal_value: 650000000
+    fee_with_vat: 2860000
+- input:
+    property_type: 2
+    deal_type: 1
+    deal_amount: 300000000
+  expected:
+    brokerage_fee: 1500000
+    deal_value: 300000000
+    fee_with_vat: 1650000
+- input:
+    property_type: 2
+    deal_type: 1
+    deal_amount: 40000000
+  expected:
+    brokerage_fee: 200000
+    deal_value: 40000000
+    fee_with_vat: 220000
+- input:
+    property_type: 2
+    deal_type: 2
+    deal_amount: 200000000
+  expected:
+    brokerage_fee: 800000
+    deal_value: 200000000
+    fee_with_vat: 880000
+- input:
+    property_type: 2
+    deal_type: 3
+    deal_amount: 10000000
+    monthly_rent: 700000
+  expected:
+    brokerage_fee: 320000
+    deal_value: 80000000
+    fee_with_vat: 352000
+- input:
+    property_type: 2
+    deal_type: 3
+    deal_amount: 5000000
+    monthly_rent: 400000
+  expected:
+    brokerage_fee: 132000
+    deal_value: 33000000
+    fee_with_vat: 145200
+- input:
+    property_type: 3
+    deal_type: 1
+    deal_amount: 500000000
+  expected:
+    brokerage_fee: 4500000
+    deal_value: 500000000
+    fee_with_vat: 4950000
+- input:
+    property_type: 3
+    deal_type: 3
+    deal_amount: 30000000
+    monthly_rent: 2000000
+  expected:
+    brokerage_fee: 2070000
+    deal_value: 230000000
+    fee_with_vat: 2277000
+- input:
+    property_type: 3
+    deal_type: 3
+    deal_amount: 10000000
+    monthly_rent: 300000
+  expected:
+    brokerage_fee: 279000
+    deal_value: 31000000
+    fee_with_vat: 306900

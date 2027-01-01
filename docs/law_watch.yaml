@@ -27,8 +27,8 @@ targets:
   - {id: "009883", kind: 법령, name: "근로자퇴직급여 보장법", calculators: [severance-pay], check: "제8조 퇴직금"}
   - {id: "010035", kind: 법령, name: "근로자퇴직급여 보장법 시행령", calculators: [severance-pay], check: "퇴직금 지급과 중간정산"}
   - {id: "001622", kind: 법령, name: "병역법", calculators: [military-discharge-date], check: "제18조 복무기간"}
-  - {id: "007292", kind: 법령, name: "공인중개사법 시행규칙", calculators: [real-estate-brokerage-fee], check: "제20조와 별표 1 중개보수 상한"}
-  - {id: "004950", kind: 법령, name: "주택임대차보호법 시행령", calculators: [jeonse-vs-monthly], check: "월차임 전환 이율"}
+  - {id: "007292", kind: 법령, name: "공인중개사법 시행규칙", calculators: [real-estate-brokerage-fee], check: "제20조와 별표 1·2 중개보수 상한"}
+  - {id: "004950", kind: 법령, name: "주택임대차보호법 시행령", calculators: [jeonse-vs-monthly], check: "제9조 월차임 전환 이율"}
   - {id: "001649", kind: 법령, name: "지방세법", calculators: [자동차_취등록세_계산기], check: "제10조의5 과세표준, 제12조 세율, 제17조 면세점"}
   - {id: "005077", kind: 법령, name: "지방세법 시행령", calculators: [자동차_취등록세_계산기], check: "제18조 부가세 제외, 제23조 비영업용 승용자동차와 이륜차"}
   - {id: "011178", kind: 법령, name: "지방세특례제한법", calculators: [자동차_취등록세_계산기], check: "제22조의2 다자녀, 제66조 친환경차, 제67조 경차, 제180조 중복 감면"}
@@ -36,4 +36,4 @@ targets:
 # 감시할 법령을 두지 않은 계산기와 이유
 not_watched:
   bmi-calculator: 법령이 아니라 의학 기준을 쓴다
-  loan-repayment-calculator: 수학 공식만 쓴다
+  loan-repayment-calculator: 계산은 수학 공식만 쓴다. 안내 문구의 최고이자율(이자제한법)은 사람이 확인한다

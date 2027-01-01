@@ -1,0 +1,73 @@
+# 부동산 중개수수료 계산기 표시 정의 (AP-9.1). 쓰는 법은 README.md 참고
+version: 3
+intro: 집을 사거나 빌릴 때 중개사무소가 한쪽에게 받을 수 있는 가장 큰 금액을 계산합니다. 월세는 환산까지 해 드립니다.
+basis: {from: 2026-08-28}
+inputs:
+  property_type: {help: "전용면적 85㎡ 이하이고 부엌, 화장실, 목욕시설을 갖춘 오피스텔만 '주거용 오피스텔'입니다. 그보다 크면 '상가·토지 등'을 고르세요.", default: 1}
+  deal_type: {help: "월세는 반전세처럼 보증금과 월세가 함께 있는 계약입니다.", default: 1, example: 3}
+  deal_amount: {help: "사고파는 값이나 계약서의 보증금입니다. 분양권은 지금까지 낸 돈에 웃돈을 더합니다. 교환은 값이 큰 쪽을 넣습니다.", example: 50000000}
+  monthly_rent: {help: "거래 유형이 월세일 때만 넣습니다. 관리비는 빼고 계약서의 월세만 적습니다.", example: 900000, empty_text: 입력 안 함}
+result:
+  headline: {value: brokerage_fee, kind: limit, label: 한쪽이 내는 중개수수료의 상한, period: 1회, note: "이 금액 안에서 중개사와 협의해 정합니다. 부가가치세는 들어 있지 않습니다"}
+  status:
+    - {when: {field: _cap_limit, eq: 1}, text: "요율로 계산하면 {_plain|won}이지만 한도액이 정해진 구간이라 {_cap|won}까지만 받을 수 있습니다."}
+    - {when: {field: _small_case, eq: 1}, text: "월세를 100배 해 더한 금액이 {_small_below|won}보다 적어 월세의 {_multiple|number}배를 더했습니다."}
+    - {when: {field: _officetel_case, eq: 1}, text: "주거용 오피스텔의 요율을 적용했습니다. 이 요율에는 한도액이 없습니다."}
+    - {when: {field: _other_case, eq: 1}, text: "주택이 아닌 부동산은 거래 유형과 관계없이 상한이 같습니다."}
+    - {when: {field: _rent_ignored, eq: 1}, text: "거래 유형이 월세가 아니어서 월세 칸은 계산에 쓰지 않았습니다."}
+  breakdown:
+    sum: false
+    items:
+      - {value: deal_value, label: 요율을 곱하는 거래금액}
+      - {value: _rate, label: 상한요율, format: percent}
+      - {value: fee_with_vat, label: 부가세를 더한 금액 (참고)}
+  steps:
+    - {when: {field: _is_rent, eq: 0}, label: 거래금액, text: "{deal_type} 계약이라 입력한 금액을 그대로 씀 → {deal_value}"}
+    - {when: {field: _is_rent, eq: 1}, label: 거래금액, text: "월세 {monthly_rent} × {_multiple|number} + 보증금 {deal_amount} → {deal_value}"}
+    - {label: 요율 적용, text: "{deal_value} × {_rate|percent} → {_plain|won}"}
+    - {when: {field: _has_cap, eq: 1}, label: 한도액 비교, text: "{_plain|won}과 한도액 {_cap|won} 가운데 적은 쪽 → {brokerage_fee}"}
+    - {when: {field: _has_cap, eq: 0}, label: 한도액 비교, text: "이 구간에는 한도액이 없음 → {brokerage_fee}"}
+    - {label: 부가세를 더하면, text: "{brokerage_fee}에 {_vat_rate|percent}를 더함 → {fee_with_vat}"}
+  premises: ["{property_type}, {deal_type}", "매매가 또는 보증금 {deal_amount}, 월세 {monthly_rent}", 시·도 조례의 요율이 시행규칙의 상한과 같은 지역, 중개사무소가 부가가치세 일반과세자인 경우의 참고 금액, 도배나 청소처럼 따로 부탁한 일의 비용을 빼고 계산]
+  caution: 예상 금액입니다. 실제 중개수수료는 계약할 때 협의해 정하고, 부가가치세는 중개사무소에 확인하세요.
+compare:
+  title: 계약 조건이 다르면
+  note: 입력한 금액은 그대로 두고 한 가지만 바꾼 결과입니다.
+  cases:
+    - {label: 같은 금액의 전세라면, set: {deal_type: 2}}
+    - {label: 같은 금액의 매매라면, set: {deal_type: 1}}
+    - {label: 주거용 오피스텔이라면, set: {property_type: 2}}
+    - {label: 상가나 토지라면, set: {property_type: 3}}
+next:
+  - {text: "계약서를 쓰기 전에 중개사무소와 요율을 정하고, 중개대상물 확인·설명서에 적힌 중개보수를 확인합니다."}
+  - {text: "언제 낼지는 중개사와 약속한 대로 합니다. 약속이 없으면 거래 대금을 모두 치른 날에 중개사무소에 냅니다."}
+  - {text: "낸 뒤에는 현금영수증이나 세금계산서를 받아 계약서와 함께 보관합니다."}
+criteria:
+  items:
+    - {label: 주택 매매 5천만원 미만, registry: brokerage_rules.house_sale.0.rate, format: percent}
+    - {label: 그 구간의 한도액 (매매 5천만원 미만), registry: brokerage_rules.house_sale.0.cap, format: won}
+    - {label: 주택 매매 5천만원 이상 2억원 미만, registry: brokerage_rules.house_sale.1.rate, format: percent}
+    - {label: 그 구간의 한도액 (매매 2억원 미만), registry: brokerage_rules.house_sale.1.cap, format: won}
+    - {label: 주택 매매 2억원 이상 9억원 미만, registry: brokerage_rules.house_sale.2.rate, format: percent}
+    - {label: 주택 매매 9억원 이상 12억원 미만, registry: brokerage_rules.house_sale.3.rate, format: percent}
+    - {label: 주택 매매 12억원 이상 15억원 미만, registry: brokerage_rules.house_sale.4.rate, format: percent}
+    - {label: 주택 매매 15억원 이상, registry: brokerage_rules.house_sale.5.rate, format: percent}
+    - {label: 주택 전세·월세 5천만원 미만, registry: brokerage_rules.house_lease.0.rate, format: percent}
+    - {label: 그 구간의 한도액 (전세·월세 5천만원 미만), registry: brokerage_rules.house_lease.0.cap, format: won}
+    - {label: 주택 전세·월세 5천만원 이상 1억원 미만, registry: brokerage_rules.house_lease.1.rate, format: percent}
+    - {label: 그 구간의 한도액 (전세·월세 1억원 미만), registry: brokerage_rules.house_lease.1.cap, format: won}
+    - {label: 주택 전세·월세 1억원 이상 6억원 미만, registry: brokerage_rules.house_lease.2.rate, format: percent}
+    - {label: 주택 전세·월세 6억원 이상 12억원 미만, registry: brokerage_rules.house_lease.3.rate, format: percent}
+    - {label: 주택 전세·월세 12억원 이상 15억원 미만, registry: brokerage_rules.house_lease.4.rate, format: percent}
+    - {label: 주택 전세·월세 15억원 이상, registry: brokerage_rules.house_lease.5.rate, format: percent}
+    - {label: 주거용 오피스텔 매매, registry: brokerage_rules.officetel.sale, format: percent}
+    - {label: 주거용 오피스텔 전세·월세, registry: brokerage_rules.officetel.lease, format: percent}
+    - {label: 상가·토지 등, registry: brokerage_rules.other, format: percent}
+    - {label: 부가가치세 (일반과세자), registry: brokerage_rules.vat_rate, format: percent}
+  links:
+    - {label: 공인중개사법, url: "https://www.law.go.kr/법령/공인중개사법"}
+    - {label: 공인중개사법 시행규칙, url: "https://www.law.go.kr/법령/공인중개사법시행규칙"}
+    - {label: 공인중개사법 시행령, url: "https://www.law.go.kr/법령/공인중개사법시행령"}
+related:
+  - {slug: jeonse-vs-monthly, reason: 전세와 월세 가운데 한 달 비용이 적은 쪽을 볼 때}
+  - {slug: loan-repayment-calculator, reason: 집값이나 보증금을 대출받아 매달 갚을 돈을 볼 때}

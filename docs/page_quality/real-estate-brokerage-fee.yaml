@@ -1,0 +1,15 @@
+# 부동산 중개수수료 계산기 품질 확인 자료 (AP-9.1). 쓰는 법은 README.md 참고
+slug: real-estate-brokerage-fee
+conditions:
+  - {name: 부동산 종류, input: property_type}
+  - {name: 거래 유형, input: deal_type}
+  - {name: 매매가 또는 보증금, input: deal_amount}
+  - {name: 월세, input: monthly_rent}
+  - {name: 시·도 조례, not_included: 시·도 조례의 요율이 시행규칙의 상한과 같은 지역}
+  - {name: 중개사무소의 과세 유형, not_included: 중개사무소가 부가가치세 일반과세자인 경우의 참고 금액}
+excludes:
+  - 부가가치세는 들어 있지 않습니다
+  - 도배나 청소처럼 따로 부탁한 일의 비용을 빼고 계산
+procedure: {where: 중개사무소, deadline: 거래 대금을 모두 치른 날}
+not_applicable:
+  - {item: Q3-3, rule: always_calculable, basis: "거래금액이 0보다 크면 모든 부동산 종류와 거래 유형에 상한이 정해져 있다(공인중개사법 시행규칙 제20조제1항·제4항)", date: 2027-01-02}

@@ -1,0 +1,68 @@
+# 대출 상환 계산기 표시 정의 (AP-9.1). 쓰는 법은 README.md 참고
+version: 3
+intro: 대출금과 금리, 기간을 넣으면 매달 갚을 돈과 총이자를 상환 방식별로 계산합니다.
+basis: {from: 2021-07-07, text: 법정 최고이자율}
+inputs:
+  principal: {help: 빌리는 돈 전부입니다. 소수점 없이 넣습니다., example: 300000000}
+  annual_rate: {help: "대출 계약서에 적힌 연 금리입니다. 이자가 없으면 0을 넣으세요.", example: 4, decimal: true}
+  term_years: {help: "처음 빌린 날부터 다 갚는 날까지의 햇수입니다. 1년이 안 되면 0을 넣으세요.", example: 30}
+  term_months: {help: "햇수로 나누고 남는 달입니다. 40개월이면 3년 4개월이므로 4를 넣습니다.", default: 0}
+  repay_type: {help: "원리금균등은 매달 내는 돈이 같고, 원금균등은 매달 갚는 원금이 같습니다. 만기일시는 이자만 내다가 마지막에 원금을 갚습니다.", default: 1}
+  grace_months: {help: "원금은 갚지 않고 이자만 내는 달 수입니다. 전체 기간에 들어갑니다. 만기일시에는 쓰지 않습니다.", default: 0, advanced: true}
+result:
+  headline: {value: monthly_payment, kind: amount, label: "매달 내는 금액 ({_pay_text})", period: 1개월, note: "중도상환수수료, 보증료, 연체이자는 들어 있지 않습니다"}
+  unavailable:
+    - {when: {field: _principal_excluded, eq: 1}, text: 대출 원금은 소수점 없이 넣어 주세요.}
+    - {when: {field: _grace_excluded, eq: 1}, text: 거치기간이 전체 상환 기간과 같거나 더 깁니다. 거치기간을 줄여 주세요.}
+    - {when: {field: _term_excluded, eq: 1}, text: 상환 기간은 50년까지만 계산합니다.}
+    - {when: {field: _rate_excluded, eq: 1}, text: 연이율이 너무 높습니다. 백분율로 넣었는지 확인해 주세요.}
+  status:
+    - {when: {field: _over_case, eq: 1}, text: 입력한 금리가 법정 최고이자율보다 높습니다. 대출을 받기 전에 아래 안내를 확인하세요.}
+    - {when: {field: _grace_case, eq: 1}, text: "처음 {grace_months} 동안은 이자만 한 달에 {_grace_payment|won}씩 냅니다."}
+    - {when: {field: _grace_ignored, eq: 1}, text: 만기일시는 처음부터 이자만 내므로 거치기간은 계산에 쓰지 않았습니다.}
+    - {when: {field: _has_interest, eq: 1}, text: "총이자를 방식별로 보면 원리금균등 {_interest_even|won}, 원금균등 {_interest_principal|won}, 만기일시 {_interest_bullet|won}입니다."}
+    - {when: {field: _has_interest, eq: 0}, text: "금리가 0이라 빌린 돈만 나누어 갚습니다."}
+  breakdown:
+    sum: false
+    items:
+      - {value: last_payment, label: 마지막 달에 내는 금액}
+      - {value: total_interest, label: 총이자}
+      - {value: total_payment, label: 총상환액 (원금 + 총이자)}
+  steps:
+    - {label: 갚는 횟수, text: "{term_years|number}년 {term_months|number}개월 → {_payments|number}회. 이 가운데 원금을 갚는 횟수는 {_repay_months|number}회"}
+    - {label: 첫 달 이자, text: "{principal} × {annual_rate|number} ÷ 1200 → {_first_interest|won}"}
+    - {when: {field: _even_type, eq: 1}, label: 매달 내는 금액, text: "원금과 이자를 더한 금액이 {_repay_months|number}회 내내 같도록 나눔 → {monthly_payment}"}
+    - {when: {field: _principal_type, eq: 1}, label: 매달 내는 금액, text: "매달 원금 {_month_principal|won}에 남은 원금의 이자를 더함 → 첫 달 {monthly_payment}, 마지막 달 {last_payment}"}
+    - {when: {field: _bullet_type, eq: 1}, label: 매달 내는 금액, text: "매달 이자 {monthly_payment}만 내고, 마지막 달에 원금을 더함 → {last_payment}"}
+    - {label: 총이자, text: "{_payments|number}회 동안 내는 이자를 모두 더함 → {total_interest}"}
+    - {label: 총상환액, text: "{principal} + {total_interest} → {total_payment}"}
+  premises: ["원금 {principal}, 연 {annual_rate}, {repay_type}", "기간 {term_years|number}년 {term_months|number}개월, 거치 {grace_months}", 끝날 때까지 금리가 바뀌지 않는 고정금리, 한 달 이자는 연이율을 12로 나누어 계산, 중간에 미리 갚지 않는 경우]
+  caution: 예상 금액입니다. 은행은 날짜 수로 이자를 계산하거나 원 단위를 다르게 처리해 상환표와 조금 다를 수 있습니다.
+  decimals: {_first_interest: 0, _grace_payment: 0, _month_principal: 0, _interest_even: 0, _interest_principal: 0, _interest_bullet: 0}
+compare:
+  title: 상환 방식이나 기간을 바꾸면
+  note: 매달 내는 금액이 적을수록 보통 총이자는 늘어납니다. 원금균등은 첫 달, 만기일시는 매달 내는 이자입니다.
+  cases:
+    - {label: 원리금균등으로 갚으면, set: {repay_type: 1}}
+    - {label: 원금균등으로 갚으면, set: {repay_type: 2}}
+    - {label: 만기일시로 갚으면, set: {repay_type: 3}}
+    - {label: 금리가 1%포인트 오르면, add: {annual_rate: 1}}
+    - {label: 기간이 5년 길어지면, add: {term_years: 5}}
+next:
+  - {text: "대출받을 금융회사에 상환표를 달라고 해 첫 달 금액과 총이자를 비교합니다. 매달 내는 날은 약정한 상환일입니다."}
+  - {text: "여러 금융회사의 금리를 비교하려면 금융감독원의 비교 공시를 봅니다.", url: "https://finlife.fss.or.kr/", link: 금융상품 한눈에 열기}
+  - {text: "미리 갚을 생각이라면 중도상환수수료가 있는 기간과 요율을 계약서에서 확인합니다."}
+criteria:
+  items:
+    - {label: 한 달 이자, text: 남은 원금 × 연이율 ÷ 12}
+    - {label: 총이자의 끝수, text: 반올림하지 않은 금액으로 더하고 마지막에 한 번만 원 단위로 반올림}
+    - {label: 계산하는 기간, text: 1개월부터 50년까지}
+  links:
+    - {label: 이자제한법, url: "https://www.law.go.kr/법령/이자제한법"}
+    - {label: 이자제한법 제2조제1항의 최고이자율에 관한 규정, url: "https://www.law.go.kr/법령/이자제한법제2조제1항의최고이자율에관한규정"}
+    - {label: 금융소비자 보호에 관한 법률, url: "https://www.law.go.kr/법령/금융소비자보호에관한법률"}
+  changes:
+    - "개인 사이의 대출에 적용하는 최고이자율은 2021년 7월 7일부터 연 20%입니다."
+related:
+  - {slug: jeonse-vs-monthly, reason: 전세대출을 받을지 월세로 살지 견줄 때}
+  - {slug: 자동차_취등록세_계산기, reason: 차를 사면서 등록할 때 낼 세금을 볼 때}

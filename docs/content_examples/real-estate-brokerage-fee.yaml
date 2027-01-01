@@ -1,0 +1,31 @@
+# 부동산 중개수수료 본문의 계산 예시 (AP-9.1). 형식은 README.md 참고
+slug: real-estate-brokerage-fee
+examples:
+  - id: ex1
+    where: "예시 1"
+    inputs: {property_type: 1, deal_type: 1, deal_amount: 700000000}
+    rates: {rate: brokerage_rules.house_sale.2.rate}
+    expect: ["deal_value == deal_amount", "brokerage_fee == deal_value * rate"]
+    lines:
+      - "주택 매매 {deal_amount|n}원"
+      - "상한 = {deal_value|n}원 × {rate|pct} = {brokerage_fee|n}원"
+  - id: ex2
+    where: "예시 2"
+    inputs: {property_type: 1, deal_type: 3, deal_amount: 50000000, monthly_rent: 900000}
+    rates: {rate: brokerage_rules.house_lease.2.rate, multiple: brokerage_rules.rent_multiple}
+    expect: ["deal_value == deal_amount + monthly_rent * multiple", "brokerage_fee == deal_value * rate"]
+    lines:
+      - "주택 월세, 보증금 {deal_amount|n}원에 월세 {monthly_rent|n}원"
+      - "거래금액 = {deal_amount|n}원 + {monthly_rent|n}원 × {multiple|n} = {deal_value|n}원"
+      - "상한 = {deal_value|n}원 × {rate|pct} = {brokerage_fee|n}원"
+  - id: ex3
+    where: "예시 3"
+    inputs: {property_type: 1, deal_type: 3, deal_amount: 5000000, monthly_rent: 400000}
+    rates: {rate: brokerage_rules.house_lease.0.rate, multiple: brokerage_rules.rent_multiple, small: brokerage_rules.small_rent_multiple, below: brokerage_rules.small_below}
+    derived: {first: deal_amount + monthly_rent * multiple}
+    expect: ["first < below", "deal_value == deal_amount + monthly_rent * small", "brokerage_fee == deal_value * rate"]
+    lines:
+      - "주택 월세, 보증금 {deal_amount|n}원에 월세 {monthly_rent|n}원"
+      - "{deal_amount|n}원 + {monthly_rent|n}원 × {multiple|n} = {first|n}원이라 {below|n}원보다 적음"
+      - "거래금액 = {deal_amount|n}원 + {monthly_rent|n}원 × {small|n} = {deal_value|n}원"
+      - "상한 = {deal_value|n}원 × {rate|pct} = {brokerage_fee|n}원"
