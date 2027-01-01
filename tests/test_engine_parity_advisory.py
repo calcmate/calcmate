@@ -81,7 +81,7 @@ BMI_LINE = 'out["bmi"] = (pyRound(weight_kg / ((height_cm / 100) ** 2), 2));'
 
 # ── 1. positive control ────────────────────────────────────────────────────────────────────────
 @needs_node
-@pytest.mark.parametrize("slug,n_fields", [(BMI, 60), (RE, 38), (FI, 110), (SEV, 130), (LOAN, 15), (ALA, 42), (ALR, 126), (UB, 105), (WHA, 100), (YR, 300), (FT, 100), (CH, 77),
+@pytest.mark.parametrize("slug,n_fields", [(BMI, 60), (RE, 38), (FI, 110), (SEV, 130), (LOAN, 15), (ALA, 82), (ALR, 286), (UB, 105), (WHA, 100), (YR, 300), (FT, 100), (CH, 77),
     # 자동차: 기한 있는 사례를 뺀 5건×3칸(2026년), 2027년에는 14건×3칸이 적용 대상이다.
     (CAR, 15 if deployed_in(2026) else 42)])
 def test_positive_control_registered_gt_matches_deployed_js(slug, n_fields):

@@ -6,9 +6,11 @@
 사용법: PYTHONPATH=. python scripts/verify_engine_parity_gt.py
 """
 import calendar
+import math
 import sys
 from datetime import date, timedelta
 from decimal import ROUND_CEILING, ROUND_DOWN, ROUND_FLOOR, Decimal, ROUND_HALF_UP
+from fractions import Fraction
 from pathlib import Path
 
 import yaml
@@ -242,26 +244,54 @@ def verify_unemployment():
 
 # ── 연차수당 ───────────────────────────────────────────────────────────────
 def verify_annual_leave_allowance():
+    """AP-9.1: 시간급 = 월 통상임금 ÷ 월 기준시간(시행령 제6조), 1일 금액 = 시간급 × 1일 시간. 원 단위 반올림은 마지막에 한 번."""
     out = []
     for tc in _load("annual-leave-allowance"):
-        got = tc["input"]["daily_wage"] * tc["input"]["unused_days"]
-        exp = tc["expected"]["annual_leave_allowance"]
+        inp = {k: Fraction(str(v)) for k, v in tc["input"].items()}
+        hours = min(inp.get("weekly_hours", Fraction(40)), Fraction(40))
+        got = {"annual_leave_allowance": 0, "daily_ordinary": 0}
+        if hours >= 15:                                             # 근로기준법 제18조제3항
+            day, half = hours / 5, Fraction(1, 2)
+            month = math.floor(hours * 6 / 5 * 365 / 84 + half)
+            hourly = inp["daily_wage"] / day if inp.get("daily_wage") else inp["monthly_ordinary"] / month
+            pay = hourly * (day * inp.get("unused_days", 0) + inp.get("unused_hours", 0))
+            got = {"annual_leave_allowance": math.floor(pay + half),
+                   "daily_ordinary": float(Fraction(math.floor(hourly * day * 100 + half), 100))}
+        exp = tc["expected"]
+        got = {k: got[k] for k in exp}
         out.append((tc, got, exp, got == exp))
     return out
 
 
 # ── 연차 잔여일 (근로기준법 제60조) ────────────────────────────────────────
+def _months_done(start, n):
+    """n개월을 마친 다음 날(민법 제160조). 같은 날짜가 없는 달은 말일에 끝나므로 다음 달 1일이다."""
+    y, m = divmod(start.year * 12 + start.month - 1 + n, 12)
+    last = calendar.monthrange(y, m + 1)[1]
+    return date(y, m + 1, start.day) if start.day <= last else date(y, m + 1, last) + timedelta(days=1)
+
+
 def verify_annual_leave_remaining():
     out = []
     for tc in _load("annual-leave-remaining"):
-        months = int(tc["input"]["months_of_service"])
-        if months < 12:
-            total = min(months, 11)
-        else:
-            years = months // 12
-            total = 15 + min(max(0, (years - 1) // 2), 10)
-        got = {"total_days": total, "remaining_days": total - tc["input"]["used_days"]}
+        inp = tc["input"]
+        start, as_of = date.fromisoformat(inp["start_date"]), date.fromisoformat(inp["as_of"])
+        hours, missed = Fraction(str(inp.get("weekly_hours", 40))), inp.get("missed_months", 0)
+        years = sum(_months_done(start, 12 * n) <= as_of for n in range(1, 80))
+        rule = lambda n: min(25, 15 + (n - 1) // 2)                 # 제60조제1항·제4항
+        got = dict.fromkeys(("total_days", "remaining_days", "total_hours", "remaining_hours", "next_days"), 0)
+        if hours >= 15:                                             # 제18조제3항
+            months = sum(_months_done(start, n) <= as_of for n in range(1, 12))
+            if years == 0:
+                total, following = max(0, months - missed), 1 if months < 11 else 15
+            else:
+                total, following = 12 - missed if inp.get("low_attendance") else rule(years), rule(years + 1)
+            in_hours = math.ceil(total * min(hours, Fraction(40)) / 5)  # 시행령 별표 2 제4호나목
+            left = in_hours - Fraction(str(inp.get("used_days", 0))) * 8 - Fraction(str(inp.get("used_hours", 0)))
+            got = {"total_days": total, "remaining_days": float(left / 8), "total_hours": in_hours,
+                   "remaining_hours": float(left), "next_days": following}
         exp = tc["expected"]
+        got = {k: got[k] for k in exp}
         out.append((tc, got, exp, got == exp))
     return out
 

@@ -1,0 +1,17 @@
+# 연차 잔여일 계산기 품질 확인 자료 (AP-9.1). 쓰는 법은 README.md 참고
+slug: annual-leave-remaining
+conditions:
+  - {name: 입사일, input: start_date}
+  - {name: 기준일이나 마지막 근무일, input: as_of}
+  - {name: 쓴 날, input: used_days}
+  - {name: 쓴 시간, input: used_hours}
+  - {name: 소정근로시간, input: weekly_hours}
+  - {name: 출근율, input: low_attendance}
+  - {name: 개근하지 못한 달, input: missed_months}
+  - {name: 회계연도 기준, not_included: 입사일을 기준으로 연차를 주는 회사}
+  - {name: 사업장 규모, not_included: 상시 근로자가 5명 이상인 사업장}
+  - {name: 회사가 더 주는 연차, not_included: 회사가 더 주기로 했다면 취업규칙을 따릅니다}
+excludes:
+  - 입사일을 기준으로 연차를 주는 회사
+  - 상시 근로자가 5명 이상인 사업장
+procedure: {where: 고용노동부에 상담하거나 진정, deadline: 연차가 사라지는 날 전에}

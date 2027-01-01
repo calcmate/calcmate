@@ -195,17 +195,8 @@ def test_annual_leave_remaining_both_branches(active_calcs):
     ctx = EB.build_example_context(calc)
     examples = ctx["verified_examples"]
     assert len(examples) >= 2
-    under_12 = [e for e in examples if e["inputs"]["months_of_service"] < 12]
-    over_12 = [e for e in examples if e["inputs"]["months_of_service"] >= 12]
-    assert under_12 and over_12
-    for e in under_12:
-        m = e["inputs"]["months_of_service"]
-        assert e["result"]["total_days"] == min(m, 11)
-    for e in over_12:
-        m = e["inputs"]["months_of_service"]
-        years = m // 12
-        expected = 15 + min(max(0, (years - 1) // 2), 10)
-        assert e["result"]["total_days"] == expected
+    assert [(e["inputs"]["start_date"], e["result"]["total_days"], e["result"]["remaining_days"]) for e in examples] == [
+        ("2026-07-01", 6, 4), ("2024-01-01", 16, 11)]                      # 입사 첫해와 3년을 채운 뒤
 
 
 def test_yearend_tax_refund_matches_node_runner(active_calcs):

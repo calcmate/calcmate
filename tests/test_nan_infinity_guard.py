@@ -289,7 +289,7 @@ def test_regression_jeonse_vs_monthly_normal():
 
 def test_regression_annual_leave_remaining_normal():
     out = _run_compute_result("annual-leave-remaining",
-                               {"months_of_service": 13, "used_days": 2})
+                               {"start_date": "2025-12-01", "as_of": "2027-01-01", "used_days": 2})
     assert out["total_days"] == 15
     assert out["remaining_days"] == 13
 

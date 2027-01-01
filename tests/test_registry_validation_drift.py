@@ -426,13 +426,12 @@ def _load_real_v3():
 
 
 def test_annual_leave_remaining_field_labels_matches_v3():
-    """v2의 field_labels가 months_of_service 기준으로 v3와 완전히 일치해야 한다
-    (STEP 28-133에서 확정된 SSOT: DB/v3/실제 HTML·JS 전부 months_of_service)."""
+    """v2의 field_labels가 v3와 완전히 일치해야 한다(AP-9.1: 입사일 기준)."""
     v2 = _load_real_v2()
     v3 = _load_real_v3()
     fl2 = v2["annual-leave-remaining"]["field_labels"]
     fl3 = v3["annual-leave-remaining"]["field_labels"]
-    assert "months_of_service" in fl2
+    assert "start_date" in fl2 and "months_of_service" not in fl2
     assert "years_of_service" not in fl2
     assert fl2 == fl3
 

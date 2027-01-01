@@ -12,6 +12,8 @@ does not confer VERIFIED status; these notes are the provenance record.
   근로기준법 제60조 (연차 유급휴가), MOEL 1350 guidance.
   https://www.law.go.kr/LSW/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1025589733
   https://1350.moel.go.kr/rtmview.do?id=1000064320
+  AP-9.1 (2027-01-02): 근로기준법 제18조·제49조·제60조·제61조, 시행령 제6조와 별표 2 제4호,
+  대법원 2021다227100, 대법원 2022다245419.
 - weekly-holiday-allowance:
   근로기준법 제55조, 시행령 제30조, MOEL calculation guidance.
   https://law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1025589731

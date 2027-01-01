@@ -1,0 +1,56 @@
+# 연차수당 계산기 표시 정의 (AP-9.1). 쓰는 법은 README.md 참고
+version: 3
+intro: 월 통상임금과 쓰지 못한 연차로 받을 연차수당을 계산합니다.
+basis: {from: 2027-01-01}
+inputs:
+  monthly_ordinary: {help: "기본급에 매달 고정으로 받는 수당을 더한 세전 금액입니다. 연장근로나 휴일근로로 받은 수당은 빼세요.", example: 3000000, empty_text: 넣지 않음}
+  unused_days: {help: "받을 수 있는 연차 가운데 쓰지 않은 날입니다. 반차가 남았으면 0.5를 더하세요.", example: 12, empty_text: 없음, decimal: true}
+  daily_wage: {help: "회사에서 1일 통상임금을 알려 줬을 때만 넣으세요. 넣으면 월 통상임금 대신 이 금액으로 계산합니다.", empty_text: 월 통상임금으로 계산, advanced: true, decimal: true}
+  weekly_hours: {help: "계약서에 적힌 1주 근무시간입니다. 이 시간을 5로 나누어 하루 시간을 구합니다.", default: 40, advanced: true, decimal: true}
+  unused_hours: {help: "연차를 시간으로 쓰거나 주 40시간보다 짧게 일해 시간으로 남은 연차입니다. 위의 일수와 겹치지 않게 넣으세요.", empty_text: 없음, advanced: true, decimal: true}
+result:
+  headline: {value: annual_leave_allowance, kind: amount, label: 예상 연차수당, period: 총액, note: 세금을 빼기 전 금액입니다}
+  status:
+    - {when: {field: _monthly_ignored, eq: 1}, text: "1일 통상임금을 넣어 월 통상임금은 계산에 쓰지 않았습니다."}
+    - {when: {field: _hours_limit, eq: 1}, text: "1주 소정근로시간은 40시간까지만 반영했습니다."}
+    - {when: {field: _many_case, eq: 1}, text: "쓰지 않은 연차가 {unused_days}입니다. 여러 해의 연차를 더했다면 받을 수 있는 기간이 지나지 않았는지, 회사가 따로 준 연차라면 수당 기준이 있는지 확인해 주세요."}
+  breakdown:
+    sum: false
+    items:
+      - {value: daily_ordinary, label: 1일 통상임금}
+  steps:
+    - {when: {field: _by_daily, eq: 0}, label: 1일 통상임금, text: "{monthly_ordinary} ÷ {_month_hours|number}시간 × {_day_hours|number}시간 = {daily_ordinary}"}
+    - {when: {field: _by_daily, eq: 1}, label: 1일 통상임금, text: "직접 넣은 {daily_wage}. 하루 {_day_hours|number}시간 기준"}
+    - {when: {field: unused_hours, gt: 0}, label: 쓰지 않은 연차, text: "{unused_days}과 {unused_hours}을 모두 시간으로 바꾸면 {_total_hours|number}시간"}
+    - {when: {field: unused_hours, lte: 0}, label: 쓰지 않은 연차, text: "{unused_days} × {_day_hours|number}시간 = {_total_hours|number}시간"}
+    - {label: 연차수당, text: "시간당 통상임금 × {_total_hours|number}시간 = {annual_leave_allowance}"}
+    - {label: 끝수, text: 중간에 끊지 않고 마지막에 한 번만 원 단위로 반올림합니다.}
+  unavailable:
+    - when: {field: _hours_excluded, eq: 1}
+      text: "1주 소정근로시간이 {weekly_hours}이면 법정 연차가 없어 연차수당도 없습니다. 4주를 평균해 15시간 이상이어야 합니다."
+  decimals: {daily_ordinary: 2}
+  premises: ["쓰지 않은 연차 {unused_days}과 {unused_hours}, 1주 소정근로시간 {weekly_hours}", "통상임금으로 수당을 주는 회사", "상시 근로자가 5명 이상인 사업장"]
+  caution: 예상 금액입니다. 회사가 평균임금으로 주기로 했거나 끝수를 다르게 처리하면 달라질 수 있습니다.
+compare:
+  title: 조건이 달라지면
+  note: 나머지 입력은 그대로 두고 한 가지만 바꾼 연차수당입니다.
+  cases:
+    - {label: 쓰지 않은 연차가 하루 많을 때, add: {unused_days: 1}}
+    - {label: 쓰지 않은 연차가 5일 많을 때, add: {unused_days: 5}}
+next:
+  - {text: "급여 명세서나 회사의 연차 기록으로 쓰지 않은 일수를 확인합니다."}
+  - {text: "회사가 연차를 쓰라고 서면으로 알린 적이 있는지 확인합니다. 법에 정한 절차를 모두 지켰다면 수당을 받지 못할 수 있습니다."}
+  - {text: "그만둔 경우에는 퇴직한 날부터 14일 안에 받았는지 봅니다. 기한이 지났다면 고용노동부에 임금체불 진정을 냅니다.", url: "https://labor.moel.go.kr/", link: 노동포털 열기}
+criteria:
+  items:
+    - {label: 하루 금액, text: "취업규칙 등에서 정한 통상임금 또는 평균임금. 이 계산기는 통상임금으로 계산"}
+    - {label: 월 통상임금을 나누는 시간, text: "주 40시간이면 209시간. 다른 시간은 유급휴일 시간을 더해 한 달 평균을 내고 반올림"}
+    - {label: 주 40시간보다 짧을 때, text: 시간당 통상임금 × 쓰지 않은 연차 시간}
+    - {label: 받을 수 있는 기간, text: 임금은 3년 동안 청구하지 않으면 시효로 사라짐}
+  links:
+    - {label: 근로기준법, url: "https://www.law.go.kr/법령/근로기준법"}
+    - {label: 근로기준법 시행령, url: "https://www.law.go.kr/법령/근로기준법시행령"}
+related:
+  - {slug: annual-leave-remaining, reason: 쓰지 않은 연차가 며칠인지 모를 때}
+  - {slug: severance-pay, reason: 그만두면서 퇴직금도 함께 계산할 때}
+  - {slug: weekly-holiday-allowance, reason: 시급으로 받는 주휴수당을 확인할 때}

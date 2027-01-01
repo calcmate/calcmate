@@ -1,198 +1,68 @@
 # -*- coding: utf-8 -*-
-"""tests/test_annual_leave_compute.py — 연차수당 computeResult 회귀 테스트 (영구 등록)
+"""연차수당 계산 회귀 시험. 배포된 script.js를 Node로 실행한다.
 
-계산기 설계: 미사용 연차 일수 직접 입력 × 통상임금(일급) = 수당
-법령: 근로기준법 제60조제5항(통상임금 또는 평균임금 지급 기준) / 제60조제7항(소멸) / 제61조(사용 촉진)
-
-이 파일은 Python 미러 테스트다. 실제 배포 JS 검증은
-tests/test_annual_leave_allowance_cq17.py 와 tests/test_cq17_operating_js_regression.py 에 있다.
-
-커버리지:
-  - 입력 검증 (음수/0 → null)
-  - 법정 상한(25일) 초과 경고 notices
-  - 단순 곱셈 정확성
-  - SEO 예시 금액 교차 확인
-  - _formula / notices 구조
+AP-9.1: 월 통상임금 ÷ 월 기준시간 × 1일 시간(근로기준법 시행령 제6조), 주 40시간보다 짧으면 시간으로(별표 2 제4호).
+정답은 계산기 코드를 보지 않은 별도 에이전트의 계산과 같다(docs/calculator_factory/AP-9.1_3묶음_정답_초안.json).
 """
-import math
-import sys
+import json
+import subprocess
 from pathlib import Path
+
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-sys.stdout.reconfigure(encoding="utf-8")
-
-LEGAL_MAX_DAYS = 25  # 근로기준법 제60조제4항 법정 상한
-
-NOTICE_BASIS = (
-    "연차수당은 취업규칙 등에서 정한 통상임금 또는 평균임금을 기준으로 합니다. "
-    "별도 규정이 없으면 통상임금을 기준으로 합니다"
-    "(근로기준법 제60조제5항, 2027년 6월 10일 시행 개정으로 제6항)."
-)
-NOTICE_PROMOTION = (
-    "연차 사용 촉진제도(근로기준법 제61조)가 적법하게 시행된 경우 "
-    "미사용 연차수당 지급 의무가 면제될 수 있습니다. "
-    "1년 미만 근로자의 월별 연차(근로기준법 제60조제2항)에는 별도의 촉진 절차(제61조제2항)가 적용됩니다."
-)
+ROOT = Path(__file__).resolve().parent.parent
+NODE_AVAILABLE = subprocess.run(["node", "--version"], capture_output=True).returncode == 0
+pytestmark = pytest.mark.skipif(not NODE_AVAILABLE, reason="Node.js not installed")
 
 
-def _js_num(x) -> str:
-    """JS toLocaleString()과 같은 표시(정수는 소수점 없음)."""
-    x = float(x)
-    return f"{int(x):,}" if x.is_integer() else f"{x:,}"
+def _run(cases):
+    from modules.js_node_runner import run_calculator
+    results, meta = run_calculator("annual-leave-allowance", cases)
+    assert meta.get("ok") is True, meta
+    return results
 
 
-def _js_round(x) -> int:
-    """JS Math.round()와 같은 반올림(양수 기준)."""
-    return int(math.floor(float(x) + 0.5))
+def test_confirmed_answers():
+    answers = json.loads((ROOT / "docs/calculator_factory/AP-9.1_3묶음_정답_초안.json").read_text(encoding="utf-8"))
+    cases = answers["annual-leave-allowance"]
+    assert len(cases) == 20
+    for case, out in zip(cases, _run([c["inputs"] for c in cases])):
+        assert out["annual_leave_allowance"] == case["expected"]["annual_leave_allowance"], case
+        if "excluded" in case["expected"]:
+            assert out["_hours_excluded"] == 1, case
+        else:
+            assert out["daily_ordinary"] == case["expected"]["daily_wage_used"], case
 
 
-def compute_annual_leave_allowance(daily_wage: float, unused_days: float) -> dict | None:
-    """JS computeResult(annual-leave-allowance) Python 미러."""
-    if daily_wage <= 0 or unused_days <= 0:
-        return None
-    out = {}
-    out["annual_leave_allowance"] = daily_wage * unused_days
-    notices = []
-    if unused_days > LEGAL_MAX_DAYS:
-        notices.append(
-            f"입력하신 미사용 연차({_js_num(unused_days)}일)가 법정 연차 상한(25일)을 초과합니다. "
-            "25일을 초과하는 연차는 취업규칙·근로계약 등으로 추가 부여한 약정 연차이므로, "
-            "초과분의 지급 기준은 약정 내용을 확인하세요(근로기준법 제60조제4항)."
-        )
-    notices.append(NOTICE_BASIS)
-    notices.append(NOTICE_PROMOTION)
-    out["notices"] = notices
-    out["_formula"] = (
-        f"통상임금(일급) {_js_num(daily_wage)}원 × {_js_num(unused_days)}일 = "
-        f"{_js_round(daily_wage * unused_days):,}원"
-    )
-    return out
-
-
-# ── 입력 검증 ──────────────────────────────────────────────────────────────────
-
-def test_zero_daily_wage_returns_none():
-    assert compute_annual_leave_allowance(0, 5) is None
-
-
-def test_negative_daily_wage_returns_none():
-    assert compute_annual_leave_allowance(-80_000, 5) is None
-
-
-def test_zero_unused_days_returns_none():
-    assert compute_annual_leave_allowance(80_000, 0) is None
-
-
-def test_negative_unused_days_returns_none():
-    assert compute_annual_leave_allowance(80_000, -1) is None
-
-
-# ── 정상 계산 ─────────────────────────────────────────────────────────────────
-
-def test_basic_calculation():
-    r = compute_annual_leave_allowance(80_000, 5)
-    assert r is not None
-    assert r["annual_leave_allowance"] == 400_000.0
-
-
-def test_formula_string_populated():
-    r = compute_annual_leave_allowance(80_000, 5)
-    assert r is not None
-    assert "통상임금(일급)" in r["_formula"]
-    assert "원" in r["_formula"]
-
-
-def test_basis_notice_present_for_normal_case():
-    r = compute_annual_leave_allowance(80_000, 10)
-    assert r is not None
-    assert len(r["notices"]) == 2
-    assert any("제60조제5항" in n and "평균임금" in n for n in r["notices"])
-
-
-def test_promotion_notice_present_for_normal_case():
-    r = compute_annual_leave_allowance(80_000, 10)
-    assert r is not None
-    assert len(r["notices"]) == 2
-    assert any("제61조제2항" in n and "별도의 촉진 절차" in n for n in r["notices"])
-
-
-def test_promotion_notice_present_at_legal_max():
-    r = compute_annual_leave_allowance(80_000, 25)
-    assert r is not None
-    assert r["annual_leave_allowance"] == 80_000 * 25
-    assert len(r["notices"]) == 2
-    assert any("제61조" in n for n in r["notices"])
-
-
-# ── 법정 상한(25일) 초과 경고 ─────────────────────────────────────────────────
-
-def test_notice_when_over_legal_max():
-    r = compute_annual_leave_allowance(80_000, 26)
-    assert r is not None
-    assert r["annual_leave_allowance"] == 80_000 * 26
-    assert len(r["notices"]) == 3
-    assert any("25일" in n and "초과" in n and "제60조제4항" in n for n in r["notices"])
-    assert any("제61조" in n for n in r["notices"])
-
-
-def test_notice_well_over_legal_max():
-    r = compute_annual_leave_allowance(100_000, 30)
-    assert r is not None
-    assert r["annual_leave_allowance"] == 3_000_000.0
-    assert any("초과" in n for n in r["notices"])
-    assert any("제61조" in n for n in r["notices"])
-
-
-# ── SEO 예시 금액 교차 확인 ───────────────────────────────────────────────────
-
-def test_seo_example_10_days():
-    """SEO 예시: 일급 100,000원 × 10일 = 1,000,000원"""
-    r = compute_annual_leave_allowance(100_000, 10)
-    assert r is not None
-    assert r["annual_leave_allowance"] == 1_000_000.0
-
-
-def test_seo_example_5_days():
-    """SEO 예시: 일급 80,000원 × 5일 = 400,000원"""
-    r = compute_annual_leave_allowance(80_000, 5)
-    assert r is not None
-    assert r["annual_leave_allowance"] == 400_000.0
-
-
-def test_seo_example_3_days():
-    """SEO 예시: 일급 120,000원 × 3일 = 360,000원"""
-    r = compute_annual_leave_allowance(120_000, 3)
-    assert r is not None
-    assert r["annual_leave_allowance"] == 360_000.0
-
-
-# ── 경계값 3점 세트 (법정 상한) ───────────────────────────────────────────────
-
-@pytest.mark.parametrize("days,expect_notice", [
-    (24, False),
-    (25, False),
-    (26, True),
+@pytest.mark.parametrize("inputs", [
+    {}, {"unused_days": 5}, {"monthly_ordinary": 3000000}, {"monthly_ordinary": 0, "daily_wage": 0, "unused_days": 5},
+    {"monthly_ordinary": -1, "unused_days": 5}, {"daily_wage": -80000, "unused_days": 5},
+    {"daily_wage": 80000, "unused_days": 0}, {"daily_wage": 80000, "unused_days": -1},
+    {"daily_wage": 80000, "unused_days": 5, "unused_hours": -1}, {"daily_wage": 80000, "unused_days": 5, "weekly_hours": -1},
 ])
-def test_legal_max_boundary_3point(days, expect_notice):
-    r = compute_annual_leave_allowance(80_000, days)
-    assert r is not None
-    assert r["annual_leave_allowance"] == 80_000 * days
-    has_cap_notice = any("초과" in n for n in r["notices"])
-    assert has_cap_notice == expect_notice
+def test_invalid_inputs_return_none(inputs):
+    assert _run([inputs]) == [None]
 
 
-# ── 소수 일수 (반일 연차 등) ──────────────────────────────────────────────────
-
-def test_fractional_days_preserve_raw_value():
-    r = compute_annual_leave_allowance(80_001, 0.5)
-    assert r is not None
-    assert r["annual_leave_allowance"] == 40_000.5
-    assert r["_formula"] == "통상임금(일급) 80,001원 × 0.5일 = 40,001원"
-    assert len(r["notices"]) == 2
+def test_daily_amount_is_not_rounded_before_multiplying():
+    """1일 금액을 먼저 원 단위로 맞추면 1,377,996원이 된다."""
+    assert _run([{"monthly_ordinary": 3000000, "unused_days": 12}])[0]["annual_leave_allowance"] == 1377990
 
 
-def test_fractional_days_over_max_notice_keeps_decimal_text():
-    r = compute_annual_leave_allowance(100_000, 25.5)
-    assert r is not None
-    assert any("25.5일" in n and "초과" in n for n in r["notices"])
+def test_fifteen_hours_is_the_boundary():
+    under, at = _run([{"monthly_ordinary": 900000, "weekly_hours": h, "unused_days": 1} for h in (14.99, 15)])
+    assert under["_hours_excluded"] == 1 and under["annual_leave_allowance"] == 0
+    assert "_hours_excluded" not in at and at["annual_leave_allowance"] > 0
+
+
+def test_days_and_hours_give_the_same_pay():
+    """주 20시간이면 하루가 4시간이다."""
+    a, b = _run([{"monthly_ordinary": 1300000, "weekly_hours": 20, "unused_days": 15},
+                 {"monthly_ordinary": 1300000, "weekly_hours": 20, "unused_hours": 60}])
+    assert a["annual_leave_allowance"] == b["annual_leave_allowance"] == 750000
+
+
+@pytest.mark.parametrize("days,many", [(25, 0), (26, 0), (26.5, 1)])
+def test_twenty_six_days_is_statutory_leave(days, many):
+    """첫해 11일과 1년을 마친 다음 날의 15일은 모두 법정 연차다(대법원 2022다245419)."""
+    assert _run([{"daily_wage": 100000, "unused_days": days}])[0]["_many_case"] == many

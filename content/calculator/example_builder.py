@@ -245,21 +245,15 @@ def _provide_four_insurances(calc: dict) -> dict:
 
 
 def _provide_annual_leave_remaining(calc: dict) -> dict:
-    """SSOT: app_generator.py:666-686(JS 분기).
-    calc['formula']는 12개월 이상(≥1년) 케이스만 담고 있고, 실제 JS에는 12개월 미만
-    전용 분기(min(months,11))가 별도로 있어 formula 필드만으로는 불완전
-    (STEP126에서 최초 발견, CQ-17-03에서 full_months=floor 적용). 예시 결과는 Node 러너(_node_results)로 운영 JS
-    (script.js computeResult)를 12개월 미만·이상 두 케이스 모두 실행해 소비한다.
-    Node 실패 시 Python으로 대체하지 않는다."""
+    """SSOT: app_generator.py _leave_remaining_js. calc['formula']는 어림식이라 쓰지 않는다(AP-9.1).
+    예시 결과는 Node 러너(_node_results)로 운영 JS(script.js computeResult)를 입사 첫해와
+    그 뒤 두 케이스 모두 실행해 소비한다. Node 실패 시 Python으로 대체하지 않는다."""
 
-    cases = [(6, 2), (36, 5)]
-    inputs_list = []
-    for months, used_days in cases:
-        inputs_list.append({"months_of_service": months, "used_days": used_days})
+    inputs_list = [{"start_date": "2026-07-01", "as_of": "2027-01-01", "used_days": 2},   # 6개월
+                   {"start_date": "2024-01-01", "as_of": "2027-01-01", "used_days": 5}]   # 3년
     results, _engine_hash = _node_results("annual-leave-remaining", inputs_list)
     examples = []
-    for (months, used_days), r in zip(cases, results):
-        inputs = {"months_of_service": months, "used_days": used_days}
+    for inputs, r in zip(inputs_list, results):
         examples.append(_example(inputs, {"total_days": r["total_days"], "remaining_days": r["remaining_days"]}))
     return _context(examples, engine_hash=_engine_hash)
 

@@ -1,11 +1,11 @@
 {
  "calculator_blobs": {
-  "annual-leave-allowance/index.html": "84b3aa55d806af4cca9650f4ba21100d857084ba",
-  "annual-leave-allowance/script.js": "d2a770852eae56aafb2f7cf227bfcba5da5d4f49",
-  "annual-leave-allowance/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
-  "annual-leave-remaining/index.html": "03eae865c99cb7184e62797b4ad272de41cc4be5",
-  "annual-leave-remaining/script.js": "dd750065390fbed7342039afcb68cc1dfa60b720",
-  "annual-leave-remaining/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
+  "annual-leave-allowance/index.html": "7e0a43dd80ae5b6e4745da1d4cbe60ddc07a1e6b",
+  "annual-leave-allowance/script.js": "6f06982b30152b522ad861cc26a35d9e57bc22ac",
+  "annual-leave-allowance/style.css": "692f4cae860a91393eb09f90dc3f8020017f93b8",
+  "annual-leave-remaining/index.html": "8e003bb018013204e53912751d8d8a8e2f61c025",
+  "annual-leave-remaining/script.js": "eaa5144f12638e5ab21a701e3bd279ff318b8293",
+  "annual-leave-remaining/style.css": "692f4cae860a91393eb09f90dc3f8020017f93b8",
   "bmi-calculator/index.html": "b2ddd41ff86462053ea4bad2ffa4973ad98844fd",
   "bmi-calculator/script.js": "350ffeb48debde8aa03ea654a995027163faf54c",
   "bmi-calculator/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
@@ -26,7 +26,7 @@
   "real-estate-brokerage-fee/index.html": "ceb1445738ea28270415d9bf2cd2754bc594982d",
   "real-estate-brokerage-fee/script.js": "b5605b87fa1377fddf62f1515a880496a619db96",
   "real-estate-brokerage-fee/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
-  "severance-pay/index.html": "c8ad65d27c51696165459b470b1f8b4fc2043ce4",
+  "severance-pay/index.html": "2cce50fc9d73101640d1b0f5e67816b79ab9f390",
   "severance-pay/script.js": "393e8c6e9db6a0cabc7c88a71f3425c38ffd23f2",
   "severance-pay/style.css": "692f4cae860a91393eb09f90dc3f8020017f93b8",
   "unemployment-benefit/index.html": "7f97457a216ca7ecd6e3295be5a01b2c7e0e0f1d",
@@ -45,6 +45,6 @@
   "자동차_취등록세_계산기/script.js": "098e007b5d5877c3a036a0b6153729456020d0bb",
   "자동차_취등록세_계산기/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a"
  },
- "commit": "09fd297e84bb07047d6bf81dc4f507ad90f2ee9c",
+ "commit": "ec4018c42f8feeb7e8994cd3f59c2362b76b2a25",
  "schema": 1
 }

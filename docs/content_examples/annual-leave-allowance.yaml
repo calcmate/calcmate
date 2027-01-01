@@ -1,0 +1,39 @@
+# 연차수당 본문의 계산 예시 (AP-9.1). 형식은 README.md 참고
+slug: annual-leave-allowance
+examples:
+  - id: ex1
+    where: "예시 1"
+    inputs: {monthly_ordinary: 3000000, unused_days: 12, weekly_hours: 40}
+    expect: ["abs(daily_ordinary - monthly_ordinary / 209 * 8) < 0.01"]
+    lines:
+      - "월 통상임금 {monthly_ordinary|만}만 원, 주 {weekly_hours|n}시간, 쓰지 않은 연차 {unused_days|n}일"
+      - "1일 통상임금 = {monthly_ordinary|n}원 ÷ 209시간 × 8시간 = {daily_ordinary|소수}원"
+      - "연차수당 = {monthly_ordinary|n}원 ÷ 209시간 × 8시간 × {unused_days|n}일 = {annual_leave_allowance|n}원"
+    explained:
+      - {text: "1일 통상임금", reason: 용어}
+      - {text: "÷ 209시간 × 8시간", reason: 주 40시간의 월 통상임금 산정 기준시간과 하루 소정근로시간}
+  - id: ex2
+    where: "예시 2"
+    inputs: {monthly_ordinary: 2800000, unused_days: 26, weekly_hours: 40}
+    derived: {second: unused_days - 11}
+    expect: ["abs(daily_ordinary - monthly_ordinary / 209 * 8) < 0.01", "second == 15"]
+    lines:
+      - "1년을 넘겨 일하고 퇴직, 월 통상임금 {monthly_ordinary|만}만 원, 주 {weekly_hours|n}시간, 연차를 하나도 쓰지 않음"
+      - "쓰지 않은 연차 = 첫해에 생긴 11일 + 1년을 마친 다음 날 생긴 {second|n}일 = {unused_days|n}일"
+      - "연차수당 = {monthly_ordinary|n}원 ÷ 209시간 × 8시간 × {unused_days|n}일 = {annual_leave_allowance|n}원"
+    explained:
+      - {text: "1년을 넘겨", reason: 근로기준법 제60조의 1년}
+      - {text: "첫해에 생긴 11일", reason: 근로기준법 제60조제2항에 따라 첫해에 생기는 최대 일수}
+      - {text: "1년을 마친", reason: 근로기준법 제60조의 1년}
+      - {text: "÷ 209시간 × 8시간", reason: 주 40시간의 월 통상임금 산정 기준시간과 하루 소정근로시간}
+  - id: ex3
+    where: "예시 3"
+    inputs: {monthly_ordinary: 1300000, weekly_hours: 20, unused_hours: 60}
+    derived: {hourly: monthly_ordinary / 104}
+    expect: ["hourly * unused_hours == annual_leave_allowance"]
+    lines:
+      - "월 통상임금 {monthly_ordinary|만}만 원, 주 {weekly_hours|n}시간, 쓰지 않은 연차 {unused_hours|n}시간"
+      - "시간당 통상임금 = {monthly_ordinary|n}원 ÷ 104시간 = {hourly|n}원"
+      - "연차수당 = {hourly|n}원 × {unused_hours|n}시간 = {annual_leave_allowance|n}원"
+    explained:
+      - {text: "÷ 104시간", reason: 주 20시간의 월 통상임금 산정 기준시간}

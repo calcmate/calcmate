@@ -54,10 +54,18 @@ annual-leave-remaining:
   date_fields: []
   validation_mode: formula
   field_labels:
-    months_of_service: 근속개월수
-    used_days: 이미 사용한 연차일수
-    total_days: 올해 총 연차일수(일)
-    remaining_days: 잔여 연차일수(일)
+    start_date: 입사일
+    as_of: 기준일 — 선택, 비우면 오늘
+    used_days: 이번 연차에서 쓴 날 — 선택(일)
+    weekly_hours: 1주 소정근로시간(시간)
+    used_hours: 이번 연차에서 쓴 시간 — 선택(시간)
+    low_attendance: 지난 1년의 출근율이 80%보다 낮아요
+    missed_months: 개근하지 못한 달 — 선택(개월)
+    total_days: 이번 기간에 생긴 연차(일)
+    remaining_days: 남은 연차(일)
+    total_hours: 시간으로 바꾼 연차(시간)
+    remaining_hours: 시간으로 바꾼 남은 연차(시간)
+    next_days: 다음에 생기는 연차(일)
   difficulty: multi_output
   difficulty_status: provisional
   needs_human_legal: true

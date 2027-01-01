@@ -86,13 +86,10 @@ def test_registry_input_labels_vs_db_input_schema_warns_on_mismatch():
 
 
 def test_annual_leave_remaining_registry_matches_db_input_schema():
-    """STEP 15-I에서 DB input_schema를 months_of_service 기준으로 갱신 완료
-    (이전엔 xfail로 이 불일치를 문서화했으나, 실제 DB 수정 후 XPASS로 전환되어
-    마커를 제거하고 정상 PASS 테스트로 승격함)."""
+    """AP-9.1: 근속 개월 수 대신 입사일을 받는다."""
     db_calcs = _db_calcs_by_slug()
     calc = db_calcs.get("annual-leave-remaining")
     assert calc is not None, "annual-leave-remaining DB row를 찾지 못함"
     db_keys = set(_pj(calc.get("input_schema")).keys())
-    # STEP 15-D/E 설계상 목표 스키마
-    expected_keys = {"months_of_service", "used_days"}
+    expected_keys = {"start_date", "as_of", "used_days", "weekly_hours", "used_hours", "low_attendance", "missed_months"}
     assert db_keys == expected_keys, f"DB input_schema={sorted(db_keys)} (목표={sorted(expected_keys)})"

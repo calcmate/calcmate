@@ -100,28 +100,30 @@ def test_annual_leave_allowance_basic_case():
     assert any("제61조" in n for n in out["notices"])
 
 
-def test_annual_leave_allowance_over_legal_max_still_calculates():
+def test_annual_leave_allowance_twenty_six_days_is_statutory():
+    """AP-9.1: 첫해 11일 + 1년을 마친 다음 날 15일. 법정 한도를 넘었다고 알리지 않는다."""
     out = _run("annual-leave-allowance", {"daily_wage": 80000, "unused_days": 26})
     assert out["annual_leave_allowance"] == 80000 * 26
-    assert any("초과" in n for n in out["notices"])
+    assert not any("초과" in n for n in out["notices"]) and out["_many_case"] == 0
 
 
 # ── annual-leave-remaining ────────────────────────────────────────────────────
 
+def _leave(start, **more):
+    return _run("annual-leave-remaining", {"start_date": start, "as_of": "2027-01-01", **more})
+
+
 def test_annual_leave_remaining_invalid_inputs_return_none():
-    assert _run("annual-leave-remaining", {"months_of_service": -1, "used_days": 0}) is None
-    assert _run("annual-leave-remaining", {"months_of_service": 12, "used_days": -1}) is None
+    assert _leave("2027-01-02") is None
+    assert _leave("2026-01-01", used_days=-1) is None
 
 
 def test_annual_leave_remaining_boundary_values():
-    assert _run("annual-leave-remaining", {"months_of_service": 0, "used_days": 0})["total_days"] == 0
-    assert _run("annual-leave-remaining", {"months_of_service": 11, "used_days": 0})["total_days"] == 11
-    assert _run("annual-leave-remaining", {"months_of_service": 12, "used_days": 0})["total_days"] == 15
-    assert _run("annual-leave-remaining", {"months_of_service": 24, "used_days": 5})["remaining_days"] == 10
-    _over = _run("annual-leave-remaining", {"months_of_service": 12, "used_days": 20})
-    assert _over["remaining_days"] == -5
-    assert any("초과" in n for n in _over["notices"])
-    assert _run("annual-leave-remaining", {"months_of_service": 252, "used_days": 0})["total_days"] == 25
+    for start, total in (("2027-01-01", 0), ("2026-02-01", 11), ("2026-01-01", 15), ("2006-01-01", 25)):
+        assert _leave(start)["total_days"] == total
+    assert _leave("2025-01-01", used_days=5)["remaining_days"] == 10
+    over = _leave("2026-01-01", used_days=20)
+    assert over["remaining_days"] == -5 and over["_over_case"] == 1
 
 
 # ── freelancer-tax-3p3 ────────────────────────────────────────────────────────

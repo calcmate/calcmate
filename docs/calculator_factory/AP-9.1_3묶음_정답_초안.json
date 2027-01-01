@@ -1,0 +1,812 @@
+{
+ "작업": "AP-9.1 3묶음",
+ "작성일": "2027-01-02",
+ "상태": "초안. 별도 에이전트의 재계산 전",
+ "규칙": "AP-9.1_3묶음_개선안.md 1-2절, 2-2절",
+ "annual-leave-remaining": [
+  {
+   "id": "AR-01",
+   "case": "입사한 날",
+   "inputs": {
+    "start_date": "2026-12-01",
+    "as_of": "2026-12-01"
+   },
+   "expected": {
+    "total_days": 0,
+    "remaining_days": 0.0,
+    "period_start": "2026-12-01",
+    "period_end": "2027-11-30",
+    "next_date": "2027-01-01",
+    "next_days": 1
+   }
+  },
+  {
+   "id": "AR-02",
+   "case": "한 달을 채운 날",
+   "inputs": {
+    "start_date": "2026-12-02",
+    "as_of": "2027-01-01"
+   },
+   "expected": {
+    "total_days": 0,
+    "remaining_days": 0.0,
+    "period_start": "2026-12-02",
+    "period_end": "2027-12-01",
+    "next_date": "2027-01-02",
+    "next_days": 1
+   }
+  },
+  {
+   "id": "AR-03",
+   "case": "한 달을 채운 다음 날",
+   "inputs": {
+    "start_date": "2026-12-01",
+    "as_of": "2027-01-01"
+   },
+   "expected": {
+    "total_days": 1,
+    "remaining_days": 1.0,
+    "period_start": "2026-12-01",
+    "period_end": "2027-11-30",
+    "next_date": "2027-02-01",
+    "next_days": 1
+   }
+  },
+  {
+   "id": "AR-04",
+   "case": "6개월, 3일 사용",
+   "inputs": {
+    "start_date": "2026-07-01",
+    "as_of": "2027-01-01",
+    "used_days": 3
+   },
+   "expected": {
+    "total_days": 6,
+    "remaining_days": 3.0,
+    "period_start": "2026-07-01",
+    "period_end": "2027-06-30",
+    "next_date": "2027-02-01",
+    "next_days": 1
+   }
+  },
+  {
+   "id": "AR-05",
+   "case": "11개월",
+   "inputs": {
+    "start_date": "2026-02-01",
+    "as_of": "2027-01-01",
+    "used_days": 2.5
+   },
+   "expected": {
+    "total_days": 11,
+    "remaining_days": 8.5,
+    "period_start": "2026-02-01",
+    "period_end": "2027-01-31",
+    "next_date": "2027-02-01",
+    "next_days": 15
+   }
+  },
+  {
+   "id": "AR-06",
+   "case": "1년의 마지막 날(1년만 일하고 퇴직)",
+   "inputs": {
+    "start_date": "2026-01-01",
+    "as_of": "2026-12-31"
+   },
+   "expected": {
+    "total_days": 11,
+    "remaining_days": 11.0,
+    "period_start": "2026-01-01",
+    "period_end": "2026-12-31",
+    "next_date": "2027-01-01",
+    "next_days": 15
+   }
+  },
+  {
+   "id": "AR-07",
+   "case": "1년을 채운 다음 날",
+   "inputs": {
+    "start_date": "2026-01-01",
+    "as_of": "2027-01-01"
+   },
+   "expected": {
+    "total_days": 15,
+    "remaining_days": 15.0,
+    "period_start": "2027-01-01",
+    "period_end": "2027-12-31",
+    "next_date": "2028-01-01",
+    "next_days": 15
+   }
+  },
+  {
+   "id": "AR-08",
+   "case": "1년 3개월, 2년차에 2일 사용",
+   "inputs": {
+    "start_date": "2025-10-01",
+    "as_of": "2027-01-01",
+    "used_days": 2
+   },
+   "expected": {
+    "total_days": 15,
+    "remaining_days": 13.0,
+    "period_start": "2026-10-01",
+    "period_end": "2027-09-30",
+    "next_date": "2027-10-01",
+    "next_days": 15
+   }
+  },
+  {
+   "id": "AR-09",
+   "case": "2년의 마지막 날",
+   "inputs": {
+    "start_date": "2025-01-01",
+    "as_of": "2026-12-31",
+    "used_days": 15
+   },
+   "expected": {
+    "total_days": 15,
+    "remaining_days": 0.0,
+    "period_start": "2026-01-01",
+    "period_end": "2026-12-31",
+    "next_date": "2027-01-01",
+    "next_days": 15
+   }
+  },
+  {
+   "id": "AR-10",
+   "case": "2년을 채운 다음 날",
+   "inputs": {
+    "start_date": "2025-01-01",
+    "as_of": "2027-01-01"
+   },
+   "expected": {
+    "total_days": 15,
+    "remaining_days": 15.0,
+    "period_start": "2027-01-01",
+    "period_end": "2027-12-31",
+    "next_date": "2028-01-01",
+    "next_days": 16
+   }
+  },
+  {
+   "id": "AR-11",
+   "case": "3년의 마지막 날",
+   "inputs": {
+    "start_date": "2024-01-01",
+    "as_of": "2026-12-31"
+   },
+   "expected": {
+    "total_days": 15,
+    "remaining_days": 15.0,
+    "period_start": "2026-01-01",
+    "period_end": "2026-12-31",
+    "next_date": "2027-01-01",
+    "next_days": 16
+   }
+  },
+  {
+   "id": "AR-12",
+   "case": "3년을 채운 다음 날",
+   "inputs": {
+    "start_date": "2024-01-01",
+    "as_of": "2027-01-01",
+    "used_days": 4
+   },
+   "expected": {
+    "total_days": 16,
+    "remaining_days": 12.0,
+    "period_start": "2027-01-01",
+    "period_end": "2027-12-31",
+    "next_date": "2028-01-01",
+    "next_days": 16
+   }
+  },
+  {
+   "id": "AR-13",
+   "case": "4년",
+   "inputs": {
+    "start_date": "2023-01-01",
+    "as_of": "2027-01-01"
+   },
+   "expected": {
+    "total_days": 16,
+    "remaining_days": 16.0,
+    "period_start": "2027-01-01",
+    "period_end": "2027-12-31",
+    "next_date": "2028-01-01",
+    "next_days": 17
+   }
+  },
+  {
+   "id": "AR-14",
+   "case": "5년",
+   "inputs": {
+    "start_date": "2022-01-01",
+    "as_of": "2027-01-01",
+    "used_days": 10
+   },
+   "expected": {
+    "total_days": 17,
+    "remaining_days": 7.0,
+    "period_start": "2027-01-01",
+    "period_end": "2027-12-31",
+    "next_date": "2028-01-01",
+    "next_days": 17
+   }
+  },
+  {
+   "id": "AR-15",
+   "case": "10년",
+   "inputs": {
+    "start_date": "2016-12-15",
+    "as_of": "2027-01-01",
+    "used_days": 0.5
+   },
+   "expected": {
+    "total_days": 19,
+    "remaining_days": 18.5,
+    "period_start": "2026-12-15",
+    "period_end": "2027-12-14",
+    "next_date": "2027-12-15",
+    "next_days": 20
+   }
+  },
+  {
+   "id": "AR-16",
+   "case": "20년",
+   "inputs": {
+    "start_date": "2007-01-01",
+    "as_of": "2027-01-01"
+   },
+   "expected": {
+    "total_days": 24,
+    "remaining_days": 24.0,
+    "period_start": "2027-01-01",
+    "period_end": "2027-12-31",
+    "next_date": "2028-01-01",
+    "next_days": 25
+   }
+  },
+  {
+   "id": "AR-17",
+   "case": "21년(25일 한도)",
+   "inputs": {
+    "start_date": "2006-01-01",
+    "as_of": "2027-01-01"
+   },
+   "expected": {
+    "total_days": 25,
+    "remaining_days": 25.0,
+    "period_start": "2027-01-01",
+    "period_end": "2027-12-31",
+    "next_date": "2028-01-01",
+    "next_days": 25
+   }
+  },
+  {
+   "id": "AR-18",
+   "case": "30년(25일 한도)",
+   "inputs": {
+    "start_date": "1997-01-01",
+    "as_of": "2027-01-01",
+    "used_days": 26
+   },
+   "expected": {
+    "total_days": 25,
+    "remaining_days": -1.0,
+    "period_start": "2027-01-01",
+    "period_end": "2027-12-31",
+    "next_date": "2028-01-01",
+    "next_days": 25
+   }
+  },
+  {
+   "id": "AR-19",
+   "case": "31일 입사, 2월 말일",
+   "inputs": {
+    "start_date": "2026-01-31",
+    "as_of": "2026-02-28"
+   },
+   "expected": {
+    "total_days": 0,
+    "remaining_days": 0.0,
+    "period_start": "2026-01-31",
+    "period_end": "2027-01-30",
+    "next_date": "2026-03-01",
+    "next_days": 1
+   }
+  },
+  {
+   "id": "AR-20",
+   "case": "31일 입사, 3월 1일",
+   "inputs": {
+    "start_date": "2026-01-31",
+    "as_of": "2026-03-01"
+   },
+   "expected": {
+    "total_days": 1,
+    "remaining_days": 1.0,
+    "period_start": "2026-01-31",
+    "period_end": "2027-01-30",
+    "next_date": "2026-03-31",
+    "next_days": 1
+   }
+  },
+  {
+   "id": "AR-21",
+   "case": "윤년 2월 29일 입사, 1년째 2월 28일",
+   "inputs": {
+    "start_date": "2024-02-29",
+    "as_of": "2025-02-28"
+   },
+   "expected": {
+    "total_days": 11,
+    "remaining_days": 11.0,
+    "period_start": "2024-02-29",
+    "period_end": "2025-02-28",
+    "next_date": "2025-03-01",
+    "next_days": 15
+   }
+  },
+  {
+   "id": "AR-22",
+   "case": "윤년 2월 29일 입사, 3월 1일",
+   "inputs": {
+    "start_date": "2024-02-29",
+    "as_of": "2025-03-01"
+   },
+   "expected": {
+    "total_days": 15,
+    "remaining_days": 15.0,
+    "period_start": "2025-03-01",
+    "period_end": "2026-02-28",
+    "next_date": "2026-03-01",
+    "next_days": 15
+   }
+  },
+  {
+   "id": "AR-23",
+   "case": "윤년 2월 29일 입사, 4년 뒤 2월 29일",
+   "inputs": {
+    "start_date": "2024-02-29",
+    "as_of": "2028-02-29"
+   },
+   "expected": {
+    "total_days": 16,
+    "remaining_days": 16.0,
+    "period_start": "2028-02-29",
+    "period_end": "2029-02-28",
+    "next_date": "2029-03-01",
+    "next_days": 17
+   }
+  },
+  {
+   "id": "AR-24",
+   "case": "첫해에 결근한 달 2개월",
+   "inputs": {
+    "start_date": "2026-04-01",
+    "as_of": "2027-01-01",
+    "missed_months": 2
+   },
+   "expected": {
+    "total_days": 7,
+    "remaining_days": 7.0,
+    "period_start": "2026-04-01",
+    "period_end": "2027-03-31",
+    "next_date": "2027-02-01",
+    "next_days": 1
+   }
+  },
+  {
+   "id": "AR-25",
+   "case": "출근율 80% 미만, 개근하지 못한 달 4개월",
+   "inputs": {
+    "start_date": "2024-01-01",
+    "as_of": "2027-01-01",
+    "low_attendance": 1,
+    "missed_months": 4
+   },
+   "expected": {
+    "total_days": 8,
+    "remaining_days": 8.0,
+    "period_start": "2027-01-01",
+    "period_end": "2027-12-31",
+    "next_date": "2028-01-01",
+    "next_days": 16
+   }
+  },
+  {
+   "id": "AR-26",
+   "case": "출근율 80% 미만 다음 해의 발생",
+   "inputs": {
+    "start_date": "2021-06-01",
+    "as_of": "2027-01-01",
+    "low_attendance": 1,
+    "missed_months": 12
+   },
+   "expected": {
+    "total_days": 0,
+    "remaining_days": 0.0,
+    "period_start": "2026-06-01",
+    "period_end": "2027-05-31",
+    "next_date": "2027-06-01",
+    "next_days": 17
+   }
+  },
+  {
+   "id": "AR-27",
+   "case": "주 20시간, 1년",
+   "inputs": {
+    "start_date": "2026-01-01",
+    "as_of": "2027-01-01",
+    "weekly_hours": 20,
+    "used_hours": 8
+   },
+   "expected": {
+    "total_days": 15,
+    "period_start": "2027-01-01",
+    "period_end": "2027-12-31",
+    "next_date": "2028-01-01",
+    "next_days": 15,
+    "total_hours": 60,
+    "remaining_hours": 52.0
+   }
+  },
+  {
+   "id": "AR-28",
+   "case": "주 15시간, 6개월",
+   "inputs": {
+    "start_date": "2026-07-01",
+    "as_of": "2027-01-01",
+    "weekly_hours": 15
+   },
+   "expected": {
+    "total_days": 6,
+    "period_start": "2026-07-01",
+    "period_end": "2027-06-30",
+    "next_date": "2027-02-01",
+    "next_days": 1,
+    "total_hours": 18,
+    "remaining_hours": 18.0
+   }
+  },
+  {
+   "id": "AR-29",
+   "case": "주 24시간, 3년",
+   "inputs": {
+    "start_date": "2024-01-01",
+    "as_of": "2027-01-01",
+    "weekly_hours": 24,
+    "used_hours": 16
+   },
+   "expected": {
+    "total_days": 16,
+    "period_start": "2027-01-01",
+    "period_end": "2027-12-31",
+    "next_date": "2028-01-01",
+    "next_days": 16,
+    "total_hours": 77,
+    "remaining_hours": 61.0
+   }
+  },
+  {
+   "id": "AR-30",
+   "case": "주 17시간, 1개월(1시간 미만 올림)",
+   "inputs": {
+    "start_date": "2026-12-01",
+    "as_of": "2027-01-01",
+    "weekly_hours": 17
+   },
+   "expected": {
+    "total_days": 1,
+    "period_start": "2026-12-01",
+    "period_end": "2027-11-30",
+    "next_date": "2027-02-01",
+    "next_days": 1,
+    "total_hours": 4,
+    "remaining_hours": 4.0
+   }
+  },
+  {
+   "id": "AR-31",
+   "case": "주 35시간, 5년",
+   "inputs": {
+    "start_date": "2022-01-01",
+    "as_of": "2027-01-01",
+    "weekly_hours": 35
+   },
+   "expected": {
+    "total_days": 17,
+    "period_start": "2027-01-01",
+    "period_end": "2027-12-31",
+    "next_date": "2028-01-01",
+    "next_days": 17,
+    "total_hours": 119,
+    "remaining_hours": 119.0
+   }
+  },
+  {
+   "id": "AR-32",
+   "case": "주 14시간",
+   "inputs": {
+    "start_date": "2024-01-01",
+    "as_of": "2027-01-01",
+    "weekly_hours": 14
+   },
+   "expected": {
+    "total_days": 0,
+    "remaining_days": 0.0,
+    "excluded": "주 15시간 미만"
+   }
+  }
+ ],
+ "annual-leave-allowance": [
+  {
+   "id": "AA-01",
+   "case": "월 300만 원, 12일",
+   "inputs": {
+    "monthly_ordinary": 3000000,
+    "unused_days": 12
+   },
+   "expected": {
+    "annual_leave_allowance": 1377990,
+    "daily_wage_used": 114832.54,
+    "month_hours": 209
+   }
+  },
+  {
+   "id": "AA-02",
+   "case": "월 400만 원, 25일",
+   "inputs": {
+    "monthly_ordinary": 4000000,
+    "unused_days": 25
+   },
+   "expected": {
+    "annual_leave_allowance": 3827751,
+    "daily_wage_used": 153110.05,
+    "month_hours": 209
+   }
+  },
+  {
+   "id": "AA-03",
+   "case": "월 250만 원, 5일",
+   "inputs": {
+    "monthly_ordinary": 2500000,
+    "unused_days": 5
+   },
+   "expected": {
+    "annual_leave_allowance": 478469,
+    "daily_wage_used": 95693.78,
+    "month_hours": 209
+   }
+  },
+  {
+   "id": "AA-04",
+   "case": "월 209만 원(시급 1만 원), 1일",
+   "inputs": {
+    "monthly_ordinary": 2090000,
+    "unused_days": 1
+   },
+   "expected": {
+    "annual_leave_allowance": 80000,
+    "daily_wage_used": 80000.0,
+    "month_hours": 209
+   }
+  },
+  {
+   "id": "AA-05",
+   "case": "반차",
+   "inputs": {
+    "monthly_ordinary": 3000000,
+    "unused_days": 0.5
+   },
+   "expected": {
+    "annual_leave_allowance": 57416,
+    "daily_wage_used": 114832.54,
+    "month_hours": 209
+   }
+  },
+  {
+   "id": "AA-06",
+   "case": "2년차 퇴직, 26일",
+   "inputs": {
+    "monthly_ordinary": 3000000,
+    "unused_days": 26
+   },
+   "expected": {
+    "annual_leave_allowance": 2985646,
+    "daily_wage_used": 114832.54,
+    "month_hours": 209
+   }
+  },
+  {
+   "id": "AA-07",
+   "case": "첫해 11일",
+   "inputs": {
+    "monthly_ordinary": 2800000,
+    "unused_days": 11
+   },
+   "expected": {
+    "annual_leave_allowance": 1178947,
+    "daily_wage_used": 107177.03,
+    "month_hours": 209
+   }
+  },
+  {
+   "id": "AA-08",
+   "case": "월 통상임금 1원 단위",
+   "inputs": {
+    "monthly_ordinary": 3333333,
+    "unused_days": 7
+   },
+   "expected": {
+    "annual_leave_allowance": 893142,
+    "daily_wage_used": 127591.69,
+    "month_hours": 209
+   }
+  },
+  {
+   "id": "AA-09",
+   "case": "1일 통상임금을 아는 경우",
+   "inputs": {
+    "daily_wage": 100000,
+    "unused_days": 10
+   },
+   "expected": {
+    "annual_leave_allowance": 1000000,
+    "daily_wage_used": 100000.0,
+    "month_hours": null
+   }
+  },
+  {
+   "id": "AA-10",
+   "case": "1일 통상임금의 소수",
+   "inputs": {
+    "daily_wage": 114832.54,
+    "unused_days": 12
+   },
+   "expected": {
+    "annual_leave_allowance": 1377990,
+    "daily_wage_used": 114832.54,
+    "month_hours": null
+   }
+  },
+  {
+   "id": "AA-11",
+   "case": "1일 금액과 반차(0.5원)",
+   "inputs": {
+    "daily_wage": 123457,
+    "unused_days": 0.5
+   },
+   "expected": {
+    "annual_leave_allowance": 61729,
+    "daily_wage_used": 123457.0,
+    "month_hours": null
+   }
+  },
+  {
+   "id": "AA-12",
+   "case": "두 금액을 모두 넣으면 1일 금액",
+   "inputs": {
+    "daily_wage": 120000,
+    "monthly_ordinary": 3000000,
+    "unused_days": 3
+   },
+   "expected": {
+    "annual_leave_allowance": 360000,
+    "daily_wage_used": 120000.0,
+    "month_hours": null
+   }
+  },
+  {
+   "id": "AA-13",
+   "case": "주 20시간, 남은 시간 60시간",
+   "inputs": {
+    "monthly_ordinary": 1300000,
+    "weekly_hours": 20,
+    "unused_hours": 60
+   },
+   "expected": {
+    "annual_leave_allowance": 750000,
+    "daily_wage_used": 50000.0,
+    "month_hours": 104
+   }
+  },
+  {
+   "id": "AA-14",
+   "case": "주 15시간, 남은 시간 24시간",
+   "inputs": {
+    "monthly_ordinary": 900000,
+    "weekly_hours": 15,
+    "unused_hours": 24
+   },
+   "expected": {
+    "annual_leave_allowance": 276923,
+    "daily_wage_used": 34615.38,
+    "month_hours": 78
+   }
+  },
+  {
+   "id": "AA-15",
+   "case": "주 30시간(하루 6시간), 5일",
+   "inputs": {
+    "monthly_ordinary": 2000000,
+    "weekly_hours": 30,
+    "unused_days": 5
+   },
+   "expected": {
+    "annual_leave_allowance": 384615,
+    "daily_wage_used": 76923.08,
+    "month_hours": 156
+   }
+  },
+  {
+   "id": "AA-16",
+   "case": "주 40시간, 3일과 4시간",
+   "inputs": {
+    "monthly_ordinary": 3000000,
+    "unused_days": 3,
+    "unused_hours": 4
+   },
+   "expected": {
+    "annual_leave_allowance": 401914,
+    "daily_wage_used": 114832.54,
+    "month_hours": 209
+   }
+  },
+  {
+   "id": "AA-17",
+   "case": "1일 금액과 남은 시간",
+   "inputs": {
+    "daily_wage": 96000,
+    "unused_days": 2,
+    "unused_hours": 3
+   },
+   "expected": {
+    "annual_leave_allowance": 228000,
+    "daily_wage_used": 96000.0,
+    "month_hours": null
+   }
+  },
+  {
+   "id": "AA-18",
+   "case": "주 14시간",
+   "inputs": {
+    "monthly_ordinary": 700000,
+    "weekly_hours": 14,
+    "unused_days": 5
+   },
+   "expected": {
+    "annual_leave_allowance": 0,
+    "excluded": "주 15시간 미만"
+   }
+  },
+  {
+   "id": "AA-19",
+   "case": "주 44시간도 40시간까지",
+   "inputs": {
+    "monthly_ordinary": 3000000,
+    "weekly_hours": 44,
+    "unused_days": 2
+   },
+   "expected": {
+    "annual_leave_allowance": 229665,
+    "daily_wage_used": 114832.54,
+    "month_hours": 209
+   }
+  },
+  {
+   "id": "AA-20",
+   "case": "월 1,000만 원, 20일",
+   "inputs": {
+    "monthly_ordinary": 10000000,
+    "unused_days": 20
+   },
+   "expected": {
+    "annual_leave_allowance": 7655502,
+    "daily_wage_used": 382775.12,
+    "month_hours": 209
+   }
+  }
+ ]
+}

@@ -432,8 +432,7 @@ def test_ub_cta_faq_consistent(monkeypatch, as_of):
                 assert (cta == "cta_ub_eligible") == (out["total_benefit"] > 0), key
 
 
-@pytest.mark.parametrize("slug", ["annual-leave-allowance",        # 주휴수당·퇴직금·연말정산은 AP-9.1에서 동적 FAQ·CTA가 없는 새 구조로 옮겼다
-                                  "육아휴직_급여_계산기"])
+@pytest.mark.parametrize("slug", ["육아휴직_급여_계산기"])        # 나머지는 AP-9.1에서 동적 FAQ·CTA가 없는 새 구조로 옮겼다
 def test_dynamic_faq_other_calculators_unchanged(slug):
     """다른 계산기 동적 FAQ = 배포 스냅샷(master 빌드)과 동일."""
     import json, re
@@ -445,8 +444,7 @@ def test_dynamic_faq_other_calculators_unchanged(slug):
 
 
 
-@pytest.mark.parametrize("slug", ["annual-leave-allowance",        # 주휴수당·퇴직금·연말정산은 AP-9.1에서 동적 FAQ·CTA가 없는 새 구조로 옮겼다
-                                  "육아휴직_급여_계산기"])
+@pytest.mark.parametrize("slug", ["육아휴직_급여_계산기"])        # 나머지는 AP-9.1에서 동적 FAQ·CTA가 없는 새 구조로 옮겼다
 def test_cta_rules_other_calculators_match_deployed(slug):
     """D169: CI(얕은 체크아웃, origin/master 없음)에서도 돈다 — 다른 계산기 CTA 규칙 = 배포 스냅샷과 동일."""
     import json, re

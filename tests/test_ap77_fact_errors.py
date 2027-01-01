@@ -30,6 +30,8 @@ def test_page_has_new_text_and_no_old_text(slug):
             continue    # AP-8.2에서 문장을 다시 썼다. 고친 사실은 아래 test_rewritten_page_keeps_corrected_facts가 확인한다
         if slug == "weekly-holiday-allowance" and "유급으로 쉬는 시간" in page:
             continue    # AP-9.1에서 본문을 다시 썼다
+        if slug == "annual-leave-allowance" and "26일까지 남을 수 있습니다" in page:
+            continue    # AP-9.1에서 다시 썼다. 209시간·촉진·시효 안내는 test_annual_leave_allowance_cq17이 확인한다
         if slug == "freelancer-tax-3p3" and "어떤 돈에 적용하나요" in page:
             continue    # AP-9.1에서 다시 썼다. 고친 사실은 아래 test_rewritten_freelancer_page_keeps_corrected_facts가 확인한다
         if "68,100원 × 240일" in new and not deployed_in(2026):
@@ -93,11 +95,10 @@ def test_examples_match_operating_js(monkeypatch, tmp_path):
 
     benefit = run("unemployment-benefit", {"avg_daily_wage": 150_000, "age": 52, "employment_months": 84})
     assert (benefit["benefit_days"], benefit["total_benefit"]) == (240, 16_344_000)
-    for wage, days, daily, total in ((3_000_000, 12, "114,833", "1,377,996"), (4_000_000, 25, "153,110", "3,827,750")):
-        assert f"{int(wage / 209 * 8 + 0.5):,}" == daily
-        out = run("annual-leave-allowance", {"daily_wage": int(daily.replace(",", "")), "unused_days": days})
-        assert f"{out['annual_leave_allowance']:,}" == total
-        assert f"{daily}원 × {days}일 = <strong>{total}원" in _page("annual-leave-allowance")
+    # AP-9.1: 1일 금액을 먼저 반올림하지 않는다. 예시 세 개는 예시 파일(docs/content_examples)이 확인한다
+    out = run("annual-leave-allowance", {"monthly_ordinary": 3_000_000, "unused_days": 12})
+    assert (out["daily_ordinary"], out["annual_leave_allowance"]) == (114_832.54, 1_377_990)
+    assert "× 12일 = <strong>1,377,990원" in _page("annual-leave-allowance")
 
 
 def test_discharge_page_text_comes_from_generator():

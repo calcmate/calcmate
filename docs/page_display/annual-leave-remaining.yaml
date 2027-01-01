@@ -1,0 +1,78 @@
+# 연차 잔여일 계산기 표시 정의 (AP-9.1). 쓰는 법은 README.md 참고
+version: 3
+intro: 입사일을 넣으면 지금 쓸 수 있는 연차와 사라지는 날, 다음 연차가 생기는 날을 계산합니다.
+basis: {from: 2027-01-01}
+inputs:
+  start_date: {help: "이 회사에서 처음 일한 날입니다. 계약을 갱신하며 계속 일했다면 맨 처음 날짜입니다.", example: 2025-10-01}
+  as_of: {help: "비우면 오늘로 계산합니다. 그만둘 예정이면 마지막으로 일하는 날을 넣으세요.", example: 2027-01-02, empty_text: 오늘}
+  used_days: {help: "입사일마다 1년씩 나눈 이번 기간에 쓴 날만 넣으세요. 지난 기간에 쓴 연차는 넣지 않습니다. 반차는 0.5일입니다. 주 40시간보다 짧게 일하면 아래의 쓴 시간에 넣으세요.", example: 2, empty_text: 없음, decimal: true}
+  weekly_hours: {help: "계약서에 적힌 1주 근무시간입니다. 주 40시간보다 짧으면 연차를 시간으로 계산합니다.", default: 40, advanced: true, decimal: true}
+  used_hours: {help: "이번 기간에 시간으로 쓴 연차입니다. 날로 쓴 연차와 겹치지 않게 넣으세요.", empty_text: 없음, advanced: true, decimal: true}
+  low_attendance: {help: "입사일을 기준으로 바로 앞 1년 동안 일해야 하는 날의 80%보다 적게 나왔을 때만 선택하세요. 육아휴직, 출산휴가, 업무상 부상으로 쉰 기간은 나온 것으로 봅니다.", default: 0, advanced: true}
+  missed_months: {help: "입사 첫해이면 지금까지, 출근율이 80%보다 낮았으면 그 1년 동안 하루라도 결근한 달의 수입니다. 그 밖에는 계산에 쓰지 않습니다.", empty_text: 없음, advanced: true}
+result:
+  headline: {value: remaining_hours, kind: compare, label: 남은 연차, positive: "{_left_text} 남았습니다", negative: "{_left_text} 더 썼습니다", zero: 남은 연차가 없습니다, note: "{_period_to}까지 쓸 수 있습니다"}
+  status:
+    - {when: {field: _first_year, eq: 1}, text: "입사 첫해에는 1개월을 개근할 때마다 연차가 생깁니다. 첫해에 생긴 연차는 {_period_to}까지 쓸 수 있습니다."}
+    - {when: {field: _second_year, eq: 1}, text: "첫해에 생긴 연차는 쓸 수 있는 기간이 지나 여기에 넣지 않았습니다. 쓰지 못한 연차는 수당으로 받을 수 있는지 확인하세요."}
+    - {when: {field: _days_limit, eq: 1}, text: "법에서 정한 한도인 {total_days}을 적용했습니다."}
+    - {when: {field: _over_case, eq: 1}, text: "생긴 연차보다 많이 썼습니다. 지난 기간에 쓴 연차를 함께 넣지 않았는지 확인해 주세요."}
+    - {when: {field: _low_case, eq: 1}, text: "지난 1년의 출근율이 낮아 개근한 달마다 하루로 계산했습니다."}
+    - {when: {field: _low_ignored, eq: 1}, text: "입사 첫해에는 출근율을 쓰지 않고 개근하지 못한 달만 뺍니다."}
+    - {when: {field: _missed_ignored, eq: 1}, text: "1년의 출근율이 {_min_rate|percent} 이상이면 개근하지 못한 달이 있어도 연차가 줄지 않아 반영하지 않았습니다."}
+    - {when: {field: _part_time, eq: 1}, text: "주 40시간보다 짧게 일해 시간으로 바꾸어 계산했습니다."}
+  breakdown:
+    sum: false
+    items:
+      - {value: total_days, label: 이번 기간에 생긴 연차 (주 40시간 기준)}
+      - {value: total_hours, label: 시간으로 바꾼 연차}
+      - {value: remaining_days, label: 남은 연차 (하루 8시간으로 셈)}
+      - {value: next_days, label: 다음에 생기는 연차 (주 40시간 기준)}
+  steps:
+    - {label: 일한 기간, text: "{start_date}부터 {_as_of}까지 {_service_text}"}
+    - {label: 이번 연차를 쓰는 기간, text: "{_period_from}부터 {_period_to}까지"}
+    - {when: {field: _first_year, eq: 1}, label: 생긴 연차, text: "개근한 1개월마다 하루. 지난 {_full_months|number}개월에서 개근하지 못한 달을 빼고 {total_days}"}
+    - {when: [{field: _yearly, eq: 1}, {field: _extra_days, eq: 0}], label: 생긴 연차, text: "1년마다 생기는 {total_days}. 오래 일해서 더하는 날은 아직 없습니다."}
+    - {when: [{field: _yearly, eq: 1}, {field: _extra_days, gt: 0}], label: 생긴 연차, text: "{_base_days|number}일에 오래 일해서 더하는 {_extra_days|number}일을 더해 {total_days}"}
+    - {when: {field: _low_case, eq: 1}, label: 생긴 연차, text: "12개월에서 개근하지 못한 {missed_months}을 빼고 {total_days}"}
+    - {when: {field: _part_time, eq: 1}, label: 시간으로 바꾸기, text: "{total_days} × ({weekly_hours} ÷ 40시간) × 8시간 = {total_hours}. 1시간보다 짧은 시간은 1시간으로 올립니다."}
+    - {label: 남은 연차, text: "{_total_text}에서 쓴 {_used_text}을 빼면 {remaining_hours}. 하루 8시간으로 세면 {remaining_days}"}
+    - {label: 다음 연차, text: "{_next_date}에도 일하고 있으면 {next_days}이 생깁니다."}
+    - {when: {field: _part_time, eq: 1}, label: 다음 연차를 시간으로, text: "{_next_text}"}
+  unavailable:
+    - when: {field: _hours_excluded, eq: 1}
+      text: "1주 소정근로시간이 {weekly_hours}이면 법정 연차가 없습니다. 4주를 평균해 15시간 이상이어야 합니다."
+    - when: {field: _days_excluded, eq: 1}
+      text: "주 40시간보다 짧게 일하면 연차를 시간으로 셉니다. 쓴 날을 비우고 쓴 시간에 넣어 주세요."
+    - when: {field: _first_low_excluded, eq: 1}
+      text: "입사 첫해의 출근율이 {_min_rate|percent}보다 낮으면 첫해에 이미 생긴 연차와 어떻게 합칠지 확인이 필요해 계산하지 않습니다. 회사나 고용노동부에 확인하세요."
+    - when: {field: _missed_excluded, eq: 1}
+      text: "출근율이 {_min_rate|percent}보다 낮으면 개근한 달로 계산합니다. 개근하지 못한 달을 넣어 주세요."
+  decimals: {remaining_days: 4, remaining_hours: 2}
+  premises: ["{start_date} 입사, {_as_of}까지 근무", "이번 기간에 쓴 연차 {used_days}과 {used_hours}, 1주 소정근로시간 {weekly_hours}", "입사일을 기준으로 연차를 주는 회사", 상시 근로자가 5명 이상인 사업장]
+  caution: 법으로 계산한 예상 일수입니다. 회사가 더 주기로 했다면 취업규칙을 따릅니다.
+compare:
+  title: 연차를 더 쓰면
+  note: 나머지 입력은 그대로 두고 쓴 시간만 바꾼 결과입니다.
+  cases:
+    - {label: 8시간(하루)을 더 쓸 때, add: {used_hours: 8}}
+    - {label: 40시간(닷새)을 더 쓸 때, add: {used_hours: 40}}
+next:
+  - {text: "회사의 연차 관리 화면이나 급여 담당자에게 남은 일수와 쓸 수 있는 기한을 확인합니다."}
+  - {text: "연차가 사라지는 날 전에 쓸 날짜를 정해 회사에 알립니다. 회사가 날짜를 정하라고 서면으로 요청했다면 10일 안에 답합니다."}
+  - {text: "쓰지 못한 연차가 있으면 수당을 계산해 봅니다. 회사와 이야기가 되지 않으면 고용노동부에 상담하거나 진정을 낼 수 있습니다.", url: "https://labor.moel.go.kr/", link: 노동포털 열기}
+criteria:
+  items:
+    - {label: 입사 첫해, text: 1개월을 개근하면 하루. 1년 동안 모두 11일까지}
+    - {label: 1년을 채운 뒤, text: 앞선 1년의 출근율이 법에서 정한 비율 이상이면 15일}
+    - {label: 오래 일한 사람, text: "3년 이상 일하면 최초 1년을 넘는 2년마다 하루를 더함. 모두 25일까지"}
+    - {label: 생기는 날, text: "1개월이나 1년을 마친 다음 날. 그날에도 근로관계가 있어야 함"}
+    - {label: 주 40시간보다 짧을 때, text: "연차 일수 × (1주 시간 ÷ 40시간) × 8시간. 1시간보다 짧은 시간은 올림"}
+  links:
+    - {label: 근로기준법, url: "https://www.law.go.kr/법령/근로기준법"}
+    - {label: 근로기준법 시행령, url: "https://www.law.go.kr/법령/근로기준법시행령"}
+    - {label: 고용노동부 보도자료 (1년 근무와 연차), url: "https://www.moel.go.kr/news/enews/report/enewsView.do?news_seq=13052"}
+related:
+  - {slug: annual-leave-allowance, reason: 쓰지 못한 연차를 돈으로 계산할 때}
+  - {slug: severance-pay, reason: 그만두면서 받을 퇴직금이 궁금할 때}
+  - {slug: weekly-holiday-allowance, reason: 짧게 일해도 주휴수당을 받는지 볼 때}

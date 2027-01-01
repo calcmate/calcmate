@@ -1,0 +1,40 @@
+# 연차 잔여일 본문의 계산 예시 (AP-9.1). 형식은 README.md 참고
+slug: annual-leave-remaining
+examples:
+  - id: ex1
+    where: "예시 1"
+    inputs: {start_date: "2025-10-01", as_of: "2027-01-02", used_days: 2}
+    expect: ["total_days == 15", "remaining_days == total_days - used_days"]
+    lines:
+      - "2025년 10월 1일 입사, 2027년 1월 2일 기준, 첫해에 11일을 모두 쓰고 2년 차에 {used_days|n}일 사용"
+      - "이번 기간 = 2026년 10월 1일부터 2027년 9월 30일까지"
+      - "남은 연차 = {total_days|n}일 − {used_days|n}일 = {remaining_days|n}일"
+    explained:
+      - {text: "2025년 10월 1일 입사, 2027년 1월 2일 기준", reason: 입력한 입사일과 기준일}
+      - {text: "첫해에 11일을 모두 쓰고", reason: 지난 기간에 쓴 날은 계산에 넣지 않는다는 것을 보여 주는 조건}
+      - {text: "2년 차", reason: 입사한 지 1년이 지난 두 번째 해}
+      - {text: "2026년 10월 1일부터 2027년 9월 30일까지", reason: 입사일마다 1년씩 나눈 이번 기간}
+  - id: ex2
+    where: "예시 2"
+    inputs: {start_date: "2026-01-01", as_of: "2026-12-31"}
+    expect: ["total_days == 11"]
+    lines:
+      - "2026년 1월 1일 입사, 2026년 12월 31일까지 일하고 퇴직, 쓴 연차 없음"
+      - "1년을 마친 다음 날에는 일하고 있지 않으므로 15일은 생기지 않음"
+      - "남은 연차 = 1개월마다 생긴 {total_days|n}일"
+    explained:
+      - {text: "2026년 1월 1일 입사, 2026년 12월 31일까지", reason: 입력한 입사일과 마지막 근무일}
+      - {text: "1년을 마친", reason: 근로기준법 제60조의 1년}
+      - {text: "15일은", reason: 근로기준법 제60조제1항의 일수}
+      - {text: "1개월마다", reason: 근로기준법 제60조제2항의 1개월}
+  - id: ex3
+    where: "예시 3"
+    inputs: {start_date: "2026-01-01", as_of: "2027-01-02", weekly_hours: 20, used_hours: 8}
+    expect: ["total_days == 15"]
+    lines:
+      - "2026년 1월 1일 입사, 2027년 1월 2일 기준, 주 {weekly_hours|n}시간 근무, {used_hours|n}시간 사용"
+      - "생긴 연차 = {total_days|n}일 × ({weekly_hours|n}시간 ÷ 40시간) × 8시간 = {total_hours|n}시간"
+      - "남은 연차 = {total_hours|n}시간 − {used_hours|n}시간 = {remaining_hours|n}시간"
+    explained:
+      - {text: "2026년 1월 1일 입사, 2027년 1월 2일 기준", reason: 입력한 입사일과 기준일}
+      - {text: "÷ 40시간) × 8시간", reason: 근로기준법 시행령 별표 2의 통상 근로자 시간과 하루 8시간}
