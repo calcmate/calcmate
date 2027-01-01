@@ -1,0 +1,1923 @@
+{
+ "title": "AP-9.1 5묶음 정답 초안",
+ "date": "2027-01-02",
+ "method": "법령과 공식만으로 계산. 현재 계산기 코드를 쓰지 않음. 별도 에이전트의 재계산 전",
+ "base_rate": {
+  "value": 3.25,
+  "since": "2026-11-26"
+ },
+ "cases": {
+  "real-estate-brokerage-fee": [
+   {
+    "id": "BF-01",
+    "note": "주택 매매 5천만 미만, 한도에 걸림",
+    "inputs": {
+     "property_type": 1,
+     "deal_type": 1,
+     "deal_amount": 49999999
+    },
+    "expected": {
+     "brokerage_fee": 250000,
+     "deal_value": 49999999,
+     "rate_permille": 6,
+     "fee_cap": 250000,
+     "fee_with_vat": 275000
+    }
+   },
+   {
+    "id": "BF-02",
+    "note": "주택 매매 5천만 미만, 한도 안",
+    "inputs": {
+     "property_type": 1,
+     "deal_type": 1,
+     "deal_amount": 40000000
+    },
+    "expected": {
+     "brokerage_fee": 240000,
+     "deal_value": 40000000,
+     "rate_permille": 6,
+     "fee_cap": 250000,
+     "fee_with_vat": 264000
+    }
+   },
+   {
+    "id": "BF-03",
+    "note": "주택 매매 딱 5천만",
+    "inputs": {
+     "property_type": 1,
+     "deal_type": 1,
+     "deal_amount": 50000000
+    },
+    "expected": {
+     "brokerage_fee": 250000,
+     "deal_value": 50000000,
+     "rate_permille": 5,
+     "fee_cap": 800000,
+     "fee_with_vat": 275000
+    }
+   },
+   {
+    "id": "BF-04",
+    "note": "주택 매매 한도 80만에 걸림",
+    "inputs": {
+     "property_type": 1,
+     "deal_type": 1,
+     "deal_amount": 190000000
+    },
+    "expected": {
+     "brokerage_fee": 800000,
+     "deal_value": 190000000,
+     "rate_permille": 5,
+     "fee_cap": 800000,
+     "fee_with_vat": 880000
+    }
+   },
+   {
+    "id": "BF-05",
+    "note": "주택 매매 한도와 같은 금액",
+    "inputs": {
+     "property_type": 1,
+     "deal_type": 1,
+     "deal_amount": 160000000
+    },
+    "expected": {
+     "brokerage_fee": 800000,
+     "deal_value": 160000000,
+     "rate_permille": 5,
+     "fee_cap": 800000,
+     "fee_with_vat": 880000
+    }
+   },
+   {
+    "id": "BF-06",
+    "note": "주택 매매 딱 2억",
+    "inputs": {
+     "property_type": 1,
+     "deal_type": 1,
+     "deal_amount": 200000000
+    },
+    "expected": {
+     "brokerage_fee": 800000,
+     "deal_value": 200000000,
+     "rate_permille": 4,
+     "fee_cap": null,
+     "fee_with_vat": 880000
+    }
+   },
+   {
+    "id": "BF-07",
+    "note": "주택 매매 7억",
+    "inputs": {
+     "property_type": 1,
+     "deal_type": 1,
+     "deal_amount": 700000000
+    },
+    "expected": {
+     "brokerage_fee": 2800000,
+     "deal_value": 700000000,
+     "rate_permille": 4,
+     "fee_cap": null,
+     "fee_with_vat": 3080000
+    }
+   },
+   {
+    "id": "BF-08",
+    "note": "주택 매매 9억 직전",
+    "inputs": {
+     "property_type": 1,
+     "deal_type": 1,
+     "deal_amount": 899999999
+    },
+    "expected": {
+     "brokerage_fee": 3600000,
+     "deal_value": 899999999,
+     "rate_permille": 4,
+     "fee_cap": null,
+     "fee_with_vat": 3960000
+    }
+   },
+   {
+    "id": "BF-09",
+    "note": "주택 매매 딱 9억",
+    "inputs": {
+     "property_type": 1,
+     "deal_type": 1,
+     "deal_amount": 900000000
+    },
+    "expected": {
+     "brokerage_fee": 4500000,
+     "deal_value": 900000000,
+     "rate_permille": 5,
+     "fee_cap": null,
+     "fee_with_vat": 4950000
+    }
+   },
+   {
+    "id": "BF-10",
+    "note": "주택 매매 딱 12억",
+    "inputs": {
+     "property_type": 1,
+     "deal_type": 1,
+     "deal_amount": 1200000000
+    },
+    "expected": {
+     "brokerage_fee": 7200000,
+     "deal_value": 1200000000,
+     "rate_permille": 6,
+     "fee_cap": null,
+     "fee_with_vat": 7920000
+    }
+   },
+   {
+    "id": "BF-11",
+    "note": "주택 매매 딱 15억",
+    "inputs": {
+     "property_type": 1,
+     "deal_type": 1,
+     "deal_amount": 1500000000
+    },
+    "expected": {
+     "brokerage_fee": 10500000,
+     "deal_value": 1500000000,
+     "rate_permille": 7,
+     "fee_cap": null,
+     "fee_with_vat": 11550000
+    }
+   },
+   {
+    "id": "BF-12",
+    "note": "주택 매매 원 미만 반올림",
+    "inputs": {
+     "property_type": 1,
+     "deal_type": 1,
+     "deal_amount": 333333333
+    },
+    "expected": {
+     "brokerage_fee": 1333333,
+     "deal_value": 333333333,
+     "rate_permille": 4,
+     "fee_cap": null,
+     "fee_with_vat": 1466666
+    }
+   },
+   {
+    "id": "BF-13",
+    "note": "주택 전세 5천만 미만, 한도에 걸림",
+    "inputs": {
+     "property_type": 1,
+     "deal_type": 2,
+     "deal_amount": 45000000
+    },
+    "expected": {
+     "brokerage_fee": 200000,
+     "deal_value": 45000000,
+     "rate_permille": 5,
+     "fee_cap": 200000,
+     "fee_with_vat": 220000
+    }
+   },
+   {
+    "id": "BF-14",
+    "note": "주택 전세 5천만 미만, 한도 안",
+    "inputs": {
+     "property_type": 1,
+     "deal_type": 2,
+     "deal_amount": 30000000
+    },
+    "expected": {
+     "brokerage_fee": 150000,
+     "deal_value": 30000000,
+     "rate_permille": 5,
+     "fee_cap": 200000,
+     "fee_with_vat": 165000
+    }
+   },
+   {
+    "id": "BF-15",
+    "note": "주택 전세 딱 5천만",
+    "inputs": {
+     "property_type": 1,
+     "deal_type": 2,
+     "deal_amount": 50000000
+    },
+    "expected": {
+     "brokerage_fee": 200000,
+     "deal_value": 50000000,
+     "rate_permille": 4,
+     "fee_cap": 300000,
+     "fee_with_vat": 220000
+    }
+   },
+   {
+    "id": "BF-16",
+    "note": "주택 전세 한도 30만에 걸림",
+    "inputs": {
+     "property_type": 1,
+     "deal_type": 2,
+     "deal_amount": 80000000
+    },
+    "expected": {
+     "brokerage_fee": 300000,
+     "deal_value": 80000000,
+     "rate_permille": 4,
+     "fee_cap": 300000,
+     "fee_with_vat": 330000
+    }
+   },
+   {
+    "id": "BF-17",
+    "note": "주택 전세 딱 1억",
+    "inputs": {
+     "property_type": 1,
+     "deal_type": 2,
+     "deal_amount": 100000000
+    },
+    "expected": {
+     "brokerage_fee": 300000,
+     "deal_value": 100000000,
+     "rate_permille": 3,
+     "fee_cap": null,
+     "fee_with_vat": 330000
+    }
+   },
+   {
+    "id": "BF-18",
+    "note": "주택 전세 3억",
+    "inputs": {
+     "property_type": 1,
+     "deal_type": 2,
+     "deal_amount": 300000000
+    },
+    "expected": {
+     "brokerage_fee": 900000,
+     "deal_value": 300000000,
+     "rate_permille": 3,
+     "fee_cap": null,
+     "fee_with_vat": 990000
+    }
+   },
+   {
+    "id": "BF-19",
+    "note": "주택 전세 딱 6억",
+    "inputs": {
+     "property_type": 1,
+     "deal_type": 2,
+     "deal_amount": 600000000
+    },
+    "expected": {
+     "brokerage_fee": 2400000,
+     "deal_value": 600000000,
+     "rate_permille": 4,
+     "fee_cap": null,
+     "fee_with_vat": 2640000
+    }
+   },
+   {
+    "id": "BF-20",
+    "note": "주택 전세 딱 12억",
+    "inputs": {
+     "property_type": 1,
+     "deal_type": 2,
+     "deal_amount": 1200000000
+    },
+    "expected": {
+     "brokerage_fee": 6000000,
+     "deal_value": 1200000000,
+     "rate_permille": 5,
+     "fee_cap": null,
+     "fee_with_vat": 6600000
+    }
+   },
+   {
+    "id": "BF-21",
+    "note": "주택 전세 딱 15억",
+    "inputs": {
+     "property_type": 1,
+     "deal_type": 2,
+     "deal_amount": 1500000000
+    },
+    "expected": {
+     "brokerage_fee": 9000000,
+     "deal_value": 1500000000,
+     "rate_permille": 6,
+     "fee_cap": null,
+     "fee_with_vat": 9900000
+    }
+   },
+   {
+    "id": "BF-22",
+    "note": "주택 월세 기본 환산",
+    "inputs": {
+     "property_type": 1,
+     "deal_type": 3,
+     "deal_amount": 20000000,
+     "monthly_rent": 500000
+    },
+    "expected": {
+     "brokerage_fee": 280000,
+     "deal_value": 70000000,
+     "rate_permille": 4,
+     "fee_cap": 300000,
+     "fee_with_vat": 308000
+    }
+   },
+   {
+    "id": "BF-23",
+    "note": "주택 월세 5천만 미만이라 70배",
+    "inputs": {
+     "property_type": 1,
+     "deal_type": 3,
+     "deal_amount": 5000000,
+     "monthly_rent": 400000
+    },
+    "expected": {
+     "brokerage_fee": 165000,
+     "deal_value": 33000000,
+     "rate_permille": 5,
+     "fee_cap": 200000,
+     "fee_with_vat": 181500
+    }
+   },
+   {
+    "id": "BF-24",
+    "note": "주택 월세 100배로 딱 5천만",
+    "inputs": {
+     "property_type": 1,
+     "deal_type": 3,
+     "deal_amount": 10000000,
+     "monthly_rent": 400000
+    },
+    "expected": {
+     "brokerage_fee": 200000,
+     "deal_value": 50000000,
+     "rate_permille": 4,
+     "fee_cap": 300000,
+     "fee_with_vat": 220000
+    }
+   },
+   {
+    "id": "BF-25",
+    "note": "주택 월세 100배가 5천만보다 1만 원 적음",
+    "inputs": {
+     "property_type": 1,
+     "deal_type": 3,
+     "deal_amount": 9990000,
+     "monthly_rent": 400000
+    },
+    "expected": {
+     "brokerage_fee": 189950,
+     "deal_value": 37990000,
+     "rate_permille": 5,
+     "fee_cap": 200000,
+     "fee_with_vat": 208945
+    }
+   },
+   {
+    "id": "BF-26",
+    "note": "주택 월세 5천만/90만",
+    "inputs": {
+     "property_type": 1,
+     "deal_type": 3,
+     "deal_amount": 50000000,
+     "monthly_rent": 900000
+    },
+    "expected": {
+     "brokerage_fee": 420000,
+     "deal_value": 140000000,
+     "rate_permille": 3,
+     "fee_cap": null,
+     "fee_with_vat": 462000
+    }
+   },
+   {
+    "id": "BF-27",
+    "note": "주택 월세 보증금 없음",
+    "inputs": {
+     "property_type": 1,
+     "deal_type": 3,
+     "deal_amount": 0,
+     "monthly_rent": 600000
+    },
+    "expected": {
+     "brokerage_fee": 240000,
+     "deal_value": 60000000,
+     "rate_permille": 4,
+     "fee_cap": 300000,
+     "fee_with_vat": 264000
+    }
+   },
+   {
+    "id": "BF-28",
+    "note": "주택 월세 큰 금액",
+    "inputs": {
+     "property_type": 1,
+     "deal_type": 3,
+     "deal_amount": 500000000,
+     "monthly_rent": 1500000
+    },
+    "expected": {
+     "brokerage_fee": 2600000,
+     "deal_value": 650000000,
+     "rate_permille": 4,
+     "fee_cap": null,
+     "fee_with_vat": 2860000
+    }
+   },
+   {
+    "id": "BF-29",
+    "note": "주거용 오피스텔 매매",
+    "inputs": {
+     "property_type": 2,
+     "deal_type": 1,
+     "deal_amount": 300000000
+    },
+    "expected": {
+     "brokerage_fee": 1500000,
+     "deal_value": 300000000,
+     "rate_permille": 5,
+     "fee_cap": null,
+     "fee_with_vat": 1650000
+    }
+   },
+   {
+    "id": "BF-30",
+    "note": "주거용 오피스텔 매매 소액은 한도액 없음",
+    "inputs": {
+     "property_type": 2,
+     "deal_type": 1,
+     "deal_amount": 40000000
+    },
+    "expected": {
+     "brokerage_fee": 200000,
+     "deal_value": 40000000,
+     "rate_permille": 5,
+     "fee_cap": null,
+     "fee_with_vat": 220000
+    }
+   },
+   {
+    "id": "BF-31",
+    "note": "주거용 오피스텔 전세",
+    "inputs": {
+     "property_type": 2,
+     "deal_type": 2,
+     "deal_amount": 200000000
+    },
+    "expected": {
+     "brokerage_fee": 800000,
+     "deal_value": 200000000,
+     "rate_permille": 4,
+     "fee_cap": null,
+     "fee_with_vat": 880000
+    }
+   },
+   {
+    "id": "BF-32",
+    "note": "주거용 오피스텔 월세",
+    "inputs": {
+     "property_type": 2,
+     "deal_type": 3,
+     "deal_amount": 10000000,
+     "monthly_rent": 700000
+    },
+    "expected": {
+     "brokerage_fee": 320000,
+     "deal_value": 80000000,
+     "rate_permille": 4,
+     "fee_cap": null,
+     "fee_with_vat": 352000
+    }
+   },
+   {
+    "id": "BF-33",
+    "note": "주거용 오피스텔 월세 70배",
+    "inputs": {
+     "property_type": 2,
+     "deal_type": 3,
+     "deal_amount": 5000000,
+     "monthly_rent": 400000
+    },
+    "expected": {
+     "brokerage_fee": 132000,
+     "deal_value": 33000000,
+     "rate_permille": 4,
+     "fee_cap": null,
+     "fee_with_vat": 145200
+    }
+   },
+   {
+    "id": "BF-34",
+    "note": "그 밖 상가 매매",
+    "inputs": {
+     "property_type": 3,
+     "deal_type": 1,
+     "deal_amount": 500000000
+    },
+    "expected": {
+     "brokerage_fee": 4500000,
+     "deal_value": 500000000,
+     "rate_permille": 9,
+     "fee_cap": null,
+     "fee_with_vat": 4950000
+    }
+   },
+   {
+    "id": "BF-35",
+    "note": "그 밖 상가 월세",
+    "inputs": {
+     "property_type": 3,
+     "deal_type": 3,
+     "deal_amount": 30000000,
+     "monthly_rent": 2000000
+    },
+    "expected": {
+     "brokerage_fee": 2070000,
+     "deal_value": 230000000,
+     "rate_permille": 9,
+     "fee_cap": null,
+     "fee_with_vat": 2277000
+    }
+   },
+   {
+    "id": "BF-36",
+    "note": "그 밖 상가 월세 70배",
+    "inputs": {
+     "property_type": 3,
+     "deal_type": 3,
+     "deal_amount": 10000000,
+     "monthly_rent": 300000
+    },
+    "expected": {
+     "brokerage_fee": 279000,
+     "deal_value": 31000000,
+     "rate_permille": 9,
+     "fee_cap": null,
+     "fee_with_vat": 306900
+    }
+   },
+   {
+    "id": "BF-37",
+    "note": "금액 0은 계산하지 않음",
+    "inputs": {
+     "property_type": 1,
+     "deal_type": 1,
+     "deal_amount": 0
+    },
+    "expected": null
+   },
+   {
+    "id": "BF-38",
+    "note": "월세인데 월세액 없음",
+    "inputs": {
+     "property_type": 1,
+     "deal_type": 3,
+     "deal_amount": 10000000,
+     "monthly_rent": 0
+    },
+    "expected": null
+   }
+  ],
+  "jeonse-vs-monthly": [
+   {
+    "id": "JW-01",
+    "note": "모두 내 돈, 예금 3%",
+    "inputs": {
+     "jeonse_deposit": 300000000,
+     "wolse_deposit": 50000000,
+     "wolse_amount": 900000,
+     "savings_rate": 3
+    },
+    "expected": {
+     "jeonse_monthly": 750000,
+     "wolse_monthly": 1025000,
+     "monthly_gap": 275000,
+     "two_year_gap": 6600000,
+     "break_even_deposit": 410000000,
+     "jeonse_loan": 0,
+     "wolse_loan": 0,
+     "conversion_rate": 4.32,
+     "legal_rent_limit": 1093750
+    }
+   },
+   {
+    "id": "JW-02",
+    "note": "모두 내 돈, 예금 2.5%",
+    "inputs": {
+     "jeonse_deposit": 300000000,
+     "wolse_deposit": 50000000,
+     "wolse_amount": 900000,
+     "savings_rate": 2.5
+    },
+    "expected": {
+     "jeonse_monthly": 625000,
+     "wolse_monthly": 1004167,
+     "monthly_gap": 379167,
+     "two_year_gap": 9100008,
+     "break_even_deposit": 482000000,
+     "jeonse_loan": 0,
+     "wolse_loan": 0,
+     "conversion_rate": 4.32,
+     "legal_rent_limit": 1093750
+    }
+   },
+   {
+    "id": "JW-03",
+    "note": "내 돈 1억, 대출 4%",
+    "inputs": {
+     "jeonse_deposit": 300000000,
+     "wolse_deposit": 50000000,
+     "wolse_amount": 900000,
+     "savings_rate": 2.5,
+     "own_money": 100000000,
+     "loan_rate": 4
+    },
+    "expected": {
+     "jeonse_monthly": 875000,
+     "wolse_monthly": 1004167,
+     "monthly_gap": 129167,
+     "two_year_gap": 3100008,
+     "break_even_deposit": 338750000,
+     "jeonse_loan": 200000000,
+     "wolse_loan": 0,
+     "conversion_rate": 4.32,
+     "legal_rent_limit": 1093750
+    }
+   },
+   {
+    "id": "JW-04",
+    "note": "내 돈 1억, 대출 5.5%면 결과가 뒤집힘",
+    "inputs": {
+     "jeonse_deposit": 300000000,
+     "wolse_deposit": 50000000,
+     "wolse_amount": 900000,
+     "savings_rate": 2.5,
+     "own_money": 100000000,
+     "loan_rate": 5.5
+    },
+    "expected": {
+     "jeonse_monthly": 1125000,
+     "wolse_monthly": 1004167,
+     "monthly_gap": -120833,
+     "two_year_gap": -2899992,
+     "break_even_deposit": 273636364,
+     "jeonse_loan": 200000000,
+     "wolse_loan": 0,
+     "conversion_rate": 4.32,
+     "legal_rent_limit": 1093750
+    }
+   },
+   {
+    "id": "JW-05",
+    "note": "내 돈 없음, 모두 대출",
+    "inputs": {
+     "jeonse_deposit": 200000000,
+     "wolse_deposit": 10000000,
+     "wolse_amount": 700000,
+     "savings_rate": 2.5,
+     "own_money": 0,
+     "loan_rate": 4
+    },
+    "expected": {
+     "jeonse_monthly": 666667,
+     "wolse_monthly": 733333,
+     "monthly_gap": 66666,
+     "two_year_gap": 1599984,
+     "break_even_deposit": 220000000,
+     "jeonse_loan": 200000000,
+     "wolse_loan": 10000000,
+     "conversion_rate": 4.42,
+     "legal_rent_limit": 831250
+    }
+   },
+   {
+    "id": "JW-06",
+    "note": "월세 보증금도 대출",
+    "inputs": {
+     "jeonse_deposit": 200000000,
+     "wolse_deposit": 50000000,
+     "wolse_amount": 500000,
+     "savings_rate": 2.5,
+     "own_money": 30000000,
+     "loan_rate": 4.2
+    },
+    "expected": {
+     "jeonse_monthly": 657500,
+     "wolse_monthly": 632500,
+     "monthly_gap": -25000,
+     "two_year_gap": -600000,
+     "break_even_deposit": 192857143,
+     "jeonse_loan": 170000000,
+     "wolse_loan": 20000000,
+     "conversion_rate": 4.0,
+     "legal_rent_limit": 656250
+    }
+   },
+   {
+    "id": "JW-07",
+    "note": "내 돈이 전세보증금과 같음",
+    "inputs": {
+     "jeonse_deposit": 200000000,
+     "wolse_deposit": 20000000,
+     "wolse_amount": 600000,
+     "savings_rate": 3,
+     "own_money": 200000000,
+     "loan_rate": 4
+    },
+    "expected": {
+     "jeonse_monthly": 500000,
+     "wolse_monthly": 650000,
+     "monthly_gap": 150000,
+     "two_year_gap": 3600000,
+     "break_even_deposit": 245000000,
+     "jeonse_loan": 0,
+     "wolse_loan": 0,
+     "conversion_rate": 4.0,
+     "legal_rent_limit": 787500
+    }
+   },
+   {
+    "id": "JW-08",
+    "note": "내 돈이 전세보증금보다 많음",
+    "inputs": {
+     "jeonse_deposit": 200000000,
+     "wolse_deposit": 20000000,
+     "wolse_amount": 600000,
+     "savings_rate": 3,
+     "own_money": 500000000,
+     "loan_rate": 4
+    },
+    "expected": {
+     "jeonse_monthly": 500000,
+     "wolse_monthly": 650000,
+     "monthly_gap": 150000,
+     "two_year_gap": 3600000,
+     "break_even_deposit": 260000000,
+     "jeonse_loan": 0,
+     "wolse_loan": 0,
+     "conversion_rate": 4.0,
+     "legal_rent_limit": 787500
+    }
+   },
+   {
+    "id": "JW-09",
+    "note": "내 돈이 월세보증금과 같음",
+    "inputs": {
+     "jeonse_deposit": 200000000,
+     "wolse_deposit": 20000000,
+     "wolse_amount": 600000,
+     "savings_rate": 3,
+     "own_money": 20000000,
+     "loan_rate": 4
+    },
+    "expected": {
+     "jeonse_monthly": 650000,
+     "wolse_monthly": 650000,
+     "monthly_gap": 0,
+     "two_year_gap": 0,
+     "break_even_deposit": 200000000,
+     "jeonse_loan": 180000000,
+     "wolse_loan": 0,
+     "conversion_rate": 4.0,
+     "legal_rent_limit": 787500
+    }
+   },
+   {
+    "id": "JW-10",
+    "note": "손익이 같은 조건",
+    "inputs": {
+     "jeonse_deposit": 240000000,
+     "wolse_deposit": 0,
+     "wolse_amount": 800000,
+     "savings_rate": 0,
+     "own_money": 0,
+     "loan_rate": 4
+    },
+    "expected": {
+     "jeonse_monthly": 800000,
+     "wolse_monthly": 800000,
+     "monthly_gap": 0,
+     "two_year_gap": 0,
+     "break_even_deposit": 240000000,
+     "jeonse_loan": 240000000,
+     "wolse_loan": 0,
+     "conversion_rate": 4.0,
+     "legal_rent_limit": 1050000
+    }
+   },
+   {
+    "id": "JW-11",
+    "note": "대출 이자가 월세보다 큼",
+    "inputs": {
+     "jeonse_deposit": 500000000,
+     "wolse_deposit": 100000000,
+     "wolse_amount": 1000000,
+     "savings_rate": 2,
+     "own_money": 100000000,
+     "loan_rate": 4.5
+    },
+    "expected": {
+     "jeonse_monthly": 1666667,
+     "wolse_monthly": 1166667,
+     "monthly_gap": -500000,
+     "two_year_gap": -12000000,
+     "break_even_deposit": 366666667,
+     "jeonse_loan": 400000000,
+     "wolse_loan": 0,
+     "conversion_rate": 3.0,
+     "legal_rent_limit": 1750000
+    }
+   },
+   {
+    "id": "JW-12",
+    "note": "예금금리 0%",
+    "inputs": {
+     "jeonse_deposit": 200000000,
+     "wolse_deposit": 10000000,
+     "wolse_amount": 700000,
+     "savings_rate": 0
+    },
+    "expected": {
+     "jeonse_monthly": 0,
+     "wolse_monthly": 700000,
+     "monthly_gap": 700000,
+     "two_year_gap": 16800000,
+     "break_even_deposit": null,
+     "jeonse_loan": 0,
+     "wolse_loan": 0,
+     "conversion_rate": 4.42,
+     "legal_rent_limit": 831250
+    }
+   },
+   {
+    "id": "JW-13",
+    "note": "예금금리 0%, 일부 대출",
+    "inputs": {
+     "jeonse_deposit": 200000000,
+     "wolse_deposit": 10000000,
+     "wolse_amount": 700000,
+     "savings_rate": 0,
+     "own_money": 100000000,
+     "loan_rate": 4
+    },
+    "expected": {
+     "jeonse_monthly": 333333,
+     "wolse_monthly": 700000,
+     "monthly_gap": 366667,
+     "two_year_gap": 8800008,
+     "break_even_deposit": 310000000,
+     "jeonse_loan": 100000000,
+     "wolse_loan": 0,
+     "conversion_rate": 4.42,
+     "legal_rent_limit": 831250
+    }
+   },
+   {
+    "id": "JW-14",
+    "note": "대출금리 0%",
+    "inputs": {
+     "jeonse_deposit": 200000000,
+     "wolse_deposit": 10000000,
+     "wolse_amount": 700000,
+     "savings_rate": 2,
+     "own_money": 100000000,
+     "loan_rate": 0
+    },
+    "expected": {
+     "jeonse_monthly": 166667,
+     "wolse_monthly": 716667,
+     "monthly_gap": 550000,
+     "two_year_gap": 13200000,
+     "break_even_deposit": null,
+     "jeonse_loan": 100000000,
+     "wolse_loan": 0,
+     "conversion_rate": 4.42,
+     "legal_rent_limit": 831250
+    }
+   },
+   {
+    "id": "JW-15",
+    "note": "월세보증금 0원",
+    "inputs": {
+     "jeonse_deposit": 150000000,
+     "wolse_deposit": 0,
+     "wolse_amount": 650000,
+     "savings_rate": 2.5,
+     "own_money": 50000000,
+     "loan_rate": 4
+    },
+    "expected": {
+     "jeonse_monthly": 437500,
+     "wolse_monthly": 650000,
+     "monthly_gap": 212500,
+     "two_year_gap": 5100000,
+     "break_even_deposit": 213750000,
+     "jeonse_loan": 100000000,
+     "wolse_loan": 0,
+     "conversion_rate": 5.2,
+     "legal_rent_limit": 656250
+    }
+   },
+   {
+    "id": "JW-16",
+    "note": "보증금 차이가 없음",
+    "inputs": {
+     "jeonse_deposit": 50000000,
+     "wolse_deposit": 50000000,
+     "wolse_amount": 100000,
+     "savings_rate": 3
+    },
+    "expected": {
+     "jeonse_monthly": 125000,
+     "wolse_monthly": 225000,
+     "monthly_gap": 100000,
+     "two_year_gap": 2400000,
+     "break_even_deposit": 90000000,
+     "jeonse_loan": 0,
+     "wolse_loan": 0,
+     "conversion_rate": null,
+     "legal_rent_limit": null
+    }
+   },
+   {
+    "id": "JW-17",
+    "note": "전세보증금이 월세보증금보다 적음",
+    "inputs": {
+     "jeonse_deposit": 30000000,
+     "wolse_deposit": 50000000,
+     "wolse_amount": 300000,
+     "savings_rate": 3
+    },
+    "expected": {
+     "jeonse_monthly": 75000,
+     "wolse_monthly": 425000,
+     "monthly_gap": 350000,
+     "two_year_gap": 8400000,
+     "break_even_deposit": 170000000,
+     "jeonse_loan": 0,
+     "wolse_loan": 0,
+     "conversion_rate": null,
+     "legal_rent_limit": null
+    }
+   },
+   {
+    "id": "JW-18",
+    "note": "전환율이 법정 상한보다 높음",
+    "inputs": {
+     "jeonse_deposit": 200000000,
+     "wolse_deposit": 50000000,
+     "wolse_amount": 800000,
+     "savings_rate": 3
+    },
+    "expected": {
+     "jeonse_monthly": 500000,
+     "wolse_monthly": 925000,
+     "monthly_gap": 425000,
+     "two_year_gap": 10200000,
+     "break_even_deposit": 370000000,
+     "jeonse_loan": 0,
+     "wolse_loan": 0,
+     "conversion_rate": 6.4,
+     "legal_rent_limit": 656250
+    }
+   },
+   {
+    "id": "JW-19",
+    "note": "전환율이 법정 상한과 같음(24,000만 차이에 105만)",
+    "inputs": {
+     "jeonse_deposit": 250000000,
+     "wolse_deposit": 10000000,
+     "wolse_amount": 1050000,
+     "savings_rate": 3
+    },
+    "expected": {
+     "jeonse_monthly": 625000,
+     "wolse_monthly": 1075000,
+     "monthly_gap": 450000,
+     "two_year_gap": 10800000,
+     "break_even_deposit": 430000000,
+     "jeonse_loan": 0,
+     "wolse_loan": 0,
+     "conversion_rate": 5.25,
+     "legal_rent_limit": 1050000
+    }
+   },
+   {
+    "id": "JW-20",
+    "note": "상한 금액 원 미만 버림",
+    "inputs": {
+     "jeonse_deposit": 200000001,
+     "wolse_deposit": 0,
+     "wolse_amount": 800000,
+     "savings_rate": 3
+    },
+    "expected": {
+     "jeonse_monthly": 500000,
+     "wolse_monthly": 800000,
+     "monthly_gap": 300000,
+     "two_year_gap": 7200000,
+     "break_even_deposit": 320000000,
+     "jeonse_loan": 0,
+     "wolse_loan": 0,
+     "conversion_rate": 4.8,
+     "legal_rent_limit": 875000
+    }
+   },
+   {
+    "id": "JW-21",
+    "note": "원 미만 반올림",
+    "inputs": {
+     "jeonse_deposit": 123456789,
+     "wolse_deposit": 10000000,
+     "wolse_amount": 543210,
+     "savings_rate": 2.85,
+     "own_money": 60000000,
+     "loan_rate": 4.35
+    },
+    "expected": {
+     "jeonse_monthly": 372531,
+     "wolse_monthly": 566960,
+     "monthly_gap": 194429,
+     "two_year_gap": 4666296,
+     "break_even_deposit": 177092414,
+     "jeonse_loan": 63456789,
+     "wolse_loan": 0,
+     "conversion_rate": 5.75,
+     "legal_rent_limit": 496373
+    }
+   },
+   {
+    "id": "JW-22",
+    "note": "큰 금액",
+    "inputs": {
+     "jeonse_deposit": 1500000000,
+     "wolse_deposit": 300000000,
+     "wolse_amount": 4000000,
+     "savings_rate": 2.7,
+     "own_money": 700000000,
+     "loan_rate": 3.9
+    },
+    "expected": {
+     "jeonse_monthly": 4175000,
+     "wolse_monthly": 4675000,
+     "monthly_gap": 500000,
+     "two_year_gap": 12000000,
+     "break_even_deposit": 1653846154,
+     "jeonse_loan": 800000000,
+     "wolse_loan": 0,
+     "conversion_rate": 4.0,
+     "legal_rent_limit": 5250000
+    }
+   },
+   {
+    "id": "JW-23",
+    "note": "금리 상한 20%",
+    "inputs": {
+     "jeonse_deposit": 100000000,
+     "wolse_deposit": 10000000,
+     "wolse_amount": 500000,
+     "savings_rate": 3,
+     "own_money": 0,
+     "loan_rate": 20
+    },
+    "expected": {
+     "jeonse_monthly": 1666667,
+     "wolse_monthly": 666667,
+     "monthly_gap": -1000000,
+     "two_year_gap": -24000000,
+     "break_even_deposit": 40000000,
+     "jeonse_loan": 100000000,
+     "wolse_loan": 10000000,
+     "conversion_rate": 6.67,
+     "legal_rent_limit": 393750
+    }
+   },
+   {
+    "id": "JW-24",
+    "note": "손익분기 보증금이 내 돈 안쪽",
+    "inputs": {
+     "jeonse_deposit": 300000000,
+     "wolse_deposit": 10000000,
+     "wolse_amount": 200000,
+     "savings_rate": 3,
+     "own_money": 200000000,
+     "loan_rate": 4
+    },
+    "expected": {
+     "jeonse_monthly": 833333,
+     "wolse_monthly": 225000,
+     "monthly_gap": -608333,
+     "two_year_gap": -14599992,
+     "break_even_deposit": 90000000,
+     "jeonse_loan": 100000000,
+     "wolse_loan": 0,
+     "conversion_rate": 0.83,
+     "legal_rent_limit": 1268750
+    }
+   },
+   {
+    "id": "JW-25",
+    "note": "대출이 필요한데 대출금리 없음",
+    "inputs": {
+     "jeonse_deposit": 300000000,
+     "wolse_deposit": 50000000,
+     "wolse_amount": 900000,
+     "savings_rate": 2.5,
+     "own_money": 100000000
+    },
+    "expected": null
+   },
+   {
+    "id": "JW-26",
+    "note": "전세보증금 0",
+    "inputs": {
+     "jeonse_deposit": 0,
+     "wolse_deposit": 0,
+     "wolse_amount": 500000,
+     "savings_rate": 3
+    },
+    "expected": null
+   },
+   {
+    "id": "JW-27",
+    "note": "월세 0",
+    "inputs": {
+     "jeonse_deposit": 200000000,
+     "wolse_deposit": 10000000,
+     "wolse_amount": 0,
+     "savings_rate": 3
+    },
+    "expected": null
+   },
+   {
+    "id": "JW-28",
+    "note": "금리 20% 초과",
+    "inputs": {
+     "jeonse_deposit": 200000000,
+     "wolse_deposit": 10000000,
+     "wolse_amount": 500000,
+     "savings_rate": 3,
+     "own_money": 0,
+     "loan_rate": 25
+    },
+    "expected": null
+   },
+   {
+    "id": "JW-29",
+    "note": "음수 금리",
+    "inputs": {
+     "jeonse_deposit": 200000000,
+     "wolse_deposit": 10000000,
+     "wolse_amount": 500000,
+     "savings_rate": -1
+    },
+    "expected": null
+   }
+  ],
+  "loan-repayment-calculator": [
+   {
+    "id": "LN-01",
+    "note": "원리금균등 3억 4% 30년",
+    "inputs": {
+     "principal": 300000000,
+     "annual_rate": 4,
+     "term_years": 30,
+     "term_months": 0,
+     "repay_type": 1,
+     "grace_months": 0
+    },
+    "expected": {
+     "monthly_payment": 1432246,
+     "last_payment": 1432246,
+     "grace_payment": 0,
+     "total_interest": 215608519,
+     "total_payment": 515608519,
+     "payments": 360
+    }
+   },
+   {
+    "id": "LN-02",
+    "note": "원리금균등 1천만 5% 3년",
+    "inputs": {
+     "principal": 10000000,
+     "annual_rate": 5,
+     "term_years": 3,
+     "term_months": 0,
+     "repay_type": 1,
+     "grace_months": 0
+    },
+    "expected": {
+     "monthly_payment": 299709,
+     "last_payment": 299709,
+     "grace_payment": 0,
+     "total_interest": 789523,
+     "total_payment": 10789523,
+     "payments": 36
+    }
+   },
+   {
+    "id": "LN-03",
+    "note": "원리금균등 40개월",
+    "inputs": {
+     "principal": 20000000,
+     "annual_rate": 6.5,
+     "term_years": 3,
+     "term_months": 4,
+     "repay_type": 1,
+     "grace_months": 0
+    },
+    "expected": {
+     "monthly_payment": 557469,
+     "last_payment": 557469,
+     "grace_payment": 0,
+     "total_interest": 2298754,
+     "total_payment": 22298754,
+     "payments": 40
+    }
+   },
+   {
+    "id": "LN-04",
+    "note": "원리금균등 이자 0%",
+    "inputs": {
+     "principal": 10000000,
+     "annual_rate": 0,
+     "term_years": 3,
+     "term_months": 0,
+     "repay_type": 1,
+     "grace_months": 0
+    },
+    "expected": {
+     "monthly_payment": 277778,
+     "last_payment": 277778,
+     "grace_payment": 0,
+     "total_interest": 0,
+     "total_payment": 10000000,
+     "payments": 36
+    }
+   },
+   {
+    "id": "LN-05",
+    "note": "원리금균등 1개월",
+    "inputs": {
+     "principal": 1000000,
+     "annual_rate": 6,
+     "term_years": 0,
+     "term_months": 1,
+     "repay_type": 1,
+     "grace_months": 0
+    },
+    "expected": {
+     "monthly_payment": 1005000,
+     "last_payment": 1005000,
+     "grace_payment": 0,
+     "total_interest": 5000,
+     "total_payment": 1005000,
+     "payments": 1
+    }
+   },
+   {
+    "id": "LN-06",
+    "note": "원리금균등 소수 금리",
+    "inputs": {
+     "principal": 123450000,
+     "annual_rate": 3.875,
+     "term_years": 15,
+     "term_months": 0,
+     "repay_type": 1,
+     "grace_months": 0
+    },
+    "expected": {
+     "monthly_payment": 905431,
+     "last_payment": 905431,
+     "grace_payment": 0,
+     "total_interest": 39527596,
+     "total_payment": 162977596,
+     "payments": 180
+    }
+   },
+   {
+    "id": "LN-07",
+    "note": "원리금균등 50년",
+    "inputs": {
+     "principal": 500000000,
+     "annual_rate": 4.25,
+     "term_years": 50,
+     "term_months": 0,
+     "repay_type": 1,
+     "grace_months": 0
+    },
+    "expected": {
+     "monthly_payment": 2012041,
+     "last_payment": 2012041,
+     "grace_payment": 0,
+     "total_interest": 707224735,
+     "total_payment": 1207224735,
+     "payments": 600
+    }
+   },
+   {
+    "id": "LN-08",
+    "note": "원금균등 3억 4% 30년",
+    "inputs": {
+     "principal": 300000000,
+     "annual_rate": 4,
+     "term_years": 30,
+     "term_months": 0,
+     "repay_type": 2,
+     "grace_months": 0
+    },
+    "expected": {
+     "monthly_payment": 1833333,
+     "last_payment": 836111,
+     "grace_payment": 0,
+     "total_interest": 180500000,
+     "total_payment": 480500000,
+     "payments": 360
+    }
+   },
+   {
+    "id": "LN-09",
+    "note": "원금균등 1천만 5% 3년",
+    "inputs": {
+     "principal": 10000000,
+     "annual_rate": 5,
+     "term_years": 3,
+     "term_months": 0,
+     "repay_type": 2,
+     "grace_months": 0
+    },
+    "expected": {
+     "monthly_payment": 319444,
+     "last_payment": 278935,
+     "grace_payment": 0,
+     "total_interest": 770833,
+     "total_payment": 10770833,
+     "payments": 36
+    }
+   },
+   {
+    "id": "LN-10",
+    "note": "원금균등 40개월",
+    "inputs": {
+     "principal": 20000000,
+     "annual_rate": 6.5,
+     "term_years": 3,
+     "term_months": 4,
+     "repay_type": 2,
+     "grace_months": 0
+    },
+    "expected": {
+     "monthly_payment": 608333,
+     "last_payment": 502708,
+     "grace_payment": 0,
+     "total_interest": 2220833,
+     "total_payment": 22220833,
+     "payments": 40
+    }
+   },
+   {
+    "id": "LN-11",
+    "note": "원금균등 이자 0%",
+    "inputs": {
+     "principal": 10000000,
+     "annual_rate": 0,
+     "term_years": 3,
+     "term_months": 0,
+     "repay_type": 2,
+     "grace_months": 0
+    },
+    "expected": {
+     "monthly_payment": 277778,
+     "last_payment": 277778,
+     "grace_payment": 0,
+     "total_interest": 0,
+     "total_payment": 10000000,
+     "payments": 36
+    }
+   },
+   {
+    "id": "LN-12",
+    "note": "원금균등 1개월",
+    "inputs": {
+     "principal": 1000000,
+     "annual_rate": 6,
+     "term_years": 0,
+     "term_months": 1,
+     "repay_type": 2,
+     "grace_months": 0
+    },
+    "expected": {
+     "monthly_payment": 1005000,
+     "last_payment": 1005000,
+     "grace_payment": 0,
+     "total_interest": 5000,
+     "total_payment": 1005000,
+     "payments": 1
+    }
+   },
+   {
+    "id": "LN-13",
+    "note": "원금균등 소수 금리",
+    "inputs": {
+     "principal": 123450000,
+     "annual_rate": 3.875,
+     "term_years": 15,
+     "term_months": 0,
+     "repay_type": 2,
+     "grace_months": 0
+    },
+    "expected": {
+     "monthly_payment": 1084474,
+     "last_payment": 688048,
+     "grace_payment": 0,
+     "total_interest": 36076977,
+     "total_payment": 159526977,
+     "payments": 180
+    }
+   },
+   {
+    "id": "LN-14",
+    "note": "원금균등 50년",
+    "inputs": {
+     "principal": 500000000,
+     "annual_rate": 4.25,
+     "term_years": 50,
+     "term_months": 0,
+     "repay_type": 2,
+     "grace_months": 0
+    },
+    "expected": {
+     "monthly_payment": 2604167,
+     "last_payment": 836285,
+     "grace_payment": 0,
+     "total_interest": 532135417,
+     "total_payment": 1032135417,
+     "payments": 600
+    }
+   },
+   {
+    "id": "LN-15",
+    "note": "만기일시 3억 4% 30년",
+    "inputs": {
+     "principal": 300000000,
+     "annual_rate": 4,
+     "term_years": 30,
+     "term_months": 0,
+     "repay_type": 3,
+     "grace_months": 0
+    },
+    "expected": {
+     "monthly_payment": 1000000,
+     "last_payment": 301000000,
+     "grace_payment": 0,
+     "total_interest": 360000000,
+     "total_payment": 660000000,
+     "payments": 360
+    }
+   },
+   {
+    "id": "LN-16",
+    "note": "만기일시 1천만 5% 3년",
+    "inputs": {
+     "principal": 10000000,
+     "annual_rate": 5,
+     "term_years": 3,
+     "term_months": 0,
+     "repay_type": 3,
+     "grace_months": 0
+    },
+    "expected": {
+     "monthly_payment": 41667,
+     "last_payment": 10041667,
+     "grace_payment": 0,
+     "total_interest": 1500000,
+     "total_payment": 11500000,
+     "payments": 36
+    }
+   },
+   {
+    "id": "LN-17",
+    "note": "만기일시 40개월",
+    "inputs": {
+     "principal": 20000000,
+     "annual_rate": 6.5,
+     "term_years": 3,
+     "term_months": 4,
+     "repay_type": 3,
+     "grace_months": 0
+    },
+    "expected": {
+     "monthly_payment": 108333,
+     "last_payment": 20108333,
+     "grace_payment": 0,
+     "total_interest": 4333333,
+     "total_payment": 24333333,
+     "payments": 40
+    }
+   },
+   {
+    "id": "LN-18",
+    "note": "만기일시 이자 0%",
+    "inputs": {
+     "principal": 10000000,
+     "annual_rate": 0,
+     "term_years": 3,
+     "term_months": 0,
+     "repay_type": 3,
+     "grace_months": 0
+    },
+    "expected": {
+     "monthly_payment": 0,
+     "last_payment": 10000000,
+     "grace_payment": 0,
+     "total_interest": 0,
+     "total_payment": 10000000,
+     "payments": 36
+    }
+   },
+   {
+    "id": "LN-19",
+    "note": "만기일시 1개월",
+    "inputs": {
+     "principal": 1000000,
+     "annual_rate": 6,
+     "term_years": 0,
+     "term_months": 1,
+     "repay_type": 3,
+     "grace_months": 0
+    },
+    "expected": {
+     "monthly_payment": 5000,
+     "last_payment": 1005000,
+     "grace_payment": 0,
+     "total_interest": 5000,
+     "total_payment": 1005000,
+     "payments": 1
+    }
+   },
+   {
+    "id": "LN-20",
+    "note": "만기일시 소수 금리",
+    "inputs": {
+     "principal": 123450000,
+     "annual_rate": 3.875,
+     "term_years": 15,
+     "term_months": 0,
+     "repay_type": 3,
+     "grace_months": 0
+    },
+    "expected": {
+     "monthly_payment": 398641,
+     "last_payment": 123848641,
+     "grace_payment": 0,
+     "total_interest": 71755313,
+     "total_payment": 195205313,
+     "payments": 180
+    }
+   },
+   {
+    "id": "LN-21",
+    "note": "만기일시 50년",
+    "inputs": {
+     "principal": 500000000,
+     "annual_rate": 4.25,
+     "term_years": 50,
+     "term_months": 0,
+     "repay_type": 3,
+     "grace_months": 0
+    },
+    "expected": {
+     "monthly_payment": 1770833,
+     "last_payment": 501770833,
+     "grace_payment": 0,
+     "total_interest": 1062500000,
+     "total_payment": 1562500000,
+     "payments": 600
+    }
+   },
+   {
+    "id": "LN-22",
+    "note": "원리금균등 거치 1년",
+    "inputs": {
+     "principal": 300000000,
+     "annual_rate": 4,
+     "term_years": 30,
+     "term_months": 0,
+     "repay_type": 1,
+     "grace_months": 12
+    },
+    "expected": {
+     "monthly_payment": 1457920,
+     "last_payment": 1457920,
+     "grace_payment": 1000000,
+     "total_interest": 219356298,
+     "total_payment": 519356298,
+     "payments": 360
+    }
+   },
+   {
+    "id": "LN-23",
+    "note": "원리금균등 거치가 끝나고 한 번에",
+    "inputs": {
+     "principal": 10000000,
+     "annual_rate": 5,
+     "term_years": 1,
+     "term_months": 0,
+     "repay_type": 1,
+     "grace_months": 11
+    },
+    "expected": {
+     "monthly_payment": 10041667,
+     "last_payment": 10041667,
+     "grace_payment": 41667,
+     "total_interest": 500000,
+     "total_payment": 10500000,
+     "payments": 12
+    }
+   },
+   {
+    "id": "LN-24",
+    "note": "원리금균등 이자 0% 거치",
+    "inputs": {
+     "principal": 12000000,
+     "annual_rate": 0,
+     "term_years": 2,
+     "term_months": 0,
+     "repay_type": 1,
+     "grace_months": 12
+    },
+    "expected": {
+     "monthly_payment": 1000000,
+     "last_payment": 1000000,
+     "grace_payment": 0,
+     "total_interest": 0,
+     "total_payment": 12000000,
+     "payments": 24
+    }
+   },
+   {
+    "id": "LN-25",
+    "note": "원금균등 거치 1년",
+    "inputs": {
+     "principal": 300000000,
+     "annual_rate": 4,
+     "term_years": 30,
+     "term_months": 0,
+     "repay_type": 2,
+     "grace_months": 12
+    },
+    "expected": {
+     "monthly_payment": 1862069,
+     "last_payment": 864943,
+     "grace_payment": 1000000,
+     "total_interest": 186500000,
+     "total_payment": 486500000,
+     "payments": 360
+    }
+   },
+   {
+    "id": "LN-26",
+    "note": "원금균등 거치가 끝나고 한 번에",
+    "inputs": {
+     "principal": 10000000,
+     "annual_rate": 5,
+     "term_years": 1,
+     "term_months": 0,
+     "repay_type": 2,
+     "grace_months": 11
+    },
+    "expected": {
+     "monthly_payment": 10041667,
+     "last_payment": 10041667,
+     "grace_payment": 41667,
+     "total_interest": 500000,
+     "total_payment": 10500000,
+     "payments": 12
+    }
+   },
+   {
+    "id": "LN-27",
+    "note": "원금균등 이자 0% 거치",
+    "inputs": {
+     "principal": 12000000,
+     "annual_rate": 0,
+     "term_years": 2,
+     "term_months": 0,
+     "repay_type": 2,
+     "grace_months": 12
+    },
+    "expected": {
+     "monthly_payment": 1000000,
+     "last_payment": 1000000,
+     "grace_payment": 0,
+     "total_interest": 0,
+     "total_payment": 12000000,
+     "payments": 24
+    }
+   },
+   {
+    "id": "LN-28",
+    "note": "만기일시는 거치를 무시",
+    "inputs": {
+     "principal": 10000000,
+     "annual_rate": 5,
+     "term_years": 2,
+     "term_months": 0,
+     "repay_type": 3,
+     "grace_months": 6
+    },
+    "expected": {
+     "monthly_payment": 41667,
+     "last_payment": 10041667,
+     "grace_payment": 0,
+     "total_interest": 1000000,
+     "total_payment": 11000000,
+     "payments": 24
+    }
+   },
+   {
+    "id": "LN-29",
+    "note": "연 20% 초과도 계산",
+    "inputs": {
+     "principal": 10000000,
+     "annual_rate": 24,
+     "term_years": 2,
+     "term_months": 0,
+     "repay_type": 1,
+     "grace_months": 0
+    },
+    "expected": {
+     "monthly_payment": 528711,
+     "last_payment": 528711,
+     "grace_payment": 0,
+     "total_interest": 2689063,
+     "total_payment": 12689063,
+     "payments": 24
+    }
+   },
+   {
+    "id": "LN-30",
+    "note": "끝수가 있는 원금",
+    "inputs": {
+     "principal": 33333333,
+     "annual_rate": 4.7,
+     "term_years": 7,
+     "term_months": 7,
+     "repay_type": 1,
+     "grace_months": 0
+    },
+    "expected": {
+     "monthly_payment": 436157,
+     "last_payment": 436157,
+     "grace_payment": 0,
+     "total_interest": 6356952,
+     "total_payment": 39690285,
+     "payments": 91
+    }
+   },
+   {
+    "id": "LN-31",
+    "note": "원금 0",
+    "inputs": {
+     "principal": 0,
+     "annual_rate": 5,
+     "term_years": 3,
+     "term_months": 0,
+     "repay_type": 1,
+     "grace_months": 0
+    },
+    "expected": null
+   },
+   {
+    "id": "LN-32",
+    "note": "원금 소수",
+    "inputs": {
+     "principal": 1000000.5,
+     "annual_rate": 5,
+     "term_years": 3,
+     "term_months": 0,
+     "repay_type": 1,
+     "grace_months": 0
+    },
+    "expected": null
+   },
+   {
+    "id": "LN-33",
+    "note": "음수 금리",
+    "inputs": {
+     "principal": 10000000,
+     "annual_rate": -1,
+     "term_years": 3,
+     "term_months": 0,
+     "repay_type": 1,
+     "grace_months": 0
+    },
+    "expected": null
+   },
+   {
+    "id": "LN-34",
+    "note": "기간 0",
+    "inputs": {
+     "principal": 10000000,
+     "annual_rate": 5,
+     "term_years": 0,
+     "term_months": 0,
+     "repay_type": 1,
+     "grace_months": 0
+    },
+    "expected": null
+   },
+   {
+    "id": "LN-35",
+    "note": "50년 초과",
+    "inputs": {
+     "principal": 10000000,
+     "annual_rate": 5,
+     "term_years": 50,
+     "term_months": 1,
+     "repay_type": 1,
+     "grace_months": 0
+    },
+    "expected": null
+   },
+   {
+    "id": "LN-36",
+    "note": "거치가 기간과 같음",
+    "inputs": {
+     "principal": 10000000,
+     "annual_rate": 5,
+     "term_years": 1,
+     "term_months": 0,
+     "repay_type": 1,
+     "grace_months": 12
+    },
+    "expected": null
+   },
+   {
+    "id": "LN-37",
+    "note": "개월 칸 12 이상",
+    "inputs": {
+     "principal": 10000000,
+     "annual_rate": 5,
+     "term_years": 1,
+     "term_months": 12,
+     "repay_type": 1,
+     "grace_months": 0
+    },
+    "expected": null
+   },
+   {
+    "id": "LN-38",
+    "note": "금리 100% 초과",
+    "inputs": {
+     "principal": 10000000,
+     "annual_rate": 101,
+     "term_years": 3,
+     "term_months": 0,
+     "repay_type": 1,
+     "grace_months": 0
+    },
+    "expected": null
+   }
+  ]
+ }
+}
