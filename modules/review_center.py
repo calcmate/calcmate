@@ -730,7 +730,9 @@ def _js_smoke_test(js_content: str, ins: dict, date_fields: list) -> tuple:
 # 법정 수치가 아닌 일반 예시값이다. 필드가 하나라도 해석되지 않으면 Step 6은 SKIP(차단)이다.
 CODE_BASED_SMOKE_INPUTS = {
     "severance-pay": {"start_date": "2020-01-01", "end_date": "2024-12-31"},
-    "자동차_취등록세_계산기": {"car_price": 30000000, "vat_type": 2, "car_type": 1, "eco_type": 0},
+    "자동차_취등록세_계산기": {"car_price": 30000000, "vat_type": 2, "car_type": 1, "eco_type": 0, "children": 0, "standard_price": 0},
+    "육아휴직_급여_계산기": {"monthly_wage": 3000000, "leave_months": 12, "situation": 1, "spouse_months": 0,
+                   "child_over": 0, "disabled_child": 0, "short_insured": 0},
     "loan-repayment-calculator": {"principal": 100000000, "annual_rate": 4.5, "term_years": 30},
     "연금저축_irp_세액공제_계산기": {"annual_income": 50000000, "pension_contribution": 4000000,
                                   "irp_contribution": 3000000},

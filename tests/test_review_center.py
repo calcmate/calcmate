@@ -8,6 +8,7 @@
   - pre_build_qa(): 6단계 QA (결함 있는 계산기로 실패 감지)
   - promote_to_ready() 체크리스트 검증 (미완료 시 차단)
 """
+import json
 import sys
 from pathlib import Path
 
@@ -362,6 +363,18 @@ def test_pre_build_qa_date_based_runs_steps_345():
 # formula가 남아있으면 틀린 값으로도 우연히 PASS — 어느 쪽도 실제 계산 정확성과
 # 무관했다. IRP-27에서 is_date_based와 동일한 방식으로 skip 처리했다.
 # ─────────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("slug", ["육아휴직_급여_계산기", "자동차_취등록세_계산기"])
+def test_ap91_batch4_step6_runs_the_real_js(slug):
+    """새 입력칸이 대표 입력에 빠지면 이 점검이 조용히 건너뛰어진다."""
+    from modules.config_loader import load_config
+    from modules.review_center import pre_build_qa
+    draft = json.loads((Path(__file__).resolve().parent.parent / "docs" / "calculator_factory" / "AP-9.1_본문_FAQ_교체안"
+                        / f"{slug}.json").read_text(encoding="utf-8"))
+    calc = {"slug": slug, "formula": "{}", "input_schema": json.loads(draft["input_schema"]), "output_schema": json.loads(draft["output_schema"])}
+    step6 = next(r for r in pre_build_qa(calc, load_config()) if r["step"] == 6)
+    assert step6["passed"] is True and step6["skipped"] is False, step6
+
 
 def test_a_code_based_slug_step6_skipped_not_executed():
     """Test A — CODE_BASED_SLUGS 대상(자동차_취등록세_계산기, 실제 DB formula={})은
