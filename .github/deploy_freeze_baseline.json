@@ -26,8 +26,8 @@
   "real-estate-brokerage-fee/index.html": "b5c26456c30718ca13d001db7bc62be4d9da8f86",
   "real-estate-brokerage-fee/script.js": "af8e23f694e03a8d8f37f0f157cf96696e31bd61",
   "real-estate-brokerage-fee/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
-  "severance-pay/index.html": "51d46c19982b853f7269d3ec2b41e1f60b920191",
-  "severance-pay/script.js": "5f7eb68282c426cce4ecae7fb12da1b18c5e25f6",
+  "severance-pay/index.html": "7d70a5510b28a45ef246bdda5f186bcbee45a2e2",
+  "severance-pay/script.js": "f65fce279b5e97afbb499d1af9cbc78f399d7303",
   "severance-pay/style.css": "692f4cae860a91393eb09f90dc3f8020017f93b8",
   "unemployment-benefit/index.html": "38ed62ac337862efbb66f89ec6b7bb89fae6179b",
   "unemployment-benefit/script.js": "3b3e2772b93fdf47b45df4806bf1419e9301853d",
@@ -45,6 +45,6 @@
   "자동차_취등록세_계산기/script.js": "b2c515537df800b7ac5a87e1616e09923166dbd2",
   "자동차_취등록세_계산기/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a"
  },
- "commit": "88fa11cb3c207353b4764d8fa61b65fb40bdb244",
+ "commit": "361dde96274974564ab45ff399d20ebac5894836",
  "schema": 1
 }
