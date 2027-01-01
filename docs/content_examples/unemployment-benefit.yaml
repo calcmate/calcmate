@@ -10,6 +10,7 @@ examples:
       employment_months: "=years * 12"
       is_disabled: 0
       separation_date: "2027-01-01"                 # 제목의 "2027년 이직"
+      daily_work_hours: 8
     rates:
       min_wage: benefit_periods@separation_from.min_wage_hourly
     derived:
@@ -18,7 +19,7 @@ examples:
     expect: ["sixty < floor", "daily_benefit == floor",    # "하한 미달이므로 하한 적용"
              "age < 50", "years >= 1", "years < 3"]             # "피보험 1~3년"
     lines:
-      - "2027년 이직, 만 {age|n}세, 피보험기간 {years|n}년, 월 평균임금 {monthly_wage|만}만 원"
+      - "2027년 이직, 만 {age|n}세, 피보험기간 {years|n}년, 하루 {daily_work_hours|n}시간 근무, 월 평균임금 {monthly_wage|만}만 원"
       - "일 평균임금 = {monthly_wage|n} ÷ 30 = {avg_daily_wage|n}원"
       - "1일 구직급여 = {avg_daily_wage|n}원 × 60% = {sixty|반올림}원 → 하한({floor|소수}원) 미달이므로 하한 적용"
       - "수급일수: {age|n}세·피보험 1~3년 = {benefit_days|n}일"
@@ -39,6 +40,7 @@ examples:
       employment_months: "=years * 12"
       is_disabled: 0
       separation_date: "2027-01-01"                 # 제목의 "2027년 이직"
+      daily_work_hours: 8
     rates:
       min_wage: benefit_periods@separation_from.min_wage_hourly
       permille: benefit_periods@separation_from.wage_cap_permille
@@ -48,11 +50,11 @@ examples:
     expect: ["sixty > cap", "daily_benefit == cap",        # "상한 초과이므로 상한 적용"
              "age >= 50", "years >= 5", "years < 10"]           # "50세 이상·5년 이상·10년 미만"
     lines:
-      - "2027년 이직, 만 {age|n}세, 피보험기간 {years|n}년, 월 평균임금 {monthly_wage|만}만 원"
+      - "2027년 이직, 만 {age|n}세, 피보험기간 {years|n}년, 하루 {daily_work_hours|n}시간 근무, 월 평균임금 {monthly_wage|만}만 원"
       - "일 평균임금 = {monthly_wage|n} ÷ 30 = {avg_daily_wage|n}원"
       - "1일 구직급여 = {avg_daily_wage|n}원 × 60% = {sixty|반올림}원 → 상한({cap|소수}원) 초과이므로 상한 적용"
       - "수급일수: 50세 이상·5년 이상·10년 미만 = {benefit_days|n}일"
-      - "총 수급액 = {daily_benefit|소수}원 × {benefit_days|n}일 = {total_benefit|반올림}원"
+      - "총 수급액 = {daily_benefit|소수}원 × {benefit_days|n}일 = 약 {total_benefit|반올림}원"
     explained:
       - {text: "2027년 이직", reason: 입력한 이직일의 연도}
       - {text: "÷ 30", reason: 월 평균임금을 하루치로 바꾸는 예시용 나눗수}
