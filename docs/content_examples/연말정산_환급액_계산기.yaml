@@ -1,0 +1,43 @@
+# 연말정산 본문의 계산 예시 (AP-9.1). 형식은 README.md 참고
+slug: 연말정산_환급액_계산기
+examples:
+  - id: ex1
+    where: "예시 1"
+    inputs: {total_salary: 20000000, family_count: 1, paid_tax: 300000}
+    rates: {standard: standard_tax_credit.amount}
+    detail: {taxable: 과세표준, tax: 산출세액, work: 근로소득세액공제, special: 표준세액공제}
+    expect: ["special == standard", "tax - work - special == determined_tax", "estimated_refund > 0"]
+    lines:
+      - "혼자 사는 직장인, 총급여 {total_salary|만}만 원, 이미 낸 소득세 {paid_tax|만}만 원"
+      - "과세표준 {taxable|n}원 → 산출세액 {tax|n}원"
+      - "보험료 공제보다 표준세액공제 {standard|만}만 원이 유리함"
+      - "결정세액 = {tax|n}원 − 근로소득세액공제 {work|n}원 − 표준세액공제 {special|n}원 = {determined_tax|n}원"
+      - "돌려받을 소득세 = {paid_tax|n}원 − {determined_tax|n}원 = {estimated_refund|n}원"
+    explained: []
+  - id: ex2
+    where: "예시 2"
+    inputs: {total_salary: 40000000, family_count: 3, paid_tax: 1200000, child_count: 1}
+    rates: {one: child_tax_credit.one}
+    detail: {taxable: 과세표준, tax: 산출세액, work: 근로소득세액공제, child: 자녀·출산 세액공제}
+    expect: ["child == one", "tax - work - child == determined_tax", "estimated_refund > 0"]
+    lines:
+      - "부부와 2016년 이전에 태어난 자녀 {child_count|n}명, 총급여 {total_salary|만}만 원, 이미 낸 소득세 {paid_tax|만}만 원"
+      - "과세표준 {taxable|n}원 → 산출세액 {tax|n}원"
+      - "결정세액 = {tax|n}원 − 근로소득세액공제 {work|n}원 − 자녀세액공제 {child|n}원 = {determined_tax|n}원"
+      - "돌려받을 소득세 = {paid_tax|n}원 − {determined_tax|n}원 = {estimated_refund|n}원"
+    explained:
+      - {text: "2016년 이전에 태어난 자녀", reason: 법률 제21548호 부칙 제2조의 자녀세액공제 대상}
+  - id: ex3
+    where: "예시 3"
+    inputs: {total_salary: 60000000, family_count: 1, paid_tax: 3000000, pension_saving: 6000000}
+    rates: {rate: pension_tax_credit.rate}
+    detail: {taxable: 과세표준, tax: 산출세액, work: 근로소득세액공제, pension: 연금계좌 세액공제}
+    derived: {more: determined_tax - paid_tax}
+    expect: ["pension_saving * rate == pension", "tax - work - pension == determined_tax", "more > 0"]
+    lines:
+      - "혼자 사는 직장인, 총급여 {total_salary|만}만 원, 연금저축 {pension_saving|만}만 원, 이미 낸 소득세 {paid_tax|만}만 원"
+      - "과세표준 {taxable|n}원 → 산출세액 {tax|n}원"
+      - "연금 세액공제 = {pension_saving|n}원 × {rate|pct} = {pension|n}원"
+      - "결정세액 = {tax|n}원 − 근로소득세액공제 {work|n}원 − 연금 세액공제 {pension|n}원 = {determined_tax|n}원"
+      - "더 낼 소득세 = {determined_tax|n}원 − {paid_tax|n}원 = {more|n}원"
+    explained: []

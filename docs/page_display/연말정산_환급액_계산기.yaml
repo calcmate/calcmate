@@ -1,0 +1,83 @@
+# 연말정산 환급액 계산기 표시 정의 (AP-9.1). 쓰는 법은 README.md 참고
+version: 3
+intro: 2026년에 일한 직장인이 2027년 2월 연말정산에서 돌려받거나 더 낼 세금을 어림합니다.
+basis: {from: 2027-01-01, until: 2027-12-31, text: "2026년에 받은 월급 기준"}
+inputs:
+  total_salary: {help: "2026년에 받은 월급과 상여금에서 비과세를 뺀 금액입니다. 원천징수영수증의 총급여와 같습니다.", example: 40000000}
+  family_count: {help: "본인을 반드시 넣어 셉니다. 혼자면 1명입니다. 배우자와 부양가족은 2026년 소득이 100만 원(월급만 있으면 총급여 500만 원) 이하여야 넣을 수 있습니다.", example: 3}
+  paid_tax: {help: "2026년 월급에서 떼어 간 소득세의 합계입니다. 급여명세서의 소득세를 모두 더하고 지방소득세는 빼세요.", example: 1200000, empty_text: 없음}
+  child_count: {help: "위 인원에 넣은 자녀 가운데 2016년이나 그 전에 태어난 자녀의 수입니다. 손자녀도 같은 기준으로 셉니다.", example: 1, default: 0}
+  birth_order: {help: "가족관계등록부 기준으로 몇째인지 고르세요. 쌍둥이처럼 둘 이상이면 한 명분만 계산됩니다.", default: 0, advanced: true}
+  pension_saving: {help: "2026년에 본인 계좌에 넣은 돈입니다. 연 600만 원까지만 계산합니다.", empty_text: 없음, advanced: true}
+  irp: {help: "퇴직연금 계좌에 본인이 따로 넣은 돈입니다. 연금저축과 합해 연 900만 원까지 계산합니다.", empty_text: 없음, advanced: true}
+  card_deduction: {help: "카드로 쓴 금액이 아닙니다. 홈택스 연말정산 미리보기에 나온 소득공제액을 넣으세요.", empty_text: 없음, advanced: true}
+  other_credit: {help: "쓴 금액이 아니라 보장성보험, 의료비, 교육비, 기부금, 월세의 세액공제액을 모두 더한 금액입니다.", empty_text: 없음, advanced: true}
+result:
+  headline: {value: estimated_refund, kind: direction, positive: 돌려받을 소득세, negative: 더 낼 소득세, zero: 돌려받거나 더 낼 소득세가 없습니다, note: 지방소득세를 더하기 전 금액입니다}
+  status:
+    - {when: [{field: paid_tax, lte: 0}, {field: determined_tax, gt: 0}], text: "이미 낸 소득세를 넣지 않아 1년 세금 전부가 더 낼 금액으로 나왔습니다."}
+    - {when: {field: _std_case, eq: 1}, text: "보험료 공제를 받는 것보다 표준세액공제 {_standard|won}을 받는 쪽이 세금이 적어 그쪽으로 계산했습니다."}
+    - {when: {field: _other_excluded, eq: 1}, text: "표준세액공제를 받으면 의료비 등 세액공제를 함께 받을 수 없어, 넣은 {other_credit}은 계산에서 뺐습니다."}
+    - {when: {field: _pension_limit, eq: 1}, text: "연금 납입액이 한도를 넘어 {_pension_base|won}까지만 계산했습니다."}
+    - {when: {field: _zero_case, eq: 1}, text: "공제를 빼고 나면 낼 소득세가 없습니다. 이미 낸 소득세보다 많이 돌려받을 수는 없습니다."}
+    - {when: {field: _birth_case, eq: 1}, text: "2026년에 낳거나 입양한 자녀도 기본공제 인원에 넣어야 합니다. 인원을 확인해 주세요."}
+  breakdown:
+    sum: false
+    items:
+      - {value: determined_tax, label: 1년 소득세(결정세액)}
+      - {value: total_with_local, label: 지방소득세까지 더한 금액, format: abs}
+  steps:
+    - {label: 소득에서 빼는 금액, text: "근로소득공제 {_labor_ded|won}, 기본공제 {_personal_ded|won}({_family}명), 국민연금 {_np_ded|won}"}
+    - {when: {field: _std_case, eq: 0}, label: 보험료 공제, text: "건강·장기요양·고용보험료 {_ins_ded|won}"}
+    - {when: {field: _std_case, eq: 1}, label: 보험료 공제, text: "표준세액공제를 받으므로 빼지 않음"}
+    - {when: {field: card_deduction, gt: 0}, label: 신용카드 등 소득공제, text: "{card_deduction}"}
+    - {label: 세금을 매기는 금액(과세표준), text: "총급여 {total_salary}에서 위 금액을 빼면 {_taxable|won}"}
+    - {label: 산출세액, text: "과세표준 {_taxable|won}에 소득세율을 적용하면 {_gross_tax|won}"}
+    - {label: 근로소득세액공제, text: "{_work_credit|won}"}
+    - {when: {field: _child_credit, gt: 0}, label: 자녀와 출산 세액공제, text: "{_child_credit|won}"}
+    - {when: {field: _pension_credit, gt: 0}, label: 연금 세액공제, text: "{_pension_base|won} × {_pension_rate|percent} → {_pension_credit|won}"}
+    - {when: {field: _std_case, eq: 1}, label: 표준세액공제, text: "{_special|won}"}
+    - {when: [{field: _std_case, eq: 0}, {field: _special, gt: 0}], label: 의료비 등 세액공제, text: "{_special|won}"}
+    - {label: 1년 소득세(결정세액), text: "산출세액에서 세액공제를 모두 빼면 {determined_tax}"}
+    - {when: {field: estimated_refund, gte: 0}, label: 돌려받을 소득세, text: "이미 낸 {paid_tax} − {determined_tax} = {estimated_refund}"}
+    - {when: {field: estimated_refund, lt: 0}, label: 더 낼 소득세, text: "{determined_tax} − 이미 낸 {paid_tax} = {estimated_refund|abs}"}
+    - {label: 지방소득세까지 더한 금액, text: "지방소득세도 소득세의 10분의 1만큼 함께 정산해 {total_with_local|abs}"}
+    - {label: 끝수, text: "과세표준과 세금은 원 단위 아래를 버립니다."}
+  unavailable:
+    - when: {field: _child_excluded, eq: 1}
+      text: "자녀 수 {child_count}에 본인을 더하면 기본공제 인원 {_family}명보다 많습니다. 자녀도 기본공제 인원에 넣어 주세요."
+  premises: ["총급여 {total_salary}, 본인을 포함해 {family_count}, 자녀세액공제 대상 {child_count}", "연금저축 {pension_saving}, IRP {irp}", "한 회사에서 1년 내내 일한 경우", "보험료는 월급이 매달 같다고 보고 어림한 금액", "경로우대·장애인·한부모 추가공제, 주택자금 공제, 중소기업 취업자 감면은 넣지 않음"]
+  caution: 예상 금액입니다. 실제 보험료와 회사에 낸 공제 자료에 따라 다를 수 있습니다.
+compare:
+  title: 공제가 늘어나면
+  note: 나머지 입력은 그대로 두고 한 가지만 더한 결과입니다.
+  cases:
+    - {label: 기본공제 가족이 1명 많을 때, add: {family_count: 1}}
+    - {label: 연금저축을 300만 원 더 넣었을 때, add: {pension_saving: 3000000}}
+    - {label: 신용카드 등 소득공제가 100만 원 많을 때, add: {card_deduction: 1000000}}
+next:
+  - {text: "홈택스의 연말정산 간소화 서비스에서 의료비, 카드, 연금 자료를 내려받아 빠진 것이 없는지 봅니다.", url: "https://www.hometax.go.kr/", link: 홈택스에서 자료 확인하기}
+  - {text: "회사가 정한 날까지 공제신고서와 자료를 냅니다. 결과는 2월분 급여에 반영됩니다."}
+  - {text: "더 낼 세금이 10만 원을 넘으면 2월분부터 4월분 급여까지 나누어 낼 수 있는지 회사에 신청합니다."}
+  - {text: "빠뜨린 공제가 있으면 5월 종합소득세 신고 기간에 직접 신고해 반영할 수 있습니다."}
+criteria:
+  items:
+    - {label: 기본공제 (1명), registry: personal_deduction.per_person, format: won}
+    - {label: 표준세액공제, registry: standard_tax_credit.amount, format: won}
+    - {label: 자녀세액공제 1명, registry: child_tax_credit.one, format: won}
+    - {label: 자녀세액공제 2명, registry: child_tax_credit.two, format: won}
+    - {label: 자녀세액공제 3명부터 1명마다 더하는 금액, registry: child_tax_credit.each_more, format: won}
+    - {label: 연금저축 한도, registry: pension_tax_credit.saving_limit, format: won}
+    - {label: 연금저축과 IRP 합계 한도, registry: pension_tax_credit.total_limit, format: won}
+    - {label: "연금 세액공제율 (총급여 5,500만 원 이하)", registry: pension_tax_credit.rate_low_salary, format: percent}
+    - {label: "연금 세액공제율 (총급여 5,500만 원 초과)", registry: pension_tax_credit.rate, format: percent}
+  links:
+    - {label: 소득세법, url: "https://www.law.go.kr/법령/소득세법"}
+    - {label: 지방세법, url: "https://www.law.go.kr/법령/지방세법"}
+    - {label: 국세청 홈택스, url: "https://www.hometax.go.kr/"}
+  changes:
+    - "2026년에 받은 월급부터 자녀세액공제를 받는 나이가 9세 이상으로 바뀌었습니다. 다만 2017년에 태어난 자녀는 이 완화에서 빠져, 이번 연말정산에서는 2016년이나 그 전에 태어난 자녀가 대상입니다(법률 제21548호 부칙 제2조)."
+related:
+  - {slug: freelancer-tax-3p3, reason: 월급 말고 프리랜서 수입도 있을 때}
+  - {slug: four-insurances, reason: 매달 빠지는 보험료를 자세히 볼 때}
+  - {slug: severance-pay, reason: 올해 퇴직을 앞두고 있을 때}

@@ -370,6 +370,8 @@
   }
   // 계산이 거절된 뒤에만 부른다. 다른 칸을 예시 값으로 채우고 한 칸씩 사용자의 값을 넣어
   // 그래도 거절되는 칸을 찾는다 — 거절 조건은 엔진 한 곳에만 있고 여기서 다시 쓰지 않는다.
+  // 날짜끼리는 앞뒤 순서가 있어 다른 날짜 칸에 예시를 넣으면 맞는 날짜도 거절된다.
+  // 그래서 사용자가 넣은 날짜를 쓰고, 비어 있으면 1년 앞뒤의 날짜도 넣어 본다.
   function _rejectedFields(inputs) {
     var fields = CFG.inputs || [], dates = ["2020-01-01", "2024-01-01"], di = 0, sample = {};
     if (typeof w.computeResult !== "function") return [];
@@ -385,7 +387,19 @@
       var probe = {};
       for (var k in sample) probe[k] = sample[k];
       probe[f.name] = inputs[f.name];
-      return !_accepts(probe);
+      if (f.type !== "date" || !inputs[f.name]) return !_accepts(probe);
+      var at = Date.parse(inputs[f.name]), blank = [];
+      fields.forEach(function (o) {
+        if (o === f || o.type !== "date" || !sample[o.name]) return;
+        if (inputs[o.name]) probe[o.name] = inputs[o.name]; else blank.push(o.name);
+      });
+      return ![null, -366, 366].some(function (gap) {
+        if (gap !== null) {
+          if (!blank.length || !isFinite(at)) return false;
+          blank.forEach(function (n) { probe[n] = new Date(at + gap * 864e5).toISOString().slice(0, 10); });
+        }
+        return _accepts(probe);
+      });
     }).map(function (f) {
       var raw = _rawValue(f), ex = _exampleText(f), msg;
       if (f.type === "date") msg = raw ? "날짜를 확인해 주세요." : "날짜를 입력해 주세요.";

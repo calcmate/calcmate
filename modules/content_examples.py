@@ -182,6 +182,8 @@ def _rate(entry, path, as_of):
     node = entry
     for part in str(path).split("."):
         key, _, by = part.partition("@")
+        if isinstance(node, dict) and key not in node and key.isdigit():
+            key = int(key)                          # 소득 유형처럼 숫자를 이름으로 쓴 표
         node = node.get(key) if isinstance(node, dict) else None
         if by:
             rows = [r for r in node or [] if date.fromisoformat(str(r[by])) <= as_of]

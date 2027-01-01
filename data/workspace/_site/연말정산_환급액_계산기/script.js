@@ -655,6 +655,8 @@
   }
   // 계산이 거절된 뒤에만 부른다. 다른 칸을 예시 값으로 채우고 한 칸씩 사용자의 값을 넣어
   // 그래도 거절되는 칸을 찾는다 — 거절 조건은 엔진 한 곳에만 있고 여기서 다시 쓰지 않는다.
+  // 날짜끼리는 앞뒤 순서가 있어 다른 날짜 칸에 예시를 넣으면 맞는 날짜도 거절된다.
+  // 그래서 사용자가 넣은 날짜를 쓰고, 비어 있으면 1년 앞뒤의 날짜도 넣어 본다.
   function _rejectedFields(inputs) {
     var fields = CFG.inputs || [], dates = ["2020-01-01", "2024-01-01"], di = 0, sample = {};
     if (typeof w.computeResult !== "function") return [];
@@ -670,7 +672,19 @@
       var probe = {};
       for (var k in sample) probe[k] = sample[k];
       probe[f.name] = inputs[f.name];
-      return !_accepts(probe);
+      if (f.type !== "date" || !inputs[f.name]) return !_accepts(probe);
+      var at = Date.parse(inputs[f.name]), blank = [];
+      fields.forEach(function (o) {
+        if (o === f || o.type !== "date" || !sample[o.name]) return;
+        if (inputs[o.name]) probe[o.name] = inputs[o.name]; else blank.push(o.name);
+      });
+      return ![null, -366, 366].some(function (gap) {
+        if (gap !== null) {
+          if (!blank.length || !isFinite(at)) return false;
+          blank.forEach(function (n) { probe[n] = new Date(at + gap * 864e5).toISOString().slice(0, 10); });
+        }
+        return _accepts(probe);
+      });
     }).map(function (f) {
       var raw = _rawValue(f), ex = _exampleText(f), msg;
       if (f.type === "date") msg = raw ? "날짜를 확인해 주세요." : "날짜를 입력해 주세요.";
@@ -947,111 +961,513 @@
   else init();
 })(window, document);
 
+/* page_v3.js — AP-8.7 새 페이지 구조(calculator_v3)의 화면 동작. 표시 정의(SM_PAGE)가 있는 계산기에만 붙는다.
+   계산은 하지 않는다. components.js의 calculate()가 부른 엔진의 결과를 받아 보여 주기만 하고,
+   비교도 조건만 바꿔 같은 엔진을 다시 부른다. */
+(function (w, d) {
+  "use strict";
+  var CFG = w.SM_CONFIG || {};
+  var baseCalculate = w.calculate;
+  var shown = null;          // 지금 화면에 보이는 결과 {inputs, outputs, notices, view, date, snap}
+
+  function page() { return w.SM_PAGE || { inputs: {}, result: {} }; }
+  function $(id) { return d.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+  function find(list, key, name) {
+    return (list || []).filter(function (x) { return x[key] === name; })[0] || null;
+  }
+
+  // ── 값 → 글자 ──────────────────────────────────────────────
+  function digits(v, max) {
+    return (w.pyRound(v, max) + 0).toLocaleString("ko-KR", { maximumFractionDigits: max });
+  }
+  function dateText(s) {
+    var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s);
+    return m ? (+m[1]) + "년 " + (+m[2]) + "월 " + (+m[3]) + "일" : s;
+  }
+  // {number, unit}. 결과 값은 지금 화면과 같은 자릿수(기본 정수), 입력 값은 넣은 그대로 보여 준다.
+  function parts(name, format, ctx) {
+    var isOut = ctx.outputs[name] != null, v = isOut ? ctx.outputs[name] : ctx.inputs[name];
+    var input = isOut ? null : find(CFG.inputs, "name", name), output = isOut ? find(CFG.outputs, "key", name) : null;
+    var el = input && $("in_" + name);
+    if (el && el.tagName === "SELECT") {
+      var o = Array.prototype.filter.call(el.options, function (x) { return String(Number(x.value)) === String(Number(v)); })[0];
+      return { number: o ? o.textContent : String(v), unit: "" };
+    }
+    if (input && input.type === "boolean") return { number: v ? "예" : "아니요", unit: "" };
+    if (typeof v !== "number") return { number: v == null || v === "" ? "-" : dateText(String(v)), unit: "" };
+    if (format === "percent") return { number: digits(v * 100, 4), unit: "%" };
+    if (format === "abs") v = Math.abs(v);
+    var own = (page().result.decimals || {})[name];
+    var max = own != null ? own : input ? 4 : output ? (output.decimals || 0) : 4;
+    return { number: digits(v, max), unit: format === "won" ? "원" : format === "number" ? "" : ((input || output || {}).unit || "") };
+  }
+  function show(name, format, ctx) { var p = parts(name, format, ctx); return p.number + p.unit; }
+  function fill(text, ctx) {
+    return String(text).replace(/\{(\w+)(?:\|(\w+))?\}/g, function (_, name, format) { return show(name, format, ctx); });
+  }
+  function holds(when, ctx) {
+    return (Array.isArray(when) ? when : [when]).every(function (r) {
+      var v = ctx.outputs[r.field] != null ? ctx.outputs[r.field] : ctx.inputs[r.field];
+      if ("eq" in r) return v === r.eq;
+      if ("ne" in r) return v !== r.ne;
+      if (typeof v !== "number") return false;
+      return "lt" in r ? v < r.lt : "lte" in r ? v <= r.lte : "gt" in r ? v > r.gt : v >= r.gte;
+    });
+  }
+  function pick(list, ctx) {
+    return (list || []).filter(function (x) { return !x.when || holds(x.when, ctx); });
+  }
+
+  // ── 결과 하나를 화면·복사·저장이 함께 쓰는 내용으로 만든다 ──
+  function headline(ctx) {
+    var h = page().result.headline, v = ctx.outputs[h.value];
+    var note = [h.conditional ? "요건을 모두 충족할 때의 예상 금액입니다" : "", h.note ? fill(h.note, ctx) : ""]
+      .filter(Boolean).join(" · ");
+    if (h.kind === "compare") {
+      return { label: fill(h.label, ctx), main: fill(v > 0 ? h.positive : v < 0 ? h.negative : h.zero, ctx), unit: "", text: true, note: note };
+    }
+    var p = parts(h.value, h.kind === "direction" ? "abs" : null, ctx);
+    var label = h.kind === "direction" ? (v > 0 ? h.positive : v < 0 ? h.negative : h.zero) : h.label;
+    return { label: fill(label, ctx) + (h.period ? " (" + h.period + ")" : ""),
+             main: (h.kind === "limit" ? "최대 " : "") + p.number, unit: p.unit, text: false, note: note };
+  }
+  function makeView(ctx) {
+    var r = page().result, blocked = pick(r.unavailable, ctx)[0];
+    if (blocked) return { blocked: fill(blocked.text, ctx) };
+    var steps = r.steps === "engine"
+      ? (ctx.outputs._detail || []).map(function (x) { return { label: x.label, text: x.value }; })
+      : pick(r.steps, ctx).map(function (x) { return { label: x.label, text: fill(x.text, ctx) }; });
+    return {
+      head: headline(ctx),
+      status: pick(r.status, ctx).map(function (x) { return fill(x.text, ctx); }),
+      rows: ((r.breakdown || {}).items || []).map(function (x) {
+        return { key: x.value, label: x.label, value: show(x.value, x.format, ctx) };
+      }),
+      steps: steps,
+      premises: (r.premises || []).map(function (t) { return fill(t, ctx); }).concat(["적용 기준: " + page().basis]),
+      caution: r.caution
+    };
+  }
+  function mainHtml(h) {
+    return esc(h.main) + (h.unit ? '<span class="pg-unit">' + esc(h.unit) + "</span>" : "");
+  }
+  function list(items) { return items.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join(""); }
+
+  // ── 그리기 ────────────────────────────────────────────────
+  function setHtml(id, html) { var el = $(id); if (el) { el.innerHTML = html; el.hidden = !html; } }
+  function draw(ctx) {
+    var v = ctx.view, ok = !v.blocked;
+    $("pg-ok").hidden = !ok;
+    $("pg-blocked").hidden = ok;
+    $("result-actions").classList.toggle("show", ok);
+    if (ok) {
+      $("pg-label").textContent = v.head.label;
+      $("pg-main").className = "pg-main" + (v.head.text ? " is-text" : "");
+      $("pg-main").innerHTML = mainHtml(v.head);
+      setHtml("pg-note", esc(v.head.note));
+      setHtml("pg-status", list(v.status));
+      v.rows.forEach(function (r) {
+        var el = d.querySelector('.pg-rows [data-out="' + r.key + '"]');
+        if (el) el.textContent = r.value;
+      });
+      setHtml("pg-steps-list", v.steps.map(function (s) {
+        return "<li><b>" + esc(s.label) + "</b>" + esc(s.text) + "</li>";
+      }).join(""));
+      $("pg-steps").hidden = !v.steps.length;
+      $("pg-steps").open = false;
+      setHtml("pg-premises-list", list(v.premises));
+    } else {
+      $("pg-blocked-text").textContent = v.blocked;
+    }
+    $("result-live").textContent = ok
+      ? v.head.label + " " + v.head.main + v.head.unit : "계산할 수 없습니다. " + v.blocked;
+    $("page-notices").hidden = !ctx.notices.length;
+    $("page-notices").open = false;
+    $("page-notices-count").textContent = ctx.notices.length + "개";
+    $("page-notices-list").innerHTML = list(ctx.notices);
+    $("result-after").hidden = false;
+    toast("");
+    drawCompare(ctx);
+  }
+  function drawCompare(ctx) {
+    var box = $("compare-card"), c = page().compare;
+    if (!box) return;
+    var h = page().result.headline, rows = [];
+    if (!ctx.view.blocked) c.cases.forEach(function (one) {
+      var inputs = {}, k, changed = false, o;
+      for (k in ctx.inputs) inputs[k] = ctx.inputs[k];
+      for (k in one.set || {}) inputs[k] = one.set[k];
+      for (k in one.add || {}) inputs[k] = Number(inputs[k]) + one.add[k];
+      for (k in inputs) if (inputs[k] !== ctx.inputs[k]) changed = true;
+      if (!changed) return;
+      try { o = w.computeResult(inputs); } catch (e) { return; }
+      if (!o || o._error || !isFinite(o[h.value])) return;
+      var other = { inputs: inputs, outputs: o }, view = makeView(other), gap = "";
+      if (view.blocked) { rows.push([one.label, "계산할 수 없음", view.blocked]); return; }
+      if (h.kind === "amount" || h.kind === "limit" || h.kind === "plain") {
+        var diff = o[h.value] - ctx.outputs[h.value], t = parts(h.value, "abs", { inputs: {}, outputs: (function (x) { x[h.value] = diff; return x; })({}) });
+        var unit = parts(h.value, null, other).unit;
+        gap = diff === 0 ? "지금과 같음" : "지금보다 " + t.number + unit + (diff > 0 ? " 많음" : " 적음");
+      }
+      rows.push([one.label, (h.kind === "direction" ? view.head.label + " " : "") + view.head.main + view.head.unit, gap]);
+    });
+    box.hidden = !rows.length;
+    if (!rows.length) return;
+    var now = ctx.view.head;
+    $("compare-rows").innerHTML = '<tr class="is-now"><th scope="row">지금 조건</th><td>'
+      + esc((h.kind === "direction" ? now.label + " " : "") + now.main + now.unit) + "</td></tr>"
+      + rows.map(function (r) {
+        return '<tr><th scope="row">' + esc(r[0]) + "</th><td>" + esc(r[1])
+          + (r[2] ? "<small>" + esc(r[2]) + "</small>" : "") + "</td></tr>";
+      }).join("");
+  }
+  function hideResult() {
+    shown = null;
+    ["result-card", "result-actions"].forEach(function (id) { $(id).classList.remove("show"); });
+    $("result-after").hidden = true;
+    $("result-live").textContent = "";
+    if ($("compare-card")) $("compare-card").hidden = true;
+    markStale();
+  }
+
+  // ── 입력칸 ────────────────────────────────────────────────
+  function fields() {
+    return (CFG.inputs || []).map(function (f) { return { f: f, el: $("in_" + f.name), p: page().inputs[f.name] || {} }; })
+      .filter(function (x) { return x.el; });
+  }
+  function snapshot() {
+    return JSON.stringify(fields().map(function (x) { return x.f.type === "boolean" ? x.el.checked : x.el.value; }));
+  }
+  function setField(x, v) {
+    if (x.f.type === "boolean") x.el.checked = !!Number(v);
+    else if (x.el.tagName === "SELECT") { if (v == null) x.el.selectedIndex = 0; else x.el.value = String(v); }
+    else x.el.value = v == null ? "" : String(v);
+    x.el.dispatchEvent(new w.Event("input", { bubbles: true }));
+  }
+  function clearErrors() {
+    $("calc-error").textContent = "";
+    fields().forEach(function (x) {
+      var msg = $("err_" + x.f.name);
+      if (msg) msg.parentNode.removeChild(msg);
+      x.el.removeAttribute("aria-invalid");
+      describe(x);
+    });
+  }
+  // 도움말은 늘 읽히게 하고, 오류가 있으면 오류를 먼저 읽힌다(components.js는 오류만 연결한다).
+  function describe(x) {
+    var ids = [$("err_" + x.f.name) ? "err_" + x.f.name : "", $("help_" + x.f.name) ? "help_" + x.f.name : ""].filter(Boolean);
+    if (ids.length) x.el.setAttribute("aria-describedby", ids.join(" "));
+  }
+  function summary() {
+    var el = $("more-now");
+    if (!el) return;
+    el.textContent = fields().filter(function (x) { return x.p.advanced; }).map(function (x) {
+      var raw = x.f.type === "boolean" ? (x.el.checked ? "예" : "아니요")
+        : x.el.tagName === "SELECT" ? (x.el.options[x.el.selectedIndex] || {}).textContent : x.el.value;
+      if (raw === "" && x.p["default"] != null) raw = String(x.p["default"]);
+      var plain = x.f.type === "boolean" || x.el.tagName === "SELECT";
+      return x.f.label.split(" — ")[0] + ": "
+        + (raw === "" ? (x.p.empty_text || "입력 안 함") : x.f.type === "date" ? dateText(raw) : raw + (plain ? "" : x.f.unit || ""));
+    }).join(" · ");
+  }
+  function markStale() {
+    var stale = !!shown && shown.snap !== snapshot();
+    $("result-stale").hidden = !stale;
+    $("result-card").classList.toggle("is-stale", stale);
+    $("mobile-cta-btn").textContent = shown ? "다시 계산" : "지금 계산하기";
+  }
+
+  // ── 이동 ──────────────────────────────────────────────────
+  function goTo(el) {
+    if (!el || !w.scrollTo) return;
+    var still = w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var top = 0, x = el;   // 등장 효과로 옮겨진 위치가 아니라 원래 자리로 간다
+    while (x) { top += x.offsetTop; x = x.offsetParent; }
+    w.scrollTo({ top: Math.max(0, top - 12), behavior: still ? "auto" : "smooth" });
+  }
+
+  // ── 이용 측정: 횟수만 센다. 입력, 결과, 오류가 난 칸은 보내지 않는다(품질 기준 C4-1) ──
+  var COUNTED = ["calculation_error", "example_load", "result_copy"];
+  function count(name) {
+    if (COUNTED.indexOf(name) >= 0 && typeof w.gtag === "function") {
+      w.gtag("event", name, { calc_name: CFG.name || "", calc_slug: CFG.slug || "" });
+    }
+  }
+
+  // ── 계산: components.js의 calculate()를 그대로 부르고 엔진이 돌려준 값만 받아 온다 ──
+  function runCalculate() {
+    var engine = w.computeResult, last = null;
+    fields().forEach(function (x) {
+      if (x.p["default"] != null && x.f.type !== "boolean" && String(x.el.value).trim() === "") setField(x, x.p["default"]);
+    });
+    w.computeResult = function (inputs) {
+      var o = engine(inputs);
+      last = { inputs: inputs, outputs: o, notices: ((o && o.notices) || []).concat(o && o._disclaimer ? [o._disclaimer] : []) };
+      return o;
+    };
+    try { baseCalculate(); } finally { w.computeResult = engine; }
+    fields().forEach(describe);
+    if (!last || !last.outputs || !$("result-card").classList.contains("show")) {
+      hideResult();
+      var bad = d.querySelector('[aria-invalid="true"]'), more = bad && bad.closest("details");
+      if (more && !more.open) { more.open = true; bad.focus(); }
+      if (!bad) goTo($("input-card"));
+      count("calculation_error");
+      return;
+    }
+    last.view = makeView(last);
+    last.date = new Date();
+    last.snap = snapshot();
+    shown = last;
+    draw(last);
+    markStale();
+    goTo($("result-card"));
+  }
+  w.calculate = runCalculate;
+  w.smPrimaryAction = function () {
+    if (shown && shown.snap === snapshot()) goTo($("input-card"));
+    else w.calculate();
+  };
+  w.smLoadExample = function () {
+    clearErrors();
+    fields().forEach(function (x) { setField(x, x.p.example != null ? x.p.example : x.p["default"]); });
+    count("example_load");
+  };
+  w.smResetForm = function () {
+    clearErrors();
+    fields().forEach(function (x) { setField(x, x.p["default"]); });
+    d.querySelectorAll("[data-ph-default]").forEach(function (el) { el.textContent = el.getAttribute("data-ph-default"); });
+    if ($("more-fields")) $("more-fields").open = false;
+    hideResult();
+    goTo($("input-card"));
+  };
+
+  // ── 복사·공유·저장: 결론, 내역, 전제를 함께 담는다 ─────────
+  function address() { return w.location.origin + w.location.pathname; }
+  function plainText(withRows) {
+    var v = shown.view, out = [(CFG.name || "계산 결과"), v.head.label + ": " + v.head.main + v.head.unit];
+    if (v.head.note) out.push("(" + v.head.note + ")");
+    out = out.concat(v.status);
+    if (withRows) v.rows.forEach(function (r) { out.push("- " + r.label + ": " + r.value); });
+    return out.concat(v.premises.map(function (t) { return "· " + t; }), [v.caution]).join("\n");
+  }
+  function toast(t) { $("result-toast").textContent = t; }
+  function ready() { return !!(shown && !shown.view.blocked); }
+  function copy(text) {
+    function old() {
+      var t = d.createElement("textarea");
+      t.value = text; t.style.cssText = "position:fixed;left:-10000px;top:0";
+      d.body.appendChild(t); t.select();
+      var ok = false;
+      try { ok = d.execCommand("copy"); } catch (e) { ok = false; }
+      d.body.removeChild(t);
+      return ok;
+    }
+    var nav = w.navigator;
+    var done = nav.clipboard && nav.clipboard.writeText
+      ? nav.clipboard.writeText(text).then(function () { return true; }, old) : Promise.resolve(old());
+    return done.then(function (ok) { toast(ok ? "결과를 복사했습니다." : "복사하지 못했습니다. 결과를 직접 선택해 복사해 주세요."); });
+  }
+  w.smCopyResult = function () {
+    if (!ready()) return;
+    count("result_copy");
+    return copy(plainText(true) + "\n" + address());
+  };
+  w.kakaoShare = function () {
+    if (!ready()) return;
+    var text = plainText(false), url = address(), K = w.Kakao;
+    try {
+      if (CFG.kakao_js_key && K && K.Share && K.isInitialized && K.isInitialized()) {
+        K.Share.sendDefault({ objectType: "text", text: text, link: { mobileWebUrl: url, webUrl: url } });
+        return;
+      }
+    } catch (e) { console.error(e); }
+    if (w.navigator.share) {
+      w.navigator.share({ title: CFG.name || "계산 결과", text: text, url: url }).catch(function () {});
+      return;
+    }
+    copy(text + "\n" + url);
+  };
+  function two(n) { return (n < 10 ? "0" : "") + n; }
+  function saveCard() {
+    var v = shown.view, t = shown.date, el = d.createElement("div");
+    el.className = "pg-save";
+    el.innerHTML = "<h3>" + esc(CFG.name) + "</h3>"
+      + '<p class="pg-label">' + esc(v.head.label) + "</p>"
+      + '<p class="pg-main' + (v.head.text ? " is-text" : "") + '">' + mainHtml(v.head) + "</p>"
+      + (v.head.note ? '<p class="pg-note">' + esc(v.head.note) + "</p>" : "")
+      + (v.status.length ? '<ul class="pg-status">' + list(v.status) + "</ul>" : "")
+      + (v.rows.length ? '<dl class="pg-rows">' + v.rows.map(function (r) {
+        return "<div><dt>" + esc(r.label) + "</dt><dd>" + esc(r.value) + "</dd></div>";
+      }).join("") + "</dl>" : "")
+      + '<div class="pg-premises"><ul>' + list(v.premises) + "</ul></div>"
+      + '<p class="pg-foot">' + esc(v.caution) + "<br>"
+      + esc(t.getFullYear() + "년 " + (t.getMonth() + 1) + "월 " + t.getDate() + "일 계산 · " + decodeURI(address())) + "</p>";
+    return el;
+  }
+  function loadCanvas() {
+    return new Promise(function (ok, fail) {
+      if (w.html2canvas) return ok(w.html2canvas);
+      var s = d.createElement("script");
+      s.src = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+      s.onload = function () { ok(w.html2canvas); }; s.onerror = fail;
+      d.head.appendChild(s);
+    });
+  }
+  w.saveResultPng = function () {
+    if (!ready()) return;
+    var card = saveCard(), t = shown.date;
+    d.body.appendChild(card);
+    toast("이미지를 만드는 중입니다.");
+    return loadCanvas().then(function (h2c) {
+      return h2c(card, { backgroundColor: "#ffffff", scale: 2 });
+    }).then(function (canvas) {
+      var a = d.createElement("a");
+      a.href = canvas.toDataURL("image/png");
+      a.download = (CFG.name || "calculator").replace(/\s+/g, "") + "_" + t.getFullYear() + two(t.getMonth() + 1)
+        + two(t.getDate()) + "_" + two(t.getHours()) + two(t.getMinutes()) + ".png";
+      a.click();
+      toast("이미지로 저장했습니다.");
+    }).catch(function (e) { console.error(e); toast("이미지를 저장하지 못했습니다."); })
+      .then(function () { if (card.parentNode) card.parentNode.removeChild(card); });
+  };
+
+  function init() {
+    fields().forEach(function (x) {
+      ["input", "change"].forEach(function (ev) {
+        x.el.addEventListener(ev, function () { summary(); markStale(); });
+      });
+    });
+    summary();
+    if (w.IntersectionObserver && $("calc-btn")) {
+      new w.IntersectionObserver(function (e) {
+        $("mobile-cta").classList.toggle("is-hidden", e[e.length - 1].isIntersecting);
+      }).observe($("calc-btn"));
+    }
+  }
+  if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", init);
+  else w.setTimeout(init, 0);   // SM_PAGE는 이 파일 뒤에서 정해진다
+})(window, document);
+
 
 window.computeResult = function(inputs){
-  var total_salary = inputs["total_salary"] || 0;
-  var family_count  = inputs["family_count"]  || 1;
-  var paid_tax = inputs["paid_tax"] || 0;
-  if (!(total_salary > 0) || !isFinite(total_salary) || paid_tax < 0 || !isFinite(paid_tax)) { return null; }
-  family_count = Math.max(1, Math.round(family_count));
-  var out = {};
-  out.notices = [];
-  var NP_RATE=0.0475; var NP_MIN=410000; var NP_MAX=6590000;
-  var HI_RATE=0.03595; var LTC_RATE=0.1314; var EI_RATE=0.009;
-  var HI_MIN=10080; var HI_MAX=4591740;
-  var LD_MAX=20000000; var PER_PERSON=1500000;
-  var CREDIT_THRESHOLD=1300000;
-  var CREDIT_RATE_LOW=0.55; var CREDIT_RATE_HIGH=0.3;
-  var CREDIT_BASE_HIGH=715000;
-  var LD_TBL=[{lim:5000000,rate:0.7,base:0,prev:0},{lim:15000000,rate:0.4,base:3500000,prev:5000000},{lim:45000000,rate:0.15,base:7500000,prev:15000000},{lim:100000000,rate:0.05,base:12000000,prev:45000000},{lim:Infinity,rate:0.02,base:14750000,prev:100000000}];
-  function laborDeduction(s) {
-    for (var i=0;i<LD_TBL.length;i++) {
-      if (s <= LD_TBL[i].lim) {
-        return Math.min(LD_TBL[i].base + (s - LD_TBL[i].prev) * LD_TBL[i].rate, LD_MAX);
-      }
-    }
-    return LD_MAX;
+  var NP_RATE = 0.0475;
+  var NP_MIN = 410000;
+  var NP_MAX = 6590000;
+  var NP_MIN_H1 = 400000;
+  var NP_MAX_H1 = 6370000;
+  var HI_RATE = 0.03595;
+  var LTC_RATE = 0.1314;
+  var EI_RATE = 0.009;
+  var HI_MIN = 10080;
+  var HI_MAX = 4591740;
+  var LD_MAX = 20000000;
+  var PER_PERSON = 1500000;
+  var CREDIT_THRESHOLD = 1300000;
+  var CREDIT_RATE_LOW = 0.55;
+  var CREDIT_RATE_HIGH = 0.3;
+  var CREDIT_BASE_HIGH = 715000;
+  var STANDARD_CREDIT = 130000;
+  var CHILD_ONE = 250000;
+  var CHILD_TWO = 550000;
+  var CHILD_MORE = 400000;
+  var PENSION_SAVING_MAX = 6000000;
+  var PENSION_TOTAL_MAX = 9000000;
+  var PENSION_SALARY_LIMIT = 55000000;
+  var PENSION_RATE_LOW_SALARY = 0.15;
+  var PENSION_RATE = 0.12;
+  var C = {"year":2026,"ld":[[5000000,70,0,0],[15000000,40,3500000,5000000],[45000000,15,7500000,15000000],[100000000,5,12000000,45000000],[null,2,14750000,100000000]],"tax":[[14000000,6,0],[50000000,15,1260000],[88000000,24,5760000],[150000000,35,15440000],[300000000,38,19940000],[500000000,40,25940000],[1000000000,42,35940000],[null,45,65940000]],"limits":[[33000000,740000,0,0,0],[70000000,740000,33000000,8,660000],[120000000,660000,70000000,500,500000],[null,500000,120000000,500,200000]],"birth":[0,300000,500000,700000]};
+  function read(x) { var v = Number(x || 0); return isFinite(v) ? Math.round(v) : NaN; }
+  function cut(a, n) { return (a - a % n) / n; }
+  function won(v) { return v.toLocaleString() + "원"; }
+  function clamp(v, lo, hi) { return Math.min(Math.max(v, lo), hi); }
+  function row(rows, v) { return rows.filter(function (r) { return r[0] === null || v <= r[0]; })[0]; }
+  var gross = read(inputs["total_salary"]), paid = read(inputs["paid_tax"]), family = read(inputs["family_count"]);
+  var child = read(inputs["child_count"]), birth = read(inputs["birth_order"]), saving = read(inputs["pension_saving"]), irp = read(inputs["irp"]);
+  var card = read(inputs["card_deduction"]), other = read(inputs["other_credit"]);
+  if (!(gross > 0) || !(family >= 1)) { return null; }
+  if (![paid, child, saving, irp, card, other].every(function (v) { return v >= 0; }) || !(C.birth[birth] >= 0)) { return null; }
+  var out = {}; out.notices = [];
+
+  // 소득에서 빼는 금액: 원 단위(q)와 10억분의 1원 단위(r)
+  var UNIT = 1e9;
+  function Sum() { this.q = 0; this.r = 0; }
+  Sum.prototype.add = function (a, n) { this.q += cut(a, n); this.r += (a % n) * (UNIT / n); return this; };
+  Sum.prototype.up = function () { return this.q + Math.ceil(this.r / UNIT); };
+  Sum.prototype.near = function () { return this.q + Math.round(this.r / UNIT); };
+  // 근로소득공제(제47조)
+  var ld = row(C.ld, gross), ldCents = Math.min(ld[2] * 100 + (gross - ld[3]) * ld[1], LD_MAX * 100);
+  // 국민연금(제51조의3): 월평균 급여에 상반기와 하반기의 기준소득월액 상·하한을 각각 적용
+  var npYear = clamp(gross, NP_MIN_H1 * 12, NP_MAX_H1 * 12) + clamp(gross, NP_MIN * 12, NP_MAX * 12);
+  var npRate = Math.round(NP_RATE * 10000), ltcRate = Math.round(LTC_RATE * 10000), eiRate = Math.round(EI_RATE * 1000);
+  // 건강보험(월 상·하한 적용), 장기요양, 고용보험(제52조제1항)
+  var hi = clamp(gross * Math.round(HI_RATE * 100000), HI_MIN * 12 * 100000, HI_MAX * 12 * 100000);
+  function base() { return new Sum().add(ldCents, 100).add(npYear * npRate, 20000).add(family * PER_PERSON + card, 1); }
+  function insurance(s) { return s.add(hi, 100000).add(hi * ltcRate, 1e9).add(gross * eiRate, 1000); }
+  // 근로소득세액공제 한도(제59조제2항)
+  var lim = row(C.limits, gross);
+  var creditLimit = lim[3] ? Math.max(lim[1] - Math.ceil((gross - lim[2]) * lim[3] / 1000), lim[4]) : lim[1];
+  // 자녀·출산(제59조의2), 연금계좌(제59조의3)
+  var childCredit = child < 1 ? 0 : child === 1 ? CHILD_ONE : CHILD_TWO + (child - 2) * CHILD_MORE;
+  childCredit += C.birth[birth];
+  var savingUsed = Math.min(saving, PENSION_SAVING_MAX), pensionBase = Math.min(savingUsed + irp, PENSION_TOTAL_MAX);
+  var pensionRate = Math.round((gross <= PENSION_SALARY_LIMIT ? PENSION_RATE_LOW_SALARY : PENSION_RATE) * 100);
+  var pensionCredit = cut(pensionBase * pensionRate, 100);
+  function settle(deducted, special) {
+    var taxable = Math.max(0, gross - deducted.up());
+    var t = row(C.tax, taxable), tax = Math.max(0, cut(taxable * t[1] - t[2] * 100, 100));
+    var work = tax <= CREDIT_THRESHOLD ? cut(tax * Math.round(CREDIT_RATE_LOW * 100), 100)
+      : CREDIT_BASE_HIGH + cut((tax - CREDIT_THRESHOLD) * Math.round(CREDIT_RATE_HIGH * 100), 100);
+    work = Math.min(work, creditLimit);
+    return { taxable: taxable, tax: tax, work: work, special: special,
+             determined: Math.max(0, tax - work - childCredit - pensionCredit - special) };
   }
-  var TAX_TBL=[{lim:14000000,rate:0.06,ded:0},{lim:50000000,rate:0.15,ded:1260000},{lim:88000000,rate:0.24,ded:5760000},{lim:150000000,rate:0.35,ded:15440000},{lim:300000000,rate:0.38,ded:19940000},{lim:500000000,rate:0.4,ded:25940000},{lim:1000000000,rate:0.42,ded:35940000},{lim:Infinity,rate:0.45,ded:65940000}];
-  function incomeTax(t) {
-    if (t <= 0) { return 0; }
-    for (var i=0;i<TAX_TBL.length;i++) {
-      if (t <= TAX_TBL[i].lim) {
-        return Math.max(0, Math.round(t * TAX_TBL[i].rate - TAX_TBL[i].ded));
-      }
-    }
-    return Math.max(0, Math.round(t * 0.45 - 65940000));
-  }
-  var TCL_TBL=[{sm:33000000,fx:740000,rr:null,ba:null,rf:null,fl:null},{sm:70000000,fx:null,rr:0.008,ba:740000,rf:33000000,fl:660000},{sm:120000000,fx:null,rr:0.5,ba:660000,rf:70000000,fl:500000},{sm:Infinity,fx:null,rr:0.5,ba:500000,rf:120000000,fl:200000}];
-  function creditLimit(s) {
-    for (var i=0;i<TCL_TBL.length;i++) {
-      if (s <= TCL_TBL[i].sm) {
-        if (TCL_TBL[i].fx !== null) { return TCL_TBL[i].fx; }
-        return Math.max(TCL_TBL[i].ba - (s - TCL_TBL[i].rf) * TCL_TBL[i].rr, TCL_TBL[i].fl);
-      }
-    }
-    return 200000;
-  }
-  function earnedCredit(gt) {
-    if (gt <= CREDIT_THRESHOLD) { return Math.round(gt * CREDIT_RATE_LOW); }
-    return Math.round(CREDIT_BASE_HIGH + (gt - CREDIT_THRESHOLD) * CREDIT_RATE_HIGH);
-  }
-  var gross = total_salary;
-  var labor_ded = Math.round(laborDeduction(gross));
-  var labor_income = gross - labor_ded;
-  var personal_ded = Math.min(family_count * PER_PERSON, labor_income);
-  var monthly = gross / 12;
-  var np_base = Math.min(Math.max(monthly, NP_MIN), NP_MAX);
-  var np_m  = np_base  * NP_RATE;
-  var hi_raw = monthly * HI_RATE;
-  var hi_m  = Math.min(Math.max(hi_raw, HI_MIN), HI_MAX);
-  var hi_cap = (hi_raw < HI_MIN) ? "min" : ((hi_raw > HI_MAX) ? "max" : "");
-  var ltc_m = hi_m     * LTC_RATE;
-  var ei_m  = monthly  * EI_RATE;
-  var ins_ded = Math.round((np_m + hi_m + ltc_m + ei_m) * 12);
-  var taxable = Math.max(0, labor_income - personal_ded - ins_ded);
-  var gross_tax = incomeTax(Math.round(taxable));
-  var raw_credit = earnedCredit(gross_tax);
-  var cl = Math.round(creditLimit(gross));
-  var tax_credit = Math.min(raw_credit, cl);
-  var determined = Math.max(0, gross_tax - tax_credit);
-  var local_tax = Math.round(determined * 0.10);
-  var refund = Math.round(paid_tax) - determined;
+  // 둘 중 세금이 적은 쪽(같으면 보험료 공제)
+  var a = settle(insurance(base()), other), b = settle(base(), STANDARD_CREDIT);
+  var std = b.determined < a.determined, r = std ? b : a;
+  var refund = paid - r.determined;
+  var laborDed = Math.round(ldCents / 100), insDed = insurance(new Sum()).near(), npDed = new Sum().add(npYear * npRate, 20000).near();
   out["estimated_refund"] = refund;
+  out["determined_tax"] = r.determined;
+  out["total_with_local"] = refund + (refund < 0 ? -1 : 1) * cut(Math.abs(refund), 10);
+  out._family = family;
+  out._std_case = std ? 1 : 0;
+  out._standard = STANDARD_CREDIT;
+  out._other_excluded = std && other > 0 ? 1 : 0;
+  out._pension_limit = saving > PENSION_SAVING_MAX || savingUsed + irp > PENSION_TOTAL_MAX ? 1 : 0;
+  out._zero_case = r.determined === 0 ? 1 : 0;
+  out._child_excluded = child > family - 1 ? 1 : 0;
+  out._birth_case = birth > 0 && family < 2 ? 1 : 0;
+  out._labor_ded = laborDed; out._personal_ded = family * PER_PERSON;
+  out._np_ded = npDed; out._ins_ded = insDed; out._taxable = r.taxable; out._gross_tax = r.tax;
+  out._work_credit = r.work; out._child_credit = childCredit;
+  out._pension_base = pensionBase; out._pension_rate = pensionRate / 100; out._pension_credit = pensionCredit;
+  out._special = r.special;
   out._detail = [
-    {label:"①총급여",                value:gross.toLocaleString()+"원"},
-    {label:"②근로소득공제",           value:labor_ded.toLocaleString()+"원 차감"},
-    {label:"③근로소득금액",           value:labor_income.toLocaleString()+"원"},
-    {label:"④인적공제",              value:(-personal_ded).toLocaleString()+"원 ("+family_count+"명, 본인 포함)"},
-    {label:"⑤4대보험공제(연간)",      value:(-ins_ded).toLocaleString()+"원"},
-    {label:"⑥과세표준",              value:Math.round(taxable).toLocaleString()+"원"},
-    {label:"⑦산출세액",              value:gross_tax.toLocaleString()+"원"},
-    {label:"⑧근로소득세액공제",       value:(-tax_credit).toLocaleString()+"원"},
-    {label:"⑨결정세액",              value:determined.toLocaleString()+"원"},
-    {label:"⑩지방소득세(10%, 환급액 미반영)", value:local_tax.toLocaleString()+"원"},
-    {label:"⑪기납부세액",            value:Math.round(paid_tax).toLocaleString()+"원"},
+    { label: "①총급여", value: won(gross) },
+    { label: "②근로소득공제", value: won(laborDed) },
+    { label: "③인적공제", value: won(family * PER_PERSON) + " (" + family + "명, 본인 포함)" },
+    { label: "④국민연금 공제", value: won(npDed) },
+    { label: "⑤건강·장기요양·고용보험 공제", value: std ? "0원 (표준세액공제 선택)" : won(insDed) },
+    { label: "⑥신용카드 등 소득공제", value: won(card) },
+    { label: "⑦과세표준", value: won(r.taxable) },
+    { label: "⑧산출세액", value: won(r.tax) },
+    { label: "⑨근로소득세액공제", value: won(r.work) },
+    { label: "⑩자녀·출산 세액공제", value: won(childCredit) },
+    { label: "⑪연금계좌 세액공제", value: won(pensionCredit) },
+    { label: std ? "⑫표준세액공제" : "⑫의료비 등 세액공제", value: won(r.special) },
+    { label: "⑬결정세액", value: won(r.determined) },
+    { label: "⑭기납부세액", value: won(paid) }
   ];
-  if (hi_cap === "min") {
-    out.notices.push("2026년 보수월액 기준 건강보험료(" + Math.round(hi_raw).toLocaleString() + "원)가 월 하한(" + HI_MIN.toLocaleString() + "원)보다 낮아 하한을 적용했습니다(보건복지부고시 제2025-222호).");
-  } else if (hi_cap === "max") {
-    out.notices.push("2026년 보수월액 기준 건강보험료(" + Math.round(hi_raw).toLocaleString() + "원)가 월 상한(" + HI_MAX.toLocaleString() + "원)보다 높아 상한을 적용했습니다(보건복지부고시 제2025-222호).");
-  }
-  out.notices.push("4대보험료는 2026년 귀속 기준 요율로 자동 계산한 예상값이며 실제 원천징수영수증과 차이가 있을 수 있습니다.");
-  out.notices.push("4대보험료 공제는 소득세법 제51조의3(연금보험료)·제52조(보험료)에 따라 근로자 부담분을 반영했으며, 국민연금은 2026년 7월~2027년 6월 기준소득월액 상·하한(410,000원~6,590,000원)을 월평균 급여에 적용한 예상치입니다. 2026년 1~6월 종전 상·하한(400,000원~6,370,000원)과는 차이가 날 수 있습니다.");
-  out.notices.push("본 계산은 소득세법 제137조에 따른 연말정산 중 근로소득공제(제47조)·기본공제(제50조)·4대보험공제(제51조의3·제52조)·근로소득세액공제(제59조)만 반영하며, 의료비·교육비·신용카드·연금저축·자녀세액공제·표준세액공제 등 추가 공제는 반영하지 않습니다.");
-  out.notices.push("인적공제는 본인을 포함한 인원수 1명당 연 150만원(소득세법 제50조)으로 계산하며, 경로우대·장애인·부녀자·한부모 추가공제는 반영하지 않습니다.");
-  out.notices.push("지방소득세(결정세액의 10%)는 계산 내역에 표시하며 예상 환급액에는 포함하지 않습니다. 실제 연말정산에서는 소득세와 지방소득세를 함께 정산합니다.");
-  out.notices.push("기납부 세액에는 근로소득에 대해 이미 원천징수된 소득세를 입력하세요(지방소득세 제외).");
-  out.notices.push("본 계산 결과는 참고용 예상치이며, 실제 연말정산 결과는 국세청 홈택스 및 회사 정산 결과와 다를 수 있습니다.");
-  if (refund >= 0) {
-    out.notices.push("환급 예상: 기납부세액이 결정세액보다 " + refund.toLocaleString() + "원 많아 환급될 것으로 보입니다.");
-  } else {
-    out.notices.push("추가납부 예상: 결정세액이 기납부세액보다 " + (-refund).toLocaleString() + "원 많아 추가 납부가 필요할 것으로 보입니다.");
-    out._display = {estimated_refund: {label: "예상 추가납부세액", value: -refund}};
-  }
-  out._formula = "2026년 귀속 기준: 총급여 "+gross.toLocaleString()+"원 → 과세표준 "+Math.round(taxable).toLocaleString()+"원 → 산출세액 "+gross_tax.toLocaleString()+"원 → 결정세액 "+determined.toLocaleString()+"원 → "+(refund>=0?"환급 "+refund.toLocaleString()+"원":"추가납부 "+(-refund).toLocaleString()+"원");
+  out.notices.push(C.year + "년 귀속 기준입니다. 보험료는 총급여를 12로 나눈 금액과 그해 요율로 어림하므로 원천징수영수증과 다를 수 있습니다.");
+  out._formula = C.year + "년 귀속 기준: 총급여 " + won(gross) + " → 과세표준 " + won(r.taxable) + " → 산출세액 " + won(r.tax)
+    + " → 결정세액 " + won(r.determined) + " → " + (refund >= 0 ? "환급 " + won(refund) : "추가납부 " + won(-refund));
   return out;
 };
 
-window.SM_CTA_RULES = {"default": {"text": "절세 방법이 궁금하다면", "links": [{"label": "연말정산 계산 방법", "href": "/blog/연말정산_환급액_계산기/"}, {"label": "전체 계산기", "href": "/"}], "analytics": "cta_yt_default"}, "rules": [{"condition": "outputs.estimated_refund > 0", "text": "환급금이 예상됩니다! 공제 항목을 더 챙겨 보세요", "links": [{"label": "연말정산 계산 방법", "href": "/blog/연말정산_환급액_계산기/"}, {"label": "4대보험 확인하기", "href": "../four-insurances/"}], "analytics": "cta_yt_refund"}, {"condition": "outputs.estimated_refund < 0", "text": "추가납부가 예상됩니다. 공제 항목을 확인하세요", "links": [{"label": "연말정산 계산 방법", "href": "/blog/연말정산_환급액_계산기/"}, {"label": "전체 계산기", "href": "/"}], "analytics": "cta_yt_additional"}]};
-window.SM_DYNAMIC_FAQ = [{"priority": 2, "condition": "(outputs.notices||[]).some(function(n){return n.indexOf('상한')>=0 || n.indexOf('하한')>=0;})", "q": "4대보험료에도 상한과 하한이 있나요?", "a": "국민연금은 기준소득월액 하한(410,000원)과 상한(6,590,000원) 사이에서 계산합니다. 건강보험은 근로자가 내는 월 보험료에 하한(10,080원)과 상한(4,591,740원)이 있습니다. 고용보험에는 상한과 하한이 없습니다."}, {"priority": 3, "condition": "outputs.estimated_refund > 0", "q": "환급금은 언제 받을 수 있나요?", "a": "2월 말 연말정산 완료 후 3월 급여일에 환급금이 지급되는 것이 일반적입니다. 회사마다 지급 시기가 다를 수 있으며, 직접 신고한 경우 5월 종합소득세 신고 후 환급됩니다."}, {"priority": 3, "condition": "outputs.estimated_refund < 0", "q": "추가납부액을 줄이려면 어떻게 해야 하나요?", "a": "연금저축·IRP·의료비·교육비·기부금 등 세액공제 항목을 최대한 활용하면 결정세액을 낮출 수 있습니다. 연간 계획적인 공제 항목 관리가 중요합니다."}];
+window.SM_PAGE = {"version": 3, "basis": "2027년 1월 1일 ~ 2027년 12월 31일 · 2026년에 받은 월급 기준", "inputs": {"total_salary": {"example": 40000000}, "family_count": {"example": 3}, "paid_tax": {"example": 1200000, "empty_text": "없음"}, "child_count": {"example": 1, "default": 0}, "birth_order": {"default": 0, "advanced": true}, "pension_saving": {"empty_text": "없음", "advanced": true}, "irp": {"empty_text": "없음", "advanced": true}, "card_deduction": {"empty_text": "없음", "advanced": true}, "other_credit": {"empty_text": "없음", "advanced": true}}, "result": {"headline": {"value": "estimated_refund", "kind": "direction", "positive": "돌려받을 소득세", "negative": "더 낼 소득세", "zero": "돌려받거나 더 낼 소득세가 없습니다", "note": "지방소득세를 더하기 전 금액입니다"}, "status": [{"when": [{"field": "paid_tax", "lte": 0}, {"field": "determined_tax", "gt": 0}], "text": "이미 낸 소득세를 넣지 않아 1년 세금 전부가 더 낼 금액으로 나왔습니다."}, {"when": {"field": "_std_case", "eq": 1}, "text": "보험료 공제를 받는 것보다 표준세액공제 {_standard|won}을 받는 쪽이 세금이 적어 그쪽으로 계산했습니다."}, {"when": {"field": "_other_excluded", "eq": 1}, "text": "표준세액공제를 받으면 의료비 등 세액공제를 함께 받을 수 없어, 넣은 {other_credit}은 계산에서 뺐습니다."}, {"when": {"field": "_pension_limit", "eq": 1}, "text": "연금 납입액이 한도를 넘어 {_pension_base|won}까지만 계산했습니다."}, {"when": {"field": "_zero_case", "eq": 1}, "text": "공제를 빼고 나면 낼 소득세가 없습니다. 이미 낸 소득세보다 많이 돌려받을 수는 없습니다."}, {"when": {"field": "_birth_case", "eq": 1}, "text": "2026년에 낳거나 입양한 자녀도 기본공제 인원에 넣어야 합니다. 인원을 확인해 주세요."}], "breakdown": {"sum": false, "items": [{"value": "determined_tax", "label": "1년 소득세(결정세액)"}, {"value": "total_with_local", "label": "지방소득세까지 더한 금액", "format": "abs"}]}, "steps": [{"label": "소득에서 빼는 금액", "text": "근로소득공제 {_labor_ded|won}, 기본공제 {_personal_ded|won}({_family}명), 국민연금 {_np_ded|won}"}, {"when": {"field": "_std_case", "eq": 0}, "label": "보험료 공제", "text": "건강·장기요양·고용보험료 {_ins_ded|won}"}, {"when": {"field": "_std_case", "eq": 1}, "label": "보험료 공제", "text": "표준세액공제를 받으므로 빼지 않음"}, {"when": {"field": "card_deduction", "gt": 0}, "label": "신용카드 등 소득공제", "text": "{card_deduction}"}, {"label": "세금을 매기는 금액(과세표준)", "text": "총급여 {total_salary}에서 위 금액을 빼면 {_taxable|won}"}, {"label": "산출세액", "text": "과세표준 {_taxable|won}에 소득세율을 적용하면 {_gross_tax|won}"}, {"label": "근로소득세액공제", "text": "{_work_credit|won}"}, {"when": {"field": "_child_credit", "gt": 0}, "label": "자녀와 출산 세액공제", "text": "{_child_credit|won}"}, {"when": {"field": "_pension_credit", "gt": 0}, "label": "연금 세액공제", "text": "{_pension_base|won} × {_pension_rate|percent} → {_pension_credit|won}"}, {"when": {"field": "_std_case", "eq": 1}, "label": "표준세액공제", "text": "{_special|won}"}, {"when": [{"field": "_std_case", "eq": 0}, {"field": "_special", "gt": 0}], "label": "의료비 등 세액공제", "text": "{_special|won}"}, {"label": "1년 소득세(결정세액)", "text": "산출세액에서 세액공제를 모두 빼면 {determined_tax}"}, {"when": {"field": "estimated_refund", "gte": 0}, "label": "돌려받을 소득세", "text": "이미 낸 {paid_tax} − {determined_tax} = {estimated_refund}"}, {"when": {"field": "estimated_refund", "lt": 0}, "label": "더 낼 소득세", "text": "{determined_tax} − 이미 낸 {paid_tax} = {estimated_refund|abs}"}, {"label": "지방소득세까지 더한 금액", "text": "지방소득세도 소득세의 10분의 1만큼 함께 정산해 {total_with_local|abs}"}, {"label": "끝수", "text": "과세표준과 세금은 원 단위 아래를 버립니다."}], "unavailable": [{"when": {"field": "_child_excluded", "eq": 1}, "text": "자녀 수 {child_count}에 본인을 더하면 기본공제 인원 {_family}명보다 많습니다. 자녀도 기본공제 인원에 넣어 주세요."}], "premises": ["총급여 {total_salary}, 본인을 포함해 {family_count}, 자녀세액공제 대상 {child_count}", "연금저축 {pension_saving}, IRP {irp}", "한 회사에서 1년 내내 일한 경우", "보험료는 월급이 매달 같다고 보고 어림한 금액", "경로우대·장애인·한부모 추가공제, 주택자금 공제, 중소기업 취업자 감면은 넣지 않음"], "caution": "예상 금액입니다. 실제 보험료와 회사에 낸 공제 자료에 따라 다를 수 있습니다."}, "compare": {"title": "공제가 늘어나면", "note": "나머지 입력은 그대로 두고 한 가지만 더한 결과입니다.", "cases": [{"label": "기본공제 가족이 1명 많을 때", "add": {"family_count": 1}}, {"label": "연금저축을 300만 원 더 넣었을 때", "add": {"pension_saving": 3000000}}, {"label": "신용카드 등 소득공제가 100만 원 많을 때", "add": {"card_deduction": 1000000}}]}};

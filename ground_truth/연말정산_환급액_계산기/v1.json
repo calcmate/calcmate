@@ -4,9 +4,9 @@
   "version": "v1",
   "status": "DRAFT",
   "created_at": "2026-12-14T00:00:00",
-  "updated_at": "2026-12-14T00:00:00",
+  "updated_at": "2027-01-01T00:00:00",
   "reference_module": "modules/statutory_reference.py",
-  "notes": "D66-A. 2026 귀속 연말정산(계산기 모델: 총급여·인원수·기납부세액). 단계별 원단위 반올림 차이를 위해 허용오차 10원. 공식 예시(OFFICIAL_EXAMPLE) 미포함.",
+  "notes": "D66-A. AP-9.1(2027-01-01): 2026 귀속 연말정산. 보험료 공제와 표준세액공제 중 유리한 쪽, 반기별 국민연금 상·하한으로 같은 입력을 다시 계산했다. 공식 예시(OFFICIAL_EXAMPLE) 미포함.",
   "cases": [
     {
       "case_id": "YT-01 총급여 3천만·1명",
@@ -17,12 +17,13 @@
         "paid_tax": 500000
       },
       "expected_outputs": {
-        "estimated_refund": -1847.99425
+        "estimated_refund": 17875,
+        "determined_tax": 482125
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "소득세법 [시행 2026. 7. 1.] [법률 제21221호] 제47조①·제50조①·제55조①·제59조①② + 2026 4대보험 근로자 요율(보험료 공제) — modules/statutory_reference.py 독립 산식",
+      "source_reference": "소득세법 제47조①·제50조①·제51조의3·제52조①·제55조①·제59조·제59조의2·제59조의3·제59조의4⑨ (2026년 귀속) + 2026 4대보험 근로자 요율 — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
-      "tolerance": 10.0,
+      "tolerance": 0.0,
       "effective_from": "2026-01-01",
       "effective_to": "2026-12-31",
       "note": "일반(세액공제 55% 구간)"
@@ -36,12 +37,13 @@
         "paid_tax": 2000000
       },
       "expected_outputs": {
-        "estimated_refund": -338696.275
+        "estimated_refund": -338696,
+        "determined_tax": 2338696
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "소득세법 [시행 2026. 7. 1.] [법률 제21221호] 제47조①·제50조①·제55조①·제59조①② + 2026 4대보험 근로자 요율(보험료 공제) — modules/statutory_reference.py 독립 산식",
+      "source_reference": "소득세법 제47조①·제50조①·제51조의3·제52조①·제55조①·제59조·제59조의2·제59조의3·제59조의4⑨ (2026년 귀속) + 2026 4대보험 근로자 요율 — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
-      "tolerance": 10.0,
+      "tolerance": 0.0,
       "effective_from": "2026-01-01",
       "effective_to": "2026-12-31",
       "note": "부양가족·한도 3,300만~7,000만 구간"
@@ -55,12 +57,13 @@
         "paid_tax": 5000000
       },
       "expected_outputs": {
-        "estimated_refund": -2064750.464
+        "estimated_refund": -2079798,
+        "determined_tax": 7079798
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "소득세법 [시행 2026. 7. 1.] [법률 제21221호] 제47조①·제50조①·제55조①·제59조①② + 2026 4대보험 근로자 요율(보험료 공제) — modules/statutory_reference.py 독립 산식",
+      "source_reference": "소득세법 제47조①·제50조①·제51조의3·제52조①·제55조①·제59조·제59조의2·제59조의3·제59조의4⑨ (2026년 귀속) + 2026 4대보험 근로자 요율 — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
-      "tolerance": 10.0,
+      "tolerance": 0.0,
       "effective_from": "2026-01-01",
       "effective_to": "2026-12-31",
       "note": "세액공제 한도 7천만~1.2억 구간(최소 50만)"
@@ -74,12 +77,13 @@
         "paid_tax": 800000
       },
       "expected_outputs": {
-        "estimated_refund": 86010.4585
+        "estimated_refund": 86011,
+        "determined_tax": 713989
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "소득세법 [시행 2026. 7. 1.] [법률 제21221호] 제47조①·제50조①·제55조①·제59조①② + 2026 4대보험 근로자 요율(보험료 공제) — modules/statutory_reference.py 독립 산식",
+      "source_reference": "소득세법 제47조①·제50조①·제51조의3·제52조①·제55조①·제59조·제59조의2·제59조의3·제59조의4⑨ (2026년 귀속) + 2026 4대보험 근로자 요율 — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
-      "tolerance": 10.0,
+      "tolerance": 0.0,
       "effective_from": "2026-01-01",
       "effective_to": "2026-12-31",
       "note": "한도 경계 74만원, 환급"
@@ -93,12 +97,13 @@
         "paid_tax": 0
       },
       "expected_outputs": {
-        "estimated_refund": -122644.59885
+        "estimated_refund": -12763,
+        "determined_tax": 12763
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "소득세법 [시행 2026. 7. 1.] [법률 제21221호] 제47조①·제50조①·제55조①·제59조①② + 2026 4대보험 근로자 요율(보험료 공제) — modules/statutory_reference.py 독립 산식",
+      "source_reference": "소득세법 제47조①·제50조①·제51조의3·제52조①·제55조①·제59조·제59조의2·제59조의3·제59조의4⑨ (2026년 귀속) + 2026 4대보험 근로자 요율 — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
-      "tolerance": 10.0,
+      "tolerance": 0.0,
       "effective_from": "2026-01-01",
       "effective_to": "2026-12-31",
       "note": "근로소득공제 구간 경계, 추가납부"
@@ -112,12 +117,13 @@
         "paid_tax": 20000000
       },
       "expected_outputs": {
-        "estimated_refund": -5324918.925
+        "estimated_refund": -5346863,
+        "determined_tax": 25346863
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "소득세법 [시행 2026. 7. 1.] [법률 제21221호] 제47조①·제50조①·제55조①·제59조①② + 2026 4대보험 근로자 요율(보험료 공제) — modules/statutory_reference.py 독립 산식",
+      "source_reference": "소득세법 제47조①·제50조①·제51조의3·제52조①·제55조①·제59조·제59조의2·제59조의3·제59조의4⑨ (2026년 귀속) + 2026 4대보험 근로자 요율 — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
-      "tolerance": 10.0,
+      "tolerance": 0.0,
       "effective_from": "2026-01-01",
       "effective_to": "2026-12-31",
       "note": "고소득 35% 구간, 한도 최소 20만 근처"
@@ -131,12 +137,13 @@
         "paid_tax": 3000000
       },
       "expected_outputs": {
-        "estimated_refund": -2347174.785
+        "estimated_refund": -2347174,
+        "determined_tax": 5347174
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "소득세법 [시행 2026. 7. 1.] [법률 제21221호] 제47조①·제50조①·제55조①·제59조①② + 2026 4대보험 근로자 요율(보험료 공제) — modules/statutory_reference.py 독립 산식",
+      "source_reference": "소득세법 제47조①·제50조①·제51조의3·제52조①·제55조①·제59조·제59조의2·제59조의3·제59조의4⑨ (2026년 귀속) + 2026 4대보험 근로자 요율 — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
-      "tolerance": 10.0,
+      "tolerance": 0.0,
       "effective_from": "2026-01-01",
       "effective_to": "2026-12-31",
       "note": "한도 경계 66만원"
@@ -150,15 +157,63 @@
         "paid_tax": 300000
       },
       "expected_outputs": {
-        "estimated_refund": 278223.8682
+        "estimated_refund": 300000,
+        "determined_tax": 0
       },
       "source": "MATHEMATICAL_KNOWN_VALUE",
-      "source_reference": "소득세법 [시행 2026. 7. 1.] [법률 제21221호] 제47조①·제50조①·제55조①·제59조①② + 2026 4대보험 근로자 요율(보험료 공제) — modules/statutory_reference.py 독립 산식",
+      "source_reference": "소득세법 제47조①·제50조①·제51조의3·제52조①·제55조①·제59조·제59조의2·제59조의3·제59조의4⑨ (2026년 귀속) + 2026 4대보험 근로자 요율 — modules/statutory_reference.py 독립 산식",
       "evidence_ref": null,
-      "tolerance": 10.0,
+      "tolerance": 0.0,
       "effective_from": "2026-01-01",
       "effective_to": "2026-12-31",
       "note": "인적공제로 과세표준 0 → 기납부 전액 환급"
+    },
+    {
+      "case_id": "YT-09 3인·자녀 1명",
+      "calculator_id": "연말정산_환급액_계산기",
+      "inputs": {
+        "total_salary": 40000000,
+        "family_count": 3,
+        "paid_tax": 1200000,
+        "child_count": 1
+      },
+      "expected_outputs": {
+        "estimated_refund": 339544,
+        "determined_tax": 860456
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "소득세법 제47조①·제50조①·제51조의3·제52조①·제55조①·제59조·제59조의2·제59조의3·제59조의4⑨ (2026년 귀속) + 2026 4대보험 근로자 요율 — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 0.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "자녀세액공제"
+    },
+    {
+      "case_id": "YT-10 출산·연금·카드·의료비",
+      "calculator_id": "연말정산_환급액_계산기",
+      "inputs": {
+        "total_salary": 65000000,
+        "family_count": 4,
+        "paid_tax": 4500000,
+        "child_count": 1,
+        "birth_order": 2,
+        "pension_saving": 4000000,
+        "irp": 3000000,
+        "card_deduction": 2000000,
+        "other_credit": 800000
+      },
+      "expected_outputs": {
+        "estimated_refund": 3157445,
+        "determined_tax": 1342555
+      },
+      "source": "MATHEMATICAL_KNOWN_VALUE",
+      "source_reference": "소득세법 제47조①·제50조①·제51조의3·제52조①·제55조①·제59조·제59조의2·제59조의3·제59조의4⑨ (2026년 귀속) + 2026 4대보험 근로자 요율 — modules/statutory_reference.py 독립 산식",
+      "evidence_ref": null,
+      "tolerance": 0.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "note": "모든 입력"
     }
   ]
 }

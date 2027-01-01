@@ -77,12 +77,12 @@ def test_jeonse_html_extra_result_container():
     assert extra_pos < sub_pos, "sm-result-extra가 result-formula 뒤에 있음"
 
 
-# ─── freelancer-tax-3p3: 2개 출력 ─────────────────────────────────────────────
-def test_freelancer_html_two_output_ids():
-    """freelancer-tax-3p3 index.html에 withholding_tax + net_income id가 있어야 함."""
+# ─── freelancer-tax-3p3: 4개 출력 ─────────────────────────────────────────────
+def test_freelancer_html_has_a_place_for_every_output():
+    """freelancer-tax-3p3 새 화면(AP-9.1)에 네 결과의 자리가 하나씩 있어야 함."""
     html = generate_html(_get("freelancer-tax-3p3"), _cfg)
-    assert 'id="out_withholding_tax"' in html, "withholding_tax HTML 요소 누락"
-    assert 'id="out_net_income"' in html, "net_income HTML 요소 누락"
+    for name in ("net_income", "income_tax", "local_income_tax", "withholding_tax"):
+        assert html.count(f'data-out="{name}"') == 1, f"{name} HTML 요소 누락"
 
 
 # ─── 단일 출력 계산기 회귀: EXTRA_OUTPUT_ROWS 없음 ───────────────────────────

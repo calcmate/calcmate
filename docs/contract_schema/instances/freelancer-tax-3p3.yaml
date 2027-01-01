@@ -6,65 +6,105 @@ source_urls: docs/engine_parity_sources.md
 output_fields:
   - withholding_tax
   - net_income
+  - income_tax
+  - local_income_tax
 # AP-7.2: effective_from·effective_to = 기대값이 유효한 기간(빌드 기준일, 양 끝 포함).
 test_cases:
   # 지급일 미입력 — 2026년 빌드(소득세 3%)
   - input: { gross_income: 1000000 }
-    expected: { withholding_tax: 33000, net_income: 967000 }
+    expected: { withholding_tax: 33000, net_income: 967000, income_tax: 30000, local_income_tax: 3000 }
     effective_from: "2026-01-01"
     effective_to: "2026-12-31"
   - input: { gross_income: 500000 }
-    expected: { withholding_tax: 16500, net_income: 483500 }
+    expected: { withholding_tax: 16500, net_income: 483500, income_tax: 15000, local_income_tax: 1500 }
     effective_from: "2026-01-01"
     effective_to: "2026-12-31"
   - input: { gross_income: 3000000 }
-    expected: { withholding_tax: 99000, net_income: 2901000 }
+    expected: { withholding_tax: 99000, net_income: 2901000, income_tax: 90000, local_income_tax: 9000 }
     effective_from: "2026-01-01"
     effective_to: "2026-12-31"
   - input: { gross_income: 100000 }
-    expected: { withholding_tax: 3300, net_income: 96700 }
+    expected: { withholding_tax: 3300, net_income: 96700, income_tax: 3000, local_income_tax: 300 }
     effective_from: "2026-01-01"
     effective_to: "2026-12-31"
   - input: { gross_income: 10000000 }
-    expected: { withholding_tax: 330000, net_income: 9670000 }
+    expected: { withholding_tax: 330000, net_income: 9670000, income_tax: 300000, local_income_tax: 30000 }
     effective_from: "2026-01-01"
     effective_to: "2026-12-31"
   # 지급일 미입력 — 2027년 이후 빌드(소득세 2%)
   - input: { gross_income: 1000000 }
-    expected: { withholding_tax: 22000, net_income: 978000 }
+    expected: { withholding_tax: 22000, net_income: 978000, income_tax: 20000, local_income_tax: 2000 }
     effective_from: "2027-01-01"
   - input: { gross_income: 3000000 }
-    expected: { withholding_tax: 66000, net_income: 2934000 }
+    expected: { withholding_tax: 66000, net_income: 2934000, income_tax: 60000, local_income_tax: 6000 }
     effective_from: "2027-01-01"
   - input: { gross_income: 10000000 }
-    expected: { withholding_tax: 220000, net_income: 9780000 }
+    expected: { withholding_tax: 220000, net_income: 9780000, income_tax: 200000, local_income_tax: 20000 }
     effective_from: "2027-01-01"
   - input: { gross_income: 100500 }
-    expected: { withholding_tax: 2210, net_income: 98290 }
+    expected: { withholding_tax: 2210, net_income: 98290, income_tax: 2010, local_income_tax: 200 }
     effective_from: "2027-01-01"
   - input: { gross_income: 1234567 }
-    expected: { withholding_tax: 27150, net_income: 1207417 }
+    expected: { withholding_tax: 27150, net_income: 1207417, income_tax: 24690, local_income_tax: 2460 }
     effective_from: "2027-01-01"
   # 지급일·소득 유형 입력(1 일반, 2 의료보건, 3 보험모집, 4 방문판매, 5 음료품 배달, 6 외국인 직업운동가) — 빌드 시점과 무관
   - input: { gross_income: 1000000, income_type: 1, payment_date: "2026-12-31" }
-    expected: { withholding_tax: 33000, net_income: 967000 }
+    expected: { withholding_tax: 33000, net_income: 967000, income_tax: 30000, local_income_tax: 3000 }
   - input: { gross_income: 1000000, income_type: 1, payment_date: "2027-01-01" }
-    expected: { withholding_tax: 22000, net_income: 978000 }
+    expected: { withholding_tax: 22000, net_income: 978000, income_tax: 20000, local_income_tax: 2000 }
   - input: { gross_income: 1000000, income_type: 2, payment_date: "2027-01-01" }
-    expected: { withholding_tax: 33000, net_income: 967000 }
+    expected: { withholding_tax: 33000, net_income: 967000, income_tax: 30000, local_income_tax: 3000 }
   - input: { gross_income: 3000000, income_type: 3, payment_date: "2027-01-01" }
-    expected: { withholding_tax: 99000, net_income: 2901000 }
+    expected: { withholding_tax: 99000, net_income: 2901000, income_tax: 90000, local_income_tax: 9000 }
   - input: { gross_income: 3000000, income_type: 4, payment_date: "2027-01-01" }
-    expected: { withholding_tax: 99000, net_income: 2901000 }
+    expected: { withholding_tax: 99000, net_income: 2901000, income_tax: 90000, local_income_tax: 9000 }
   - input: { gross_income: 3000000, income_type: 5, payment_date: "2027-01-01" }
-    expected: { withholding_tax: 99000, net_income: 2901000 }
+    expected: { withholding_tax: 99000, net_income: 2901000, income_tax: 90000, local_income_tax: 9000 }
   - input: { gross_income: 10000000, income_type: 6, payment_date: "2026-12-31" }
-    expected: { withholding_tax: 2200000, net_income: 7800000 }
+    expected: { withholding_tax: 2200000, net_income: 7800000, income_tax: 2000000, local_income_tax: 200000 }
   - input: { gross_income: 10000000, income_type: 6, payment_date: "2027-01-01" }
-    expected: { withholding_tax: 2200000, net_income: 7800000 }
+    expected: { withholding_tax: 2200000, net_income: 7800000, income_tax: 2000000, local_income_tax: 200000 }
+  # AP-9.1 (2027-01-01): 별도 에이전트가 계산한 끝수 경계와 유형별 12건
+  # 소득세 10원이 되는 금액
+  - input: { gross_income: 500, payment_date: "2027-01-01" }
+    expected: { withholding_tax: 10, net_income: 490, income_tax: 10, local_income_tax: 0 }
+  # 그 1원 아래: 0원
+  - input: { gross_income: 499, payment_date: "2027-01-01" }
+    expected: { withholding_tax: 0, net_income: 499, income_tax: 0, local_income_tax: 0 }
+  # 지방소득세 10원이 되는 금액
+  - input: { gross_income: 5000, payment_date: "2027-01-01" }
+    expected: { withholding_tax: 110, net_income: 4890, income_tax: 100, local_income_tax: 10 }
+  # 그 1원 아래
+  - input: { gross_income: 4999, payment_date: "2027-01-01" }
+    expected: { withholding_tax: 90, net_income: 4909, income_tax: 90, local_income_tax: 0 }
+  # 끝수가 많은 금액
+  - input: { gross_income: 1234567, payment_date: "2027-01-15" }
+    expected: { withholding_tax: 27150, net_income: 1207417, income_tax: 24690, local_income_tax: 2460 }
+  # 같은 금액, 3%
+  - input: { gross_income: 1234567, income_type: 3, payment_date: "2027-01-15" }
+    expected: { withholding_tax: 40730, net_income: 1193837, income_tax: 37030, local_income_tax: 3700 }
+  # 한 번에 300만
+  - input: { gross_income: 3000000, payment_date: "2027-02-10" }
+    expected: { withholding_tax: 66000, net_income: 2934000, income_tax: 60000, local_income_tax: 6000 }
+  # 2026년 마지막 날 지급
+  - input: { gross_income: 1999999, payment_date: "2026-12-31" }
+    expected: { withholding_tax: 65980, net_income: 1934019, income_tax: 59990, local_income_tax: 5990 }
+  # 2027년 첫날 지급
+  - input: { gross_income: 1999999, payment_date: "2027-01-01" }
+    expected: { withholding_tax: 43980, net_income: 1956019, income_tax: 39990, local_income_tax: 3990 }
+  # 의료보건 용역
+  - input: { gross_income: 7654321, income_type: 2, payment_date: "2027-03-31" }
+    expected: { withholding_tax: 252580, net_income: 7401741, income_tax: 229620, local_income_tax: 22960 }
+  # 외국인 직업운동가
+  - input: { gross_income: 12345678, income_type: 6, payment_date: "2027-03-31" }
+    expected: { withholding_tax: 2716040, net_income: 9629638, income_tax: 2469130, local_income_tax: 246910 }
+  # 지급일 빈칸(2027년 기준)
+  - input: { gross_income: 888888 }
+    expected: { withholding_tax: 19540, net_income: 869348, income_tax: 17770, local_income_tax: 1770 }
+    effective_from: "2027-01-01"
 
 tolerance: 0.0
 tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
 gt_independence: VERIFIED
-expected_case_count: 18
-gt_source: "docs/contract_schema/instances/freelancer-tax-3p3.yaml test_cases 18건 — 재산출(Python; 소득세법 제127조·제129조①3호(법률 제22151호 포함), 지방세법 제103조의13)"
+expected_case_count: 30
+gt_source: "docs/contract_schema/instances/freelancer-tax-3p3.yaml test_cases 30건 — 재산출 18건과 독립 계산 12건(Python; 소득세법 제127조·제129조①3호(법률 제22151호 포함), 지방세법 제103조의13)"

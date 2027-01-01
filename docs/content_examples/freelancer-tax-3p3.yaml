@@ -1,0 +1,41 @@
+# 프리랜서 원천징수 본문의 계산 예시 (AP-9.1). 형식은 README.md 참고
+slug: freelancer-tax-3p3
+examples:
+  - id: ex1
+    where: "예시 1"
+    inputs: {gross_income: 2000000, income_type: 1, payment_date: "2027-01-15"}
+    rates: {rate: withholding_periods@payment_from.rates.1, local: withholding_rules.local_tax_rate_of_income_tax}
+    expect: ["gross_income * rate == income_tax", "income_tax * local == local_income_tax"]
+    lines:
+      - "일반 프리랜서가 2027년 1월 15일에 {gross_income|만}만 원을 받을 때"
+      - "소득세 = {gross_income|n}원 × {rate|pct} = {income_tax|n}원"
+      - "지방소득세 = {income_tax|n}원 × {local|pct} = {local_income_tax|n}원"
+      - "실제로 받는 금액 = {gross_income|n}원 − {withholding_tax|n}원 = {net_income|n}원"
+    explained:
+      - {text: "2027년 1월 15일", reason: 입력한 지급일}
+  - id: ex2
+    where: "예시 2"
+    inputs: {gross_income: 2000000, income_type: 3, payment_date: "2027-01-15"}
+    rates: {rate: withholding_periods@payment_from.rates.3, local: withholding_rules.local_tax_rate_of_income_tax}
+    expect: ["gross_income * rate == income_tax", "income_tax * local == local_income_tax"]
+    lines:
+      - "보험모집인이 2027년 1월 15일에 {gross_income|만}만 원을 받을 때"
+      - "세율이 내려가지 않은 유형: 소득세 = {gross_income|n}원 × {rate|pct} = {income_tax|n}원"
+      - "지방소득세 = {income_tax|n}원 × {local|pct} = {local_income_tax|n}원"
+      - "실제로 받는 금액 = {gross_income|n}원 − {withholding_tax|n}원 = {net_income|n}원"
+    explained:
+      - {text: "2027년 1월 15일", reason: 입력한 지급일}
+  - id: ex3
+    where: "예시 3"
+    inputs: {gross_income: 777000, income_type: 1, payment_date: "2027-03-10"}
+    rates: {rate: withholding_periods@payment_from.rates.1, local: withholding_rules.local_tax_rate_of_income_tax}
+    derived: {local_raw: income_tax * local}
+    expect: ["gross_income * rate == income_tax", "local_raw // 10 * 10 == local_income_tax", "local_raw > local_income_tax"]
+    lines:
+      - "일반 프리랜서가 2027년 3월 10일에 {gross_income|n}원을 받을 때"
+      - "소득세 = {gross_income|n}원 × {rate|pct} = {income_tax|n}원"
+      - "지방소득세 = {income_tax|n}원 × {local|pct} = {local_raw|n}원 → {local_income_tax|n}원 (10원 미만 버림)"
+      - "실제로 받는 금액 = {gross_income|n}원 − {withholding_tax|n}원 = {net_income|n}원"
+    explained:
+      - {text: "2027년 3월 10일", reason: 입력한 지급일}
+      - {text: "10원 미만 버림", reason: 지방회계법 제55조의 끝수 처리}

@@ -162,33 +162,33 @@ class TestInsuranceDeduction:
         assert abs(r["ltc_monthly"] - r["hi_monthly"] * 0.1314) < 1
 
     def test_np_min_clamp(self):
-        # 매우 낮은 급여 → 국민연금 하한(410,000/월) 기준 (2026.7~2027.6, 4.75%)
+        # 매우 낮은 급여 → 국민연금 하한(1~6월 400,000, 7~12월 410,000) 기준 (4.75%)
         r = compute_insurance_deduction(1_000_000)   # 월 83,333 → 하한 적용
-        assert abs(r["np_monthly"] - 410_000 * 0.0475) < 1
+        assert abs(r["np_monthly"] - 405_000 * 0.0475) < 1
 
     def test_np_max_clamp(self):
-        # 높은 급여 → 국민연금 상한(6,590,000/월) 기준 (2026.7~2027.6, 4.75%)
+        # 높은 급여 → 국민연금 상한(1~6월 6,370,000, 7~12월 6,590,000) 기준 (4.75%)
         r = compute_insurance_deduction(200_000_000)  # 월 16.7M → 상한 적용
-        assert abs(r["np_monthly"] - 6_590_000 * 0.0475) < 1
+        assert abs(r["np_monthly"] - 6_480_000 * 0.0475) < 1
 
 
 # ─── 6. 전체 계산 흐름 ──────────────────────────────────────────────────────
 
 class TestYearEndSettlement:
     def test_refund_case(self):
-        # 총급여 4000만, 2인, 기납부 250만 → 환급 1,164,543원 (2026 요율 기준, 장기요양 13.14%)
+        # 총급여 4000만, 2인, 기납부 250만 → 환급 1,164,544원 (2026 요율 기준, 장기요양 13.14%)
         r = compute_year_end_settlement(40_000_000, 2, 2_500_000)
-        assert r["estimated_refund"] == 1_164_543
+        assert r["estimated_refund"] == 1_164_544
         assert r["labor_deduction"] == 11_250_000
         assert r["personal_deduction"] == 3_000_000
         assert r["taxable_income"] > 0
         assert r["determined_tax"] > 0
 
     def test_extra_payment_case(self):
-        # 총급여 7000만, 1인, 기납부 200만 → 추가납부 3,347,175원 (2026 요율 기준, 장기요양 13.14%)
-        # 정수 원 반올림은 JS Math.round(CQ-12 C1) 기준 — Python int() 절삭 아님.
+        # 총급여 7000만, 1인, 기납부 200만 → 추가납부 3,347,174원 (2026 요율 기준, 장기요양 13.14%)
+        # AP-9.1: 과세표준·산출세액·세액공제의 1원 미만은 버린다.
         r = compute_year_end_settlement(70_000_000, 1, 2_000_000)
-        assert r["estimated_refund"] == -3_347_175
+        assert r["estimated_refund"] == -3_347_174
         assert r["labor_deduction"] == 13_250_000
 
     def test_zero_paid_tax(self):
@@ -198,9 +198,9 @@ class TestYearEndSettlement:
         assert r["determined_tax"] >= 0
 
     def test_min_family(self):
-        # family_count 0 입력 → 1로 보정
-        r = compute_year_end_settlement(40_000_000, 0, 0)
-        assert r["personal_deduction"] == PER_PERSON
+        # AP-9.1: 인원 0은 1명으로 짐작하지 않고 입력 오류(None). 1명이면 본인 공제만
+        assert compute_year_end_settlement(40_000_000, 0, 0) is None
+        assert compute_year_end_settlement(40_000_000, 1, 0)["personal_deduction"] == PER_PERSON
 
     def test_high_income(self):
         # 고소득 케이스 — 음수 과세표준 없음, 45% 구간 세율 적용 확인
@@ -228,6 +228,5 @@ class TestYearEndSettlement:
         assert r["determined_tax"] == max(0, r["gross_tax"] - r["tax_credit"])
         # 세액공제 ≤ 산출세액
         assert r["tax_credit"] <= r["gross_tax"]
-        # 지방소득세 = 결정세액 × 10% (JS Math.round 반올림, CQ-12 C1)
-        from modules.formula_engine import contract_round
-        assert r["local_income_tax"] == int(contract_round(r["determined_tax"] * 0.10, 0))
+        # 지방소득세 = 결정세액 × 10%, 1원 미만 버림(지방회계법 제55조, AP-9.1)
+        assert r["local_income_tax"] == r["determined_tax"] // 10

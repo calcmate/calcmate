@@ -145,7 +145,9 @@ def test_notices_and_formula_follow_applied_rate(monkeypatch):
 def test_generated_page_has_new_inputs():
     from modules.app_generator import generate_html
     from modules.registry_loader import load_registry
-    html = generate_html({**load_registry()["freelancer-tax-3p3"], "input_schema": '{"gross_income": "number"}'}, {})
+    html = generate_html({**load_registry()["freelancer-tax-3p3"], "input_schema": '{"gross_income": "number"}',
+                          "output_schema": '{"withholding_tax": "number", "net_income": "number", "income_tax": "number", '
+                                           '"local_income_tax": "number"}'}, {})
     assert '<select class="sm-input" id="in_income_type"' in html and html.count("<option value=") >= 6
     assert '<input class="sm-input" type="date" id="in_payment_date"' in html
 

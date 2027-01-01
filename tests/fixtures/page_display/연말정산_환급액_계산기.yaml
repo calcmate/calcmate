@@ -6,8 +6,15 @@ inputs:
   total_salary: {help: "1년 동안 받은 세전 급여에서 비과세를 뺀 금액입니다.", example: 40000000}
   family_count: {help: "본인을 포함한 인원입니다.", example: 1}
   paid_tax: {help: "이미 뗀 소득세입니다. 지방소득세는 빼고 넣습니다.", example: 1000000}
+  child_count: {help: "2016년 이전에 태어난 자녀의 수입니다.", default: 0}
+  birth_order: {help: "2026년에 낳거나 입양한 자녀입니다.", default: 0}
+  pension_saving: {help: "1년 동안 넣은 연금저축입니다.", empty_text: 없음}
+  irp: {help: "1년 동안 넣은 퇴직연금입니다.", empty_text: 없음}
+  card_deduction: {help: "홈택스에 나온 소득공제액입니다.", empty_text: 없음}
+  other_credit: {help: "홈택스에 나온 세액공제액입니다.", empty_text: 없음}
 result:
   headline: {value: estimated_refund, kind: direction, positive: 돌려받을 세금, negative: 더 낼 세금, zero: 더 내거나 돌려받을 세금 없음, note: 지방소득세 제외}
+  breakdown: {sum: false, items: [{value: determined_tax, label: 결정세액}, {value: total_with_local, label: 지방소득세까지 더한 금액, format: abs}]}
   steps: engine
   premises: ["총급여 {total_salary}, 부양가족 {family_count}(본인 포함)"]
   caution: 의료비, 교육비, 신용카드 같은 공제는 넣지 않은 예상 금액입니다.

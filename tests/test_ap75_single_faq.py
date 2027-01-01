@@ -13,7 +13,7 @@ from scripts import merge_duplicate_faq as M
 SITE = Path(__file__).resolve().parent.parent / "data" / "workspace" / "_site"
 ARTICLE_FAQ = re.compile(r"<h2[^>]*>\s*FAQ\s*</h2>")
 # 내용을 다시 쓸 때 합친다(AP-8.2·AP-9.1). 고친 페이지는 이 목록에서 지운다 — 늘리지 않는다.
-PENDING = {"annual-leave-allowance", "loan-repayment-calculator", "연말정산_환급액_계산기"}
+PENDING = {"annual-leave-allowance", "loan-repayment-calculator"}
 
 
 def _page(slug):
@@ -26,7 +26,8 @@ def test_only_pending_pages_have_article_faq():
     assert found == PENDING
 
 
-@pytest.mark.parametrize("slug,count", [("bmi-calculator", 6), ("freelancer-tax-3p3", 5),
+@pytest.mark.parametrize("slug,count", [("bmi-calculator", 6), ("freelancer-tax-3p3", 4),
+                                        ("연말정산_환급액_계산기", 4),
                                         ("severance-pay", 5), ("육아휴직_급여_계산기", 4)])
 def test_visible_faq_matches_structured_data(slug, count):
     page = _page(slug)

@@ -34,7 +34,7 @@ def test_no_page_carries_forbidden_text():
             assert not bad, (f.parent.name, bad)
     # 새 화면(표시 정의가 있는 계산기)에는 조건부 FAQ가 없다
     new = {p.stem for p in (SITE.parents[2] / "docs" / "page_display").glob("*.yaml")}
-    assert checked == 7 - len(new & {"four-insurances", "unemployment-benefit", "severance-pay", "weekly-holiday-allowance"})
+    assert checked == 7 - len(new & {"four-insurances", "unemployment-benefit", "severance-pay", "weekly-holiday-allowance", YEAREND})
 
 
 def test_forbidden_text_stops_the_build(monkeypatch):
@@ -69,7 +69,7 @@ def test_yearend_limits_match_the_engine():
     text = answers(YEAREND)
     js = (SITE / YEAREND / "script.js").read_text(encoding="utf-8")
     for name in ("NP_MIN", "NP_MAX", "HI_MIN", "HI_MAX"):
-        value = int(re.search(rf"\b{name}=(\d+);", js).group(1))
+        value = int(re.search(rf"\b{name} = (\d+);", js).group(1))
         assert f"{value:,}원" in text, name
     assert "건강보험·고용보험은 실제 월급 기준" not in text
 

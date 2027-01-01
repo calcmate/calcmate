@@ -1,0 +1,766 @@
+{
+ "status": "DRAFT",
+ "work_id": "AP-9.1",
+ "note": "2묶음 정답 초안. 계약에 등록하지 않았다. 별도 에이전트 재계산 전이다.",
+ "연말정산_환급액_계산기": [
+  {
+   "name": "본인만, 총급여 2,000만: 표준세액공제",
+   "input": {
+    "family_count": 1,
+    "child_count": 0,
+    "birth_order": 0,
+    "pension_saving": 0,
+    "irp": 0,
+    "card_deduction": 0,
+    "other_credit": 0,
+    "paid_tax": 300000,
+    "total_salary": 20000000
+   },
+   "expected": {
+    "estimated_refund": 178900,
+    "determined_tax": 121100,
+    "_standard": 1
+   }
+  },
+  {
+   "name": "본인만, 3,000만: 표준이 조금 유리",
+   "input": {
+    "family_count": 1,
+    "child_count": 0,
+    "birth_order": 0,
+    "pension_saving": 0,
+    "irp": 0,
+    "card_deduction": 0,
+    "other_credit": 0,
+    "paid_tax": 500000,
+    "total_salary": 30000000
+   },
+   "expected": {
+    "estimated_refund": 17875,
+    "determined_tax": 482125,
+    "_standard": 1
+   }
+  },
+  {
+   "name": "본인만, 3,100만: 보험료 공제가 유리",
+   "input": {
+    "family_count": 1,
+    "child_count": 0,
+    "birth_order": 0,
+    "pension_saving": 0,
+    "irp": 0,
+    "card_deduction": 0,
+    "other_credit": 0,
+    "paid_tax": 500000,
+    "total_salary": 31000000
+   },
+   "expected": {
+    "estimated_refund": -52664,
+    "determined_tax": 552664,
+    "_standard": 0
+   }
+  },
+  {
+   "name": "본인만, 4,000만",
+   "input": {
+    "family_count": 1,
+    "child_count": 0,
+    "birth_order": 0,
+    "pension_saving": 0,
+    "irp": 0,
+    "card_deduction": 0,
+    "other_credit": 0,
+    "paid_tax": 1500000,
+    "total_salary": 40000000
+   },
+   "expected": {
+    "estimated_refund": -60456,
+    "determined_tax": 1560456,
+    "_standard": 0
+   }
+  },
+  {
+   "name": "3인, 자녀 1명, 4,000만",
+   "input": {
+    "family_count": 3,
+    "child_count": 1,
+    "birth_order": 0,
+    "pension_saving": 0,
+    "irp": 0,
+    "card_deduction": 0,
+    "other_credit": 0,
+    "paid_tax": 1200000,
+    "total_salary": 40000000
+   },
+   "expected": {
+    "estimated_refund": 339544,
+    "determined_tax": 860456,
+    "_standard": 0
+   }
+  },
+  {
+   "name": "4인, 자녀 2명, 5,000만",
+   "input": {
+    "family_count": 4,
+    "child_count": 2,
+    "birth_order": 0,
+    "pension_saving": 0,
+    "irp": 0,
+    "card_deduction": 0,
+    "other_credit": 0,
+    "paid_tax": 2500000,
+    "total_salary": 50000000
+   },
+   "expected": {
+    "estimated_refund": 936304,
+    "determined_tax": 1563696,
+    "_standard": 0
+   }
+  },
+  {
+   "name": "5인, 자녀 3명, 6,000만",
+   "input": {
+    "family_count": 5,
+    "child_count": 3,
+    "birth_order": 0,
+    "pension_saving": 0,
+    "irp": 0,
+    "card_deduction": 0,
+    "other_credit": 0,
+    "paid_tax": 4000000,
+    "total_salary": 60000000
+   },
+   "expected": {
+    "estimated_refund": 1782065,
+    "determined_tax": 2217935,
+    "_standard": 0
+   }
+  },
+  {
+   "name": "6인, 자녀 4명, 8,000만",
+   "input": {
+    "family_count": 6,
+    "child_count": 4,
+    "birth_order": 0,
+    "pension_saving": 0,
+    "irp": 0,
+    "card_deduction": 0,
+    "other_credit": 0,
+    "paid_tax": 9000000,
+    "total_salary": 80000000
+   },
+   "expected": {
+    "estimated_refund": 4672627,
+    "determined_tax": 4327373,
+    "_standard": 0
+   }
+  },
+  {
+   "name": "첫째 출산, 4,500만",
+   "input": {
+    "family_count": 3,
+    "child_count": 0,
+    "birth_order": 1,
+    "pension_saving": 0,
+    "irp": 0,
+    "card_deduction": 0,
+    "other_credit": 0,
+    "paid_tax": 2000000,
+    "total_salary": 45000000
+   },
+   "expected": {
+    "estimated_refund": 600924,
+    "determined_tax": 1399076,
+    "_standard": 0
+   }
+  },
+  {
+   "name": "둘째 출산(첫째는 9세 이상)",
+   "input": {
+    "family_count": 4,
+    "child_count": 1,
+    "birth_order": 2,
+    "pension_saving": 0,
+    "irp": 0,
+    "card_deduction": 0,
+    "other_credit": 0,
+    "paid_tax": 3000000,
+    "total_salary": 55000000
+   },
+   "expected": {
+    "estimated_refund": 996685,
+    "determined_tax": 2003315,
+    "_standard": 0
+   }
+  },
+  {
+   "name": "셋째 출산",
+   "input": {
+    "family_count": 5,
+    "child_count": 2,
+    "birth_order": 3,
+    "pension_saving": 0,
+    "irp": 0,
+    "card_deduction": 0,
+    "other_credit": 0,
+    "paid_tax": 6000000,
+    "total_salary": 70000000
+   },
+   "expected": {
+    "estimated_refund": 2802826,
+    "determined_tax": 3197174,
+    "_standard": 0
+   }
+  },
+  {
+   "name": "연금저축 600만, 5,500만(15%)",
+   "input": {
+    "family_count": 1,
+    "child_count": 0,
+    "birth_order": 0,
+    "pension_saving": 6000000,
+    "irp": 0,
+    "card_deduction": 0,
+    "other_credit": 0,
+    "paid_tax": 3500000,
+    "total_salary": 55000000
+   },
+   "expected": {
+    "estimated_refund": 971685,
+    "determined_tax": 2528315,
+    "_standard": 0
+   }
+  },
+  {
+   "name": "연금저축 600만, 5,500만 1원(12%)",
+   "input": {
+    "family_count": 1,
+    "child_count": 0,
+    "birth_order": 0,
+    "pension_saving": 6000000,
+    "irp": 0,
+    "card_deduction": 0,
+    "other_credit": 0,
+    "paid_tax": 3500000,
+    "total_salary": 55000001
+   },
+   "expected": {
+    "estimated_refund": 791684,
+    "determined_tax": 2708316,
+    "_standard": 0
+   }
+  },
+  {
+   "name": "연금저축 700만은 600만까지",
+   "input": {
+    "family_count": 1,
+    "child_count": 0,
+    "birth_order": 0,
+    "pension_saving": 7000000,
+    "irp": 0,
+    "card_deduction": 0,
+    "other_credit": 0,
+    "paid_tax": 4000000,
+    "total_salary": 60000000
+   },
+   "expected": {
+    "estimated_refund": 652065,
+    "determined_tax": 3347935,
+    "_standard": 0
+   }
+  },
+  {
+   "name": "연금저축과 IRP 합계 900만까지",
+   "input": {
+    "family_count": 1,
+    "child_count": 0,
+    "birth_order": 0,
+    "pension_saving": 6000000,
+    "irp": 5000000,
+    "card_deduction": 0,
+    "other_credit": 0,
+    "paid_tax": 4000000,
+    "total_salary": 60000000
+   },
+   "expected": {
+    "estimated_refund": 1012065,
+    "determined_tax": 2987935,
+    "_standard": 0
+   }
+  },
+  {
+   "name": "IRP만 900만",
+   "input": {
+    "family_count": 1,
+    "child_count": 0,
+    "birth_order": 0,
+    "pension_saving": 0,
+    "irp": 9000000,
+    "card_deduction": 0,
+    "other_credit": 0,
+    "paid_tax": 10000000,
+    "total_salary": 90000000
+   },
+   "expected": {
+    "estimated_refund": 1479419,
+    "determined_tax": 8520581,
+    "_standard": 0
+   }
+  },
+  {
+   "name": "신용카드 등 소득공제 300만",
+   "input": {
+    "family_count": 1,
+    "child_count": 0,
+    "birth_order": 0,
+    "pension_saving": 0,
+    "irp": 0,
+    "card_deduction": 3000000,
+    "other_credit": 0,
+    "paid_tax": 3000000,
+    "total_salary": 50000000
+   },
+   "expected": {
+    "estimated_refund": 661304,
+    "determined_tax": 2338696,
+    "_standard": 0
+   }
+  },
+  {
+   "name": "표준과 신용카드 공제를 함께",
+   "input": {
+    "family_count": 1,
+    "child_count": 0,
+    "birth_order": 0,
+    "pension_saving": 0,
+    "irp": 0,
+    "card_deduction": 1500000,
+    "other_credit": 0,
+    "paid_tax": 300000,
+    "total_salary": 25000000
+   },
+   "expected": {
+    "estimated_refund": 111062,
+    "determined_tax": 188938,
+    "_standard": 1
+   }
+  },
+  {
+   "name": "의료비 등 세액공제 50만: 표준보다 유리",
+   "input": {
+    "family_count": 1,
+    "child_count": 0,
+    "birth_order": 0,
+    "pension_saving": 0,
+    "irp": 0,
+    "card_deduction": 0,
+    "other_credit": 500000,
+    "paid_tax": 500000,
+    "total_salary": 30000000
+   },
+   "expected": {
+    "estimated_refund": 498152,
+    "determined_tax": 1848,
+    "_standard": 0
+   }
+  },
+  {
+   "name": "의료비 등 세액공제 1만: 표준이 유리",
+   "input": {
+    "family_count": 1,
+    "child_count": 0,
+    "birth_order": 0,
+    "pension_saving": 0,
+    "irp": 0,
+    "card_deduction": 0,
+    "other_credit": 10000,
+    "paid_tax": 300000,
+    "total_salary": 25000000
+   },
+   "expected": {
+    "estimated_refund": 70562,
+    "determined_tax": 229438,
+    "_standard": 1
+   }
+  },
+  {
+   "name": "공제가 세금보다 많아 결정세액 0원",
+   "input": {
+    "family_count": 4,
+    "child_count": 2,
+    "birth_order": 0,
+    "pension_saving": 3000000,
+    "irp": 0,
+    "card_deduction": 0,
+    "other_credit": 0,
+    "paid_tax": 400000,
+    "total_salary": 35000000
+   },
+   "expected": {
+    "estimated_refund": 400000,
+    "determined_tax": 0,
+    "_standard": 0
+   }
+  },
+  {
+   "name": "세금 0원, 총급여 1,000만",
+   "input": {
+    "family_count": 1,
+    "child_count": 0,
+    "birth_order": 0,
+    "pension_saving": 0,
+    "irp": 0,
+    "card_deduction": 0,
+    "other_credit": 0,
+    "paid_tax": 50000,
+    "total_salary": 10000000
+   },
+   "expected": {
+    "estimated_refund": 50000,
+    "determined_tax": 0,
+    "_standard": 1
+   }
+  },
+  {
+   "name": "근로소득세액공제 한도 경계 3,300만",
+   "input": {
+    "family_count": 1,
+    "child_count": 0,
+    "birth_order": 0,
+    "pension_saving": 0,
+    "irp": 0,
+    "card_deduction": 0,
+    "other_credit": 0,
+    "paid_tax": 800000,
+    "total_salary": 33000000
+   },
+   "expected": {
+    "estimated_refund": 86011,
+    "determined_tax": 713989,
+    "_standard": 0
+   }
+  },
+  {
+   "name": "경계 7,000만",
+   "input": {
+    "family_count": 1,
+    "child_count": 0,
+    "birth_order": 0,
+    "pension_saving": 0,
+    "irp": 0,
+    "card_deduction": 0,
+    "other_credit": 0,
+    "paid_tax": 5000000,
+    "total_salary": 70000000
+   },
+   "expected": {
+    "estimated_refund": -347174,
+    "determined_tax": 5347174,
+    "_standard": 0
+   }
+  },
+  {
+   "name": "경계 1억 2,000만",
+   "input": {
+    "family_count": 1,
+    "child_count": 0,
+    "birth_order": 0,
+    "pension_saving": 0,
+    "irp": 0,
+    "card_deduction": 0,
+    "other_credit": 0,
+    "paid_tax": 15000000,
+    "total_salary": 120000000
+   },
+   "expected": {
+    "estimated_refund": -1853439,
+    "determined_tax": 16853439,
+    "_standard": 0
+   }
+  },
+  {
+   "name": "국민연금 상한이 1~6월에만 걸림: 7,800만",
+   "input": {
+    "family_count": 1,
+    "child_count": 0,
+    "birth_order": 0,
+    "pension_saving": 0,
+    "irp": 0,
+    "card_deduction": 0,
+    "other_credit": 0,
+    "paid_tax": 7000000,
+    "total_salary": 78000000
+   },
+   "expected": {
+    "estimated_refund": -13797,
+    "determined_tax": 7013797,
+    "_standard": 0
+   }
+  },
+  {
+   "name": "국민연금 상한 초과: 1억 5,000만",
+   "input": {
+    "family_count": 4,
+    "child_count": 2,
+    "birth_order": 0,
+    "pension_saving": 0,
+    "irp": 0,
+    "card_deduction": 0,
+    "other_credit": 0,
+    "paid_tax": 25000000,
+    "total_salary": 150000000
+   },
+   "expected": {
+    "estimated_refund": 203137,
+    "determined_tax": 24796863,
+    "_standard": 0
+   }
+  },
+  {
+   "name": "근로소득공제 한도 초과: 4억",
+   "input": {
+    "family_count": 1,
+    "child_count": 0,
+    "birth_order": 0,
+    "pension_saving": 0,
+    "irp": 0,
+    "card_deduction": 0,
+    "other_credit": 0,
+    "paid_tax": 120000000,
+    "total_salary": 400000000
+   },
+   "expected": {
+    "estimated_refund": 4165253,
+    "determined_tax": 115834747,
+    "_standard": 0
+   }
+  },
+  {
+   "name": "건강보험료 상한: 20억",
+   "input": {
+    "family_count": 1,
+    "child_count": 0,
+    "birth_order": 0,
+    "pension_saving": 0,
+    "irp": 0,
+    "card_deduction": 0,
+    "other_credit": 0,
+    "paid_tax": 700000000,
+    "total_salary": 2000000000
+   },
+   "expected": {
+    "estimated_refund": -86369368,
+    "determined_tax": 786369368,
+    "_standard": 0
+   }
+  },
+  {
+   "name": "모두 입력",
+   "input": {
+    "family_count": 4,
+    "child_count": 1,
+    "birth_order": 2,
+    "pension_saving": 4000000,
+    "irp": 3000000,
+    "card_deduction": 2000000,
+    "other_credit": 800000,
+    "paid_tax": 4500000,
+    "total_salary": 65000000
+   },
+   "expected": {
+    "estimated_refund": 3157445,
+    "determined_tax": 1342555,
+    "_standard": 0
+   }
+  },
+  {
+   "name": "기납부 0원: 모두 추가 납부",
+   "input": {
+    "family_count": 1,
+    "child_count": 0,
+    "birth_order": 0,
+    "pension_saving": 0,
+    "irp": 0,
+    "card_deduction": 0,
+    "other_credit": 0,
+    "paid_tax": 0,
+    "total_salary": 45000000
+   },
+   "expected": {
+    "estimated_refund": -2149076,
+    "determined_tax": 2149076,
+    "_standard": 0
+   }
+  }
+ ],
+ "freelancer-tax-3p3": [
+  {
+   "name": "소득세 10원이 되는 금액",
+   "input": {
+    "gross_income": 500,
+    "income_type": 1,
+    "payment_date": "2027-01-01"
+   },
+   "expected": {
+    "withholding_tax": 10,
+    "net_income": 490,
+    "income_tax": 10,
+    "local_income_tax": 0
+   }
+  },
+  {
+   "name": "그 1원 아래: 0원",
+   "input": {
+    "gross_income": 499,
+    "income_type": 1,
+    "payment_date": "2027-01-01"
+   },
+   "expected": {
+    "withholding_tax": 0,
+    "net_income": 499,
+    "income_tax": 0,
+    "local_income_tax": 0
+   }
+  },
+  {
+   "name": "지방소득세 10원이 되는 금액",
+   "input": {
+    "gross_income": 5000,
+    "income_type": 1,
+    "payment_date": "2027-01-01"
+   },
+   "expected": {
+    "withholding_tax": 110,
+    "net_income": 4890,
+    "income_tax": 100,
+    "local_income_tax": 10
+   }
+  },
+  {
+   "name": "그 1원 아래",
+   "input": {
+    "gross_income": 4999,
+    "income_type": 1,
+    "payment_date": "2027-01-01"
+   },
+   "expected": {
+    "withholding_tax": 90,
+    "net_income": 4909,
+    "income_tax": 90,
+    "local_income_tax": 0
+   }
+  },
+  {
+   "name": "끝수가 많은 금액",
+   "input": {
+    "gross_income": 1234567,
+    "income_type": 1,
+    "payment_date": "2027-01-15"
+   },
+   "expected": {
+    "withholding_tax": 27150,
+    "net_income": 1207417,
+    "income_tax": 24690,
+    "local_income_tax": 2460
+   }
+  },
+  {
+   "name": "같은 금액, 3%",
+   "input": {
+    "gross_income": 1234567,
+    "income_type": 3,
+    "payment_date": "2027-01-15"
+   },
+   "expected": {
+    "withholding_tax": 40730,
+    "net_income": 1193837,
+    "income_tax": 37030,
+    "local_income_tax": 3700
+   }
+  },
+  {
+   "name": "한 번에 300만",
+   "input": {
+    "gross_income": 3000000,
+    "income_type": 1,
+    "payment_date": "2027-02-10"
+   },
+   "expected": {
+    "withholding_tax": 66000,
+    "net_income": 2934000,
+    "income_tax": 60000,
+    "local_income_tax": 6000
+   }
+  },
+  {
+   "name": "2026년 마지막 날 지급",
+   "input": {
+    "gross_income": 1999999,
+    "income_type": 1,
+    "payment_date": "2026-12-31"
+   },
+   "expected": {
+    "withholding_tax": 65980,
+    "net_income": 1934019,
+    "income_tax": 59990,
+    "local_income_tax": 5990
+   }
+  },
+  {
+   "name": "2027년 첫날 지급",
+   "input": {
+    "gross_income": 1999999,
+    "income_type": 1,
+    "payment_date": "2027-01-01"
+   },
+   "expected": {
+    "withholding_tax": 43980,
+    "net_income": 1956019,
+    "income_tax": 39990,
+    "local_income_tax": 3990
+   }
+  },
+  {
+   "name": "의료보건 용역",
+   "input": {
+    "gross_income": 7654321,
+    "income_type": 2,
+    "payment_date": "2027-03-31"
+   },
+   "expected": {
+    "withholding_tax": 252580,
+    "net_income": 7401741,
+    "income_tax": 229620,
+    "local_income_tax": 22960
+   }
+  },
+  {
+   "name": "외국인 직업운동가",
+   "input": {
+    "gross_income": 12345678,
+    "income_type": 6,
+    "payment_date": "2027-03-31"
+   },
+   "expected": {
+    "withholding_tax": 2716040,
+    "net_income": 9629638,
+    "income_tax": 2469130,
+    "local_income_tax": 246910
+   }
+  },
+  {
+   "name": "지급일 빈칸(2027년 기준)",
+   "input": {
+    "gross_income": 888888,
+    "income_type": 1,
+    "payment_date": ""
+   },
+   "expected": {
+    "withholding_tax": 19540,
+    "net_income": 869348,
+    "income_tax": 17770,
+    "local_income_tax": 1770
+   }
+  }
+ ]
+}

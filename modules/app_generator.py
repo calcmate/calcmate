@@ -272,6 +272,154 @@ def _ub_periods(ub_reg: dict):
     return active, (pending[0] if pending else None)
 
 
+def _yearend_js() -> str:
+    """AP-9.1: 연말정산. 보험료 공제(+특별세액공제)와 표준세액공제(소득세법 제59조의4제9항)를 모두 계산해
+    결정세액이 적은 쪽을 쓴다. 과세표준·산출세액·세액공제의 1원 미만을 버리므로 소수 오차가 생기지 않게
+    금액을 원 단위와 10억분의 1원 단위의 정수로 나누어 더한다."""
+    from .registry_loader import load_registry, tax_year_rates_as_of
+    slug = "연말정산_환급액_계산기"
+    reg = _registry()[slug]
+    year = int(reg["tax_year"])
+    # D57/D63-A: 4대보험 요율은 귀속연도(tax_year) 말일 기준
+    ir = load_registry(as_of=tax_year_rates_as_of(reg))["four-insurances"]["insurance_rates"]
+
+    def scaled(value, unit, name):
+        n = round(float(value) * unit)
+        if abs(n - float(value) * unit) > 1e-6:
+            raise ValueError(f"{slug}: {name}={value}을(를) 1/{unit} 단위로 나타낼 수 없습니다")
+        return n
+
+    half = reg["np_first_half_limits"]
+    ld, tb, tcl = reg["labor_deduction_table"], reg["income_tax_brackets"], reg["tax_credit_limits"]
+    child, birth, pen = reg["child_tax_credit"], reg["birth_tax_credit"], reg["pension_tax_credit"]
+    prev, ld_rows = 0, []
+    for x in ld["brackets"]:
+        ld_rows.append([x["limit"], scaled(x["rate"], 100, "근로소득공제율"), x["base"], prev])
+        prev = x["limit"]
+    limits = [[x["salary_max"], x["fixed"], 0, 0, 0] if x.get("fixed") is not None else
+              [x["salary_max"], x["base"], x["ref"], scaled(x["reduce_rate"], 1000, "한도 감소율"), x["floor"]]
+              for x in tcl["limits"]]
+    # 요율 변경 감지(pre_build_qa 8단계)가 이름으로 읽는 상수. 계산도 이 값을 쓴다
+    const = {
+        "NP_RATE": float(ir["np_rate"]), "NP_MIN": int(ir["np_min"]), "NP_MAX": int(ir["np_max"]),
+        "NP_MIN_H1": half["min"], "NP_MAX_H1": half["max"],
+        "HI_RATE": float(ir["hi_rate"]), "LTC_RATE": float(ir["ltc_rate"]), "EI_RATE": float(ir["ei_rate"]),
+        "HI_MIN": int(ir["hi_min_premium"]) // 2, "HI_MAX": int(ir["hi_max_premium"]) // 2,
+        "LD_MAX": ld["max_deduction"], "PER_PERSON": reg["personal_deduction"]["per_person"],
+        "CREDIT_THRESHOLD": tcl["credit_threshold"], "CREDIT_RATE_LOW": tcl["credit_rate_low"],
+        "CREDIT_RATE_HIGH": tcl["credit_rate_high"], "CREDIT_BASE_HIGH": tcl["credit_base_high"],
+        "STANDARD_CREDIT": reg["standard_tax_credit"]["amount"],
+        "CHILD_ONE": child["one"], "CHILD_TWO": child["two"], "CHILD_MORE": child["each_more"],
+        "PENSION_SAVING_MAX": pen["saving_limit"], "PENSION_TOTAL_MAX": pen["total_limit"],
+        "PENSION_SALARY_LIMIT": pen["salary_limit"],
+        "PENSION_RATE_LOW_SALARY": pen["rate_low_salary"], "PENSION_RATE": pen["rate"],
+    }
+    for name, unit in (("NP_RATE", 10000), ("HI_RATE", 100000), ("LTC_RATE", 10000), ("EI_RATE", 1000),
+                       ("CREDIT_RATE_LOW", 100), ("CREDIT_RATE_HIGH", 100), ("PENSION_RATE_LOW_SALARY", 100),
+                       ("PENSION_RATE", 100)):
+        scaled(const[name], unit, name)
+    c = {
+        "year": year, "ld": ld_rows,
+        "tax": [[x["limit"], scaled(x["rate"], 100, "세율"), x["deduction"]] for x in tb["brackets"]],
+        "limits": limits, "birth": [0, birth["first"], birth["second"], birth["third_or_more"]],
+    }
+    if const["HI_MAX"] * 12 * 100000 * const["LTC_RATE"] * 10000 >= 2 ** 53:
+        raise ValueError(f"{slug}: 장기요양보험료 계산이 정수로 정확히 나타낼 수 있는 범위를 넘습니다")
+    return (_js_open() + "".join(f"  var {k} = {v};\n" for k, v in const.items())
+            + f"  var C = {json.dumps(c, ensure_ascii=False, separators=(',', ':'))};\n"
+            + _YEAREND_JS + _js_close())
+
+
+# 입력은 모두 원 단위 정수로 맞춘다. cut(a, n) = a ÷ n의 1원 미만 버림, add는 나머지까지 더한다.
+_YEAREND_JS = r'''  function read(x) { var v = Number(x || 0); return isFinite(v) ? Math.round(v) : NaN; }
+  function cut(a, n) { return (a - a % n) / n; }
+  function won(v) { return v.toLocaleString() + "원"; }
+  function clamp(v, lo, hi) { return Math.min(Math.max(v, lo), hi); }
+  function row(rows, v) { return rows.filter(function (r) { return r[0] === null || v <= r[0]; })[0]; }
+  var gross = read(inputs["total_salary"]), paid = read(inputs["paid_tax"]), family = read(inputs["family_count"]);
+  var child = read(inputs["child_count"]), birth = read(inputs["birth_order"]), saving = read(inputs["pension_saving"]), irp = read(inputs["irp"]);
+  var card = read(inputs["card_deduction"]), other = read(inputs["other_credit"]);
+  if (!(gross > 0) || !(family >= 1)) { return null; }
+  if (![paid, child, saving, irp, card, other].every(function (v) { return v >= 0; }) || !(C.birth[birth] >= 0)) { return null; }
+  var out = {}; out.notices = [];
+
+  // 소득에서 빼는 금액: 원 단위(q)와 10억분의 1원 단위(r)
+  var UNIT = 1e9;
+  function Sum() { this.q = 0; this.r = 0; }
+  Sum.prototype.add = function (a, n) { this.q += cut(a, n); this.r += (a % n) * (UNIT / n); return this; };
+  Sum.prototype.up = function () { return this.q + Math.ceil(this.r / UNIT); };
+  Sum.prototype.near = function () { return this.q + Math.round(this.r / UNIT); };
+  // 근로소득공제(제47조)
+  var ld = row(C.ld, gross), ldCents = Math.min(ld[2] * 100 + (gross - ld[3]) * ld[1], LD_MAX * 100);
+  // 국민연금(제51조의3): 월평균 급여에 상반기와 하반기의 기준소득월액 상·하한을 각각 적용
+  var npYear = clamp(gross, NP_MIN_H1 * 12, NP_MAX_H1 * 12) + clamp(gross, NP_MIN * 12, NP_MAX * 12);
+  var npRate = Math.round(NP_RATE * 10000), ltcRate = Math.round(LTC_RATE * 10000), eiRate = Math.round(EI_RATE * 1000);
+  // 건강보험(월 상·하한 적용), 장기요양, 고용보험(제52조제1항)
+  var hi = clamp(gross * Math.round(HI_RATE * 100000), HI_MIN * 12 * 100000, HI_MAX * 12 * 100000);
+  function base() { return new Sum().add(ldCents, 100).add(npYear * npRate, 20000).add(family * PER_PERSON + card, 1); }
+  function insurance(s) { return s.add(hi, 100000).add(hi * ltcRate, 1e9).add(gross * eiRate, 1000); }
+  // 근로소득세액공제 한도(제59조제2항)
+  var lim = row(C.limits, gross);
+  var creditLimit = lim[3] ? Math.max(lim[1] - Math.ceil((gross - lim[2]) * lim[3] / 1000), lim[4]) : lim[1];
+  // 자녀·출산(제59조의2), 연금계좌(제59조의3)
+  var childCredit = child < 1 ? 0 : child === 1 ? CHILD_ONE : CHILD_TWO + (child - 2) * CHILD_MORE;
+  childCredit += C.birth[birth];
+  var savingUsed = Math.min(saving, PENSION_SAVING_MAX), pensionBase = Math.min(savingUsed + irp, PENSION_TOTAL_MAX);
+  var pensionRate = Math.round((gross <= PENSION_SALARY_LIMIT ? PENSION_RATE_LOW_SALARY : PENSION_RATE) * 100);
+  var pensionCredit = cut(pensionBase * pensionRate, 100);
+  function settle(deducted, special) {
+    var taxable = Math.max(0, gross - deducted.up());
+    var t = row(C.tax, taxable), tax = Math.max(0, cut(taxable * t[1] - t[2] * 100, 100));
+    var work = tax <= CREDIT_THRESHOLD ? cut(tax * Math.round(CREDIT_RATE_LOW * 100), 100)
+      : CREDIT_BASE_HIGH + cut((tax - CREDIT_THRESHOLD) * Math.round(CREDIT_RATE_HIGH * 100), 100);
+    work = Math.min(work, creditLimit);
+    return { taxable: taxable, tax: tax, work: work, special: special,
+             determined: Math.max(0, tax - work - childCredit - pensionCredit - special) };
+  }
+  // 둘 중 세금이 적은 쪽(같으면 보험료 공제)
+  var a = settle(insurance(base()), other), b = settle(base(), STANDARD_CREDIT);
+  var std = b.determined < a.determined, r = std ? b : a;
+  var refund = paid - r.determined;
+  var laborDed = Math.round(ldCents / 100), insDed = insurance(new Sum()).near(), npDed = new Sum().add(npYear * npRate, 20000).near();
+  out["estimated_refund"] = refund;
+  out["determined_tax"] = r.determined;
+  out["total_with_local"] = refund + (refund < 0 ? -1 : 1) * cut(Math.abs(refund), 10);
+  out._family = family;
+  out._std_case = std ? 1 : 0;
+  out._standard = STANDARD_CREDIT;
+  out._other_excluded = std && other > 0 ? 1 : 0;
+  out._pension_limit = saving > PENSION_SAVING_MAX || savingUsed + irp > PENSION_TOTAL_MAX ? 1 : 0;
+  out._zero_case = r.determined === 0 ? 1 : 0;
+  out._child_excluded = child > family - 1 ? 1 : 0;
+  out._birth_case = birth > 0 && family < 2 ? 1 : 0;
+  out._labor_ded = laborDed; out._personal_ded = family * PER_PERSON;
+  out._np_ded = npDed; out._ins_ded = insDed; out._taxable = r.taxable; out._gross_tax = r.tax;
+  out._work_credit = r.work; out._child_credit = childCredit;
+  out._pension_base = pensionBase; out._pension_rate = pensionRate / 100; out._pension_credit = pensionCredit;
+  out._special = r.special;
+  out._detail = [
+    { label: "①총급여", value: won(gross) },
+    { label: "②근로소득공제", value: won(laborDed) },
+    { label: "③인적공제", value: won(family * PER_PERSON) + " (" + family + "명, 본인 포함)" },
+    { label: "④국민연금 공제", value: won(npDed) },
+    { label: "⑤건강·장기요양·고용보험 공제", value: std ? "0원 (표준세액공제 선택)" : won(insDed) },
+    { label: "⑥신용카드 등 소득공제", value: won(card) },
+    { label: "⑦과세표준", value: won(r.taxable) },
+    { label: "⑧산출세액", value: won(r.tax) },
+    { label: "⑨근로소득세액공제", value: won(r.work) },
+    { label: "⑩자녀·출산 세액공제", value: won(childCredit) },
+    { label: "⑪연금계좌 세액공제", value: won(pensionCredit) },
+    { label: std ? "⑫표준세액공제" : "⑫의료비 등 세액공제", value: won(r.special) },
+    { label: "⑬결정세액", value: won(r.determined) },
+    { label: "⑭기납부세액", value: won(paid) }
+  ];
+  out.notices.push(C.year + "년 귀속 기준입니다. 보험료는 총급여를 12로 나눈 금액과 그해 요율로 어림하므로 원천징수영수증과 다를 수 있습니다.");
+  out._formula = C.year + "년 귀속 기준: 총급여 " + won(gross) + " → 과세표준 " + won(r.taxable) + " → 산출세액 " + won(r.tax)
+    + " → 결정세액 " + won(r.determined) + " → " + (refund >= 0 ? "환급 " + won(refund) : "추가납부 " + won(-refund));
+  return out;
+'''
+
+
 def _fr_periods(fr_reg: dict):
     """AP-7.2: 프리랜서 원천징수 지급일 구간. 공포된 구간은 모두 싣고(지급일 입력 시 사용), 지급일을 비웠을 때
     쓸 기본 구간은 빌드 기준일(rate_as_of)에 유효한 최신 구간이다. 반환: ([{from, rates}] 오름차순, 기본 구간 번호)."""
@@ -1204,224 +1352,7 @@ def _compute_js(calc) -> str:
             )
         )
     if str(calc.get("slug", "")) == "연말정산_환급액_계산기":
-        yt_reg = (_registry().get("연말정산_환급액_계산기") or {})
-        # D57/D63-A: 4대보험 요율은 귀속연도(tax_year) 말일 기준(없으면 오늘 기준)
-        from .registry_loader import load_registry, tax_year_rates_as_of
-        fi_reg = (load_registry(as_of=tax_year_rates_as_of(yt_reg)).get("four-insurances") or {})
-        _ty = yt_reg.get("tax_year")
-        _ty_label = f"{int(_ty)}년 귀속 기준: " if _ty else ""
-        _ins_basis = f"{int(_ty)}년 귀속 기준 요율" if _ty else "현재 기준 요율"
-        ir     = fi_reg.get("insurance_rates") or {}
-        # 4대보험 요율
-        NP_RATE  = float(ir.get("np_rate",  0.045))
-        NP_MIN   = int(ir.get("np_min",   390_000))
-        NP_MAX   = int(ir.get("np_max",   6_170_000))
-        HI_RATE  = float(ir.get("hi_rate",  0.03545))
-        LTC_RATE = float(ir.get("ltc_rate", 0.1296))
-        EI_RATE  = float(ir.get("ei_rate",  0.009))
-        # CQ-17-10: 건강보험 월 상·하한(노사 합계 고시값의 근로자 절반)
-        HI_MIN   = int(ir.get("hi_min_premium", 20_160)) // 2
-        HI_MAX   = int(ir.get("hi_max_premium", 9_183_480)) // 2
-        _year_kr = f"{int(_ty)}년 " if _ty else ""
-        # 근로소득공제 구간
-        ldt  = yt_reg.get("labor_deduction_table") or {}
-        ld_brackets = ldt.get("brackets") or [
-            {"limit": 5_000_000,   "rate": 0.70, "base": 0},
-            {"limit": 15_000_000,  "rate": 0.40, "base": 3_500_000},
-            {"limit": 45_000_000,  "rate": 0.15, "base": 7_500_000},
-            {"limit": 100_000_000, "rate": 0.05, "base": 12_000_000},
-            {"limit": None,        "rate": 0.02, "base": 14_750_000},
-        ]
-        LD_MAX = int(ldt.get("max_deduction", 20_000_000))
-        # 세율 구간
-        itb = yt_reg.get("income_tax_brackets") or {}
-        tax_brackets = itb.get("brackets") or [
-            {"limit": 14_000_000,    "rate": 0.06, "deduction": 0},
-            {"limit": 50_000_000,    "rate": 0.15, "deduction": 1_260_000},
-            {"limit": 88_000_000,    "rate": 0.24, "deduction": 5_760_000},
-            {"limit": 150_000_000,   "rate": 0.35, "deduction": 15_440_000},
-            {"limit": 300_000_000,   "rate": 0.38, "deduction": 19_940_000},
-            {"limit": 500_000_000,   "rate": 0.40, "deduction": 25_940_000},
-            {"limit": 1_000_000_000, "rate": 0.42, "deduction": 35_940_000},
-            {"limit": None,          "rate": 0.45, "deduction": 65_940_000},
-        ]
-        # 세액공제 한도
-        tcl = yt_reg.get("tax_credit_limits") or {}
-        CREDIT_THRESHOLD = int(tcl.get("credit_threshold", 1_300_000))
-        CREDIT_RATE_LOW  = float(tcl.get("credit_rate_low",  0.55))
-        CREDIT_RATE_HIGH = float(tcl.get("credit_rate_high", 0.30))
-        CREDIT_BASE_HIGH = int(tcl.get("credit_base_high", 715_000))
-        # 인적공제
-        PER_PERSON = int((yt_reg.get("personal_deduction") or {}).get("per_person", 1_500_000))
-        # JS embed: 근로소득공제 구간 배열
-        ld_js_rows = []
-        prev = 0
-        for b in ld_brackets:
-            lim = b.get("limit")
-            ld_js_rows.append(
-                f'{{lim:{lim if lim is not None else "Infinity"},rate:{b["rate"]},base:{b["base"]},prev:{prev}}}'
-            )
-            if lim is not None:
-                prev = lim
-        ld_js = "[" + ",".join(ld_js_rows) + "]"
-        # JS embed: 세율 구간 배열
-        tb_js_rows = []
-        for b in tax_brackets:
-            lim = b.get("limit")
-            tb_js_rows.append(
-                f'{{lim:{lim if lim is not None else "Infinity"},rate:{b["rate"]},ded:{b["deduction"]}}}'
-            )
-        tb_js = "[" + ",".join(tb_js_rows) + "]"
-        # 세액공제 한도 구간
-        tcl_limits = tcl.get("limits") or [
-            {"salary_max": 33_000_000,  "fixed": 740_000,  "reduce_rate": None,  "base": None,    "ref": None,         "floor": None},
-            {"salary_max": 70_000_000,  "fixed": None,      "reduce_rate": 0.008, "base": 740_000, "ref": 33_000_000,   "floor": 660_000},
-            {"salary_max": 120_000_000, "fixed": None,      "reduce_rate": 0.5,   "base": 660_000, "ref": 70_000_000,   "floor": 500_000},
-            {"salary_max": None,        "fixed": None,      "reduce_rate": 0.5,   "base": 500_000, "ref": 120_000_000,  "floor": 200_000},
-        ]
-        tcl_js_rows = []
-        for seg in tcl_limits:
-            sm = seg.get("salary_max")
-            fx = seg.get("fixed")
-            rr = seg.get("reduce_rate")
-            ba = seg.get("base")
-            rf = seg.get("ref")
-            fl = seg.get("floor")
-            tcl_js_rows.append(
-                f'{{sm:{sm if sm is not None else "Infinity"},'
-                f'fx:{fx if fx is not None else "null"},'
-                f'rr:{rr if rr is not None else "null"},'
-                f'ba:{ba if ba is not None else "null"},'
-                f'rf:{rf if rf is not None else "null"},'
-                f'fl:{fl if fl is not None else "null"}}}'
-            )
-        tcl_js = "[" + ",".join(tcl_js_rows) + "]"
-        return (
-            _js_open()
-            + _js_read("total_salary")
-            + '  var family_count  = inputs["family_count"]  || 1;\n'
-            + _js_read("paid_tax")
-            + '  if (!(total_salary > 0) || !isFinite(total_salary) || paid_tax < 0 || !isFinite(paid_tax)) { return null; }\n'
-            + '  family_count = Math.max(1, Math.round(family_count));\n'
-            + _js_init_out()
-            + (
-            # 4대보험 요율 상수
-            f'  var NP_RATE={NP_RATE}; var NP_MIN={NP_MIN}; var NP_MAX={NP_MAX};\n'
-            f'  var HI_RATE={HI_RATE}; var LTC_RATE={LTC_RATE}; var EI_RATE={EI_RATE};\n'
-            f'  var HI_MIN={HI_MIN}; var HI_MAX={HI_MAX};\n'
-            f'  var LD_MAX={LD_MAX}; var PER_PERSON={PER_PERSON};\n'
-            f'  var CREDIT_THRESHOLD={CREDIT_THRESHOLD};\n'
-            f'  var CREDIT_RATE_LOW={CREDIT_RATE_LOW}; var CREDIT_RATE_HIGH={CREDIT_RATE_HIGH};\n'
-            f'  var CREDIT_BASE_HIGH={CREDIT_BASE_HIGH};\n'
-            # ②근로소득공제 계산 함수
-            f'  var LD_TBL={ld_js};\n'
-            '  function laborDeduction(s) {\n'
-            '    for (var i=0;i<LD_TBL.length;i++) {\n'
-            '      if (s <= LD_TBL[i].lim) {\n'
-            '        return Math.min(LD_TBL[i].base + (s - LD_TBL[i].prev) * LD_TBL[i].rate, LD_MAX);\n'
-            '      }\n'
-            '    }\n'
-            '    return LD_MAX;\n'
-            '  }\n'
-            # ⑦산출세액 계산 함수
-            f'  var TAX_TBL={tb_js};\n'
-            '  function incomeTax(t) {\n'
-            '    if (t <= 0) { return 0; }\n'
-            '    for (var i=0;i<TAX_TBL.length;i++) {\n'
-            '      if (t <= TAX_TBL[i].lim) {\n'
-            '        return Math.max(0, Math.round(t * TAX_TBL[i].rate - TAX_TBL[i].ded));\n'
-            '      }\n'
-            '    }\n'
-            '    return Math.max(0, Math.round(t * 0.45 - 65940000));\n'
-            '  }\n'
-            # ⑧근로소득세액공제 한도 계산 함수
-            f'  var TCL_TBL={tcl_js};\n'
-            '  function creditLimit(s) {\n'
-            '    for (var i=0;i<TCL_TBL.length;i++) {\n'
-            '      if (s <= TCL_TBL[i].sm) {\n'
-            '        if (TCL_TBL[i].fx !== null) { return TCL_TBL[i].fx; }\n'
-            '        return Math.max(TCL_TBL[i].ba - (s - TCL_TBL[i].rf) * TCL_TBL[i].rr, TCL_TBL[i].fl);\n'
-            '      }\n'
-            '    }\n'
-            '    return 200000;\n'
-            '  }\n'
-            '  function earnedCredit(gt) {\n'
-            '    if (gt <= CREDIT_THRESHOLD) { return Math.round(gt * CREDIT_RATE_LOW); }\n'
-            '    return Math.round(CREDIT_BASE_HIGH + (gt - CREDIT_THRESHOLD) * CREDIT_RATE_HIGH);\n'
-            '  }\n'
-            # ① 총급여
-            '  var gross = total_salary;\n'
-            # ② 근로소득공제
-            '  var labor_ded = Math.round(laborDeduction(gross));\n'
-            # ③ 근로소득금액
-            '  var labor_income = gross - labor_ded;\n'
-            # ④ 인적공제
-            '  var personal_ded = Math.min(family_count * PER_PERSON, labor_income);\n'
-            # ⑤ 4대보험공제
-            '  var monthly = gross / 12;\n'
-            '  var np_base = Math.min(Math.max(monthly, NP_MIN), NP_MAX);\n'
-            '  var np_m  = np_base  * NP_RATE;\n'
-            '  var hi_raw = monthly * HI_RATE;\n'
-            '  var hi_m  = Math.min(Math.max(hi_raw, HI_MIN), HI_MAX);\n'
-            '  var hi_cap = (hi_raw < HI_MIN) ? "min" : ((hi_raw > HI_MAX) ? "max" : "");\n'
-            '  var ltc_m = hi_m     * LTC_RATE;\n'
-            '  var ei_m  = monthly  * EI_RATE;\n'
-            '  var ins_ded = Math.round((np_m + hi_m + ltc_m + ei_m) * 12);\n'
-            # ⑥ 과세표준
-            '  var taxable = Math.max(0, labor_income - personal_ded - ins_ded);\n'
-            # ⑦ 산출세액
-            '  var gross_tax = incomeTax(Math.round(taxable));\n'
-            # ⑧ 세액공제
-            '  var raw_credit = earnedCredit(gross_tax);\n'
-            '  var cl = Math.round(creditLimit(gross));\n'
-            '  var tax_credit = Math.min(raw_credit, cl);\n'
-            # ⑨ 결정세액
-            '  var determined = Math.max(0, gross_tax - tax_credit);\n'
-            # ⑩ 지방소득세
-            '  var local_tax = Math.round(determined * 0.10);\n'
-            # ⑪ 환급/추가납부
-            '  var refund = Math.round(paid_tax) - determined;\n'
-            '  out["estimated_refund"] = refund;\n'
-            # _detail 11단계
-            '  out._detail = [\n'
-            '    {label:"①총급여",                value:gross.toLocaleString()+"원"},\n'
-            '    {label:"②근로소득공제",           value:labor_ded.toLocaleString()+"원 차감"},\n'
-            '    {label:"③근로소득금액",           value:labor_income.toLocaleString()+"원"},\n'
-            '    {label:"④인적공제",              value:(-personal_ded).toLocaleString()+"원 ("+family_count+"명, 본인 포함)"},\n'
-            '    {label:"⑤4대보험공제(연간)",      value:(-ins_ded).toLocaleString()+"원"},\n'
-            '    {label:"⑥과세표준",              value:Math.round(taxable).toLocaleString()+"원"},\n'
-            '    {label:"⑦산출세액",              value:gross_tax.toLocaleString()+"원"},\n'
-            '    {label:"⑧근로소득세액공제",       value:(-tax_credit).toLocaleString()+"원"},\n'
-            '    {label:"⑨결정세액",              value:determined.toLocaleString()+"원"},\n'
-            '    {label:"⑩지방소득세(10%, 환급액 미반영)", value:local_tax.toLocaleString()+"원"},\n'
-            '    {label:"⑪기납부세액",            value:Math.round(paid_tax).toLocaleString()+"원"},\n'
-            '  ];\n'
-            # notices (CQ-17-10)
-            '  if (hi_cap === "min") {\n'
-            f'    out.notices.push("{_year_kr}보수월액 기준 건강보험료(" + Math.round(hi_raw).toLocaleString() + "원)가 월 하한(" + HI_MIN.toLocaleString() + "원)보다 낮아 하한을 적용했습니다(보건복지부고시 제2025-222호).");\n'
-            '  } else if (hi_cap === "max") {\n'
-            f'    out.notices.push("{_year_kr}보수월액 기준 건강보험료(" + Math.round(hi_raw).toLocaleString() + "원)가 월 상한(" + HI_MAX.toLocaleString() + "원)보다 높아 상한을 적용했습니다(보건복지부고시 제2025-222호).");\n'
-            '  }\n'
-            f'  out.notices.push("4대보험료는 {_ins_basis}로 자동 계산한 예상값이며 실제 원천징수영수증과 차이가 있을 수 있습니다.");\n'
-            f'  out.notices.push("4대보험료 공제는 소득세법 제51조의3(연금보험료)·제52조(보험료)에 따라 근로자 부담분을 반영했으며, 국민연금은 2026년 7월~2027년 6월 기준소득월액 상·하한({NP_MIN:,}원~{NP_MAX:,}원)을 월평균 급여에 적용한 예상치입니다. 2026년 1~6월 종전 상·하한(400,000원~6,370,000원)과는 차이가 날 수 있습니다.");\n'
-            '  out.notices.push("본 계산은 소득세법 제137조에 따른 연말정산 중 근로소득공제(제47조)·기본공제(제50조)·4대보험공제(제51조의3·제52조)·근로소득세액공제(제59조)만 반영하며, 의료비·교육비·신용카드·연금저축·자녀세액공제·표준세액공제 등 추가 공제는 반영하지 않습니다.");\n'
-            '  out.notices.push("인적공제는 본인을 포함한 인원수 1명당 연 150만원(소득세법 제50조)으로 계산하며, 경로우대·장애인·부녀자·한부모 추가공제는 반영하지 않습니다.");\n'
-            '  out.notices.push("지방소득세(결정세액의 10%)는 계산 내역에 표시하며 예상 환급액에는 포함하지 않습니다. 실제 연말정산에서는 소득세와 지방소득세를 함께 정산합니다.");\n'
-            '  out.notices.push("기납부 세액에는 근로소득에 대해 이미 원천징수된 소득세를 입력하세요(지방소득세 제외).");\n'
-            '  out.notices.push("본 계산 결과는 참고용 예상치이며, 실제 연말정산 결과는 국세청 홈택스 및 회사 정산 결과와 다를 수 있습니다.");\n'
-            '  if (refund >= 0) {\n'
-            '    out.notices.push("환급 예상: 기납부세액이 결정세액보다 " + refund.toLocaleString() + "원 많아 환급될 것으로 보입니다.");\n'
-            '  } else {\n'
-            '    out.notices.push("추가납부 예상: 결정세액이 기납부세액보다 " + (-refund).toLocaleString() + "원 많아 추가 납부가 필요할 것으로 보입니다.");\n'
-            '    out._display = {estimated_refund: {label: "예상 추가납부세액", value: -refund}};\n'
-            '  }\n'
-            # _formula (1줄 요약)
-            f'  out._formula = "{_ty_label}총급여 "+gross.toLocaleString()+"원 → 과세표준 "+Math.round(taxable).toLocaleString()+'
-            '"원 → 산출세액 "+gross_tax.toLocaleString()+"원 → 결정세액 "+determined.toLocaleString()+'
-            '"원 → "+(refund>=0?"환급 "+refund.toLocaleString()+"원":"추가납부 "+(-refund).toLocaleString()+"원");\n'
-            '  return out;\n};\n'
-            )
-        )
+        return _yearend_js()
     if str(calc.get("slug", "")) == "weekly-holiday-allowance":
         # CQ-17 P0: 주휴수당 전용 생성 경로 — 입력 선언/수식 계약을 고정하고
         # 1일 법정 8시간 기준(주 40시간 상한)과 최저임금 기준일을 Registry에서 읽는다.
@@ -1485,7 +1416,7 @@ def _compute_js(calc) -> str:
         )
     if str(calc.get("slug", "")) == "freelancer-tax-3p3":
         # CQ-17-05: 소득세와 지방소득세(소득세×10%)를 각각 계산해 10원 미만을 절사한 뒤
-        # 합산한다(소득세법 제127조·제129조, 지방세법 제103조의13, 국고금 관리법 제47조).
+        # 합산한다(소득세법 제127조·제129조, 지방세법 제103조의13, 국고금 관리법 제47조, 지방회계법 제55조).
         # AP-7.2: 세율은 소득 지급일·소득 유형별 구간(withholding_periods)에서 고른다(법률 제22151호 부칙 제16조).
         fr_reg = (_registry().get("freelancer-tax-3p3") or {})
         wr = fr_reg.get("withholding_rules") or {}
@@ -1535,9 +1466,19 @@ def _compute_js(calc) -> str:
             + '  var net = gross_income - withholding;\n'
             + '  out["withholding_tax"] = withholding;\n'
             + '  out["net_income"] = net;\n'
+            # AP-9.1: 결과에 나누어 보여 주는 값
+            + '  out["income_tax"] = income_tax;\n'
+            + '  out["local_income_tax"] = local_income_tax;\n'
+            + '  out._rate = INCOME_TAX_RATE;\n'
+            + '  out._local_rate = LOCAL_TAX_RATE;\n'
+            + '  out._from = period.from;\n'
+            + '  out._cut = ROUND_UNIT;\n'
+            + '  out._old_case = period.from < PERIODS[PERIODS.length - 1].from ? 1 : 0;\n'
+            + '  out._kept_case = !out._old_case && income_type !== 1 ? (income_type === 6 ? 2 : 1) : 0;\n'
+            + '  out._zero_case = withholding === 0 ? 1 : 0;\n'
             + '  out.notices.push("원천징수액은 최종 세액이 아닙니다. 매년 5월 종합소득세 신고 시 실제 세액으로 정산됩니다 (소득세법 제127조).");\n'
             + '  out.notices.push("본 계산은 인적용역 사업소득 기준입니다. 근로소득이나 일시적 인적용역 기타소득(8.8%)에는 적용되지 않습니다. 인적용역 사업소득은 원천징수세액이 1,000원 미만이어도 원천징수합니다.");\n'
-            + f'  out.notices.push("소득세(" + rate_pct + ")와 지방소득세(소득세의 {local_rate_pct})를 각각 계산한 뒤 {ROUND_UNIT}원 미만은 절사했습니다(국고금 관리법 제47조).");\n'
+            + f'  out.notices.push("소득세(" + rate_pct + ")와 지방소득세(소득세의 {local_rate_pct})를 각각 계산한 뒤 {ROUND_UNIT}원 미만은 절사했습니다(국고금 관리법 제47조, 지방회계법 제55조).");\n'
             + '  out.notices.push(period.from + " 이후 지급분 기준" + (payment_date ? "" : "(지급일 미입력 시 최신 기준)") + "으로 계산했습니다. 세율은 소득을 실제로 지급한 날짜와 소득 유형에 따라 달라집니다 (소득세법 제129조 제1항 제3호).");\n'
             + (f'  if (!payment_date) {{ out.notices.push({json.dumps(upcoming_notice, ensure_ascii=False)}); }}\n' if upcoming_notice else '')
             + '  out._formula = "총수입 " + gross_income.toLocaleString() + "원 | 소득세 " + income_tax.toLocaleString() + "원(" + rate_pct + "·" + ROUND_UNIT + "원 미만 절사) + 지방소득세 " + local_income_tax.toLocaleString() + "원 = 원천징수 " + withholding.toLocaleString() + "원 | 실수령액 " + net.toLocaleString() + "원";\n'

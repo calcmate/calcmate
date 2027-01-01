@@ -306,7 +306,9 @@ def registry_text(entry, item):
     value = entry
     for part in str(item["registry"]).split("."):
         try:
-            value = value[int(part)] if isinstance(value, list) else value[part]
+            # 소득 유형처럼 숫자를 이름으로 쓴 표는 정수로 찾는다
+            by_index = isinstance(value, list) or (part.isdigit() and part not in value)
+            value = value[int(part)] if by_index else value[part]
         except (KeyError, IndexError, TypeError, ValueError):
             raise PageDisplayError(f"criteria: Registry에 '{item['registry']}'이(가) 없음") from None
     fmt = item.get("format")

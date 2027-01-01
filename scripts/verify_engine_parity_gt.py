@@ -8,7 +8,7 @@
 import calendar
 import sys
 from datetime import date, timedelta
-from decimal import ROUND_CEILING, Decimal, ROUND_HALF_UP
+from decimal import ROUND_CEILING, ROUND_DOWN, ROUND_FLOOR, Decimal, ROUND_HALF_UP
 from pathlib import Path
 
 import yaml
@@ -32,6 +32,10 @@ def _r(x, places="1"):
 
 def _floor10(x):
     return (Decimal(str(x)) // Decimal(10)) * Decimal(10)
+
+
+def _floor(x):
+    return int(Decimal(x).to_integral_value(ROUND_FLOOR))
 
 
 def _clamp(v, lo, hi):
@@ -277,8 +281,10 @@ def verify_freelancer():
         income_tax = _floor10(gross * Decimal(rate))
         local_tax = _floor10(income_tax * Decimal("0.10"))
         withholding = income_tax + local_tax
-        got = {"withholding_tax": int(withholding), "net_income": int(gross - withholding)}
+        got = {"withholding_tax": int(withholding), "net_income": int(gross - withholding),
+               "income_tax": int(income_tax), "local_income_tax": int(local_tax)}
         exp = tc["expected"]
+        got = {k: got[k] for k in exp}
         out.append((tc, got, exp, got == exp))
     return out
 
@@ -333,7 +339,7 @@ def _income_tax(t):
         return 0
     for limit, rate, ded in _TAX_BRACKETS:
         if limit is None or t <= limit:
-            return max(0, int(_r(t * Decimal(rate) - Decimal(ded), "1")))
+            return max(0, _floor(t * Decimal(rate) - Decimal(ded)))
     return 0
 
 
@@ -341,41 +347,40 @@ def _credit_limit(s):
     if s <= 33_000_000:
         return 740_000
     if s <= 70_000_000:
-        return int(max(Decimal(740_000) - (s - 33_000_000) * Decimal("0.008"), Decimal(660_000)))
+        return max(Decimal(740_000) - (s - 33_000_000) * Decimal("0.008"), Decimal(660_000))
     if s <= 120_000_000:
-        return int(max(Decimal(660_000) - (s - 70_000_000) * Decimal("0.5"), Decimal(500_000)))
-    return int(max(Decimal(500_000) - (s - 120_000_000) * Decimal("0.5"), Decimal(200_000)))
+        return max(Decimal(660_000) - (s - 70_000_000) * Decimal("0.5"), Decimal(500_000))
+    return max(Decimal(500_000) - (s - 120_000_000) * Decimal("0.5"), Decimal(200_000))
 
 
 def verify_year_end():
+    """AP-9.1: 보험료 공제와 표준세액공제 중 결정세액이 적은 쪽. 과세표준·산출세액·세액공제의 1원 미만은 버린다."""
     out = []
     for tc in _load("연말정산_환급액_계산기"):
-        inp = tc["input"]
+        inp = {"child_count": 0, "birth_order": 0, "pension_saving": 0, "irp": 0, "card_deduction": 0,
+               "other_credit": 0, **tc["input"]}
         gross = Decimal(str(inp["total_salary"]))
-        family = max(1, int(inp["family_count"]))
-        paid = Decimal(str(inp["paid_tax"]))
-        labor_ded = _r(_labor_deduction(gross), "1")
-        labor_income = gross - labor_ded
-        personal = min(Decimal(family) * Decimal(1_500_000), labor_income)
-        monthly = gross / 12
-        np_base = _clamp(monthly, Decimal(410000), Decimal(6590000))
-        np_m = np_base * Decimal("0.0475")
-        hi_raw = monthly * Decimal("0.03595")
-        hi_m = _clamp(hi_raw, Decimal(10080), Decimal(4591740))
-        ltc_m = hi_m * Decimal("0.1314")
-        ei_m = monthly * Decimal("0.009")
-        ins_ded = _r((np_m + hi_m + ltc_m + ei_m) * 12, "1")
-        taxable = max(Decimal(0), labor_income - personal - ins_ded)
-        gross_tax = _income_tax(_r(taxable, "1"))
-        if gross_tax <= 1_300_000:
-            raw_credit = int(_r(Decimal(gross_tax) * Decimal("0.55"), "1"))
-        else:
-            raw_credit = int(_r(Decimal(715_000) + (Decimal(gross_tax) - 1_300_000) * Decimal("0.30"), "1"))
-        credit = min(raw_credit, _credit_limit(gross))
-        determined = max(0, gross_tax - credit)
-        refund = int(paid) - determined
-        exp = tc["expected"]["estimated_refund"]
-        out.append((tc, refund, exp, refund == exp))
+        pension = (_clamp(gross, 4_800_000, 76_440_000) + _clamp(gross, 4_920_000, 79_080_000)) * Decimal("0.0475") / 2
+        health = _clamp(gross * Decimal("0.03595"), Decimal(120_960), Decimal(55_100_880))
+        insurance = health * Decimal("1.1314") + gross * Decimal("0.009")
+        left = (gross - _labor_deduction(gross) - max(1, int(inp["family_count"])) * 1_500_000
+                - pension - inp["card_deduction"])
+        kids = inp["child_count"]
+        credits = (0, 250_000)[kids] if kids < 2 else 400_000 * kids - 250_000
+        credits += (0, 300_000, 500_000, 700_000)[inp["birth_order"]]
+        paid_in = min(min(inp["pension_saving"], 6_000_000) + inp["irp"], 9_000_000)
+        credits += _floor(paid_in * Decimal("0.15" if gross <= 55_000_000 else "0.12"))
+        due = []
+        for taxable, special in ((left - insurance, inp["other_credit"]), (left, 130_000)):
+            tax = _income_tax(_floor(max(Decimal(0), taxable)))
+            raw = tax * Decimal("0.55") if tax <= 1_300_000 else tax * Decimal("0.3") + 325_000
+            due.append(max(0, tax - _floor(min(raw, _credit_limit(gross))) - credits - special))
+        refund = int(inp["paid_tax"]) - min(due)
+        got = {"estimated_refund": refund, "determined_tax": min(due),
+               "total_with_local": int(Decimal(refund) + (Decimal(refund) / 10).to_integral_value(ROUND_DOWN))}
+        exp = tc["expected"]
+        got = {k: got[k] for k in exp}
+        out.append((tc, got, exp, got == exp))
     return out
 
 
