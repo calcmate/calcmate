@@ -219,7 +219,8 @@ def test_ub_form_has_separation_date_and_8h_notice(monkeypatch):
     ins = _input_schema(calc)
     assert list(ins)[-1] == "separation_date" and ins["separation_date"] == "date"
     assert _effective_labels(calc)["separation_date"] == "이직일 — 선택, 비우면 최신 기준"
-    assert _input_schema({"slug": "four-insurances", "input_schema": {"monthly_salary": "number"}}) == {"monthly_salary": "number"}
+    fi = _input_schema({"slug": "four-insurances", "input_schema": {"monthly_salary": "number"}})
+    assert list(fi) == ["monthly_salary", "nontaxable", "age", "hired_after_65"]    # AP-8.2 새 입력
     js = _ub_js(monkeypatch, "2026-12-15")
     assert "1일 소정근로시간 8시간 기준" in js
 
@@ -432,7 +433,7 @@ def test_ub_cta_faq_consistent(monkeypatch, as_of):
 
 
 @pytest.mark.parametrize("slug", ["weekly-holiday-allowance", "severance-pay", "annual-leave-allowance",
-                                  "four-insurances", "연말정산_환급액_계산기", "육아휴직_급여_계산기"])
+                                  "연말정산_환급액_계산기", "육아휴직_급여_계산기"])
 def test_dynamic_faq_other_calculators_unchanged(slug):
     """다른 계산기 동적 FAQ = 배포 스냅샷(master 빌드)과 동일."""
     import json, re
@@ -445,7 +446,7 @@ def test_dynamic_faq_other_calculators_unchanged(slug):
 
 
 @pytest.mark.parametrize("slug", ["weekly-holiday-allowance", "severance-pay", "annual-leave-allowance",
-                                  "four-insurances", "연말정산_환급액_계산기", "육아휴직_급여_계산기"])
+                                  "연말정산_환급액_계산기", "육아휴직_급여_계산기"])
 def test_cta_rules_other_calculators_match_deployed(slug):
     """D169: CI(얕은 체크아웃, origin/master 없음)에서도 돈다 — 다른 계산기 CTA 규칙 = 배포 스냅샷과 동일."""
     import json, re

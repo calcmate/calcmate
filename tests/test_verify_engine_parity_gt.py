@@ -145,6 +145,6 @@ def test_law_table_requires_single_period_covering_case():
 
 def test_four_insurances_2027_pension_rate_is_five_percent():
     by = {(tc["input"]["monthly_salary"], tc["effective_from"]): got
-          for tc, got, _, ok in vep.verify_four_insurances() if ok}
+          for tc, got, _, ok in vep.verify_four_insurances() if ok and "age" not in tc["input"]}      # 나이·비과세를 넣은 사례(AP-8.2) 제외
     assert by[(3000000, "2026-07-01")]["national_pension"] == 142500
     assert by[(3000000, "2027-01-01")]["national_pension"] == 150000

@@ -46,28 +46,27 @@ examples:
       - "장기요양 = {health_insurance|n} × {ltc_rate|pct2} = {ltc_raw|소수} → {long_term_care|n}원 (10원 미만 버림)"
       - "고용보험 = {monthly_salary|n} × {ei_rate|pct} = {employment_insurance|n}원"
       - "총 공제액 {total|n}원"
-      - "월급이 두 배 이상이어도 국민연금은 상한이 있어 고소득자의 실질 부담률은 낮아집니다."
+      - "상한을 넘는 월급에는 국민연금을 더 내지 않습니다."
     explained:
       - {text: "10원 미만 버림", reason: 보험료 끝수 처리 규칙}
 
   - id: ex3
     where: "예시 3"
-    inputs: {monthly_salary: 2000000}
+    inputs: {monthly_salary: 3000000, nontaxable: 200000}
     rates: *rates
     derived:
+      taxable: monthly_salary - nontaxable
       ltc_raw: health_insurance * ltc_rate
-      net: monthly_salary - total
-    # 문장의 요율(Registry)과 금액(계산기)이 어긋나면 막는다. "= ○원"으로 끝나는 식은 끝수가 없어야 한다
-    expect: ["monthly_salary * np_rate == national_pension", "monthly_salary * hi_rate == health_insurance", "ltc_raw // 10 * 10 == long_term_care",
-             "monthly_salary * ei_rate == employment_insurance"]
+    expect: ["taxable * np_rate == national_pension", "taxable * hi_rate == health_insurance", "ltc_raw // 10 * 10 == long_term_care",
+             "taxable * ei_rate == employment_insurance"]
     lines:
-      - "월급 {monthly_salary|만}만 원"
-      - "국민연금 = {monthly_salary|n} × {np_rate|pct} = {national_pension|n}원"
-      - "건강보험 = {monthly_salary|n} × {hi_rate|pct} = {health_insurance|n}원"
+      - "월급 {monthly_salary|만}만 원 중 식대 {nontaxable|만}만 원이 비과세"
+      - "기준 금액 = {monthly_salary|n} − {nontaxable|n} = {taxable|n}원"
+      - "국민연금 = {taxable|n} × {np_rate|pct} = {national_pension|n}원"
+      - "건강보험 = {taxable|n} × {hi_rate|pct} = {health_insurance|n}원"
       - "장기요양 = {health_insurance|n} × {ltc_rate|pct2} = {ltc_raw|소수} → {long_term_care|n}원 (10원 미만 버림)"
-      - "고용보험 = {monthly_salary|n} × {ei_rate|pct} = {employment_insurance|n}원"
+      - "고용보험 = {taxable|n} × {ei_rate|pct} = {employment_insurance|n}원"
       - "총 공제액 {total|n}원"
-      - "실수령 약 {net|n}원(소득세 별도)"
     explained:
       - {text: "10원 미만 버림", reason: 보험료 끝수 처리 규칙}
 

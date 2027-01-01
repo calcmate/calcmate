@@ -947,24 +947,431 @@
   else init();
 })(window, document);
 
+/* page_v3.js — AP-8.7 새 페이지 구조(calculator_v3)의 화면 동작. 표시 정의(SM_PAGE)가 있는 계산기에만 붙는다.
+   계산은 하지 않는다. components.js의 calculate()가 부른 엔진의 결과를 받아 보여 주기만 하고,
+   비교도 조건만 바꿔 같은 엔진을 다시 부른다. */
+(function (w, d) {
+  "use strict";
+  var CFG = w.SM_CONFIG || {};
+  var baseCalculate = w.calculate;
+  var shown = null;          // 지금 화면에 보이는 결과 {inputs, outputs, notices, view, date, snap}
+
+  function page() { return w.SM_PAGE || { inputs: {}, result: {} }; }
+  function $(id) { return d.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+  function find(list, key, name) {
+    return (list || []).filter(function (x) { return x[key] === name; })[0] || null;
+  }
+
+  // ── 값 → 글자 ──────────────────────────────────────────────
+  function digits(v, max) {
+    return (w.pyRound(v, max) + 0).toLocaleString("ko-KR", { maximumFractionDigits: max });
+  }
+  function dateText(s) {
+    var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s);
+    return m ? (+m[1]) + "년 " + (+m[2]) + "월 " + (+m[3]) + "일" : s;
+  }
+  // {number, unit}. 결과 값은 지금 화면과 같은 자릿수(기본 정수), 입력 값은 넣은 그대로 보여 준다.
+  function parts(name, format, ctx) {
+    var isOut = ctx.outputs[name] != null, v = isOut ? ctx.outputs[name] : ctx.inputs[name];
+    var input = isOut ? null : find(CFG.inputs, "name", name), output = isOut ? find(CFG.outputs, "key", name) : null;
+    var el = input && $("in_" + name);
+    if (el && el.tagName === "SELECT") {
+      var o = Array.prototype.filter.call(el.options, function (x) { return String(Number(x.value)) === String(Number(v)); })[0];
+      return { number: o ? o.textContent : String(v), unit: "" };
+    }
+    if (input && input.type === "boolean") return { number: v ? "예" : "아니요", unit: "" };
+    if (typeof v !== "number") return { number: v == null || v === "" ? "-" : dateText(String(v)), unit: "" };
+    if (format === "percent") return { number: digits(v * 100, 4), unit: "%" };
+    if (format === "abs") v = Math.abs(v);
+    var own = (page().result.decimals || {})[name];
+    var max = own != null ? own : input ? 4 : output ? (output.decimals || 0) : 4;
+    return { number: digits(v, max), unit: format === "won" ? "원" : format === "number" ? "" : ((input || output || {}).unit || "") };
+  }
+  function show(name, format, ctx) { var p = parts(name, format, ctx); return p.number + p.unit; }
+  function fill(text, ctx) {
+    return String(text).replace(/\{(\w+)(?:\|(\w+))?\}/g, function (_, name, format) { return show(name, format, ctx); });
+  }
+  function holds(when, ctx) {
+    return (Array.isArray(when) ? when : [when]).every(function (r) {
+      var v = ctx.outputs[r.field] != null ? ctx.outputs[r.field] : ctx.inputs[r.field];
+      if ("eq" in r) return v === r.eq;
+      if ("ne" in r) return v !== r.ne;
+      if (typeof v !== "number") return false;
+      return "lt" in r ? v < r.lt : "lte" in r ? v <= r.lte : "gt" in r ? v > r.gt : v >= r.gte;
+    });
+  }
+  function pick(list, ctx) {
+    return (list || []).filter(function (x) { return !x.when || holds(x.when, ctx); });
+  }
+
+  // ── 결과 하나를 화면·복사·저장이 함께 쓰는 내용으로 만든다 ──
+  function headline(ctx) {
+    var h = page().result.headline, v = ctx.outputs[h.value];
+    var note = [h.conditional ? "요건을 모두 충족할 때의 예상 금액입니다" : "", h.note ? fill(h.note, ctx) : ""]
+      .filter(Boolean).join(" · ");
+    if (h.kind === "compare") {
+      return { label: fill(h.label, ctx), main: fill(v > 0 ? h.positive : v < 0 ? h.negative : h.zero, ctx), unit: "", text: true, note: note };
+    }
+    var p = parts(h.value, h.kind === "direction" ? "abs" : null, ctx);
+    var label = h.kind === "direction" ? (v > 0 ? h.positive : v < 0 ? h.negative : h.zero) : h.label;
+    return { label: fill(label, ctx) + (h.period ? " (" + h.period + ")" : ""),
+             main: (h.kind === "limit" ? "최대 " : "") + p.number, unit: p.unit, text: false, note: note };
+  }
+  function makeView(ctx) {
+    var r = page().result, blocked = pick(r.unavailable, ctx)[0];
+    if (blocked) return { blocked: fill(blocked.text, ctx) };
+    var steps = r.steps === "engine"
+      ? (ctx.outputs._detail || []).map(function (x) { return { label: x.label, text: x.value }; })
+      : pick(r.steps, ctx).map(function (x) { return { label: x.label, text: fill(x.text, ctx) }; });
+    return {
+      head: headline(ctx),
+      status: pick(r.status, ctx).map(function (x) { return fill(x.text, ctx); }),
+      rows: ((r.breakdown || {}).items || []).map(function (x) {
+        return { key: x.value, label: x.label, value: show(x.value, x.format, ctx) };
+      }),
+      steps: steps,
+      premises: (r.premises || []).map(function (t) { return fill(t, ctx); }).concat(["적용 기준: " + page().basis]),
+      caution: r.caution
+    };
+  }
+  function mainHtml(h) {
+    return esc(h.main) + (h.unit ? '<span class="pg-unit">' + esc(h.unit) + "</span>" : "");
+  }
+  function list(items) { return items.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join(""); }
+
+  // ── 그리기 ────────────────────────────────────────────────
+  function setHtml(id, html) { var el = $(id); if (el) { el.innerHTML = html; el.hidden = !html; } }
+  function draw(ctx) {
+    var v = ctx.view, ok = !v.blocked;
+    $("pg-ok").hidden = !ok;
+    $("pg-blocked").hidden = ok;
+    $("result-actions").classList.toggle("show", ok);
+    if (ok) {
+      $("pg-label").textContent = v.head.label;
+      $("pg-main").className = "pg-main" + (v.head.text ? " is-text" : "");
+      $("pg-main").innerHTML = mainHtml(v.head);
+      setHtml("pg-note", esc(v.head.note));
+      setHtml("pg-status", list(v.status));
+      v.rows.forEach(function (r) {
+        var el = d.querySelector('.pg-rows [data-out="' + r.key + '"]');
+        if (el) el.textContent = r.value;
+      });
+      setHtml("pg-steps-list", v.steps.map(function (s) {
+        return "<li><b>" + esc(s.label) + "</b>" + esc(s.text) + "</li>";
+      }).join(""));
+      $("pg-steps").hidden = !v.steps.length;
+      $("pg-steps").open = false;
+      setHtml("pg-premises-list", list(v.premises));
+    } else {
+      $("pg-blocked-text").textContent = v.blocked;
+    }
+    $("result-live").textContent = ok
+      ? v.head.label + " " + v.head.main + v.head.unit : "계산할 수 없습니다. " + v.blocked;
+    $("page-notices").hidden = !ctx.notices.length;
+    $("page-notices").open = false;
+    $("page-notices-count").textContent = ctx.notices.length + "개";
+    $("page-notices-list").innerHTML = list(ctx.notices);
+    $("result-after").hidden = false;
+    toast("");
+    drawCompare(ctx);
+  }
+  function drawCompare(ctx) {
+    var box = $("compare-card"), c = page().compare;
+    if (!box) return;
+    var h = page().result.headline, rows = [];
+    if (!ctx.view.blocked) c.cases.forEach(function (one) {
+      var inputs = {}, k, changed = false, o;
+      for (k in ctx.inputs) inputs[k] = ctx.inputs[k];
+      for (k in one.set || {}) inputs[k] = one.set[k];
+      for (k in one.add || {}) inputs[k] = Number(inputs[k]) + one.add[k];
+      for (k in inputs) if (inputs[k] !== ctx.inputs[k]) changed = true;
+      if (!changed) return;
+      try { o = w.computeResult(inputs); } catch (e) { return; }
+      if (!o || o._error || !isFinite(o[h.value])) return;
+      var other = { inputs: inputs, outputs: o }, view = makeView(other), gap = "";
+      if (view.blocked) { rows.push([one.label, "계산할 수 없음", view.blocked]); return; }
+      if (h.kind === "amount" || h.kind === "limit" || h.kind === "plain") {
+        var diff = o[h.value] - ctx.outputs[h.value], t = parts(h.value, "abs", { inputs: {}, outputs: (function (x) { x[h.value] = diff; return x; })({}) });
+        var unit = parts(h.value, null, other).unit;
+        gap = diff === 0 ? "지금과 같음" : "지금보다 " + t.number + unit + (diff > 0 ? " 많음" : " 적음");
+      }
+      rows.push([one.label, (h.kind === "direction" ? view.head.label + " " : "") + view.head.main + view.head.unit, gap]);
+    });
+    box.hidden = !rows.length;
+    if (!rows.length) return;
+    var now = ctx.view.head;
+    $("compare-rows").innerHTML = '<tr class="is-now"><th scope="row">지금 조건</th><td>'
+      + esc((h.kind === "direction" ? now.label + " " : "") + now.main + now.unit) + "</td></tr>"
+      + rows.map(function (r) {
+        return '<tr><th scope="row">' + esc(r[0]) + "</th><td>" + esc(r[1])
+          + (r[2] ? "<small>" + esc(r[2]) + "</small>" : "") + "</td></tr>";
+      }).join("");
+  }
+  function hideResult() {
+    shown = null;
+    ["result-card", "result-actions"].forEach(function (id) { $(id).classList.remove("show"); });
+    $("result-after").hidden = true;
+    $("result-live").textContent = "";
+    if ($("compare-card")) $("compare-card").hidden = true;
+    markStale();
+  }
+
+  // ── 입력칸 ────────────────────────────────────────────────
+  function fields() {
+    return (CFG.inputs || []).map(function (f) { return { f: f, el: $("in_" + f.name), p: page().inputs[f.name] || {} }; })
+      .filter(function (x) { return x.el; });
+  }
+  function snapshot() {
+    return JSON.stringify(fields().map(function (x) { return x.f.type === "boolean" ? x.el.checked : x.el.value; }));
+  }
+  function setField(x, v) {
+    if (x.f.type === "boolean") x.el.checked = !!Number(v);
+    else if (x.el.tagName === "SELECT") { if (v == null) x.el.selectedIndex = 0; else x.el.value = String(v); }
+    else x.el.value = v == null ? "" : String(v);
+    x.el.dispatchEvent(new w.Event("input", { bubbles: true }));
+  }
+  function clearErrors() {
+    $("calc-error").textContent = "";
+    fields().forEach(function (x) {
+      var msg = $("err_" + x.f.name);
+      if (msg) msg.parentNode.removeChild(msg);
+      x.el.removeAttribute("aria-invalid");
+      describe(x);
+    });
+  }
+  // 도움말은 늘 읽히게 하고, 오류가 있으면 오류를 먼저 읽힌다(components.js는 오류만 연결한다).
+  function describe(x) {
+    var ids = [$("err_" + x.f.name) ? "err_" + x.f.name : "", $("help_" + x.f.name) ? "help_" + x.f.name : ""].filter(Boolean);
+    if (ids.length) x.el.setAttribute("aria-describedby", ids.join(" "));
+  }
+  function summary() {
+    var el = $("more-now");
+    if (!el) return;
+    el.textContent = fields().filter(function (x) { return x.p.advanced; }).map(function (x) {
+      var raw = x.f.type === "boolean" ? (x.el.checked ? "예" : "아니요")
+        : x.el.tagName === "SELECT" ? (x.el.options[x.el.selectedIndex] || {}).textContent : x.el.value;
+      if (raw === "" && x.p["default"] != null) raw = String(x.p["default"]);
+      var plain = x.f.type === "boolean" || x.el.tagName === "SELECT";
+      return x.f.label.split(" — ")[0] + ": "
+        + (raw === "" ? (x.p.empty_text || "입력 안 함") : x.f.type === "date" ? dateText(raw) : raw + (plain ? "" : x.f.unit || ""));
+    }).join(" · ");
+  }
+  function markStale() {
+    var stale = !!shown && shown.snap !== snapshot();
+    $("result-stale").hidden = !stale;
+    $("result-card").classList.toggle("is-stale", stale);
+    $("mobile-cta-btn").textContent = shown ? "다시 계산" : "지금 계산하기";
+  }
+
+  // ── 이동 ──────────────────────────────────────────────────
+  function goTo(el) {
+    if (!el || !w.scrollTo) return;
+    var still = w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var top = 0, x = el;   // 등장 효과로 옮겨진 위치가 아니라 원래 자리로 간다
+    while (x) { top += x.offsetTop; x = x.offsetParent; }
+    w.scrollTo({ top: Math.max(0, top - 12), behavior: still ? "auto" : "smooth" });
+  }
+
+  // ── 이용 측정: 횟수만 센다. 입력, 결과, 오류가 난 칸은 보내지 않는다(품질 기준 C4-1) ──
+  var COUNTED = ["calculation_error", "example_load", "result_copy"];
+  function count(name) {
+    if (COUNTED.indexOf(name) >= 0 && typeof w.gtag === "function") {
+      w.gtag("event", name, { calc_name: CFG.name || "", calc_slug: CFG.slug || "" });
+    }
+  }
+
+  // ── 계산: components.js의 calculate()를 그대로 부르고 엔진이 돌려준 값만 받아 온다 ──
+  function runCalculate() {
+    var engine = w.computeResult, last = null;
+    fields().forEach(function (x) {
+      if (x.p["default"] != null && x.f.type !== "boolean" && String(x.el.value).trim() === "") setField(x, x.p["default"]);
+    });
+    w.computeResult = function (inputs) {
+      var o = engine(inputs);
+      last = { inputs: inputs, outputs: o, notices: ((o && o.notices) || []).concat(o && o._disclaimer ? [o._disclaimer] : []) };
+      return o;
+    };
+    try { baseCalculate(); } finally { w.computeResult = engine; }
+    fields().forEach(describe);
+    if (!last || !last.outputs || !$("result-card").classList.contains("show")) {
+      hideResult();
+      var bad = d.querySelector('[aria-invalid="true"]'), more = bad && bad.closest("details");
+      if (more && !more.open) { more.open = true; bad.focus(); }
+      if (!bad) goTo($("input-card"));
+      count("calculation_error");
+      return;
+    }
+    last.view = makeView(last);
+    last.date = new Date();
+    last.snap = snapshot();
+    shown = last;
+    draw(last);
+    markStale();
+    goTo($("result-card"));
+  }
+  w.calculate = runCalculate;
+  w.smPrimaryAction = function () {
+    if (shown && shown.snap === snapshot()) goTo($("input-card"));
+    else w.calculate();
+  };
+  w.smLoadExample = function () {
+    clearErrors();
+    fields().forEach(function (x) { setField(x, x.p.example != null ? x.p.example : x.p["default"]); });
+    count("example_load");
+  };
+  w.smResetForm = function () {
+    clearErrors();
+    fields().forEach(function (x) { setField(x, x.p["default"]); });
+    d.querySelectorAll("[data-ph-default]").forEach(function (el) { el.textContent = el.getAttribute("data-ph-default"); });
+    if ($("more-fields")) $("more-fields").open = false;
+    hideResult();
+    goTo($("input-card"));
+  };
+
+  // ── 복사·공유·저장: 결론, 내역, 전제를 함께 담는다 ─────────
+  function address() { return w.location.origin + w.location.pathname; }
+  function plainText(withRows) {
+    var v = shown.view, out = [(CFG.name || "계산 결과"), v.head.label + ": " + v.head.main + v.head.unit];
+    if (v.head.note) out.push("(" + v.head.note + ")");
+    out = out.concat(v.status);
+    if (withRows) v.rows.forEach(function (r) { out.push("- " + r.label + ": " + r.value); });
+    return out.concat(v.premises.map(function (t) { return "· " + t; }), [v.caution]).join("\n");
+  }
+  function toast(t) { $("result-toast").textContent = t; }
+  function ready() { return !!(shown && !shown.view.blocked); }
+  function copy(text) {
+    function old() {
+      var t = d.createElement("textarea");
+      t.value = text; t.style.cssText = "position:fixed;left:-10000px;top:0";
+      d.body.appendChild(t); t.select();
+      var ok = false;
+      try { ok = d.execCommand("copy"); } catch (e) { ok = false; }
+      d.body.removeChild(t);
+      return ok;
+    }
+    var nav = w.navigator;
+    var done = nav.clipboard && nav.clipboard.writeText
+      ? nav.clipboard.writeText(text).then(function () { return true; }, old) : Promise.resolve(old());
+    return done.then(function (ok) { toast(ok ? "결과를 복사했습니다." : "복사하지 못했습니다. 결과를 직접 선택해 복사해 주세요."); });
+  }
+  w.smCopyResult = function () {
+    if (!ready()) return;
+    count("result_copy");
+    return copy(plainText(true) + "\n" + address());
+  };
+  w.kakaoShare = function () {
+    if (!ready()) return;
+    var text = plainText(false), url = address(), K = w.Kakao;
+    try {
+      if (CFG.kakao_js_key && K && K.Share && K.isInitialized && K.isInitialized()) {
+        K.Share.sendDefault({ objectType: "text", text: text, link: { mobileWebUrl: url, webUrl: url } });
+        return;
+      }
+    } catch (e) { console.error(e); }
+    if (w.navigator.share) {
+      w.navigator.share({ title: CFG.name || "계산 결과", text: text, url: url }).catch(function () {});
+      return;
+    }
+    copy(text + "\n" + url);
+  };
+  function two(n) { return (n < 10 ? "0" : "") + n; }
+  function saveCard() {
+    var v = shown.view, t = shown.date, el = d.createElement("div");
+    el.className = "pg-save";
+    el.innerHTML = "<h3>" + esc(CFG.name) + "</h3>"
+      + '<p class="pg-label">' + esc(v.head.label) + "</p>"
+      + '<p class="pg-main' + (v.head.text ? " is-text" : "") + '">' + mainHtml(v.head) + "</p>"
+      + (v.head.note ? '<p class="pg-note">' + esc(v.head.note) + "</p>" : "")
+      + (v.status.length ? '<ul class="pg-status">' + list(v.status) + "</ul>" : "")
+      + (v.rows.length ? '<dl class="pg-rows">' + v.rows.map(function (r) {
+        return "<div><dt>" + esc(r.label) + "</dt><dd>" + esc(r.value) + "</dd></div>";
+      }).join("") + "</dl>" : "")
+      + '<div class="pg-premises"><ul>' + list(v.premises) + "</ul></div>"
+      + '<p class="pg-foot">' + esc(v.caution) + "<br>"
+      + esc(t.getFullYear() + "년 " + (t.getMonth() + 1) + "월 " + t.getDate() + "일 계산 · " + decodeURI(address())) + "</p>";
+    return el;
+  }
+  function loadCanvas() {
+    return new Promise(function (ok, fail) {
+      if (w.html2canvas) return ok(w.html2canvas);
+      var s = d.createElement("script");
+      s.src = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+      s.onload = function () { ok(w.html2canvas); }; s.onerror = fail;
+      d.head.appendChild(s);
+    });
+  }
+  w.saveResultPng = function () {
+    if (!ready()) return;
+    var card = saveCard(), t = shown.date;
+    d.body.appendChild(card);
+    toast("이미지를 만드는 중입니다.");
+    return loadCanvas().then(function (h2c) {
+      return h2c(card, { backgroundColor: "#ffffff", scale: 2 });
+    }).then(function (canvas) {
+      var a = d.createElement("a");
+      a.href = canvas.toDataURL("image/png");
+      a.download = (CFG.name || "calculator").replace(/\s+/g, "") + "_" + t.getFullYear() + two(t.getMonth() + 1)
+        + two(t.getDate()) + "_" + two(t.getHours()) + two(t.getMinutes()) + ".png";
+      a.click();
+      toast("이미지로 저장했습니다.");
+    }).catch(function (e) { console.error(e); toast("이미지를 저장하지 못했습니다."); })
+      .then(function () { if (card.parentNode) card.parentNode.removeChild(card); });
+  };
+
+  function init() {
+    fields().forEach(function (x) {
+      ["input", "change"].forEach(function (ev) {
+        x.el.addEventListener(ev, function () { summary(); markStale(); });
+      });
+    });
+    summary();
+    if (w.IntersectionObserver && $("calc-btn")) {
+      new w.IntersectionObserver(function (e) {
+        $("mobile-cta").classList.toggle("is-hidden", e[e.length - 1].isIntersecting);
+      }).observe($("calc-btn"));
+    }
+  }
+  if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", init);
+  else w.setTimeout(init, 0);   // SM_PAGE는 이 파일 뒤에서 정해진다
+})(window, document);
+
 
 window.computeResult = function(inputs){
   var monthly_salary = inputs["monthly_salary"] || 0;
-  if (monthly_salary <= 0) { return null; }
+  var nontaxable = Number(inputs["nontaxable"]) || 0;
+  var age = Number(inputs["age"]) || 0;
+  var hired_after_65 = Number(inputs["hired_after_65"]) || 0;
+  if (monthly_salary <= 0 || nontaxable < 0 || age < 0) { return null; }
   var out = {};
+  if (nontaxable >= monthly_salary) {
+    out["national_pension"] = 0; out["health_insurance"] = 0; out["long_term_care"] = 0;
+    out["employment_insurance"] = 0; out["total"] = 0;
+    out._no_taxable = 1;
+    out.notices = ["비과세 금액이 월급과 같거나 많아 계산하지 않았습니다. 두 금액을 확인해 주세요."];
+    out._formula = "비과세 금액이 월급보다 작아야 계산할 수 있습니다";
+    return out;
+  }
+  var taxable = monthly_salary - nontaxable;
   var NP_MIN = 410000;
   var NP_MAX = 6590000;
-  var np_income = Math.floor(monthly_salary / 1000) * 1000;
+  var np_income = Math.floor(taxable / 1000) * 1000;
   var np_base = Math.min(Math.max(np_income, NP_MIN), NP_MAX);
-  var national_pension = Math.floor(np_base * 50000 / 10000000) * 10;
-  var hi_base = Math.floor(monthly_salary);
+  var np_excluded = age >= 60;
+  var national_pension = np_excluded ? 0 : Math.floor(np_base * 50000 / 10000000) * 10;
+  var hi_base = Math.floor(taxable);
   var HI_MIN = 10080;
   var HI_MAX = 4715790;
   var HI_SOURCE = "\ubcf4\uac74\ubcf5\uc9c0\ubd80\uace0\uc2dc \uc81c2026-280\ud638(2027-01-01 \uc2dc\ud589)";
   var health_raw = Math.floor(hi_base * 35950 / 10000000) * 10;
   var health_insurance = Math.min(Math.max(health_raw, HI_MIN), HI_MAX);
   var long_term_care = Math.floor(health_insurance * 139000 / 10000000) * 10;
-  var employment_insurance = Math.floor(hi_base * 10000 / 10000000) * 10;
+  var ei_excluded = hired_after_65 >= 1 && age >= 65;
+  var employment_insurance = ei_excluded ? 0 : Math.floor(hi_base * 10000 / 10000000) * 10;
   var total = national_pension + health_insurance + long_term_care + employment_insurance;
   out["national_pension"] = national_pension;
   out["health_insurance"] = health_insurance;
@@ -975,10 +1382,18 @@ window.computeResult = function(inputs){
   var _hi_notices = [];
   var _basis_notices = [];
   var _si_notices = [];
-  if (np_income < NP_MIN) {
+  if (np_excluded) {
+    _np_notices.push("만 60세부터는 국민연금 사업장가입자가 아니어서 국민연금을 0원으로 계산했습니다 (국민연금법 제8조제1항·제12조제1항). 60세가 된 달에는 생일에 따라 보험료가 있을 수 있고, 스스로 신청해 계속 가입하면 전액을 본인이 냅니다 (제13조·제88조).");
+  } else if (np_income < NP_MIN) {
     _np_notices.push("기준소득월액(천원 미만 버림 " + np_income.toLocaleString() + "원)이 하한(" + NP_MIN.toLocaleString() + "원)보다 낮아 국민연금은 하한 기준으로 계산됩니다 (국민연금법 시행령 제5조).");
   } else if (np_income > NP_MAX) {
     _np_notices.push("기준소득월액(천원 미만 버림 " + np_income.toLocaleString() + "원)이 상한(" + NP_MAX.toLocaleString() + "원)을 초과하여 국민연금은 상한 기준으로 계산됩니다 (국민연금법 시행령 제5조).");
+  }
+  if (!np_excluded && age > 0 && age < 18) {
+    _np_notices.push("18세 미만 근로자는 국민연금에 가입하는 것으로 계산했습니다. 본인이 원하지 않으면 가입하지 않을 수 있습니다 (국민연금법 제8조제2항).");
+  }
+  if (ei_excluded) {
+    _np_notices.push("65세가 된 뒤 새로 고용되어 근로자가 내는 고용보험료를 0원으로 계산했습니다 (고용보험법 제10조제3항, 고용보험 및 산업재해보상보험의 보험료징수 등에 관한 법률 제13조제3항).");
   }
   if (health_raw < HI_MIN) {
     _hi_notices.push("보수월액 기준 건강보험료(" + health_raw.toLocaleString() + "원)가 월 보험료 하한(근로자 " + HI_MIN.toLocaleString() + "원, 노사 합계 " + (HI_MIN * 2).toLocaleString() + "원)보다 낮아 하한이 적용됩니다 (국민건강보험법 제69조제6항·시행령 제32조, " + HI_SOURCE + ").");
@@ -988,10 +1403,17 @@ window.computeResult = function(inputs){
   _basis_notices.push("2027\ub144 \uae30\uc900 \uc694\uc728(\uad6d\ubbfc\uc5f0\uae08 5%, \uac74\uac15\ubcf4\ud5d8 3.595%, \uc7a5\uae30\uc694\uc591 \uac74\uac15\ubcf4\ud5d8\ub8cc\uc758 13.9%, \uace0\uc6a9\ubcf4\ud5d8 1%)\ub85c \uacc4\uc0b0\ud588\uc2b5\ub2c8\ub2e4. \uad6d\ubbfc\uc5f0\uae08 \uae30\uc900\uc18c\ub4dd\uc6d4\uc561 \uc0c1\u00b7\ud558\ud55c(410,000\uc6d0\u00b76,590,000\uc6d0)\uc740 2026\ub144 7\uc6d4~2027\ub144 6\uc6d4 \uace0\uc2dc \uae30\uc900\uc774\uba70, 2026\ub144 6\uc6d4 \uc774\uc804 \uadc0\uc18d\ubd84\uc740 \uc885\uc804 \uc0c1\u00b7\ud558\ud55c(400,000\uc6d0\u00b76,370,000\uc6d0)\uc774 \uc801\uc6a9\ub429\ub2c8\ub2e4. \uac74\uac15\ubcf4\ud5d8 \uc6d4 \ubcf4\ud5d8\ub8cc\ub294 \ucd5c\uadfc \uace0\uc2dc\uc778 \ubcf4\uac74\ubcf5\uc9c0\ubd80\uace0\uc2dc \uc81c2026-280\ud638(2027-01-01 \uc2dc\ud589) \uae30\uc900(\ub178\uc0ac \ud569\uacc4 \uc0c1\ud55c 9,431,580\uc6d0\u00b7\ud558\ud55c 20,160\uc6d0)\uc774\uba70 \uadfc\ub85c\uc790\ub294 \uc808\ubc18\uc744 \ubd80\ub2f4\ud569\ub2c8\ub2e4(\uad6d\ubbfc\uac74\uac15\ubcf4\ud5d8\ubc95 \uc81c69\uc870\uc81c6\ud56d\u00b7\uc2dc\ud589\ub839 \uc81c32\uc870). \uc7a5\uae30\uc694\uc591\ubcf4\ud5d8\ub8cc\ub294 \uac74\uac15\ubcf4\ud5d8\ub8cc\uc5d0 \ube44\uc728\uc744 \uacf1\ud574 \uc0b0\uc815\ud558\uba70, 2026\ub144 11\uc6d4\ubd84\ubd80\ud130 \ube44\uc728\uc744 \uc18c\uc218\uc810 \ub2e4\uc12f\uc9f8 \uc790\ub9ac\uc5d0\uc11c \ubc18\uc62c\ub9bc\ud569\ub2c8\ub2e4(\ub178\uc778\uc7a5\uae30\uc694\uc591\ubcf4\ud5d8\ubc95 \uc81c9\uc870\uc81c1\ud56d\u00b7\ubd80\uce59 \uc81c3\uc870). \uc694\uc728\uacfc \uc0c1\u00b7\ud558\ud55c\uc740 \ub9e4\ub144 \uace0\uc2dc\u00b7\uc2dc\ud589\ub839\uc73c\ub85c \ubc14\ub00c\ubbc0\ub85c \ucd5c\uc2e0 \uae30\uc900\uc744 \ud655\uc778\ud558\uc138\uc694.");
   _si_notices.push("산재보험은 사업주가 전액 부담합니다 — 근로자 급여에서 공제되지 않습니다 (고용보험 및 산재보험의 보험료징수 등에 관한 법률 제13조제5항).");
   out.notices = [].concat(_np_notices, _hi_notices, _basis_notices, _si_notices);
-  var _hi_formula = (health_raw === health_insurance) ? ("건강보험 " + monthly_salary.toLocaleString() + "원 × 3.595% = " + health_insurance.toLocaleString() + "원") : ("건강보험 보수월액 " + monthly_salary.toLocaleString() + "원 × 3.595% 산정 " + health_raw.toLocaleString() + "원 → " + (health_raw < HI_MIN ? "하한" : "상한") + " 적용 " + health_insurance.toLocaleString() + "원");
-  out._formula = "국민연금 " + np_base.toLocaleString() + "원 × 5% = " + national_pension.toLocaleString() + "원 | " + _hi_formula + " | 장기요양 건강보험료 " + health_insurance.toLocaleString() + "원 × 13.9% = " + long_term_care.toLocaleString() + "원 | 고용보험 " + monthly_salary.toLocaleString() + "원 × 1% = " + employment_insurance.toLocaleString() + "원 (국민연금 기준소득월액은 천원 미만, 국민연금·건강보험·장기요양·고용보험 보험료는 각각 10원 미만을 버림)";
+  var _hi_formula = (health_raw === health_insurance) ? ("건강보험 " + taxable.toLocaleString() + "원 × 3.595% = " + health_insurance.toLocaleString() + "원") : ("건강보험 보수월액 " + taxable.toLocaleString() + "원 × 3.595% 산정 " + health_raw.toLocaleString() + "원 → " + (health_raw < HI_MIN ? "하한" : "상한") + " 적용 " + health_insurance.toLocaleString() + "원");
+  out._formula = (np_excluded ? "국민연금 60세 이상 0원 | " : "국민연금 " + np_base.toLocaleString() + "원 × 5% = " + national_pension.toLocaleString() + "원 | ") + _hi_formula + " | 장기요양 건강보험료 " + health_insurance.toLocaleString() + "원 × 13.9% = " + long_term_care.toLocaleString() + "원 | " + (ei_excluded ? "고용보험 65세 이후 새로 고용 0원" : "고용보험 " + taxable.toLocaleString() + "원 × 1% = " + employment_insurance.toLocaleString() + "원") + " (국민연금 기준소득월액은 천원 미만, 국민연금·건강보험·장기요양·고용보험 보험료는 각각 10원 미만을 버림)";
+  out._taxable = taxable;
+  out._cut = 10;
+  out._np_base = np_base;
+  out._np_case = np_excluded ? 3 : np_income < NP_MIN ? 1 : np_income > NP_MAX ? 2 : 0;
+  out._hi_case = health_raw < HI_MIN ? 1 : health_raw > HI_MAX ? 2 : 0;
+  out._ei_excluded = ei_excluded ? 1 : 0;
+  out._hired_ignored = hired_after_65 >= 1 && !ei_excluded ? 1 : 0;
+  out._np_rate = 0.05; out._hi_rate = 0.03595; out._ltc_rate = 0.139; out._ei_rate = 0.01;
   return out;
 };
 
-window.SM_CTA_RULES = {"default": {"text": "4대보험 더 알아보기", "links": [{"label": "4대보험 요율 가이드", "href": "/blog/four-insurances/"}, {"label": "전체 계산기", "href": "/"}], "analytics": "cta_fi_default"}, "rules": [{"condition": "outputs.total > 0", "text": "4대보험료를 계산했습니다", "links": [{"label": "연말정산도 계산해 보기", "href": "../연말정산_환급액_계산기/"}, {"label": "4대보험 가이드", "href": "/blog/four-insurances/"}], "analytics": "cta_fi_result"}]};
-window.SM_DYNAMIC_FAQ = [{"priority": 2, "condition": "(outputs.notices||[]).some(function(n){return n.indexOf('상한')>=0 || n.indexOf('하한')>=0;})", "q": "국민연금 기준소득월액 상한/하한이 적용됐는데 왜 그런가요?", "a": "국민연금은 기준소득월액에 상한(6,590,000원)과 하한(410,000원)이 있습니다(국민연금법 시행령 제5조). 실제 월급과 무관하게 이 범위 내에서 보험료가 산정됩니다."}, {"priority": 3, "condition": "outputs.total > 0", "q": "사업주가 부담하는 4대보험료는 얼마인가요?", "a": "사업주는 근로자와 동일하게 국민연금·건강보험·고용보험을 분담합니다. 산재보험은 사업주가 100% 부담하며 근로자 공제 없습니다."}];
+window.SM_PAGE = {"version": 3, "basis": "2027년 1월 1일 ~ 2027년 6월 30일", "inputs": {"monthly_salary": {"example": 3000000}, "nontaxable": {"example": 200000, "default": 0}, "age": {"empty_text": "18~59세로 계산", "advanced": true}, "hired_after_65": {"default": 0, "advanced": true}}, "result": {"headline": {"value": "total", "kind": "amount", "label": "월급에서 빠지는 4대보험 합계", "period": "1개월", "note": "소득세와 지방소득세는 빠져 있습니다"}, "breakdown": {"sum": true, "items": [{"value": "national_pension", "label": "국민연금"}, {"value": "health_insurance", "label": "건강보험"}, {"value": "long_term_care", "label": "장기요양보험"}, {"value": "employment_insurance", "label": "고용보험"}]}, "status": [{"when": {"field": "_np_case", "eq": 3}, "text": "만 60세 이상이라 국민연금을 뺐습니다. 60세가 된 달에는 생일에 따라 보험료가 있을 수 있습니다."}, {"when": {"field": "_np_case", "eq": 2}, "text": "국민연금은 상한 {_np_base|won}까지만 계산합니다."}, {"when": {"field": "_np_case", "eq": 1}, "text": "국민연금은 하한 {_np_base|won}을 기준으로 계산합니다."}, {"when": {"field": "_hi_case", "eq": 2}, "text": "건강보험료 월 상한을 적용했습니다."}, {"when": {"field": "_hi_case", "eq": 1}, "text": "건강보험료 월 하한을 적용했습니다."}, {"when": {"field": "_ei_excluded", "eq": 1}, "text": "65세가 된 뒤 새로 취업해 본인이 내는 고용보험료를 뺐습니다."}, {"when": {"field": "_hired_ignored", "eq": 1}, "text": "'65세가 된 뒤 새로 취업'은 만 나이를 65세 이상으로 넣어야 반영됩니다."}, {"when": [{"field": "age", "gt": 0}, {"field": "age", "lt": 18}], "text": "18세 미만은 본인이 원하지 않으면 국민연금에서 빠질 수 있습니다."}], "steps": [{"label": "기준 금액", "text": "월급 {monthly_salary} − 비과세 {nontaxable} = {_taxable|won}"}, {"when": {"field": "_np_case", "ne": 3}, "label": "국민연금", "text": "{_np_base|won} × {_np_rate|percent} → {national_pension}"}, {"when": {"field": "_np_case", "eq": 3}, "label": "국민연금", "text": "만 60세 이상 → {national_pension}"}, {"when": {"field": "_hi_case", "eq": 0}, "label": "건강보험", "text": "{_taxable|won} × {_hi_rate|percent} → {health_insurance}"}, {"when": {"field": "_hi_case", "ne": 0}, "label": "건강보험", "text": "월 보험료 상한 또는 하한 → {health_insurance}"}, {"label": "장기요양보험", "text": "건강보험료 {health_insurance} × {_ltc_rate|percent} → {long_term_care}"}, {"when": {"field": "_ei_excluded", "eq": 0}, "label": "고용보험", "text": "{_taxable|won} × {_ei_rate|percent} → {employment_insurance}"}, {"when": {"field": "_ei_excluded", "eq": 1}, "label": "고용보험", "text": "65세가 된 뒤 새로 취업 → {employment_insurance}"}, {"label": "끝수", "text": "국민연금 기준 금액은 천 원 미만을, 보험료는 각각 {_cut|won} 미만을 버립니다."}], "unavailable": [{"when": {"field": "_no_taxable", "eq": 1}, "text": "비과세 금액 {nontaxable}이 월급 {monthly_salary}과 같거나 많습니다. 두 금액을 확인해 주세요."}], "premises": ["세전 월급 {monthly_salary}, 그중 비과세 {nontaxable}", "회사에 다니는 직장가입자의 본인 부담분", "산재보험은 회사가 모두 내므로 제외"], "caution": "예상 금액입니다. 실제 공제액은 회사가 신고한 소득과 연말 정산에 따라 다를 수 있습니다."}, "compare": {"title": "조건이 달라지면", "note": "다른 조건은 그대로 두고 하나만 바꾼 금액입니다.", "cases": [{"label": "비과세 금액이 없을 때", "set": {"nontaxable": 0}}, {"label": "비과세 식대가 20만 원일 때", "set": {"nontaxable": 200000}}, {"label": "월급이 50만 원 많을 때", "add": {"monthly_salary": 500000}}]}};

@@ -34,9 +34,88 @@ test_cases:
     expected: { daily_benefit: 70568.64, benefit_days: 150, total_benefit: 10585296 }
     effective_from: "2027-01-01"
     effective_to: "2027-12-31"
+  # AP-8.2: 새 입력의 정답. 근거는 docs/calculator_factory/AP-8.2_법령확인_정답초안.md
+  # 기본값 8시간, 하한
+  - input: { avg_daily_wage: 100000, age: 35, employment_months: 24, is_disabled: 0, separation_date: "2027-01-15", daily_work_hours: 8 }
+    expected: { daily_benefit: 68480, benefit_days: 150, total_benefit: 10272000 }
+  # 4시간, 하한
+  - input: { avg_daily_wage: 50000, age: 35, employment_months: 24, is_disabled: 0, separation_date: "2027-01-15", daily_work_hours: 4 }
+    expected: { daily_benefit: 34240, benefit_days: 150, total_benefit: 5136000 }
+  # 4시간, 60%가 하한보다 큼
+  - input: { avg_daily_wage: 60000, age: 35, employment_months: 24, is_disabled: 0, separation_date: "2027-01-15", daily_work_hours: 4 }
+    expected: { daily_benefit: 36000, benefit_days: 150, total_benefit: 5400000 }
+  # 4시간, 상한은 줄지 않음
+  - input: { avg_daily_wage: 200000, age: 35, employment_months: 24, is_disabled: 0, separation_date: "2027-01-15", daily_work_hours: 4 }
+    expected: { daily_benefit: 70568.64, benefit_days: 150, total_benefit: 10585296 }
+  # 6시간, 60%가 하한과 같음
+  - input: { avg_daily_wage: 85600, age: 35, employment_months: 24, is_disabled: 0, separation_date: "2027-01-15", daily_work_hours: 6 }
+    expected: { daily_benefit: 51360, benefit_days: 150, total_benefit: 7704000 }
+  # 6시간, 하한 바로 아래
+  - input: { avg_daily_wage: 85000, age: 35, employment_months: 24, is_disabled: 0, separation_date: "2027-01-15", daily_work_hours: 6 }
+    expected: { daily_benefit: 51360, benefit_days: 150, total_benefit: 7704000 }
+  # 6시간, 하한 바로 위
+  - input: { avg_daily_wage: 86000, age: 35, employment_months: 24, is_disabled: 0, separation_date: "2027-01-15", daily_work_hours: 6 }
+    expected: { daily_benefit: 51600, benefit_days: 150, total_benefit: 7740000 }
+  # 1시간
+  - input: { avg_daily_wage: 10000, age: 35, employment_months: 24, is_disabled: 0, separation_date: "2027-01-15", daily_work_hours: 1 }
+    expected: { daily_benefit: 8560, benefit_days: 150, total_benefit: 1284000 }
+  # 4.5시간은 5시간으로 올림
+  - input: { avg_daily_wage: 50000, age: 35, employment_months: 24, is_disabled: 0, separation_date: "2027-01-15", daily_work_hours: 4.5 }
+    expected: { daily_benefit: 42800, benefit_days: 150, total_benefit: 6420000 }
+  # 10시간은 8시간으로
+  - input: { avg_daily_wage: 100000, age: 35, employment_months: 24, is_disabled: 0, separation_date: "2027-01-15", daily_work_hours: 10 }
+    expected: { daily_benefit: 68480, benefit_days: 150, total_benefit: 10272000 }
+  # 4시간, 2026년 이직
+  - input: { avg_daily_wage: 50000, age: 35, employment_months: 24, is_disabled: 0, separation_date: "2026-12-31", daily_work_hours: 4 }
+    expected: { daily_benefit: 33024, benefit_days: 150, total_benefit: 4953600 }
+  # 상·하한이 모두 적용되지 않는 금액
+  - input: { avg_daily_wage: 115000, age: 35, employment_months: 24, is_disabled: 0, separation_date: "2027-01-15", daily_work_hours: 8 }
+    expected: { daily_benefit: 69000, benefit_days: 150, total_benefit: 10350000 }
+  # 가입 11개월, 49세
+  - input: { avg_daily_wage: 115000, age: 49, employment_months: 11, is_disabled: 0, separation_date: "2027-01-15", daily_work_hours: 8 }
+    expected: { daily_benefit: 69000, benefit_days: 120, total_benefit: 8280000 }
+  # 가입 12개월, 49세
+  - input: { avg_daily_wage: 115000, age: 49, employment_months: 12, is_disabled: 0, separation_date: "2027-01-15", daily_work_hours: 8 }
+    expected: { daily_benefit: 69000, benefit_days: 150, total_benefit: 10350000 }
+  # 가입 35개월, 49세
+  - input: { avg_daily_wage: 115000, age: 49, employment_months: 35, is_disabled: 0, separation_date: "2027-01-15", daily_work_hours: 8 }
+    expected: { daily_benefit: 69000, benefit_days: 150, total_benefit: 10350000 }
+  # 가입 36개월, 49세
+  - input: { avg_daily_wage: 115000, age: 49, employment_months: 36, is_disabled: 0, separation_date: "2027-01-15", daily_work_hours: 8 }
+    expected: { daily_benefit: 69000, benefit_days: 180, total_benefit: 12420000 }
+  # 가입 59개월, 49세
+  - input: { avg_daily_wage: 115000, age: 49, employment_months: 59, is_disabled: 0, separation_date: "2027-01-15", daily_work_hours: 8 }
+    expected: { daily_benefit: 69000, benefit_days: 180, total_benefit: 12420000 }
+  # 가입 60개월, 49세
+  - input: { avg_daily_wage: 115000, age: 49, employment_months: 60, is_disabled: 0, separation_date: "2027-01-15", daily_work_hours: 8 }
+    expected: { daily_benefit: 69000, benefit_days: 210, total_benefit: 14490000 }
+  # 가입 119개월, 49세
+  - input: { avg_daily_wage: 115000, age: 49, employment_months: 119, is_disabled: 0, separation_date: "2027-01-15", daily_work_hours: 8 }
+    expected: { daily_benefit: 69000, benefit_days: 210, total_benefit: 14490000 }
+  # 가입 120개월, 49세
+  - input: { avg_daily_wage: 115000, age: 49, employment_months: 120, is_disabled: 0, separation_date: "2027-01-15", daily_work_hours: 8 }
+    expected: { daily_benefit: 69000, benefit_days: 240, total_benefit: 16560000 }
+  # 가입 11개월, 50세
+  - input: { avg_daily_wage: 115000, age: 50, employment_months: 11, is_disabled: 0, separation_date: "2027-01-15", daily_work_hours: 8 }
+    expected: { daily_benefit: 69000, benefit_days: 120, total_benefit: 8280000 }
+  # 가입 12개월, 50세
+  - input: { avg_daily_wage: 115000, age: 50, employment_months: 12, is_disabled: 0, separation_date: "2027-01-15", daily_work_hours: 8 }
+    expected: { daily_benefit: 69000, benefit_days: 180, total_benefit: 12420000 }
+  # 가입 36개월, 50세
+  - input: { avg_daily_wage: 115000, age: 50, employment_months: 36, is_disabled: 0, separation_date: "2027-01-15", daily_work_hours: 8 }
+    expected: { daily_benefit: 69000, benefit_days: 210, total_benefit: 14490000 }
+  # 가입 60개월, 50세
+  - input: { avg_daily_wage: 115000, age: 50, employment_months: 60, is_disabled: 0, separation_date: "2027-01-15", daily_work_hours: 8 }
+    expected: { daily_benefit: 69000, benefit_days: 240, total_benefit: 16560000 }
+  # 가입 120개월, 50세
+  - input: { avg_daily_wage: 115000, age: 50, employment_months: 120, is_disabled: 0, separation_date: "2027-01-15", daily_work_hours: 8 }
+    expected: { daily_benefit: 69000, benefit_days: 270, total_benefit: 18630000 }
+  # 30세 장애인, 4시간
+  - input: { avg_daily_wage: 50000, age: 30, employment_months: 36, is_disabled: 1, separation_date: "2027-01-15", daily_work_hours: 4 }
+    expected: { daily_benefit: 34240, benefit_days: 210, total_benefit: 7190400 }
 
 tolerance: 0.0
 tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
 gt_independence: VERIFIED
-expected_case_count: 10
-gt_source: "docs/contract_schema/instances/unemployment-benefit.yaml test_cases 10건 — 재산출(Python; 고용보험법 제40조·제46조, 시행령 제68조, 별표1)"
+expected_case_count: 36
+gt_source: "docs/contract_schema/instances/unemployment-benefit.yaml test_cases 10건 — 재산출(Python; 고용보험법 제40조·제46조, 시행령 제68조, 별표1) + AP-8.2 새 입력 26건(별도 에이전트가 조문으로 다시 계산해 대조, 2027-01-01)"

@@ -4,6 +4,9 @@ intro: 월급에서 빠지는 국민연금, 건강보험, 장기요양보험, �
 basis: {from: 2027-01-01, until: 2027-06-30}
 inputs:
   monthly_salary: {help: "세금을 떼기 전 한 달 급여입니다.", example: 3000000}
+  nontaxable: {help: "식대처럼 세금이 붙지 않는 금액입니다.", default: 0, advanced: true}
+  age: {help: "비워 두면 60세 미만으로 계산합니다.", empty_text: 60세 미만, advanced: true}
+  hired_after_65: {help: "해당하면 고용보험료가 없습니다.", default: 0, advanced: true}
 result:
   headline: {value: total, kind: amount, label: 월급에서 빠지는 4대보험 합계, period: 1개월, note: 소득세 제외}
   breakdown:

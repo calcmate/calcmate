@@ -161,7 +161,8 @@ def test_empty_sections_are_left_out(monkeypatch):
 # ── 화면 동작 ────────────────────────────────────────────────────
 def test_sum_card(pages):
     first, s = pages(FI, EXAMPLE)["steps"]
-    assert first["card"] is False and first["values"] == {"monthly_salary": "3,000,000"}
+    assert first["card"] is False and first["values"] == {
+        "monthly_salary": "3,000,000", "nontaxable": "0", "age": "", "hired_after_65": False}
     assert (s["label"], s["main"], s["note"]) == ("월급에서 빠지는 4대보험 합계 (1개월)", "302,840원", "소득세 제외")
     assert dict(s["rows"]) == {"national_pension": "150,000원", "health_insurance": "107,850원",
                                "long_term_care": "14,990원", "employment_insurance": "30,000원"}
@@ -180,7 +181,7 @@ def test_eligibility_card_and_unsupported_case(pages):
     _, s, stale, blocked, _, low = out["steps"]
     assert s["note"] == "요건을 모두 충족할 때의 예상 금액입니다" and s["status"] == ["1일 상한액 적용"]
     assert s["steps"] == ["총액70,568.64원 × 150일 = 10,585,296원"]
-    assert s["more"] == "장애인 여부: 아니요 · 이직일: 최신 기준"
+    assert s["more"] == "장애인 여부: 아니요 · 계약상 하루 근무시간: 8시간 이상 · 그만둔 이유: 잘 모름 · 이직일: 최신 기준"
     assert stale["stale"] and stale["card"] and stale["main"] == "10,585,296원"
     assert blocked["card"] and not blocked["ok"] and not blocked["actions"] and not blocked["stale"]
     assert blocked["blocked"].startswith("고용보험 가입 기간이 3개월이면")
@@ -219,7 +220,8 @@ def test_error_in_a_folded_field_opens_it_and_blank_default_is_restored(pages):
 
 def test_reset_returns_to_the_start(pages):
     s = pages(UB, EXAMPLE + [{"set": {"is_disabled": True, "age": ""}, "call": "calculate"}, {"call": "smResetForm"}])["steps"][-1]
-    assert s["values"] == {"avg_daily_wage": "", "age": "", "employment_months": "", "is_disabled": False, "separation_date": ""}
+    assert s["values"] == {"avg_daily_wage": "", "age": "", "employment_months": "", "is_disabled": False,
+                           "daily_work_hours": "8", "separation_reason": "3", "separation_date": ""}
     assert not (s["card"] or s["after"] or s["stale"]) and s["error"] == "" and s["fields"] == []
     assert s["cta"] == "지금 계산하기" and s["described"]["age"] == "help_age"
 
@@ -287,7 +289,7 @@ def test_sample_definitions_are_valid(slug):
     (lambda d: d["result"].update(status=[{"text": "늘 보임"}]), "'when'이(가) 없음"),
     (lambda d: d["result"].update(status=[{"when": {"field": "total", "over": 1}, "text": "x"}]), "모르는 항목 'over'"),
     (lambda d: d["result"].update(decimals={"total": 9}), "0~6"),
-    (lambda d: d["compare"]["cases"].append({"label": "없는 칸", "set": {"age": 1}}), "없는 입력칸 'age'"),
+    (lambda d: d["compare"]["cases"].append({"label": "없는 칸", "set": {"bonus": 1}}), "없는 입력칸 'bonus'"),
     (lambda d: d["compare"]["cases"].append({"label": "조건 없음"}), "바꿀 조건"),
     (lambda d: d.update(next=[{"text": "가기", "url": "javascript:alert(1)", "link": "x"}]), "주소가 잘못됨"),
     (lambda d: d["criteria"].pop("links"), "'links'이(가) 없음"),

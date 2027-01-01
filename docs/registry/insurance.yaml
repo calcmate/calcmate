@@ -10,6 +10,9 @@ four-insurances:
   validation_mode: formula
   field_labels:
     monthly_salary: "월급(원)"
+    nontaxable: "월급 중 비과세 금액(원)"
+    age: "만 나이(세)"
+    hired_after_65: "65세가 된 뒤 새로 취업했어요"
     national_pension: "국민연금"
     health_insurance: "건강보험"
     long_term_care: "장기요양보험료"
@@ -17,6 +20,9 @@ four-insurances:
     total: "합계"
   input_labels:
     - monthly_salary
+    - nontaxable
+    - age
+    - hired_after_65
   output_labels:
     - national_pension
     - health_insurance

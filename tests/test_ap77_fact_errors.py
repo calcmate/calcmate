@@ -26,11 +26,25 @@ def test_page_has_new_text_and_no_old_text(slug):
     for old, new in F.EDITS[slug][0] + F.EDITS[slug][1]:
         if old not in new:
             assert old not in page, old[:50]
+        if slug == "unemployment-benefit" and "하루 근무시간" in page:
+            continue    # AP-8.2에서 문장을 다시 썼다. 고친 사실은 아래 test_rewritten_page_keeps_corrected_facts가 확인한다
         if "68,100원 × 240일" in new and not deployed_in(2026):
             continue    # 2027년에는 AP-7.2 교체안의 예시(68,480원)로 바뀐다
         if not deployed_in(2026):    # FAQ가 본문에서 FAQ 칸으로 옮겨져 <dd> 태그가 없다(AP-7.5)
             new = new.removeprefix("<dd>").removesuffix("</dd>")
         assert new in page, new[:50]
+
+
+def test_rewritten_page_keeps_corrected_facts():
+    """AP-7.7에서 바로잡은 이전 직장 합산·부정수급 내용이 새로 쓴 본문에도 있다."""
+    page = _page("unemployment-benefit")
+    if "하루 근무시간" not in page:
+        pytest.skip("AP-8.2 이전 본문")
+    for need in ("18개월 안에서 세며, 그 안이면 이전 직장에서 임금을 받은 날도 더합니다",
+                 "이미 실업급여를 받았다면 그 이전 기간은 빠집니다(제40조·제41조)",
+                 "3년 안에 다시 가입했다면 더하고, 실업급여를 받은 이전 직장의 기간은 뺍니다(제50조제4항)",
+                 "2배 이하의 금액을 더 낼 수 있습니다. 사업주와 짜고 받았다면 5배 이하입니다(제62조)"):
+        assert need in page, need
 
 
 @pytest.mark.parametrize("slug,wrong", [

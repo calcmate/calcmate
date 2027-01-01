@@ -9,9 +9,9 @@
   "bmi-calculator/index.html": "a57d3d378e09157de6d985eddf660c7c2d1b56fa",
   "bmi-calculator/script.js": "72886da53941b42001007c85f7942094d6497238",
   "bmi-calculator/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
-  "four-insurances/index.html": "f29408c16cab24df3d0e3b9b328d0196ff6a1233",
-  "four-insurances/script.js": "b73e15e79e075e5efbd4ad620a8e265f49441d83",
-  "four-insurances/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
+  "four-insurances/index.html": "7d493fc626d046693525915fee267035f6832e9c",
+  "four-insurances/script.js": "22db2b765006e6bace931f72df9da0d23d43a99d",
+  "four-insurances/style.css": "692f4cae860a91393eb09f90dc3f8020017f93b8",
   "freelancer-tax-3p3/index.html": "924c30a3e6a0c295a5028c342cecca243ece07a0",
   "freelancer-tax-3p3/script.js": "0c8321df9a5d6405d297a8ac58fd7ab30221f607",
   "freelancer-tax-3p3/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
@@ -29,9 +29,9 @@
   "severance-pay/index.html": "b19ae606a5ba068075243f04646113d5674540dc",
   "severance-pay/script.js": "8414d3b64978c0fb1b7a11ef56b9903dbd05ba84",
   "severance-pay/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
-  "unemployment-benefit/index.html": "097bbb7dfb50d4d687bd360e8287013bcbf01457",
-  "unemployment-benefit/script.js": "87ce798e56fcbf7d2284750c351680348db8827e",
-  "unemployment-benefit/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
+  "unemployment-benefit/index.html": "38ed62ac337862efbb66f89ec6b7bb89fae6179b",
+  "unemployment-benefit/script.js": "3b3e2772b93fdf47b45df4806bf1419e9301853d",
+  "unemployment-benefit/style.css": "692f4cae860a91393eb09f90dc3f8020017f93b8",
   "weekly-holiday-allowance/index.html": "b2c3f5f67add66e836ec47cd90eec47424aeef89",
   "weekly-holiday-allowance/script.js": "a7cfc14c2a9523c34dc7659f5ff74bcb8663892b",
   "weekly-holiday-allowance/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
@@ -45,6 +45,6 @@
   "자동차_취등록세_계산기/script.js": "b2c515537df800b7ac5a87e1616e09923166dbd2",
   "자동차_취등록세_계산기/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a"
  },
- "commit": "bd6fb31a8e5c9615193c21415e57ef9292180956",
+ "commit": "ec6769a0a5b37422ac6e61dc353006db30631868",
  "schema": 1
 }

@@ -724,6 +724,12 @@ def _compute_js(calc) -> str:
             '      DAILY_MIN = period.min;\n'
             '    }\n'
             '  }\n'
+            # AP-8.2: 하한은 이직 전 1일 소정근로시간에 비례한다(고용보험법 제45조제4항·제46조). 1시간 미만은 올리고 8시간까지만 본다
+            # (급여기초임금일액 산정규정 제3조). 상한은 시간과 관계없다(시행령 제68조제1항). 비워 두면 8시간으로 종전과 같다.
+            '  var daily_work_hours = Number(inputs["daily_work_hours"]) || 8;\n'
+            '  if (daily_work_hours < 0) { return null; }\n'
+            '  var hours = Math.min(Math.ceil(daily_work_hours), 8);\n'
+            '  DAILY_MIN = DAILY_MIN * hours / 8;\n'
             '  var raw_daily = avg_daily_wage * 0.6;\n'
             # D167: 하한 우선(고용보험법 제46조 제2항) — 60% 산정액에 상한을 먼저 적용한 뒤 하한과 비교한다.
             # 하한 <= 상한이면 기존 Math.min(Math.max(...)) 결과와 같고, 하한 > 상한이면 하한이 적용된다.
@@ -762,9 +768,22 @@ def _compute_js(calc) -> str:
             '  out._formula = _ub_formula;\n'
             # D167: 적용 기준 안내(이직일 기준 구간, 1일 8시간 하한 전제)
             '  out.notices.push((period.from ? period.from + " 이후 이직자 기준" + (separation_date ? "" : "(이직일 미입력 시 최신 기준)") + "으로 계산했습니다. " : "")'
-            ' + "하한액은 1일 소정근로시간 8시간 기준이며, 단시간 근로자는 소정근로시간에 비례해 낮아집니다.");\n'
+            ' + (hours === 8 ? "하한액은 1일 소정근로시간 8시간 기준이며, 단시간 근로자는 소정근로시간에 비례해 낮아집니다."'
+            ' : "하한액은 1일 소정근로시간 " + hours + "시간에 비례해 계산했습니다 (고용보험법 제45조제4항). 상한액은 근로시간에 따라 줄지 않습니다 (시행령 제68조제1항)."));\n'
             # CQ-17: 공식 기준 대조에서 확인한 안내 — 수급 요건 심사·근사치·연령 기준·장애인 열
             '  out.notices.push("실제 수급 여부는 이직일 이전 18개월간 피보험단위기간 180일 이상·비자발적 이직 등 요건을 고용센터가 심사해 정합니다 (고용보험법 제40조·제58조). 고용 개월 수는 180일을 약 6개월로 본 근사치입니다. 소정급여일수는 이직일 현재 만 나이와 피보험기간으로 정하며, 장애인은 나이와 관계없이 50세 이상 구간이 적용됩니다 (고용보험법 별표1).");\n'
+            # AP-8.2: 화면의 계산 과정에 쓰는 값
+            '  out._pay_rate = 0.6;\n'
+            '  out._sixty = raw_daily;\n'
+            '  out._daily_max = DAILY_MAX;\n'
+            '  out._daily_min = DAILY_MIN;\n'
+            '  out._hours = hours;\n'
+            '  out._limit = daily_benefit > raw_daily ? 1 : daily_benefit < raw_daily ? 2 : 0;\n'
+            '  out._over_50 = (age >= 50 || is_disabled >= 1) ? 1 : 0;\n'
+            # AP-8.2: 이직 사유는 금액을 바꾸지 않고 안내만 한다(고용보험법 제58조). 2 = 스스로 그만둠
+            '  if (Number(inputs["separation_reason"]) === 2) {\n'
+            '    out.notices.push("스스로 그만둔 경우에는 원칙적으로 수급 자격이 제한됩니다 (고용보험법 제58조). 임금 체불 등 법령에서 정한 정당한 이직 사유에 해당하는지는 고용센터가 심사합니다 (시행규칙 제101조).");\n'
+            '  }\n'
             '  return out;\n};\n'
             )
         )
@@ -878,27 +897,45 @@ def _compute_js(calc) -> str:
         return (
             _js_open()
             + _js_read("monthly_salary")
-            + '  if (monthly_salary <= 0) { return null; }\n'
+            # AP-8.2: 비과세 급여·나이·65세 이후 새 취업. 비워 두면(0) 종전과 같은 결과다.
+            + '  var nontaxable = Number(inputs["nontaxable"]) || 0;\n'
+            + '  var age = Number(inputs["age"]) || 0;\n'
+            + '  var hired_after_65 = Number(inputs["hired_after_65"]) || 0;\n'
+            + '  if (monthly_salary <= 0 || nontaxable < 0 || age < 0) { return null; }\n'
             + '  var out = {};\n'
+            + '  if (nontaxable >= monthly_salary) {\n'
+            + '    out["national_pension"] = 0; out["health_insurance"] = 0; out["long_term_care"] = 0;\n'
+            + '    out["employment_insurance"] = 0; out["total"] = 0;\n'
+            + '    out._no_taxable = 1;\n'
+            + '    out.notices = ["비과세 금액이 월급과 같거나 많아 계산하지 않았습니다. 두 금액을 확인해 주세요."];\n'
+            + '    out._formula = "비과세 금액이 월급보다 작아야 계산할 수 있습니다";\n'
+            + '    return out;\n'
+            + '  }\n'
+            # 네 보험 모두 비과세를 뺀 금액이 기준이다(국민연금법 제3조제1항제3호, 국민건강보험법 시행령 제33조제1항제3호, 보험료징수법 제2조제3호)
+            + '  var taxable = monthly_salary - nontaxable;\n'
             # FI-2: 국민연금 기준소득월액 상한/하한 클램프 (국민연금법 제88조)
             f'  var NP_MIN = {NP_MIN};\n'
             f'  var NP_MAX = {NP_MAX};\n'
             # ARCH-X2: 기준소득월액 = 천원 미만 버림 후 상·하한 (국민연금법 시행령 제5조)
-            '  var np_income = Math.floor(monthly_salary / 1000) * 1000;\n'
+            '  var np_income = Math.floor(taxable / 1000) * 1000;\n'
             '  var np_base = Math.min(Math.max(np_income, NP_MIN), NP_MAX);\n'
             # ARCH-X2: 기여금 10원 미만 버림 (국민연금법 제117조, 국고금 관리법 제47조)
-            f'  var national_pension = Math.floor(np_base * {NP_PPM} / 10000000) * 10;\n'
+            # AP-8.2: 60세 이상은 사업장가입자가 아니다(국민연금법 제8조제1항·제12조제1항제4호)
+            '  var np_excluded = age >= 60;\n'
+            f'  var national_pension = np_excluded ? 0 : Math.floor(np_base * {NP_PPM} / 10000000) * 10;\n'
             # FI-1: 건강보험 먼저 계산 → 장기요양은 반드시 health_insurance에 곱 (급여 직접 곱 금지)
             # CQ-17-08: 직장가입자 보수월액보험료 월 상·하한(고시 제2025-222호, 근로자 부담 50%)을 적용한다.
             # ARCH-X2: 건강보험료·장기요양보험료 10원 미만 버림 (4대사회보험 정보연계센터 공식 계산식)
-            '  var hi_base = Math.floor(monthly_salary);\n'
+            '  var hi_base = Math.floor(taxable);\n'
             f'  var HI_MIN = {HI_MIN};\n'
             f'  var HI_MAX = {HI_MAX};\n'
             f'  var HI_SOURCE = {json.dumps(HI_SOURCE)};\n'
             f'  var health_raw = Math.floor(hi_base * {HI_PPM} / 10000000) * 10;\n'
             '  var health_insurance = Math.min(Math.max(health_raw, HI_MIN), HI_MAX);\n'
             f'  var long_term_care = Math.floor(health_insurance * {LTC_PPM} / 10000000) * 10;\n'
-            f'  var employment_insurance = Math.floor(hi_base * {EI_PPM} / 10000000) * 10;\n'
+            # AP-8.2: 65세 이후 새로 고용된 사람은 실업급여 보험료가 없다(고용보험법 제10조제3항, 보험료징수법 제13조제3항)
+            '  var ei_excluded = hired_after_65 >= 1 && age >= 65;\n'
+            f'  var employment_insurance = ei_excluded ? 0 : Math.floor(hi_base * {EI_PPM} / 10000000) * 10;\n'
             # FI-3: total에 4종 모두 합산
             '  var total = national_pension + health_insurance + long_term_care + employment_insurance;\n'
             '  out["national_pension"] = national_pension;\n'
@@ -911,10 +948,18 @@ def _compute_js(calc) -> str:
             '  var _hi_notices = [];\n'
             '  var _basis_notices = [];\n'
             '  var _si_notices = [];\n'
-            '  if (np_income < NP_MIN) {\n'
+            '  if (np_excluded) {\n'
+            '    _np_notices.push("만 60세부터는 국민연금 사업장가입자가 아니어서 국민연금을 0원으로 계산했습니다 (국민연금법 제8조제1항·제12조제1항). 60세가 된 달에는 생일에 따라 보험료가 있을 수 있고, 스스로 신청해 계속 가입하면 전액을 본인이 냅니다 (제13조·제88조).");\n'
+            '  } else if (np_income < NP_MIN) {\n'
             '    _np_notices.push("기준소득월액(천원 미만 버림 " + np_income.toLocaleString() + "원)이 하한(" + NP_MIN.toLocaleString() + "원)보다 낮아 국민연금은 하한 기준으로 계산됩니다 (국민연금법 시행령 제5조).");\n'
             '  } else if (np_income > NP_MAX) {\n'
             '    _np_notices.push("기준소득월액(천원 미만 버림 " + np_income.toLocaleString() + "원)이 상한(" + NP_MAX.toLocaleString() + "원)을 초과하여 국민연금은 상한 기준으로 계산됩니다 (국민연금법 시행령 제5조).");\n'
+            '  }\n'
+            '  if (!np_excluded && age > 0 && age < 18) {\n'
+            '    _np_notices.push("18세 미만 근로자는 국민연금에 가입하는 것으로 계산했습니다. 본인이 원하지 않으면 가입하지 않을 수 있습니다 (국민연금법 제8조제2항).");\n'
+            '  }\n'
+            '  if (ei_excluded) {\n'
+            '    _np_notices.push("65세가 된 뒤 새로 고용되어 근로자가 내는 고용보험료를 0원으로 계산했습니다 (고용보험법 제10조제3항, 고용보험 및 산업재해보상보험의 보험료징수 등에 관한 법률 제13조제3항).");\n'
             '  }\n'
             '  if (health_raw < HI_MIN) {\n'
             '    _hi_notices.push("보수월액 기준 건강보험료(" + health_raw.toLocaleString() + "원)가 월 보험료 하한(근로자 " + HI_MIN.toLocaleString() + "원, 노사 합계 " + (HI_MIN * 2).toLocaleString() + "원)보다 낮아 하한이 적용됩니다 (국민건강보험법 제69조제6항·시행령 제32조, " + HI_SOURCE + ").");\n'
@@ -927,8 +972,17 @@ def _compute_js(calc) -> str:
             '  out.notices = [].concat(_np_notices, _hi_notices, _basis_notices, _si_notices);\n'
             # FI-8: _formula — 5단계 순서 표시 (장기요양 단계에 건강보험료 금액 명시)
             # ARCH-X2: 국민연금은 끝수 처리한 기준소득월액을 표시하고, 끝수 처리 기준을 안내한다
-            f'  var _hi_formula = (health_raw === health_insurance) ? ("건강보험 " + monthly_salary.toLocaleString() + "원 × {hi_pct}% = " + health_insurance.toLocaleString() + "원") : ("건강보험 보수월액 " + monthly_salary.toLocaleString() + "원 × {hi_pct}% 산정 " + health_raw.toLocaleString() + "원 → " + (health_raw < HI_MIN ? "하한" : "상한") + " 적용 " + health_insurance.toLocaleString() + "원");\n'
-            f'  out._formula = "국민연금 " + np_base.toLocaleString() + "원 × {np_pct}% = " + national_pension.toLocaleString() + "원 | " + _hi_formula + " | 장기요양 건강보험료 " + health_insurance.toLocaleString() + "원 × {ltc_pct}% = " + long_term_care.toLocaleString() + "원 | 고용보험 " + monthly_salary.toLocaleString() + "원 × {ei_pct}% = " + employment_insurance.toLocaleString() + "원 (국민연금 기준소득월액은 천원 미만, 국민연금·건강보험·장기요양·고용보험 보험료는 각각 10원 미만을 버림)";\n'
+            f'  var _hi_formula = (health_raw === health_insurance) ? ("건강보험 " + taxable.toLocaleString() + "원 × {hi_pct}% = " + health_insurance.toLocaleString() + "원") : ("건강보험 보수월액 " + taxable.toLocaleString() + "원 × {hi_pct}% 산정 " + health_raw.toLocaleString() + "원 → " + (health_raw < HI_MIN ? "하한" : "상한") + " 적용 " + health_insurance.toLocaleString() + "원");\n'
+            f'  out._formula = (np_excluded ? "국민연금 60세 이상 0원 | " : "국민연금 " + np_base.toLocaleString() + "원 × {np_pct}% = " + national_pension.toLocaleString() + "원 | ") + _hi_formula + " | 장기요양 건강보험료 " + health_insurance.toLocaleString() + "원 × {ltc_pct}% = " + long_term_care.toLocaleString() + "원 | " + (ei_excluded ? "고용보험 65세 이후 새로 고용 0원" : "고용보험 " + taxable.toLocaleString() + "원 × {ei_pct}% = " + employment_insurance.toLocaleString() + "원") + " (국민연금 기준소득월액은 천원 미만, 국민연금·건강보험·장기요양·고용보험 보험료는 각각 10원 미만을 버림)";\n'
+            # AP-8.2: 화면의 계산 과정에 쓰는 값. 밑줄로 시작하는 항목은 정답 비교 대상이 아니다.
+            '  out._taxable = taxable;\n'
+            '  out._cut = 10;\n'
+            '  out._np_base = np_base;\n'
+            '  out._np_case = np_excluded ? 3 : np_income < NP_MIN ? 1 : np_income > NP_MAX ? 2 : 0;\n'
+            '  out._hi_case = health_raw < HI_MIN ? 1 : health_raw > HI_MAX ? 2 : 0;\n'
+            '  out._ei_excluded = ei_excluded ? 1 : 0;\n'
+            '  out._hired_ignored = hired_after_65 >= 1 && !ei_excluded ? 1 : 0;\n'
+            f'  out._np_rate = {NP_RATE!r}; out._hi_rate = {HI_RATE!r}; out._ltc_rate = {LTC_RATE!r}; out._ei_rate = {EI_RATE!r};\n'
             '  return out;\n};\n'
         )
     if str(calc.get("slug", "")) == "real-estate-brokerage-fee":
@@ -1864,13 +1918,15 @@ def _formula_map(formula, output_schema) -> dict:
 
 
 # ── 새 페이지 구조(AP-8.7) ─────────────────────────────────────────
-def _display_of(calc: dict):
-    """검사를 통과한 표시 정의. 정의가 없는 계산기는 None(지금 화면 그대로)."""
+def _display_of(calc: dict, js_only: bool = False):
+    """검사를 통과한 표시 정의. 정의가 없는 계산기는 None(지금 화면 그대로).
+    js_only: 입출력 항목이 없는 Registry 정보로 엔진만 확인할 때(modules/impact_recheck.py) 형식 검사를 건너뛴다.
+    페이지를 만들 때는 generate_html이 언제나 검사한다."""
     from .page_display import load_display, validate_display
     slug = str(calc.get("slug", ""))
     display = load_display(slug)
-    if display is None:
-        return None
+    if display is None or (js_only and calc.get("input_schema") is None and calc.get("output_schema") is None):
+        return display
     return validate_display(slug, display, _input_schema(calc), _pj(calc.get("output_schema"), {}),
                             str(calc.get("article_content") or ""))
 
@@ -1879,7 +1935,7 @@ def _display_of(calc: dict):
 def generate_js(calc: dict, cfg: dict = None) -> str:
     """script.js = 공통 컴포넌트 모듈 + 계산기별 computeResult() + Phase D 동적 설정.
     표시 정의가 있는 계산기(AP-8.7)는 동적 CTA·FAQ 대신 새 화면 동작과 SM_PAGE를 붙인다."""
-    display = _display_of(calc)
+    display = _display_of(calc, js_only=True)
     if display:
         from .page_display import basis_text, client_config
         page = json.dumps(client_config(display, basis_text(display["basis"])), ensure_ascii=False)

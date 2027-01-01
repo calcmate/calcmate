@@ -113,9 +113,95 @@ test_cases:
       total: 686120
     effective_from: "2027-01-01"
     effective_to: "2027-06-30"
+  # AP-8.2: 새 입력의 정답. 근거는 docs/calculator_factory/AP-8.2_법령확인_정답초안.md
+  # 기본값: 비과세 0원, 나이 빈칸
+  - input: { monthly_salary: 3000000, nontaxable: 0, age: null, hired_after_65: 0 }
+    expected: { national_pension: 150000, health_insurance: 107850, long_term_care: 14990, employment_insurance: 30000, total: 302840 }
+    effective_from: "2027-01-01"
+    effective_to: "2027-06-30"
+  # 식대 20만원
+  - input: { monthly_salary: 3000000, nontaxable: 200000, age: null, hired_after_65: 0 }
+    expected: { national_pension: 140000, health_insurance: 100660, long_term_care: 13990, employment_insurance: 28000, total: 282650 }
+    effective_from: "2027-01-01"
+    effective_to: "2027-06-30"
+  # 식대·보육수당 40만원
+  - input: { monthly_salary: 3500000, nontaxable: 400000, age: null, hired_after_65: 0 }
+    expected: { national_pension: 155000, health_insurance: 111440, long_term_care: 15490, employment_insurance: 31000, total: 312930 }
+    effective_from: "2027-01-01"
+    effective_to: "2027-06-30"
+  # 비과세를 뺀 뒤 천원 미만 버림
+  - input: { monthly_salary: 3000900, nontaxable: 200000, age: null, hired_after_65: 0 }
+    expected: { national_pension: 140000, health_insurance: 100690, long_term_care: 13990, employment_insurance: 28000, total: 282680 }
+    effective_from: "2027-01-01"
+    effective_to: "2027-06-30"
+  # 비과세를 빼면 국민연금 상한 아래
+  - input: { monthly_salary: 6700000, nontaxable: 200000, age: null, hired_after_65: 0 }
+    expected: { national_pension: 325000, health_insurance: 233670, long_term_care: 32480, employment_insurance: 65000, total: 656150 }
+    effective_from: "2027-01-01"
+    effective_to: "2027-06-30"
+  # 비과세를 빼도 국민연금 상한 초과
+  - input: { monthly_salary: 7000000, nontaxable: 200000, age: null, hired_after_65: 0 }
+    expected: { national_pension: 329500, health_insurance: 244460, long_term_care: 33970, employment_insurance: 68000, total: 675930 }
+    effective_from: "2027-01-01"
+    effective_to: "2027-06-30"
+  # 비과세를 빼면 국민연금 하한 적용
+  - input: { monthly_salary: 500000, nontaxable: 100000, age: null, hired_after_65: 0 }
+    expected: { national_pension: 20500, health_insurance: 14380, long_term_care: 1990, employment_insurance: 4000, total: 40870 }
+    effective_from: "2027-01-01"
+    effective_to: "2027-06-30"
+  # 59세: 국민연금 있음
+  - input: { monthly_salary: 3000000, nontaxable: 0, age: 59, hired_after_65: 0 }
+    expected: { national_pension: 150000, health_insurance: 107850, long_term_care: 14990, employment_insurance: 30000, total: 302840 }
+    effective_from: "2027-01-01"
+    effective_to: "2027-06-30"
+  # 60세: 국민연금 없음
+  - input: { monthly_salary: 3000000, nontaxable: 0, age: 60, hired_after_65: 0 }
+    expected: { national_pension: 0, health_insurance: 107850, long_term_care: 14990, employment_insurance: 30000, total: 152840 }
+    effective_from: "2027-01-01"
+    effective_to: "2027-06-30"
+  # 60세, 식대 20만원
+  - input: { monthly_salary: 3000000, nontaxable: 200000, age: 60, hired_after_65: 0 }
+    expected: { national_pension: 0, health_insurance: 100660, long_term_care: 13990, employment_insurance: 28000, total: 142650 }
+    effective_from: "2027-01-01"
+    effective_to: "2027-06-30"
+  # 64세: 고용보험 있음
+  - input: { monthly_salary: 3000000, nontaxable: 0, age: 64, hired_after_65: 0 }
+    expected: { national_pension: 0, health_insurance: 107850, long_term_care: 14990, employment_insurance: 30000, total: 152840 }
+    effective_from: "2027-01-01"
+    effective_to: "2027-06-30"
+  # 65세, 65세 전부터 계속 근무
+  - input: { monthly_salary: 3000000, nontaxable: 0, age: 65, hired_after_65: 0 }
+    expected: { national_pension: 0, health_insurance: 107850, long_term_care: 14990, employment_insurance: 30000, total: 152840 }
+    effective_from: "2027-01-01"
+    effective_to: "2027-06-30"
+  # 65세 이후 새로 취업: 고용보험 없음
+  - input: { monthly_salary: 3000000, nontaxable: 0, age: 65, hired_after_65: 1 }
+    expected: { national_pension: 0, health_insurance: 107850, long_term_care: 14990, employment_insurance: 0, total: 122840 }
+    effective_from: "2027-01-01"
+    effective_to: "2027-06-30"
+  # 70세 새로 취업, 식대 20만원
+  - input: { monthly_salary: 2500000, nontaxable: 200000, age: 70, hired_after_65: 1 }
+    expected: { national_pension: 0, health_insurance: 82680, long_term_care: 11490, employment_insurance: 0, total: 94170 }
+    effective_from: "2027-01-01"
+    effective_to: "2027-06-30"
+  # 64세에 새로 취업 선택은 영향 없음
+  - input: { monthly_salary: 3000000, nontaxable: 0, age: 64, hired_after_65: 1 }
+    expected: { national_pension: 0, health_insurance: 107850, long_term_care: 14990, employment_insurance: 30000, total: 152840 }
+    effective_from: "2027-01-01"
+    effective_to: "2027-06-30"
+  # 17세: 본인이 빠지지 않으면 가입
+  - input: { monthly_salary: 1500000, nontaxable: 0, age: 17, hired_after_65: 0 }
+    expected: { national_pension: 75000, health_insurance: 53920, long_term_care: 7490, employment_insurance: 15000, total: 151410 }
+    effective_from: "2027-01-01"
+    effective_to: "2027-06-30"
+  # 60세, 상한 초과 월급
+  - input: { monthly_salary: 7000000, nontaxable: 0, age: 60, hired_after_65: 0 }
+    expected: { national_pension: 0, health_insurance: 251650, long_term_care: 34970, employment_insurance: 70000, total: 356620 }
+    effective_from: "2027-01-01"
+    effective_to: "2027-06-30"
 
 tolerance: 0.0
 tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
 gt_independence: VERIFIED
-expected_case_count: 10
-gt_source: "docs/contract_schema/instances/four-insurances.yaml test_cases 10건 — 재산출(Python, 공식 요율; 2026년 하반기 5건 + 2027년 상반기 5건, 국민연금법 법률 제20903호 부칙 제4조①). 2027년 5건은 별도 에이전트가 공식 조문으로 다시 계산(대통령령 제37003호, 대통령령 제37053호, 보건복지부고시 제2026-280호)"
+expected_case_count: 27
+gt_source: "docs/contract_schema/instances/four-insurances.yaml test_cases 10건 — 재산출(Python, 공식 요율; 2026년 하반기 5건 + 2027년 상반기 5건, 국민연금법 법률 제20903호 부칙 제4조①). 2027년 5건은 별도 에이전트가 공식 조문으로 다시 계산(대통령령 제37003호, 대통령령 제37053호, 보건복지부고시 제2026-280호) + AP-8.2 새 입력 17건(별도 에이전트가 조문으로 다시 계산해 대조, 2027-01-01)"
