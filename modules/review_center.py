@@ -213,7 +213,7 @@ CODE_BASED_EVIDENCE = {
             "tests/test_annual_leave_compute.py, tests/test_t1a_actual_js_qa_five_code_based.py."
         ),
         "rate_constant": (
-            "⚠️ 법정 요율 상수 없음 — 통상임금(일급)과 미사용 일수는 사용자 입력값 "
+            "⚠️ 법정 요율 상수 없음 — 통상임금과 쓰지 않은 연차는 사용자 입력값 "
             "(modules/app_generator.py)."
         ),
     },
@@ -224,7 +224,7 @@ CODE_BASED_EVIDENCE = {
             "tests/test_annual_leave_remaining_compute.py, tests/test_t1a_actual_js_qa_five_code_based.py."
         ),
         "rate_constant": (
-            "⚠️ 법정 요율 상수 없음 — 근속개월수·사용일수는 사용자 입력값, 연차일수는 "
+            "⚠️ 법정 요율 상수 없음 — 입사일·사용일수는 사용자 입력값, 연차일수는 "
             "근로기준법 제60조 기준 코드 상수(modules/app_generator.py)."
         ),
     },
@@ -742,7 +742,7 @@ CODE_BASED_SMOKE_INPUTS = {
     # T1-A Slice 5 (M5): CODE_BASED_SLUGS 5개 중 _PLACEHOLDERS에 없던 3개 대표 입력.
     # 공식·요율이 아닌 일반 예시값이다. Step 6이 SKIP 대신 실제 JS를 검증한다.
     "real-estate-brokerage-fee": {"deal_type": 1, "deal_amount": 30000000},
-    "annual-leave-remaining": {"months_of_service": 24, "used_days": 5},
+    "annual-leave-remaining": {"start_date": "2025-01-01", "as_of": "2027-01-01", "used_days": 5},
     "freelancer-tax-3p3": {"gross_income": 1000000},
 }
 

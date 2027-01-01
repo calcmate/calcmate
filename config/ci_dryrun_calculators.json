@@ -3,18 +3,18 @@
     "slug": "annual-leave-allowance",
     "name": "연차수당 계산기",
     "formula": "daily_wage * unused_days",
-    "input_schema": "{\"daily_wage\": \"number\", \"unused_days\": \"number\"}",
-    "output_schema": "{\"annual_leave_allowance\": \"number\"}",
+    "input_schema": "{\"monthly_ordinary\": \"number\", \"unused_days\": \"number\", \"daily_wage\": \"number\", \"weekly_hours\": \"number\", \"unused_hours\": \"number\"}",
+    "output_schema": "{\"annual_leave_allowance\": \"number\", \"daily_ordinary\": \"number\"}",
     "labels": "",
     "status": "active"
   },
   {
     "slug": "annual-leave-remaining",
     "name": "연차 잔여일 계산기",
-    "formula": "{\"total_days\": \"15 + min(max(0, (months_of_service // 12 - 1) // 2), 10)\", \"remaining_days\": \"15 + min(max(0, (months_of_service // 12 - 1) // 2), 10) - used_days\"}",
-    "input_schema": "{\"months_of_service\": \"integer\", \"used_days\": \"integer\"}",
-    "output_schema": "{\"total_days\": \"integer\", \"remaining_days\": \"integer\"}",
-    "labels": "{\"months_of_service\": \"근속개월수\", \"used_days\": \"이미 사용한 연차일수\", \"total_days\": \"올해 총 연차일수(일)\", \"remaining_days\": \"잔여 연차일수(일)\"}",
+    "formula": "{\"total_days\": \"15\", \"remaining_days\": \"15 - used_days\"}",
+    "input_schema": "{\"start_date\": \"date\", \"as_of\": \"date\", \"used_days\": \"number\", \"weekly_hours\": \"number\", \"used_hours\": \"number\", \"low_attendance\": \"boolean\", \"missed_months\": \"number\"}",
+    "output_schema": "{\"total_days\": \"number\", \"remaining_days\": \"number\", \"total_hours\": \"number\", \"remaining_hours\": \"number\", \"next_days\": \"number\"}",
+    "labels": "",
     "status": "active"
   },
   {

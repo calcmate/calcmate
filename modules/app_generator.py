@@ -35,14 +35,14 @@ _PLACEHOLDERS = {
     "hourly_wage": "10320", "weekly_hours": "40",
     "daily_wage": "67000",  "unused_days": "5",
     "avg_monthly_wage": "3000000", "avg_daily_wage": "100000", "wages_3m": "9000000",
-    "monthly_salary": "3000000", "monthly_wage": "3000000",
+    "monthly_salary": "3000000", "monthly_wage": "3000000", "monthly_ordinary": "3000000",
     "age": "35", "employment_months": "24",
     "total_salary": "40000000", "family_count": "1", "paid_tax": "1000000",
     "insured_days": "365", "leave_month": "1", "use_6plus6": "0",
     "child_age_months": "12", "both_parents_used": "0",
     "four_week_hours": "160",
     # AP-7.4 C-8: 예시가 없어 "예) 0"으로 나오던 칸
-    "months_of_service": "18", "used_days": "3",
+    "used_days": "3", "missed_months": "1", "used_hours": "4", "unused_hours": "4",
     "height_cm": "170", "weight_kg": "65",
     "gross_income": "3000000",
     "jeonse_deposit": "300000000", "wolse_deposit": "50000000",
@@ -270,6 +270,162 @@ def _ub_periods(ub_reg: dict):
     active.sort(key=lambda x: x["from"])
     pending.sort(key=lambda x: x["from"])
     return active, (pending[0] if pending else None)
+
+
+def _leave_allowance_js() -> str:
+    """AP-9.1: 연차수당. 시간급 = 월 통상임금 ÷ 월 기준시간(근로기준법 시행령 제6조제2항제4호·제3항), 1일 금액 = 시간급 ×
+    1일 소정근로시간. 주 40시간보다 짧으면 남은 시간으로 계산할 수 있다(시행령 별표 2 제4호). 소수 오차가 없도록
+    시간과 일수는 1/100 단위, 1일 통상임금은 전(1/100원) 단위의 정수로 바꾸고 원 단위 반올림은 마지막에 한 번만 한다."""
+    return (
+        _js_open()
+        + _js_read("monthly_ordinary")
+        + _js_read("unused_days")
+        + _js_read("daily_wage")
+        + _js_read("unused_hours")
+        + r"""  var weekly_hours = Number(inputs["weekly_hours"]) || 40;
+  if (monthly_ordinary < 0 || daily_wage < 0 || unused_days < 0 || unused_hours < 0 || weekly_hours < 0) { return null; }
+  if ((monthly_ordinary <= 0 && daily_wage <= 0) || (unused_days <= 0 && unused_hours <= 0)) { return null; }
+  var out = {};
+  out.notices = [];
+  out["annual_leave_allowance"] = 0;
+  out["daily_ordinary"] = 0;
+  if (weekly_hours < 15) {
+    out._hours_excluded = 1;
+    out._formula = "주 " + weekly_hours + "시간 근무 — 15시간 미만으로 법정 연차 없음";
+    return out;
+  }
+  var h100 = Math.round(Math.min(weekly_hours, 40) * 100);
+  var month_hours = Math.round(h100 * 73 / 1400);
+  // 남은 시간 × 50,000 = 일수 × 1일 시간 + 남은 시간
+  var time = h100 * Math.round(unused_days * 100) + 500 * Math.round(unused_hours * 100);
+  var jeon = Math.round(daily_wage * 100), daily, pay;
+  if (jeon > 0) {
+    daily = jeon / 100;
+    pay = Math.round(jeon * time / (10000 * h100));
+  } else {
+    daily = Math.round(monthly_ordinary * h100 / (5 * month_hours)) / 100;
+    pay = Math.round(monthly_ordinary * time / (50000 * month_hours));
+  }
+  out["annual_leave_allowance"] = pay;
+  out["daily_ordinary"] = daily;
+  out._month_hours = month_hours;
+  out._day_hours = h100 / 500;
+  out._total_hours = time / 50000;
+  out._monthly_ignored = jeon > 0 && monthly_ordinary > 0 ? 1 : 0;
+  out._hours_limit = weekly_hours > 40 ? 1 : 0;
+  out._many_case = unused_days > 26 ? 1 : 0;
+  out._by_daily = jeon > 0 ? 1 : 0;
+  out.notices.push("연차수당은 취업규칙 등에서 정한 통상임금 또는 평균임금으로 지급합니다. 이 계산기는 통상임금으로 계산합니다(근로기준법 제60조).");
+  out.notices.push("회사가 법에 정한 연차 사용 촉진 절차를 모두 지켰는데도 쓰지 않아 사라진 연차는 수당을 받지 못할 수 있습니다. 입사 1년 미만에 생긴 연차에는 별도의 촉진 절차가 적용됩니다(근로기준법 제61조).");
+  out._formula = "1일 통상임금 " + daily.toLocaleString() + "원 기준 연차수당 " + pay.toLocaleString() + "원";
+  return out;
+"""
+        + _js_close()
+    )
+
+
+def _leave_remaining_js() -> str:
+    """AP-9.1: 연차 잔여일. 근로기준법 제60조제1항(1년간 80% 이상 출근 15일), 제2항(1년 미만이거나 80% 미만이면 1개월 개근마다 1일),
+    제4항(3년 이상 2년마다 1일 가산, 25일 한도). 1개월이나 1년을 마친 다음 날 생긴다(대법원 2021다227100, 2022다245419).
+    기간은 민법 제160조에 따라 세고, 주 40시간보다 짧으면 시간으로 바꾼다(시행령 별표 2 제4호나목, 1시간 미만은 올림)."""
+    return (
+        _js_open()
+        + '  var start_date = inputs["start_date"] || "";\n'
+        + '  var as_of = inputs["as_of"] || "";\n'
+        + _js_read("used_days")
+        + _js_read("missed_months")
+        + _js_read("used_hours")
+        + r"""  var low_attendance = Number(inputs["low_attendance"]) ? 1 : 0;
+  var weekly_hours = Number(inputs["weekly_hours"]) || 40;
+  var BASE_DAYS = 15, MAX_DAYS = 25, FIRST_YEAR_MAX = 11, ATTENDANCE_MIN = 0.8;
+  if (!as_of) { as_of = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); }
+  function read(text) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) { return null; }
+    var d = new Date(text + "T00:00:00Z");
+    return isNaN(d) || d.toISOString().slice(0, 10) !== text ? null : d;
+  }
+  function iso(d) { return d.toISOString().slice(0, 10); }
+  var s = read(start_date), t = read(as_of);
+  if (!s || !t || t < s) { return null; }
+  if (used_days < 0 || used_hours < 0 || weekly_hours < 0 || missed_months < 0 || missed_months > 12 || missed_months !== Math.floor(missed_months)) { return null; }
+  // n개월을 마친 다음 날. 같은 날짜가 없는 달은 말일에 기간이 끝나므로 다음 달 1일이다
+  function after(n) {
+    var y = s.getUTCFullYear(), m = s.getUTCMonth() + n, last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    return s.getUTCDate() <= last ? new Date(Date.UTC(y, m, s.getUTCDate())) : new Date(Date.UTC(y, m + 1, 1));
+  }
+  function yearly(n) { return Math.min(MAX_DAYS, BASE_DAYS + Math.floor((n - 1) / 2)); }
+  var months = (t.getUTCFullYear() - s.getUTCFullYear()) * 12 + t.getUTCMonth() - s.getUTCMonth();
+  while (after(months) > t) { months -= 1; }
+  var years = Math.floor(months / 12);
+  var out = {};
+  out.notices = [];
+  out["total_days"] = 0;
+  out["remaining_days"] = 0;
+  out["total_hours"] = 0;
+  out["remaining_hours"] = 0;
+  out["next_days"] = 0;
+  out._as_of = as_of;
+  out._min_rate = ATTENDANCE_MIN;
+  out._service_text = (years ? years + "년 " : "") + (months % 12) + "개월";
+  if (weekly_hours < 15) {
+    out._hours_excluded = 1;
+  } else if (weekly_hours < 40 && used_days > 0) {
+    out._days_excluded = 1;
+  } else if (low_attendance && years === 1) {
+    out._first_low_excluded = 1;
+  } else if (low_attendance && years > 1 && missed_months === 0) {
+    out._missed_excluded = 1;
+  }
+  if (out._hours_excluded || out._days_excluded || out._first_low_excluded || out._missed_excluded) {
+    out._formula = out._service_text + " 근속 — 입력한 조건으로는 계산하지 않음";
+    return out;
+  }
+  var total, next, next_days;
+  if (years === 0) {
+    var full = Math.min(months, FIRST_YEAR_MAX);
+    total = Math.max(0, full - missed_months);
+    next = after(full < FIRST_YEAR_MAX ? full + 1 : 12);
+    next_days = full < FIRST_YEAR_MAX ? 1 : BASE_DAYS;
+    out._full_months = full;
+  } else {
+    total = low_attendance ? 12 - missed_months : yearly(years);
+    next = after(12 * (years + 1));
+    next_days = yearly(years + 1);
+  }
+  // 시간은 1/100시간 단위의 정수로 센다
+  var h100 = Math.round(Math.min(weekly_hours, 40) * 100), part = h100 < 4000;
+  var total_hours = Math.ceil(total * h100 / 500);
+  var left100 = total_hours * 100 - Math.round(used_days * 800) - Math.round(used_hours * 100);
+  out["total_days"] = total;
+  out["remaining_days"] = left100 / 800;
+  out["total_hours"] = total_hours;
+  out["remaining_hours"] = left100 / 100;
+  out["next_days"] = next_days;
+  function words(v100) { return part ? (v100 / 100).toLocaleString() + "시간" : (v100 / 800).toLocaleString() + "일"; }
+  out._left_text = words(Math.abs(left100));
+  out._total_text = words(total_hours * 100);
+  out._used_text = words(Math.round(used_days * 800) + Math.round(used_hours * 100));
+  out._next_text = words(Math.ceil(next_days * h100 / 500) * 100);
+  out._period_from = iso(years ? after(12 * years) : s);
+  out._period_to = iso(new Date(after(12 * (years + 1)) - 24 * 3600 * 1000));
+  out._next_date = iso(next);
+  out._first_year = years === 0 ? 1 : 0;
+  out._second_year = years === 1 ? 1 : 0;
+  out._extra_days = years > 0 && !low_attendance ? total - BASE_DAYS : 0;
+  out._base_days = BASE_DAYS;
+  out._yearly = years > 0 && !low_attendance ? 1 : 0;
+  out._low_case = years > 1 && low_attendance ? 1 : 0;
+  out._low_ignored = years === 0 && low_attendance ? 1 : 0;
+  out._missed_ignored = years > 0 && !low_attendance && missed_months > 0 ? 1 : 0;
+  out._days_limit = out._yearly && total === MAX_DAYS ? 1 : 0;
+  out._over_case = left100 < 0 ? 1 : 0;
+  out._part_time = part ? 1 : 0;
+  out.notices.push("입사일을 기준으로 계산했습니다. 회사가 1월 1일 같은 날을 기준으로 연차를 주면 생기는 날과 일수가 다를 수 있습니다.");
+  out._formula = out._service_text + " 근속 — 생긴 연차 " + out._total_text + ", 사용 " + out._used_text;
+  return out;
+"""
+        + _js_close()
+    )
 
 
 def _yearend_js() -> str:
@@ -1170,65 +1326,9 @@ def _compute_js(calc) -> str:
             + _js_close()
         )
     if str(calc.get("slug", "")) == "annual-leave-allowance":
-        # AL-1: 입력 검증 — 음수/0 → null
-        # AL-5: notices — 법정 상한(25일) 초과 경고
-        # AL-6: _formula — "통상임금(일급) N원 × M일 = Y원"
-        # CQ-17-02: 제60조제5항의 지급 기준(취업규칙 등에서 정한 통상임금 또는 평균임금)과
-        # 제61조 사용 촉진 안내 보강. AP-7.7: 1년 미만 제2항 휴가는 제61조제2항의 별도 절차
-        return (
-            _js_open()
-            + _js_read("daily_wage")
-            + _js_read("unused_days")
-            + '  if (daily_wage <= 0 || unused_days <= 0) { return null; }\n'
-            + '  var out = {};\n'
-            + '  out["annual_leave_allowance"] = (daily_wage * unused_days);\n'
-            + '  var notices = [];\n'
-            + '  if (unused_days > 25) {\n'
-            + '    notices.push("입력하신 미사용 연차(" + unused_days + "일)가 법정 연차 상한(25일)을 초과합니다. 25일을 초과하는 연차는 취업규칙·근로계약 등으로 추가 부여한 약정 연차이므로, 초과분의 지급 기준은 약정 내용을 확인하세요(근로기준법 제60조제4항).");\n'
-            + '  }\n'
-            + '  notices.push("연차수당은 취업규칙 등에서 정한 통상임금 또는 평균임금을 기준으로 합니다. 별도 규정이 없으면 통상임금을 기준으로 합니다(근로기준법 제60조제5항, 2027년 6월 10일 시행 개정으로 제6항).");\n'
-            + '  notices.push("연차 사용 촉진제도(근로기준법 제61조)가 적법하게 시행된 경우 미사용 연차수당 지급 의무가 면제될 수 있습니다. 1년 미만 근로자의 월별 연차(근로기준법 제60조제2항)에는 별도의 촉진 절차(제61조제2항)가 적용됩니다.");\n'
-            + '  out.notices = notices;\n'
-            + '  out._formula = "통상임금(일급) " + daily_wage.toLocaleString() + "원 × " + unused_days + "일 = " + Math.round(daily_wage * unused_days).toLocaleString() + "원";\n'
-            + '  return out;\n'
-            + _js_close()
-        )
+        return _leave_allowance_js()
     if str(calc.get("slug", "")) == "annual-leave-remaining":
-        # ALR-1(STEP 15-E): 근로기준법 제60조 제1항(1년 이상 15일, 80% 이상 출근 가정)
-        # + 제2항(1년 미만, 매월 개근 시 1일, 최대 11일) + 제4항(3년 이상 2년마다 1일 가산, 25일 상한).
-        # CQ-17-03: 1개월 미만 근속은 발생 연차에서 제외(Math.floor), 가정·초과·내림 안내 추가.
-        # 입력: months_of_service(총 근속개월수), used_days(이미 사용한 연차일수).
-        return (
-            _js_open()
-            + _js_read("months_of_service")
-            + _js_read("used_days")
-            + '  if (months_of_service < 0 || used_days < 0) { return null; }\n'
-            + _js_init_out()
-            + '  var full_months = Math.floor(months_of_service);\n'
-            + '  var years = (full_months >= 12) ? Math.floor(full_months / 12) : 0;\n'
-            + '  var total_days;\n'
-            + '  if (full_months < 12) {\n'
-            + '    total_days = Math.min(full_months, 11);\n'
-            + '  } else {\n'
-            + '    total_days = 15 + Math.min(Math.max(0, Math.floor((years - 1) / 2)), 10);\n'
-            + '  }\n'
-            + '  out["total_days"] = total_days;\n'
-            + '  out["remaining_days"] = total_days - used_days;\n'
-            + '  if (used_days > total_days) {\n'
-            + '    out.notices.push("사용한 연차일수(" + used_days + "일)가 총 연차일수(" + total_days + "일)를 초과합니다. 잔여 연차일수가 음수로 표시되며, 초과 사용분의 처리 기준은 취업규칙을 확인하세요.");\n'
-            + '  }\n'
-            + '  if (months_of_service !== full_months) {\n'
-            + '    out.notices.push("입력하신 근속개월수(" + months_of_service + "개월) 중 1개월 미만 부분은 연차 발생에서 제외하고 개월 수를 내림 처리했습니다(근로기준법 제60조 제2항).");\n'
-            + '  }\n'
-            + '  out.notices.push("이 계산기는 1년 미만은 매월 개근, 1년 이상은 1년간 80% 이상 출근을 전제로 법정 연차를 계산합니다. 실제 연차는 출근율·회계연도 기준 등에 따라 달라질 수 있습니다(근로기준법 제60조 제1항·제2항).");\n'
-            + '  out._formula = (full_months < 12)\n'
-            + '    ? (months_of_service + "개월 근속 — 매월 1일씩 최대 11일(근로기준법 제60조 제2항) = " + total_days + "일")\n'
-            + '    : ((years < 3)\n'
-            + '      ? (months_of_service + "개월(" + years + "년) 근속 — 15일(근로기준법 제60조 제1항) = " + total_days + "일")\n'
-            + '      : (months_of_service + "개월(" + years + "년) 근속 — 15일 + 2년마다 1일 가산, 25일 상한(근로기준법 제60조 제1항·제4항) = " + total_days + "일"));\n'
-            + '  return out;\n'
-            + _js_close()
-        )
+        return _leave_remaining_js()
     if str(calc.get("slug", "")) == "육아휴직_급여_계산기":
         # CQ-17 P0: 2025-01-01 개편 반영 (일반 월차별 지급률·상한, 6+6 월별 상한, 7개월~ 일반 전환)
         pl_reg  = (_registry().get("육아휴직_급여_계산기") or {})

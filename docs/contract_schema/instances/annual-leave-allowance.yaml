@@ -1,10 +1,11 @@
 slug: annual-leave-allowance
 provenance: >
-  Python recomputation (근로기준법 제60조제5항: 연차수당 = 통상임금 × 미사용일수). Verified against official
-  rules. Result: identical to prior JS-derived values. 0 mismatch.
+  AP-9.1: 근로기준법 제60조, 시행령 제6조(월 통상임금 ÷ 월 기준시간 × 1일 시간), 별표 2 제4호(단시간근로자).
+  원 단위 반올림은 마지막에 한 번만 한다. 계산기 코드를 보지 않은 별도 에이전트의 계산과 모두 같다(2027-01-02).
 source_urls: docs/engine_parity_sources.md
 output_fields:
   - annual_leave_allowance
+  - daily_ordinary
 test_cases:
   - input: { daily_wage: 100000, unused_days: 10 }
     expected: { annual_leave_allowance: 1000000 }
@@ -50,31 +51,31 @@ test_cases:
   - input: { daily_wage: 123456, unused_days: 7 }
     expected: { annual_leave_allowance: 864192 }
   - input: { daily_wage: 123457, unused_days: 0.5 }
-    expected: { annual_leave_allowance: 61728.5 }
+    expected: { annual_leave_allowance: 61729 }
   - input: { daily_wage: 123457, unused_days: 3 }
     expected: { annual_leave_allowance: 370371 }
   - input: { daily_wage: 123457, unused_days: 14.5 }
-    expected: { annual_leave_allowance: 1790126.5 }
+    expected: { annual_leave_allowance: 1790127 }
   - input: { daily_wage: 98765, unused_days: 11 }
     expected: { annual_leave_allowance: 1086415 }
   - input: { daily_wage: 98765, unused_days: 10.5 }
-    expected: { annual_leave_allowance: 1037032.5 }
+    expected: { annual_leave_allowance: 1037033 }
   - input: { daily_wage: 76923.5, unused_days: 2 }
     expected: { annual_leave_allowance: 153847 }
   - input: { daily_wage: 76923.5, unused_days: 5 }
-    expected: { annual_leave_allowance: 384617.5 }
+    expected: { annual_leave_allowance: 384618 }
   - input: { daily_wage: 76923.5, unused_days: 0.5 }
-    expected: { annual_leave_allowance: 38461.75 }
+    expected: { annual_leave_allowance: 38462 }
   - input: { daily_wage: 114832.25, unused_days: 4 }
     expected: { annual_leave_allowance: 459329 }
   - input: { daily_wage: 114832.25, unused_days: 15 }
-    expected: { annual_leave_allowance: 1722483.75 }
+    expected: { annual_leave_allowance: 1722484 }
   - input: { daily_wage: 114832.25, unused_days: 0.5 }
-    expected: { annual_leave_allowance: 57416.125 }
+    expected: { annual_leave_allowance: 57416 }
   - input: { daily_wage: 143540.67, unused_days: 1 }
-    expected: { annual_leave_allowance: 143540.67 }
+    expected: { annual_leave_allowance: 143541 }
   - input: { daily_wage: 95693.78, unused_days: 13 }
-    expected: { annual_leave_allowance: 1244019.14 }
+    expected: { annual_leave_allowance: 1244019 }
   - input: { daily_wage: 1, unused_days: 1 }
     expected: { annual_leave_allowance: 1 }
   - input: { daily_wage: 999, unused_days: 24 }
@@ -91,9 +92,70 @@ test_cases:
     expected: { annual_leave_allowance: 1199997 }
   - input: { daily_wage: 166666.6, unused_days: 5 }
     expected: { annual_leave_allowance: 833333 }
+  # AP-9.1 (2027-01-02): 계산기 코드와 초안의 값을 보지 않은 별도 에이전트가 계산한 20건. 위 42건도 같은 에이전트가 새 끝수 처리로 다시 계산했다.
+  # 월 300만 원, 12일
+  - input: { monthly_ordinary: 3000000, unused_days: 12 }
+    expected: { annual_leave_allowance: 1377990, daily_ordinary: 114832.54 }
+  # 월 400만 원, 25일
+  - input: { monthly_ordinary: 4000000, unused_days: 25 }
+    expected: { annual_leave_allowance: 3827751, daily_ordinary: 153110.05 }
+  # 월 250만 원, 5일
+  - input: { monthly_ordinary: 2500000, unused_days: 5 }
+    expected: { annual_leave_allowance: 478469, daily_ordinary: 95693.78 }
+  # 월 209만 원(시급 1만 원), 1일
+  - input: { monthly_ordinary: 2090000, unused_days: 1 }
+    expected: { annual_leave_allowance: 80000, daily_ordinary: 80000 }
+  # 반차
+  - input: { monthly_ordinary: 3000000, unused_days: 0.5 }
+    expected: { annual_leave_allowance: 57416, daily_ordinary: 114832.54 }
+  # 2년차 퇴직, 26일
+  - input: { monthly_ordinary: 3000000, unused_days: 26 }
+    expected: { annual_leave_allowance: 2985646, daily_ordinary: 114832.54 }
+  # 첫해 11일
+  - input: { monthly_ordinary: 2800000, unused_days: 11 }
+    expected: { annual_leave_allowance: 1178947, daily_ordinary: 107177.03 }
+  # 월 통상임금 1원 단위
+  - input: { monthly_ordinary: 3333333, unused_days: 7 }
+    expected: { annual_leave_allowance: 893142, daily_ordinary: 127591.69 }
+  # 1일 통상임금을 아는 경우
+  - input: { daily_wage: 100000, unused_days: 10 }
+    expected: { annual_leave_allowance: 1000000, daily_ordinary: 100000 }
+  # 1일 통상임금의 소수
+  - input: { daily_wage: 114832.54, unused_days: 12 }
+    expected: { annual_leave_allowance: 1377990, daily_ordinary: 114832.54 }
+  # 1일 금액과 반차(0.5원)
+  - input: { daily_wage: 123457, unused_days: 0.5 }
+    expected: { annual_leave_allowance: 61729, daily_ordinary: 123457 }
+  # 두 금액을 모두 넣으면 1일 금액
+  - input: { daily_wage: 120000, monthly_ordinary: 3000000, unused_days: 3 }
+    expected: { annual_leave_allowance: 360000, daily_ordinary: 120000 }
+  # 주 20시간, 남은 시간 60시간
+  - input: { monthly_ordinary: 1300000, weekly_hours: 20, unused_hours: 60 }
+    expected: { annual_leave_allowance: 750000, daily_ordinary: 50000 }
+  # 주 15시간, 남은 시간 24시간
+  - input: { monthly_ordinary: 900000, weekly_hours: 15, unused_hours: 24 }
+    expected: { annual_leave_allowance: 276923, daily_ordinary: 34615.38 }
+  # 주 30시간(하루 6시간), 5일
+  - input: { monthly_ordinary: 2000000, weekly_hours: 30, unused_days: 5 }
+    expected: { annual_leave_allowance: 384615, daily_ordinary: 76923.08 }
+  # 주 40시간, 3일과 4시간
+  - input: { monthly_ordinary: 3000000, unused_days: 3, unused_hours: 4 }
+    expected: { annual_leave_allowance: 401914, daily_ordinary: 114832.54 }
+  # 1일 금액과 남은 시간
+  - input: { daily_wage: 96000, unused_days: 2, unused_hours: 3 }
+    expected: { annual_leave_allowance: 228000, daily_ordinary: 96000 }
+  # 주 14시간
+  - input: { monthly_ordinary: 700000, weekly_hours: 14, unused_days: 5 }
+    expected: { annual_leave_allowance: 0, daily_ordinary: 0 }
+  # 주 44시간도 40시간까지
+  - input: { monthly_ordinary: 3000000, weekly_hours: 44, unused_days: 2 }
+    expected: { annual_leave_allowance: 229665, daily_ordinary: 114832.54 }
+  # 월 1,000만 원, 20일
+  - input: { monthly_ordinary: 10000000, unused_days: 20 }
+    expected: { annual_leave_allowance: 7655502, daily_ordinary: 382775.12 }
 
 tolerance: 0.0
 tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
 gt_independence: VERIFIED
-expected_case_count: 42
-gt_source: "docs/contract_schema/instances/annual-leave-allowance.yaml test_cases 42건 — 37건 독립 계산(근로기준법 제60조 제4·5항, 제61조, 2026-12-23 조회) + 5건 재산출(Python; 근로기준법 제60조 제5항, MOEL 1350)"
+expected_case_count: 62
+gt_source: "docs/contract_schema/instances/annual-leave-allowance.yaml test_cases 62건 — 독립 계산(근로기준법 제60조, 시행령 제6조·별표 2, 2027-01-02 조회)"

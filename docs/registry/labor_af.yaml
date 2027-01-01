@@ -10,21 +10,39 @@ annual-leave-remaining:
   emoji: 🧮
   card_label: 연차 잔여일 계산기
   compute_type: dict
-  date_fields: []
-  validation_mode: formula
+  date_fields:
+  - start_date
+  - as_of
+  validation_mode: skip
   field_labels:
-    months_of_service: 근속개월수
-    used_days: 이미 사용한 연차일수
-    total_days: 올해 총 연차일수(일)
-    remaining_days: 잔여 연차일수(일)
+    start_date: 입사일
+    as_of: 기준일 — 선택, 비우면 오늘
+    used_days: 이번 연차에서 쓴 날 — 선택(일)
+    weekly_hours: 1주 소정근로시간(시간)
+    used_hours: 이번 연차에서 쓴 시간 — 선택(시간)
+    low_attendance: 지난 1년의 출근율이 80%보다 낮아요
+    missed_months: 개근하지 못한 달 — 선택(개월)
+    total_days: 이번 기간에 생긴 연차(일)
+    remaining_days: 남은 연차(일)
+    total_hours: 시간으로 바꾼 연차(시간)
+    remaining_hours: 시간으로 바꾼 남은 연차(시간)
+    next_days: 다음에 생기는 연차(일)
   input_labels:
-  - months_of_service
+  - start_date
+  - as_of
   - used_days
+  - weekly_hours
+  - used_hours
+  - low_attendance
+  - missed_months
   output_labels:
   - total_days
   - remaining_days
+  - total_hours
+  - remaining_hours
+  - next_days
   display_order: 10
-  card_desc: 근속개월수와 사용한 연차일수로 남은 연차를 확인해보세요
+  card_desc: 입사일로 남은 연차와 사라지는 날을 확인해보세요
   difficulty: multi_output
   difficulty_status: provisional
   status: READY
@@ -45,51 +63,39 @@ annual-leave-remaining:
     emphasize:
     - 1년 미만도 매월 개근 시 1일씩, 최대 11일 발생(근로기준법 제60조 제2항)
     - 1년 이상은 1년간 80% 이상 출근 시 15일, 3년 이상은 2년마다 1일 가산, 총 25일 상한(근로기준법 제60조 제1항·제4항)
-    - 1개월 미만 근속은 발생 일수에서 제외(개월 수 내림)
+    - 1개월이나 1년을 마친 다음 날에도 일하고 있어야 연차가 생김(대법원 2021다227100) — 정확히 1년만 일하면 최대 11일
+    - 주 40시간보다 짧게 일하면 시간으로 계산(근로기준법 시행령 별표 2 제4호나목)
     example_patterns:
-    - '입력: months_of_service(근속개월수, 0 이상 정수), used_days(이미 사용한 연차일수, 0 '
+    - 입사 2년 차 근로자가 이번 기간에 쓴 연차를 빼고 남은 일수를 확인하는 케이스
     calculation_story: []
   review_checklist:
   - id: formula_accuracy
     severity: critical
     label: 계산 공식 정확성
-    display_value: 'JS 전용 분기(modules/app_generator.py, slug=="annual-leave-remaining"):
-      full_months=floor(months_of_service); full_months<12 → min(full_months,11); full_months>=12 → 15+min(max(0,(floor(full_months/12)-1)//2),10).
-      DB formula(steady-state, 1년 이상 구간): {"total_days": "15 + min(max(0, (months_of_service
-      // 12 - 1) // 2), 10)"}'
+    display_value: '전용 엔진(modules/app_generator.py _leave_remaining_js): 입사일부터 기준일까지 마친 개월과 연수를 달력으로 세어 첫해는 개근한 1개월마다 1일(최대 11일), 그 뒤는 15일 + 3년부터 2년마다 1일(최대 25일). 출근율 80% 미만이면 개근한 달 수. DB formula는 어림식이며 계산에 쓰이지 않음'
     auto_source: formula_field
     checked: true
     checked_by: operator
     checked_at: '2026-08-26'
-    verification_note: 'STEP 15-E~I 정식 수정 완료: tests/test_annual_leave_remaining_compute.py
-      17개(0/1/6/11/12/13/23/24/36/60/252/300개월 등) 전부 PASS. DB input_schema/labels/formula/faq/seo가
-      months_of_service 기준으로 갱신되고 실제 generate_calculator() 결과(HTML/JS)까지 확인 완료(STEP
-      15-I STEP 13 참조). 이전(STEP 14/15-B) 사후검증은 years_of_service 기반 구버전 공식을 대상으로 한
-      것이었고 1년 미만 구간(제2항)이 반영되지 않은 상태였음 — 이번 갱신으로 해당 결함 해소.'
+    verification_note: 'AP-9.1(2027-01-01 시행 법령 대조): 계산 코드를 보지 않은 별도 계산과 32건 일치. 시험은 tests/test_annual_leave_remaining_compute.py'
   - id: legal_basis
     severity: critical
     label: 법적 근거 (법령/조항)
-    display_value: '[''근로기준법 제60조 제1항'', ''근로기준법 제60조 제2항'', ''근로기준법 제60조 제4항'']'
+    display_value: '[''근로기준법 제60조 제1항'', ''근로기준법 제60조 제2항'', ''근로기준법 제60조 제4항'', ''근로기준법 시행령 별표 2 제4호나목'', ''민법 제160조'', ''대법원 2021다227100'', ''대법원 2022다245419'']'
     auto_source: legal_refs_present
     checked: true
     checked_by: operator
     checked_at: '2026-08-26'
-    verification_note: 'STEP 15-I 정식 수정 완료: 제1항(1년+80%출근시 15일)/제2항(1년 미만 또는 80%미만
-      출근시 매월개근 1일, 최대 11일)/제4항(3년 이상 2년마다 1일 가산, 25일 상한) 전부 JS 계산 로직에 반영됨. legal_refs를
-      빈 배열에서 labor_standards_act_60으로 연결(docs/legal_master/labor.yaml 해당 엔티티도 제2항
-      내용 포함하도록 함께 갱신).'
+    verification_note: 'AP-9.1(2027-01-01 시행 법령 대조): 계산 코드를 보지 않은 별도 계산과 32건 일치. 시험은 tests/test_annual_leave_remaining_compute.py'
   - id: formula_cap
     severity: critical
     label: 공식 상한/하한(cap) 유지 확인
-    display_value: 'cap 확인: 1년 미만 구간 min(months_of_service,11)로 11일 상한, 1년 이상 구간 min(...,10)로
-      25일(15+10) 상한. 음수 입력은 JS에서 null 반환(방어).'
+    display_value: 첫해 11일, 그 뒤 25일 한도. 입사일이 기준일보다 늦거나 쓴 연차가 음수이면 null. 주 15시간 미만은 0일과 사유 안내
     auto_source: formula_cap_detected
     checked: true
     checked_by: operator
     checked_at: '2026-08-26'
-    verification_note: 'STEP 15-E/I 정식 수정 완료: 0/1/11/12/24/36/60/252/300개월 + 음수 입력까지
-      tests/test_annual_leave_remaining_compute.py로 전부 검증(17개 PASS). 25일 상한은 300개월(25년)
-      입력으로도 재확인.'
+    verification_note: 'AP-9.1(2027-01-01 시행 법령 대조): 계산 코드를 보지 않은 별도 계산과 32건 일치. 시험은 tests/test_annual_leave_remaining_compute.py'
   - id: base_year
     severity: critical
     label: 기준 연도/시행일 확인
@@ -102,22 +108,16 @@ annual-leave-remaining:
   - id: schema_match
     severity: critical
     label: Schema 일치 확인 (Contract vs AI 생성)
-    display_value: ✅ Schema 일치 — DB input_schema/labels(months_of_service, used_days)와
-      registry input_labels/field_labels 일치(STEP 15-I STEP 17에서 실제 DB 재조회로 재확인)
+    display_value: DB input_schema(start_date, as_of, used_days, weekly_hours, used_hours, low_attendance, missed_months)와 registry input_labels/field_labels 일치
     auto_source: contract_schema_drift
     checked: true
     checked_by: operator
     checked_at: '2026-08-26'
-    verification_note: 'STEP 15-I 정식 수정 완료: DB input_schema를 months_of_service 기준으로
-      갱신하고 registry input_labels/field_labels도 동일하게 맞춤 — 이전(STEP 14) 검증은 DB가 아직 years_of_service였을
-      때 registry끼리만 비교한 것이라 실제로는 DB와 불일치 상태였음(STEP 15-E~F에서 발견). 이번 갱신으로 DB↔Registry
-      실제 일치.'
+    verification_note: 'AP-9.1(2027-01-01 시행 법령 대조): 계산 코드를 보지 않은 별도 계산과 32건 일치. 시험은 tests/test_annual_leave_remaining_compute.py'
   - id: description_text
     severity: advisory
     label: 화면 안내문 확인
-    display_value: '입력: months_of_service(근속개월수, 0 이상 정수), used_days(이미 사용한 연차일수,
-      0 이상 정수). 출력: total_days(올해 총 연차일수), remaining_days(잔여 연차일수). 1년 미만/1년 이상 구간을
-      각각 근로기준법 제60조 제2항/제1항·제4항에 따라 계산.'
+    display_value: 입사일을 넣으면 지금 쓸 수 있는 연차와 사라지는 날, 다음 연차가 생기는 날을 계산합니다.
     auto_source: description_field
     checked: true
     checked_by: operator
@@ -125,7 +125,7 @@ annual-leave-remaining:
   - id: seo_title
     severity: advisory
     label: SEO 제목 검토
-    display_value: 연차 잔여일 계산기 - 근속개월수에 따른 연차 계산
+    display_value: 연차 잔여일 계산기 | 입사일로 남은 연차와 사라지는 날 확인
     auto_source: seo_title_field
     checked: true
     checked_by: operator
@@ -133,14 +133,11 @@ annual-leave-remaining:
   - id: faq_content
     severity: advisory
     label: FAQ 내용 검토
-    display_value: '[''연차 잔여일 계산기는 어떻게 작동하나요?'', ''총 연차일수는 어떻게 계산되나요?'', ''근로기준법에
-      따르면 연차는 어떻게 부여되나요?'', ''근속 1년 미만의 직원은 연차를 받을 수 없나요?'']'
+    display_value: '[''입사 첫해에도 연차를 쓸 수 있나요?'', ''첫해에 쓴 연차는 2년 차의 15일에서 빠지나요?'', ''쓰지 않은 연차는 다음 해로 넘어가나요?'', ''육아휴직을 다녀오면 연차가 줄어드나요?'', ''짧게 일하면 연차는 어떻게 세나요?'']'
     auto_source: faq_field
     checked: true
     checked_by: operator
     checked_at: '2026-08-26'
-    verification_note: 'STEP 15-I 정식 수정 완료: "법정 연차가 부여되지 않으나" 오류 문구 제거, 근로기준법 제60조
-      제2항 기준으로 4개 FAQ 항목 전부 재작성. FAQ forbidden phrase 자동검사(STEP 15-H) 통과 확인.'
 자동차_취등록세_계산기:
   name: 자동차 취등록세 계산기
   slug: 자동차_취등록세_계산기

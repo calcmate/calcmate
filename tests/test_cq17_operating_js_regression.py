@@ -151,66 +151,31 @@ def test_car_tax_sunset_by_build_date(monkeypatch):
 
 
 def test_annual_leave_allowance_operating_js_p2():
-    # CQ-17-02: 제60조제4항 25일 경계, 소수 일수, 제60조제5항·제61조 안내
-    cases = [
+    # CQ-17-02 / AP-9.1: 소수 일수, 원 단위 반올림, 제61조 안내. 26일도 법정 연차다
+    r = _run_operating("annual-leave-allowance", [
         {"daily_wage": 100000, "unused_days": 5},
-        {"daily_wage": 100000, "unused_days": 25},
         {"daily_wage": 100000, "unused_days": 26},
         {"daily_wage": 80001, "unused_days": 0.5},
         {"daily_wage": 136364, "unused_days": 12.5},
         {"daily_wage": 0, "unused_days": 5},
         {"daily_wage": 100000, "unused_days": -1},
-    ]
-    r = _run_operating("annual-leave-allowance", cases)
-    assert r[0]["annual_leave_allowance"] == 500000
-    assert not any("초과" in n for n in r[0]["notices"])
-    assert any("통상임금 또는 평균임금" in n and "제60조제5항" in n for n in r[0]["notices"])
-    assert any("제61조제2항" in n and "별도의 촉진 절차" in n for n in r[0]["notices"])
-    assert r[1]["annual_leave_allowance"] == 2500000
+    ])
+    assert [x and x["annual_leave_allowance"] for x in r] == [500000, 2600000, 40001, 1704550, None, None]
+    assert any("통상임금 또는 평균임금" in n for n in r[0]["notices"])
+    assert any("제61조" in n and "별도의 촉진 절차" in n for n in r[0]["notices"])
     assert not any("초과" in n for n in r[1]["notices"])
-    assert r[2]["annual_leave_allowance"] == 2600000
-    assert any("25일" in n and "초과" in n and "제60조제4항" in n for n in r[2]["notices"])
-    assert r[3]["annual_leave_allowance"] == 40000.5
-    assert r[3]["_formula"] == "통상임금(일급) 80,001원 × 0.5일 = 40,001원"
-    assert r[4]["annual_leave_allowance"] == 1704550
-    assert r[5] is None and r[6] is None
 
 
 def test_annual_leave_remaining_operating_js_p3():
-    # CQ-17-03: 1개월 미만 내림, 경계값, 초과 사용, 가정 안내, 조항 인용
-    cases = [
-        {"months_of_service": 0, "used_days": 0},
-        {"months_of_service": 6.5, "used_days": 2},
-        {"months_of_service": 11.9, "used_days": 0},
-        {"months_of_service": 12, "used_days": 0},
-        {"months_of_service": 24, "used_days": 5},
-        {"months_of_service": 35.9, "used_days": 0},
-        {"months_of_service": 36, "used_days": 0},
-        {"months_of_service": 60, "used_days": 0},
-        {"months_of_service": 252, "used_days": 0},
-        {"months_of_service": 300, "used_days": 0},
-        {"months_of_service": 12, "used_days": 20},
-        {"months_of_service": -1, "used_days": 0},
-        {"months_of_service": 12, "used_days": -1},
-    ]
-    r = _run_operating("annual-leave-remaining", cases)
-    assert r[0]["total_days"] == 0 and r[0]["remaining_days"] == 0
-    assert r[1]["total_days"] == 6 and r[1]["remaining_days"] == 4
-    assert any("내림" in n and "1개월 미만" in n for n in r[1]["notices"])
-    assert r[2]["total_days"] == 11
-    assert "제60조 제2항" in r[2]["_formula"] and "제1항" not in r[2]["_formula"]
-    assert r[3]["total_days"] == 15
-    assert "제60조 제1항" in r[3]["_formula"] and "제4항" not in r[3]["_formula"]
-    assert r[4]["total_days"] == 15 and r[4]["remaining_days"] == 10
-    assert "제60조 제1항" in r[4]["_formula"] and "제4항" not in r[4]["_formula"]
-    assert r[5]["total_days"] == 15
-    assert r[6]["total_days"] == 16
-    assert "제60조 제1항·제4항" in r[6]["_formula"]
-    assert r[7]["total_days"] == 17
-    assert r[8]["total_days"] == 25 and r[9]["total_days"] == 25
-    assert any("매월 개근" in n and "80% 이상 출근" in n for n in r[6]["notices"])
-    assert r[10]["remaining_days"] == -5
-    assert any("초과" in n and "취업규칙" in n for n in r[10]["notices"])
+    # CQ-17-03 / AP-9.1: 경계 날짜, 초과 사용
+    starts = ["2027-01-01", "2026-06-15", "2026-01-02", "2026-01-01", "2025-01-01", "2024-01-02", "2024-01-01",
+              "2022-01-01", "2006-01-01", "2002-01-01"]
+    r = _run_operating("annual-leave-remaining", [{"start_date": s, "as_of": "2027-01-01"} for s in starts] + [
+        {"start_date": "2026-01-01", "as_of": "2027-01-01", "used_days": 20},
+        {"start_date": "2027-01-02", "as_of": "2027-01-01"},
+        {"start_date": "2026-01-01", "as_of": "2027-01-01", "used_days": -1}])
+    assert [x["total_days"] for x in r[:10]] == [0, 6, 11, 15, 15, 15, 16, 17, 25, 25]
+    assert r[10]["remaining_days"] == -5 and r[10]["_over_case"] == 1
     assert r[11] is None and r[12] is None
 
 

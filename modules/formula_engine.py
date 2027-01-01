@@ -29,6 +29,7 @@ CUSTOM_COMPUTE_SLUGS: frozenset = frozenset({
     "육아휴직_급여_계산기",
     "loan-repayment-calculator",
     "four-insurances",
+    "annual-leave-remaining",        # AP-9.1: 입사일로 세므로 식 한 줄로 나타낼 수 없다
 })
 
 from .logger import get_logger

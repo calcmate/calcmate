@@ -1,142 +1,243 @@
 slug: annual-leave-remaining
 provenance: >
-  Python recomputation (근로기준법 제60조: 1년미만 월1일/최대11일; 1년이상 15일 + 2년마다 1일/최대25일). Verified
-  against official rules. Result: identical. 0 mismatch.
+  AP-9.1: 근로기준법 제60조, 민법 제160조, 시행령 별표 2 제4호나목, 대법원 2021다227100·2022다245419.
+  입사일과 기준일로 센다. 새 32건은 계산기 코드를 보지 않은 별도 에이전트의 계산이다(2027-01-02).
+  한도보다 많이 쓴 경우 그 계산은 0일로, 여기서는 초과한 일수를 음수로 적었다.
 source_urls: docs/engine_parity_sources.md
 output_fields:
   - total_days
   - remaining_days
+  - total_hours
+  - remaining_hours
+  - next_days
 test_cases:
-  - input: { months_of_service: 6, used_days: 3 }
+  - input: { start_date: "2026-07-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 6, remaining_days: 3 }
-  - input: { months_of_service: 12, used_days: 5 }
+  - input: { start_date: "2026-01-01", as_of: "2027-01-01", used_days: 5 }
     expected: { total_days: 15, remaining_days: 10 }
-  - input: { months_of_service: 24, used_days: 10 }
+  - input: { start_date: "2025-01-01", as_of: "2027-01-01", used_days: 10 }
     expected: { total_days: 15, remaining_days: 5 }
-  - input: { months_of_service: 36, used_days: 15 }
+  - input: { start_date: "2024-01-01", as_of: "2027-01-01", used_days: 15 }
     expected: { total_days: 16, remaining_days: 1 }
-  - input: { months_of_service: 11, used_days: 2 }
+  - input: { start_date: "2026-02-01", as_of: "2027-01-01", used_days: 2 }
     expected: { total_days: 11, remaining_days: 9 }
   # CQ-19 (2026-12-23): 계산기 코드를 보지 않은 별도 에이전트가 법령만 보고 계산한 58건
-  - input: { months_of_service: 1, used_days: 3 }
+  - input: { start_date: "2026-12-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 1, remaining_days: -2 }
-  - input: { months_of_service: 2, used_days: 3 }
+  - input: { start_date: "2026-11-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 2, remaining_days: -1 }
-  - input: { months_of_service: 5, used_days: 3 }
+  - input: { start_date: "2026-08-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 5, remaining_days: 2 }
-  - input: { months_of_service: 10, used_days: 3 }
+  - input: { start_date: "2026-03-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 10, remaining_days: 7 }
-  - input: { months_of_service: 11, used_days: 3 }
+  - input: { start_date: "2026-02-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 11, remaining_days: 8 }
-  - input: { months_of_service: 11.9, used_days: 3 }
+  - input: { start_date: "2026-01-18", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 11, remaining_days: 8 }
-  - input: { months_of_service: 12, used_days: 3 }
+  - input: { start_date: "2026-01-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 15, remaining_days: 12 }
-  - input: { months_of_service: 13, used_days: 3 }
+  - input: { start_date: "2025-12-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 15, remaining_days: 12 }
-  - input: { months_of_service: 23, used_days: 3 }
+  - input: { start_date: "2025-02-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 15, remaining_days: 12 }
-  - input: { months_of_service: 23.9, used_days: 3 }
+  - input: { start_date: "2025-01-18", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 15, remaining_days: 12 }
-  - input: { months_of_service: 24, used_days: 3 }
+  - input: { start_date: "2025-01-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 15, remaining_days: 12 }
-  - input: { months_of_service: 35, used_days: 3 }
+  - input: { start_date: "2024-02-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 15, remaining_days: 12 }
-  - input: { months_of_service: 35.9, used_days: 3 }
+  - input: { start_date: "2024-01-18", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 15, remaining_days: 12 }
-  - input: { months_of_service: 36, used_days: 3 }
+  - input: { start_date: "2024-01-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 16, remaining_days: 13 }
-  - input: { months_of_service: 37, used_days: 3 }
+  - input: { start_date: "2023-12-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 16, remaining_days: 13 }
-  - input: { months_of_service: 47, used_days: 3 }
+  - input: { start_date: "2023-02-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 16, remaining_days: 13 }
-  - input: { months_of_service: 48, used_days: 3 }
+  - input: { start_date: "2023-01-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 16, remaining_days: 13 }
-  - input: { months_of_service: 59, used_days: 3 }
+  - input: { start_date: "2022-02-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 16, remaining_days: 13 }
-  - input: { months_of_service: 60, used_days: 3 }
+  - input: { start_date: "2022-01-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 17, remaining_days: 14 }
-  - input: { months_of_service: 61, used_days: 3 }
+  - input: { start_date: "2021-12-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 17, remaining_days: 14 }
-  - input: { months_of_service: 83, used_days: 3 }
+  - input: { start_date: "2020-02-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 17, remaining_days: 14 }
-  - input: { months_of_service: 84, used_days: 3 }
+  - input: { start_date: "2020-01-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 18, remaining_days: 15 }
-  - input: { months_of_service: 107, used_days: 3 }
+  - input: { start_date: "2018-02-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 18, remaining_days: 15 }
-  - input: { months_of_service: 108, used_days: 3 }
+  - input: { start_date: "2018-01-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 19, remaining_days: 16 }
-  - input: { months_of_service: 131, used_days: 3 }
+  - input: { start_date: "2016-02-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 19, remaining_days: 16 }
-  - input: { months_of_service: 132, used_days: 3 }
+  - input: { start_date: "2016-01-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 20, remaining_days: 17 }
-  - input: { months_of_service: 155, used_days: 3 }
+  - input: { start_date: "2014-02-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 20, remaining_days: 17 }
-  - input: { months_of_service: 156, used_days: 3 }
+  - input: { start_date: "2014-01-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 21, remaining_days: 18 }
-  - input: { months_of_service: 179, used_days: 3 }
+  - input: { start_date: "2012-02-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 21, remaining_days: 18 }
-  - input: { months_of_service: 180, used_days: 3 }
+  - input: { start_date: "2012-01-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 22, remaining_days: 19 }
-  - input: { months_of_service: 203, used_days: 3 }
+  - input: { start_date: "2010-02-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 22, remaining_days: 19 }
-  - input: { months_of_service: 204, used_days: 3 }
+  - input: { start_date: "2010-01-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 23, remaining_days: 20 }
-  - input: { months_of_service: 227, used_days: 3 }
+  - input: { start_date: "2008-02-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 23, remaining_days: 20 }
-  - input: { months_of_service: 228, used_days: 3 }
+  - input: { start_date: "2008-01-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 24, remaining_days: 21 }
-  - input: { months_of_service: 239, used_days: 3 }
+  - input: { start_date: "2007-02-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 24, remaining_days: 21 }
-  - input: { months_of_service: 240, used_days: 3 }
+  - input: { start_date: "2007-01-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 24, remaining_days: 21 }
-  - input: { months_of_service: 251, used_days: 3 }
+  - input: { start_date: "2006-02-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 24, remaining_days: 21 }
-  - input: { months_of_service: 252, used_days: 3 }
+  - input: { start_date: "2006-01-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 25, remaining_days: 22 }
-  - input: { months_of_service: 253, used_days: 3 }
+  - input: { start_date: "2005-12-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 25, remaining_days: 22 }
-  - input: { months_of_service: 275, used_days: 3 }
+  - input: { start_date: "2004-02-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 25, remaining_days: 22 }
-  - input: { months_of_service: 276, used_days: 3 }
+  - input: { start_date: "2004-01-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 25, remaining_days: 22 }
-  - input: { months_of_service: 300, used_days: 3 }
+  - input: { start_date: "2002-01-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 25, remaining_days: 22 }
-  - input: { months_of_service: 360, used_days: 3 }
+  - input: { start_date: "1997-01-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 25, remaining_days: 22 }
-  - input: { months_of_service: 480, used_days: 3 }
+  - input: { start_date: "1987-01-01", as_of: "2027-01-01", used_days: 3 }
     expected: { total_days: 25, remaining_days: 22 }
-  - input: { months_of_service: 6, used_days: 0 }
+  - input: { start_date: "2026-07-01", as_of: "2027-01-01", used_days: 0 }
     expected: { total_days: 6, remaining_days: 6 }
-  - input: { months_of_service: 6, used_days: 6 }
+  - input: { start_date: "2026-07-01", as_of: "2027-01-01", used_days: 6 }
     expected: { total_days: 6, remaining_days: 0 }
-  - input: { months_of_service: 6, used_days: 7 }
+  - input: { start_date: "2026-07-01", as_of: "2027-01-01", used_days: 7 }
     expected: { total_days: 6, remaining_days: -1 }
-  - input: { months_of_service: 11, used_days: 0.5 }
+  - input: { start_date: "2026-02-01", as_of: "2027-01-01", used_days: 0.5 }
     expected: { total_days: 11, remaining_days: 10.5 }
-  - input: { months_of_service: 12, used_days: 0 }
+  - input: { start_date: "2026-01-01", as_of: "2027-01-01", used_days: 0 }
     expected: { total_days: 15, remaining_days: 15 }
-  - input: { months_of_service: 12, used_days: 15 }
+  - input: { start_date: "2026-01-01", as_of: "2027-01-01", used_days: 15 }
     expected: { total_days: 15, remaining_days: 0 }
-  - input: { months_of_service: 12, used_days: 16 }
+  - input: { start_date: "2026-01-01", as_of: "2027-01-01", used_days: 16 }
     expected: { total_days: 15, remaining_days: -1 }
-  - input: { months_of_service: 40, used_days: 0.5 }
+  - input: { start_date: "2023-09-01", as_of: "2027-01-01", used_days: 0.5 }
     expected: { total_days: 16, remaining_days: 15.5 }
-  - input: { months_of_service: 40, used_days: 7.5 }
+  - input: { start_date: "2023-09-01", as_of: "2027-01-01", used_days: 7.5 }
     expected: { total_days: 16, remaining_days: 8.5 }
-  - input: { months_of_service: 120, used_days: 20 }
+  - input: { start_date: "2017-01-01", as_of: "2027-01-01", used_days: 20 }
     expected: { total_days: 19, remaining_days: -1 }
-  - input: { months_of_service: 252, used_days: 25 }
+  - input: { start_date: "2006-01-01", as_of: "2027-01-01", used_days: 25 }
     expected: { total_days: 25, remaining_days: 0 }
-  - input: { months_of_service: 252, used_days: 26 }
+  - input: { start_date: "2006-01-01", as_of: "2027-01-01", used_days: 26 }
     expected: { total_days: 25, remaining_days: -1 }
-  - input: { months_of_service: 400, used_days: 0 }
+  - input: { start_date: "1993-09-01", as_of: "2027-01-01", used_days: 0 }
     expected: { total_days: 25, remaining_days: 25 }
-  - input: { months_of_service: 400, used_days: 30 }
+  - input: { start_date: "1993-09-01", as_of: "2027-01-01", used_days: 30 }
     expected: { total_days: 25, remaining_days: -5 }
+  # AP-9.1 (2027-01-02): 계산기 코드와 초안의 값을 보지 않은 별도 에이전트가 계산한 32건. 위 63건은 근속 개월 수를 날짜로 바꾸었고 기대 일수는 그대로다.
+  # 입사한 날
+  - input: { start_date: "2026-12-01", as_of: "2026-12-01" }
+    expected: { total_days: 0, remaining_days: 0, total_hours: 0, remaining_hours: 0, next_days: 1 }
+  # 한 달을 채운 날
+  - input: { start_date: "2026-12-02", as_of: "2027-01-01" }
+    expected: { total_days: 0, remaining_days: 0, total_hours: 0, remaining_hours: 0, next_days: 1 }
+  # 한 달을 채운 다음 날
+  - input: { start_date: "2026-12-01", as_of: "2027-01-01" }
+    expected: { total_days: 1, remaining_days: 1, total_hours: 8, remaining_hours: 8, next_days: 1 }
+  # 6개월, 3일 사용
+  - input: { start_date: "2026-07-01", as_of: "2027-01-01", used_days: 3 }
+    expected: { total_days: 6, remaining_days: 3, total_hours: 48, remaining_hours: 24, next_days: 1 }
+  # 11개월
+  - input: { start_date: "2026-02-01", as_of: "2027-01-01", used_days: 2.5 }
+    expected: { total_days: 11, remaining_days: 8.5, total_hours: 88, remaining_hours: 68, next_days: 15 }
+  # 1년의 마지막 날(1년만 일하고 퇴직)
+  - input: { start_date: "2026-01-01", as_of: "2026-12-31" }
+    expected: { total_days: 11, remaining_days: 11, total_hours: 88, remaining_hours: 88, next_days: 15 }
+  # 1년을 채운 다음 날
+  - input: { start_date: "2026-01-01", as_of: "2027-01-01" }
+    expected: { total_days: 15, remaining_days: 15, total_hours: 120, remaining_hours: 120, next_days: 15 }
+  # 1년 3개월, 2년차에 2일 사용
+  - input: { start_date: "2025-10-01", as_of: "2027-01-01", used_days: 2 }
+    expected: { total_days: 15, remaining_days: 13, total_hours: 120, remaining_hours: 104, next_days: 15 }
+  # 2년의 마지막 날
+  - input: { start_date: "2025-01-01", as_of: "2026-12-31", used_days: 15 }
+    expected: { total_days: 15, remaining_days: 0, total_hours: 120, remaining_hours: 0, next_days: 15 }
+  # 2년을 채운 다음 날
+  - input: { start_date: "2025-01-01", as_of: "2027-01-01" }
+    expected: { total_days: 15, remaining_days: 15, total_hours: 120, remaining_hours: 120, next_days: 16 }
+  # 3년의 마지막 날
+  - input: { start_date: "2024-01-01", as_of: "2026-12-31" }
+    expected: { total_days: 15, remaining_days: 15, total_hours: 120, remaining_hours: 120, next_days: 16 }
+  # 3년을 채운 다음 날
+  - input: { start_date: "2024-01-01", as_of: "2027-01-01", used_days: 4 }
+    expected: { total_days: 16, remaining_days: 12, total_hours: 128, remaining_hours: 96, next_days: 16 }
+  # 4년
+  - input: { start_date: "2023-01-01", as_of: "2027-01-01" }
+    expected: { total_days: 16, remaining_days: 16, total_hours: 128, remaining_hours: 128, next_days: 17 }
+  # 5년
+  - input: { start_date: "2022-01-01", as_of: "2027-01-01", used_days: 10 }
+    expected: { total_days: 17, remaining_days: 7, total_hours: 136, remaining_hours: 56, next_days: 17 }
+  # 10년
+  - input: { start_date: "2016-12-15", as_of: "2027-01-01", used_days: 0.5 }
+    expected: { total_days: 19, remaining_days: 18.5, total_hours: 152, remaining_hours: 148, next_days: 20 }
+  # 20년
+  - input: { start_date: "2007-01-01", as_of: "2027-01-01" }
+    expected: { total_days: 24, remaining_days: 24, total_hours: 192, remaining_hours: 192, next_days: 25 }
+  # 21년(25일 한도)
+  - input: { start_date: "2006-01-01", as_of: "2027-01-01" }
+    expected: { total_days: 25, remaining_days: 25, total_hours: 200, remaining_hours: 200, next_days: 25 }
+  # 30년(25일 한도)
+  - input: { start_date: "1997-01-01", as_of: "2027-01-01", used_days: 26 }
+    expected: { total_days: 25, remaining_days: -1, total_hours: 200, remaining_hours: -8, next_days: 25 }
+  # 31일 입사, 2월 말일
+  - input: { start_date: "2026-01-31", as_of: "2026-02-28" }
+    expected: { total_days: 0, remaining_days: 0, total_hours: 0, remaining_hours: 0, next_days: 1 }
+  # 31일 입사, 3월 1일
+  - input: { start_date: "2026-01-31", as_of: "2026-03-01" }
+    expected: { total_days: 1, remaining_days: 1, total_hours: 8, remaining_hours: 8, next_days: 1 }
+  # 윤년 2월 29일 입사, 1년째 2월 28일
+  - input: { start_date: "2024-02-29", as_of: "2025-02-28" }
+    expected: { total_days: 11, remaining_days: 11, total_hours: 88, remaining_hours: 88, next_days: 15 }
+  # 윤년 2월 29일 입사, 3월 1일
+  - input: { start_date: "2024-02-29", as_of: "2025-03-01" }
+    expected: { total_days: 15, remaining_days: 15, total_hours: 120, remaining_hours: 120, next_days: 15 }
+  # 윤년 2월 29일 입사, 4년 뒤 2월 29일
+  - input: { start_date: "2024-02-29", as_of: "2028-02-29" }
+    expected: { total_days: 16, remaining_days: 16, total_hours: 128, remaining_hours: 128, next_days: 17 }
+  # 첫해에 결근한 달 2개월
+  - input: { start_date: "2026-04-01", as_of: "2027-01-01", missed_months: 2 }
+    expected: { total_days: 7, remaining_days: 7, total_hours: 56, remaining_hours: 56, next_days: 1 }
+  # 출근율 80% 미만, 개근하지 못한 달 4개월
+  - input: { start_date: "2024-01-01", as_of: "2027-01-01", low_attendance: 1, missed_months: 4 }
+    expected: { total_days: 8, remaining_days: 8, total_hours: 64, remaining_hours: 64, next_days: 16 }
+  # 출근율 80% 미만 다음 해의 발생
+  - input: { start_date: "2021-06-01", as_of: "2027-01-01", low_attendance: 1, missed_months: 12 }
+    expected: { total_days: 0, remaining_days: 0, total_hours: 0, remaining_hours: 0, next_days: 17 }
+  # 주 20시간, 1년
+  - input: { start_date: "2026-01-01", as_of: "2027-01-01", weekly_hours: 20, used_hours: 8 }
+    expected: { total_days: 15, remaining_days: 6.5, total_hours: 60, remaining_hours: 52, next_days: 15 }
+  # 주 15시간, 6개월
+  - input: { start_date: "2026-07-01", as_of: "2027-01-01", weekly_hours: 15 }
+    expected: { total_days: 6, remaining_days: 2.25, total_hours: 18, remaining_hours: 18, next_days: 1 }
+  # 주 24시간, 3년
+  - input: { start_date: "2024-01-01", as_of: "2027-01-01", weekly_hours: 24, used_hours: 16 }
+    expected: { total_days: 16, remaining_days: 7.625, total_hours: 77, remaining_hours: 61, next_days: 16 }
+  # 주 17시간, 1개월(1시간 미만 올림)
+  - input: { start_date: "2026-12-01", as_of: "2027-01-01", weekly_hours: 17 }
+    expected: { total_days: 1, remaining_days: 0.5, total_hours: 4, remaining_hours: 4, next_days: 1 }
+  # 주 35시간, 5년
+  - input: { start_date: "2022-01-01", as_of: "2027-01-01", weekly_hours: 35 }
+    expected: { total_days: 17, remaining_days: 14.875, total_hours: 119, remaining_hours: 119, next_days: 17 }
+  # 주 14시간
+  - input: { start_date: "2024-01-01", as_of: "2027-01-01", weekly_hours: 14 }
+    expected: { total_days: 0, remaining_days: 0, total_hours: 0, remaining_hours: 0, next_days: 0 }
 
 tolerance: 0.0
 tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
 gt_independence: VERIFIED
-expected_case_count: 63
-gt_source: "docs/contract_schema/instances/annual-leave-remaining.yaml test_cases 63건 — 58건 독립 계산(근로기준법 제60조, 2026-12-23 조회) + 5건 재산출(Python; 근로기준법 제60조 제1·2·4항)"
+expected_case_count: 95
+gt_source: "docs/contract_schema/instances/annual-leave-remaining.yaml test_cases 95건 — 32건 독립 계산(근로기준법 제60조, 시행령 별표 2, 2027-01-02 조회) + 58건 독립 계산(2026-12-23 조회) + 5건 재산출(Python; 근로기준법 제60조 제1·2·4항)"

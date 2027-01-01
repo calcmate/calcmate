@@ -1,8 +1,6 @@
 # -*- coding: utf-8 -*-
-"""CQ-19: 연차 잔여일 정답이 발생·가산·한도 숫자의 오류를 잡는지 확인한다."""
-import re
+"""CQ-19 / AP-9.1: 연차 잔여일 정답이 발생·가산·한도·기간 계산의 오류를 잡는지 확인한다."""
 import shutil
-from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -11,14 +9,6 @@ from scripts.verify_engine_parity_gt import verify_annual_leave_remaining
 
 SLUG = "annual-leave-remaining"
 JS = (EP._ROOT / "data" / "workspace" / "_site" / SLUG / "script.js").read_text(encoding="utf-8")
-START = JS.index("var full_months")
-BODY = JS[START:JS.index('out["total_days"]', START)]
-# 일수를 정하는 식의 모든 숫자(0 제외)
-NUMBERS = [(START + m.start(), m.group(0), BODY[max(0, m.start() - 16):m.end()])
-           for m in re.finditer(r"(?<![\w.])\d+", BODY) if m.group(0) != "0"]
-# 바뀌어도 답이 같은 것. 앞쪽의 12: 1년 미만인지는 아래의 다른 조건이 정하고, 1년차는 0년으로 세어도 가산이 없다.
-# 11을 12로: 이 식은 11개월까지만 쓰여 12일이 나올 수 없다.
-NO_EFFECT = {1: ["(full_months >= 12", "min(full_months, 11"], -1: ["(full_months >= 12"]}
 
 
 def _status(js):
@@ -27,12 +17,8 @@ def _status(js):
 
 def test_answers_recompute():
     results = verify_annual_leave_remaining()
-    assert len(results) == 63
+    assert len(results) == 95
     assert [r for r in results if not r[3]] == []
-
-
-def test_every_number_is_listed():
-    assert [n for _, n, _ in NUMBERS] == ["12", "12", "12", "11", "15", "1", "2", "10"]
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
@@ -41,18 +27,20 @@ def test_deployed_page_matches():
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
-@pytest.mark.parametrize("step", [1, -1])
-def test_any_changed_number_is_caught(step):
-    """숫자 하나를 1만 바꿔도 빌드를 막는 MISMATCH가 나온다."""
-    with ThreadPoolExecutor(4) as pool:
-        found = list(pool.map(lambda x: _status(JS[:x[0]] + str(int(x[1]) + step) + JS[x[0] + len(x[1]):]), NUMBERS))
-    missed = [text for (_, _, text), st in zip(NUMBERS, found) if st != EP.MISMATCH]
-    assert len(missed) == len(NO_EFFECT[step]), missed
-    assert all(m.endswith(e[-16:]) for m, e in zip(missed, NO_EFFECT[step])), missed
-
-
-@pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
-def test_boundary_operator_is_caught():
-    old = "if (full_months < 12)"
-    assert JS.count(old) == 1
-    assert _status(JS.replace(old, "if (full_months <= 12)")) == EP.MISMATCH
+@pytest.mark.parametrize("right,wrong", [
+    ("BASE_DAYS = 15", "BASE_DAYS = 14"), ("BASE_DAYS = 15", "BASE_DAYS = 16"),
+    ("MAX_DAYS = 25", "MAX_DAYS = 24"), ("MAX_DAYS = 25", "MAX_DAYS = 26"),
+    ("FIRST_YEAR_MAX = 11", "FIRST_YEAR_MAX = 10"), ("FIRST_YEAR_MAX = 11", "FIRST_YEAR_MAX = 12"),
+    ("Math.floor((n - 1) / 2)", "Math.floor(n / 2)"),                                  # 2년 차부터 가산
+    ("Math.floor((n - 1) / 2)", "Math.floor((n - 1) / 3)"),
+    ("while (after(months) > t)", "while (after(months) >= t)"),                        # 하루 늦게 생김
+    ("new Date(Date.UTC(y, m + 1, 1));\n  }", "new Date(Date.UTC(y, m + 1, 0));\n  }"),   # 월말 입사를 하루 이르게
+    ("total = low_attendance ? 12 - missed_months", "total = low_attendance ? 11 - missed_months"),
+    ("Math.max(0, full - missed_months)", "full"),
+    ("Math.ceil(total * h100 / 500)", "Math.floor(total * h100 / 500)"),               # 1시간 미만 버림
+    ("weekly_hours < 15", "weekly_hours <= 15"),
+    ("* 100 - Math.round(used_days * 800)", "* 100 - Math.floor(used_days) * 800"),                     # 반차 버림
+])
+def test_wrong_rule_is_caught(right, wrong):
+    assert JS.count(right) == 1
+    assert _status(JS.replace(right, wrong)) == EP.MISMATCH

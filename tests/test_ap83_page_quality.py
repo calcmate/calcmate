@@ -329,7 +329,7 @@ def _selectable(x, schema):
 
 def _typed(x, schema):
     return {k: bool(v) if "boolean" in str(schema[k]).lower() else "" if v in ("", None) else
-            str(v) if isinstance(v, str) else f"{v:g}" if float(v) != int(v) else str(int(v)) for k, v in x.items()}
+            str(v) if isinstance(v, str) else str(v) if float(v) != int(v) else str(int(v)) for k, v in x.items()}
 
 
 @pytest.mark.parametrize("slug", NEW)

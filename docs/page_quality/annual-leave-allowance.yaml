@@ -1,0 +1,15 @@
+# 연차수당 계산기 품질 확인 자료 (AP-9.1). 쓰는 법은 README.md 참고
+slug: annual-leave-allowance
+conditions:
+  - {name: 월 통상임금, input: monthly_ordinary}
+  - {name: 쓰지 않은 연차, input: unused_days}
+  - {name: 1일 통상임금, input: daily_wage}
+  - {name: 소정근로시간, input: weekly_hours}
+  - {name: 시간으로 남은 연차, input: unused_hours}
+  - {name: 평균임금으로 주는 회사, not_included: 통상임금으로 수당을 주는 회사}
+  - {name: 사업장 규모, not_included: 상시 근로자가 5명 이상인 사업장}
+  - {name: 연차 사용 촉진, not_included: 회사가 연차를 쓰라고 서면으로 알린 적이 있는지 확인합니다}
+excludes:
+  - 세금을 빼기 전 금액입니다
+  - 통상임금으로 수당을 주는 회사
+procedure: {where: 고용노동부에 임금체불 진정, deadline: 퇴직한 날부터 14일 안에}

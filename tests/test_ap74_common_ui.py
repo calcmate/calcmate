@@ -17,8 +17,8 @@ DISPLAY = ROOT / "docs" / "page_display"      # 표시 정의가 있으면 새 �
 
 # slug -> 정상 입력
 VALID = {
-    "annual-leave-allowance": {"daily_wage": "100000", "unused_days": "5"},
-    "annual-leave-remaining": {"months_of_service": "18", "used_days": "3"},
+    "annual-leave-allowance": {"monthly_ordinary": "3000000", "unused_days": "5"},
+    "annual-leave-remaining": {"start_date": "2024-01-01", "as_of": "2027-01-01", "used_days": "3"},
     "bmi-calculator": {"height_cm": "170", "weight_kg": "65"},
     "four-insurances": {"monthly_salary": "3000000"},
     "freelancer-tax-3p3": {"gross_income": "3000000"},
@@ -53,6 +53,11 @@ BAD = [
     ("severance-pay", {"start_date": "2026-03-01", "end_date": ""}, ["end_date"], "날짜를 입력"),
     ("severance-pay", {"start_date": "", "end_date": "2012-03-01"}, ["start_date"], "날짜를 입력"),
     ("unemployment-benefit", {"age": ""}, ["age"], "입력해 주세요"),
+    ("annual-leave-remaining", {"start_date": ""}, ["start_date"], "날짜를 입력"),
+    ("annual-leave-remaining", {"start_date": "2026-05-01", "as_of": "2026-04-30"}, ["as_of"], "뒤의 날짜"),
+    ("annual-leave-remaining", {"used_days": "-1"}, ["used_days"], "0보다 작은"),
+    ("annual-leave-allowance", {"unused_days": ""}, ["unused_days"], "입력해 주세요"),
+    ("annual-leave-allowance", {"monthly_ordinary": ""}, ["monthly_ordinary"], "입력해 주세요"),
     ("weekly-holiday-allowance", {"hourly_wage": "0"}, ["hourly_wage"], "0보다 큰"),
     ("연말정산_환급액_계산기", {"total_salary": ""}, ["total_salary"], "입력해 주세요"),
     ("연말정산_환급액_계산기", {"family_count": ""}, ["family_count"], "입력해 주세요"),   # 1명으로 짐작하지 않는다

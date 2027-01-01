@@ -127,16 +127,24 @@ annual-leave-allowance:
   date_fields: []
   validation_mode: formula
   field_labels:
-    daily_wage: "일급(원)"
-    unused_days: "미사용 연차(일)"
-    annual_leave_allowance: "연차수당"
+    monthly_ordinary: "월 통상임금(원)"
+    unused_days: "쓰지 않은 연차(일)"
+    daily_wage: "1일 통상임금 — 선택(원)"
+    weekly_hours: "1주 소정근로시간(시간)"
+    unused_hours: "시간으로 남은 연차 — 선택(시간)"
+    annual_leave_allowance: "연차수당(원)"
+    daily_ordinary: "1일 통상임금(원)"
   input_labels:
-    - daily_wage
+    - monthly_ordinary
     - unused_days
+    - daily_wage
+    - weekly_hours
+    - unused_hours
   output_labels:
     - annual_leave_allowance
+    - daily_ordinary
   display_order: 3
-  card_desc: "미사용 연차를 수당으로 환산해보세요"
+  card_desc: "월급과 쓰지 않은 연차로 받을 수당을 계산해보세요"
   difficulty: simple
   difficulty_status: provisional
   content:

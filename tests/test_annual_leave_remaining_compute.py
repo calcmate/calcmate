@@ -1,163 +1,103 @@
 # -*- coding: utf-8 -*-
-"""tests/test_annual_leave_remaining_compute.py — annual-leave-remaining 계산 정확성 테스트.
+"""연차 잔여일 계산 회귀 시험. 배포된 script.js를 Node로 실행한다.
 
-STEP 15-C에서 발견된 회귀(1년 미만 구간에서 15일을 반환하던 문제)를 다시 잡기 위한
-전용 테스트. modules.app_generator._compute_js()가 실제로 생성하는 JS를 Node.js로
-직접 실행해 검증한다(DB row와 무관 — mock calc dict만 사용, DB 읽기/쓰기 없음).
-
-근로기준법 제60조 제1항(1년 이상 80% 이상 출근 시 15일) +
-제2항(1년 미만, 매월 개근 시 1일, 최대 11일) +
-제4항(3년 이상 계속근로 시 2년마다 1일 가산, 25일 상한) 기준.
-CQ-17-03: 1개월 미만 근속은 발생 일수에서 제외(개월 수 내림).
+AP-9.1: 입사일과 기준일로 센다. 근로기준법 제60조, 민법 제160조, 시행령 별표 2 제4호나목,
+대법원 2021다227100·2022다245419(1년을 마친 다음 날 15일이 생긴다).
 """
 import json
-import os
 import subprocess
-import tempfile
+from datetime import date, timedelta
+from pathlib import Path
 
 import pytest
 
-from modules.app_generator import _compute_js
-
-pytestmark = pytest.mark.skipif(
-    subprocess.run(["node", "--version"], capture_output=True).returncode != 0,
-    reason="Node.js 미설치 환경에서는 스킵",
-)
+ROOT = Path(__file__).resolve().parent.parent
+NODE_AVAILABLE = subprocess.run(["node", "--version"], capture_output=True).returncode == 0
+pytestmark = pytest.mark.skipif(not NODE_AVAILABLE, reason="Node.js not installed")
 
 
-def _run(months_of_service: int, used_days: int = 0) -> dict:
-    js = _compute_js({"slug": "annual-leave-remaining"})
-    harness = (
-        "globalThis.window = globalThis;\n" + js + "\n"
-        + "var out = window.computeResult("
-        + json.dumps({"months_of_service": months_of_service, "used_days": used_days},
-                     ensure_ascii=False)
-        + ");\n"
-        + "process.stdout.write(JSON.stringify(out));\n"
-    )
-    fd, path = tempfile.mkstemp(suffix=".js")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(harness)
-        r = subprocess.run(["node", path], capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", timeout=10)
-    finally:
-        os.unlink(path)
-    if r.returncode != 0:
-        raise RuntimeError(f"node 실행 실패: {r.stderr}")
-    return json.loads(r.stdout)
+def _run(cases):
+    from modules.js_node_runner import run_calculator
+    results, meta = run_calculator("annual-leave-remaining", cases)
+    assert meta.get("ok") is True, meta
+    return results
 
 
-@pytest.mark.parametrize("months,expected", [
-    (0, 0),
-    (1, 1),
-    (6, 6),
-    (11, 11),
-    (12, 15),
-    (13, 15),
-    (23, 15),
-    (24, 15),
-    (36, 16),
-    (60, 17),
-    (252, 25),
-    (300, 25),
+def test_confirmed_answers_with_dates():
+    answers = json.loads((ROOT / "docs/calculator_factory/AP-9.1_3묶음_정답_초안.json").read_text(encoding="utf-8"))
+    cases = answers["annual-leave-remaining"]
+    assert len(cases) == 32
+    names = {"period_start": "_period_from", "period_end": "_period_to", "next_date": "_next_date"}
+    for case, out in zip(cases, _run([c["inputs"] for c in cases])):
+        for key, want in case["expected"].items():
+            if key == "excluded":
+                assert out["_hours_excluded"] == 1, case
+            else:
+                assert out[names.get(key, key)] == want, (case["id"], key)
+
+
+@pytest.mark.parametrize("inputs", [
+    {}, {"start_date": "2026-02-30", "as_of": "2027-01-01"}, {"start_date": "2027-01-02", "as_of": "2027-01-01"},
+    {"start_date": "20260101", "as_of": "2027-01-01"}, {"start_date": "2026-01-01", "as_of": "2027-13-01"},
+    {"start_date": "2026-01-01", "as_of": "2027-01-01", "used_days": -1},
+    {"start_date": "2026-01-01", "as_of": "2027-01-01", "used_hours": -1},
+    {"start_date": "2026-01-01", "as_of": "2027-01-01", "missed_months": 1.5},
+    {"start_date": "2026-01-01", "as_of": "2027-01-01", "missed_months": 13},
 ])
-def test_total_days_boundary_values(months, expected):
-    out = _run(months)
-    assert out["total_days"] == expected, (
-        f"months_of_service={months} → total_days={out['total_days']}, 기대값={expected}"
-    )
+def test_invalid_inputs_return_none(inputs):
+    assert _run([inputs]) == [None]
 
 
-def test_zero_months_does_not_regress_to_15():
-    """STEP 15-C에서 발견된 정확한 회귀 재현 방지: 0개월 입력이 15일을 반환하면 실패."""
-    out = _run(0)
-    assert out["total_days"] != 15, "0개월 입력이 15일을 반환함 — STEP 15-C 회귀 재발"
-    assert out["total_days"] == 0
+def test_exactly_one_year_gives_eleven_days():
+    """정확히 1년만 일하면 15일이 생기지 않고, 하루 더 일하면 생긴다."""
+    last, next_day = _run([{"start_date": "2026-01-01", "as_of": d} for d in ("2026-12-31", "2027-01-01")])
+    assert (last["total_days"], next_day["total_days"]) == (11, 15)
+    assert last["_next_date"] == "2027-01-01" and last["next_days"] == 15
 
 
-def test_remaining_days_subtracts_used_days():
-    out = _run(24, used_days=5)
-    assert out["total_days"] == 15
-    assert out["remaining_days"] == 10
+def test_blank_date_means_today_in_korea():
+    out = _run([{"start_date": "2024-01-01"}])[0]
+    assert abs((date.fromisoformat(out["_as_of"]) - date.today()).days) <= 1
 
 
-def test_negative_months_returns_null():
-    assert _run(-1) is None
+def test_used_hours_and_days_add_up():
+    out = _run([{"start_date": "2025-01-01", "as_of": "2027-01-01", "used_days": 1.5, "used_hours": 4}])[0]
+    assert out["remaining_days"] == 13 and out["remaining_hours"] == 104 and out["_left_text"] == "13일"
 
 
-def test_negative_used_days_returns_null():
-    assert _run(12, used_days=-1) is None
+def test_overuse_is_shown_without_a_minus_sign():
+    out = _run([{"start_date": "2025-01-01", "as_of": "2027-01-01", "used_days": 20}])[0]
+    assert out["remaining_days"] == -5 and out["_over_case"] == 1 and out["_left_text"] == "5일"
 
 
-def test_overuse_produces_notice():
-    """사용한 연차일수가 총 연차일수를 초과하면 notice가 추가된다."""
-    out = _run(12, used_days=20)
-    assert out["total_days"] == 15
-    assert out["remaining_days"] == -5
-    assert any("초과" in n for n in out["notices"])
-
-
-def test_25_day_cap_holds_beyond_21_years():
-    out_21y = _run(252)
-    out_30y = _run(360)
-    assert out_21y["total_days"] == 25
-    assert out_30y["total_days"] == 25
-
-
-@pytest.mark.parametrize("months,expected", [
-    (0.5, 0),
-    (1.9, 1),
-    (6.5, 6),
-    (11.5, 11),
-    (12.5, 15),
-    (35.9, 15),
-    (36.9, 16),
+@pytest.mark.parametrize("more,flag", [
+    ({"weekly_hours": 14.9}, "_hours_excluded"),
+    ({"weekly_hours": 20, "used_days": 1}, "_days_excluded"),                          # 시간으로 넣어야 한다
+    ({"start_date": "2025-06-01", "low_attendance": 1, "missed_months": 3}, "_first_low_excluded"),
+    ({"low_attendance": 1}, "_missed_excluded"),
 ])
-def test_fractional_months_are_floored(months, expected):
-    """1개월 미만 근속 기간은 발생 연차에서 제외한다(1개월 개근 시 1일)."""
-    out = _run(months)
-    assert out["total_days"] == expected
-    assert float(out["total_days"]).is_integer()
-    assert any("내림" in n and "1개월 미만" in n for n in out["notices"])
+def test_cases_that_cannot_be_computed_say_why(more, flag):
+    out = _run([{"start_date": "2023-01-01", "as_of": "2027-01-01", **more}])[0]
+    assert out[flag] == 1 and out["total_days"] == 0
 
 
-def test_assumption_notice_present_for_integer_months():
-    out = _run(36)
-    assert any(
-        "매월 개근" in n and "80% 이상 출근" in n and "제60조 제1항·제2항" in n
-        for n in out["notices"]
-    )
-    assert not any("내림" in n for n in out["notices"])
+@pytest.mark.parametrize("start,more,flag", [
+    ("2026-06-01", {"low_attendance": 1}, "_low_ignored"), ("2023-01-01", {"missed_months": 2}, "_missed_ignored"),
+])
+def test_inputs_that_do_not_apply_are_reported(start, more, flag):
+    plain, out = _run([{"start_date": start, "as_of": "2027-01-01", **x} for x in ({}, more)])
+    assert out[flag] == 1 and out["total_days"] == plain["total_days"]
 
 
-def test_overuse_notice_mentions_employment_rules():
-    out = _run(12, used_days=20)
-    assert out["remaining_days"] == -5
-    assert any("초과" in n and "취업규칙" in n for n in out["notices"])
-
-
-def test_formula_does_not_cite_article_4_before_three_years():
-    for months in (12, 24, 35):
-        out = _run(months)
-        assert "제60조 제1항" in out["_formula"]
-        assert "제4항" not in out["_formula"], out["_formula"]
-    for months in (36, 60, 252):
-        out = _run(months)
-        assert "제60조 제1항·제4항" in out["_formula"], out["_formula"]
-
-
-@pytest.mark.parametrize("months", [1, 6, 11])
-def test_formula_cites_article_2_under_12_months(months):
-    """STEP 15-L에서 발견된 회귀 재현 방지: 1년 미만 구간의 _formula(화면 노출 문구)는
-    근로기준법 제60조 제2항을 인용해야 하며, 제1항을 인용하면 안 된다."""
-    out = _run(months)
-    assert "제60조 제2항" in out["_formula"], out["_formula"]
-    assert "제60조 제1항" not in out["_formula"], out["_formula"]
-
-
-@pytest.mark.parametrize("months", [12, 24, 36])
-def test_formula_cites_article_1_at_12_months_and_above(months):
-    """1년 이상 구간의 _formula는 근로기준법 제60조 제1항(및 제4항)을 인용해야 한다."""
-    out = _run(months)
-    assert "제60조 제1항" in out["_formula"], out["_formula"]
+def test_every_day_of_the_first_four_years():
+    """하루씩 옮기며 생긴 날과 사라지는 날이 이어지는지 본다. 월말과 윤년 입사일을 포함한다."""
+    for start in ("2024-01-31", "2024-02-29", "2023-08-30", "2025-12-15"):
+        s = date.fromisoformat(start)
+        outs = _run([{"start_date": start, "as_of": str(s + timedelta(n))} for n in range(1500)])
+        for prev, out in zip(outs, outs[1:]):
+            if out["_as_of"] == prev["_next_date"]:                                    # 알려 준 날에 알려 준 만큼 생긴다
+                grown = out["total_days"] - (prev["total_days"] if prev["_first_year"] and out["_first_year"] else 0)
+                assert grown == prev["next_days"], out
+            else:
+                assert out["total_days"] == prev["total_days"] and out["_period_from"] == prev["_period_from"], out
+            assert out["_period_from"] <= out["_as_of"] <= out["_period_to"]
