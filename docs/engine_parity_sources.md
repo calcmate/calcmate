@@ -42,6 +42,8 @@ does not confer VERIFIED status; these notes are the provenance record.
 - 육아휴직_급여_계산기:
   고용보험법 시행령 제95조.
   https://www.law.go.kr/lsLinkProc.do?joNo=009500000&lsNm=%EA%B3%A0%EC%9A%A9%EB%B3%B4%ED%97%98%EB%B2%95%20%EC%8B%9C%ED%96%89%EB%A0%B9&mode=10
+  AP-9.1 (2027-01-02): 고용보험법 제70조, 시행령 제95조의3, 남녀고용평등법 제19조,
+  MOEL 1350 https://1350.moel.go.kr/rtmview.do?id=1000325316
 - four-insurances:
   국민연금 (NPS), 건강보험 (NHIS), 고용보험 (MOEL), 산재보험 (MOEL).
   https://www.nps.or.kr/pnsinfo/ntpsklg/getOHAF0038M0.do
@@ -62,6 +64,8 @@ does not confer VERIFIED status; these notes are the provenance record.
   지방세법 제12조 (취득세), 제28조 (등록면허세).
   https://www.law.go.kr/LSW//lsLawLinkInfo.do?chrClsCd=010202&lsId=001649&lsJoLnkSeq=1000683639&print=print
   https://www.law.go.kr/LSW/lsLinkCommonInfo.do?lsJoLnkSeq=1026456303
+  AP-9.1 (2027-01-02): 지방세법 제10조의5·제17조, 시행령 제18조·제23조, 지방세특례제한법 제22조의2·제66조·제67조·
+  제177조의2·제180조, 산업통상부고시 제2026-160호(친환경차 요건).
 - bmi-calculator:
   CDC BMI formula.
   https://www.cdc.gov/bmi/faq

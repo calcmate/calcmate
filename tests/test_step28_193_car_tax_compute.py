@@ -25,14 +25,12 @@ def _fixed_asof(monkeypatch):
     monkeypatch.setenv("CALCMATE_RATE_AS_OF", "2026-12-18")
 
 
-CALC = {
-    "slug": "자동차_취등록세_계산기",
-    "name": "자동차 취득세 계산기",
-    "input_schema": {"car_price": "number", "car_type": "select:1=비영업 승용차,2=경차(승용),3=영업용(화물·특수 제외),4=승합차,5=이륜차,6=화물·특수차(비영업),7=화물·특수차(영업용),8=경형 승합·화물차",
-                      "eco_type": "select:0=일반,1=전기,2=수소"},
-    "output_schema": {"acquisition_tax": "number", "standard_acquisition_tax": "number", "exemption_amount": "number"},
-    "formula": {},
-}
+# 확정한 입력 정의(AP-9.1 교체안)를 그대로 쓴다
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "calculator_factory",
+                       "AP-9.1_본문_FAQ_교체안", "자동차_취등록세_계산기.json"), encoding="utf-8") as _f:
+    _DRAFT = json.load(_f)
+CALC = {"slug": "자동차_취등록세_계산기", "name": _DRAFT["name"], "formula": {},
+        "input_schema": json.loads(_DRAFT["input_schema"]), "output_schema": json.loads(_DRAFT["output_schema"])}
 
 
 def _node_available() -> bool:
@@ -89,7 +87,7 @@ def _run(car_price, car_type, eco_type):
     from modules.app_generator import generate_js
 
     js = generate_js(CALC, {})
-    payload = json.dumps({"car_price": car_price, "car_type": car_type, "eco_type": eco_type})
+    payload = json.dumps({"car_price": car_price, "car_type": car_type, "eco_type": eco_type, "vat_type": 2})
     return _exec(js, payload)
 
 
@@ -197,7 +195,7 @@ def test_h2_car_price_infinite_blocked(literal):
 
 
 # ── I. car_type 잘못된 값 ────────────────────────────────────────
-@pytest.mark.parametrize("bad_car_type", [0, 9, 99, -1])
+@pytest.mark.parametrize("bad_car_type", [0, 11, 99, -1])
 def test_i_invalid_car_type_blocked(bad_car_type):
     out = _run(20_000_000, bad_car_type, 0)
     assert out is None
@@ -218,8 +216,7 @@ def test_k1_light_car_plus_electric_uses_larger_exemption():
     assert out["standard_acquisition_tax"] == 2_000_000
     assert out["exemption_amount"] == 1_400_000
     assert out["acquisition_tax"] == 600_000
-    assert any("제180조" in n for n in out["notices"])
-    assert any("전기자동차" in n for n in out["notices"])
+    assert out["_overlap_case"] == 1 and out["_exempt_text"] == "전기차"
 
 
 def test_k2_light_car_plus_hydrogen_uses_larger_exemption():
@@ -227,8 +224,7 @@ def test_k2_light_car_plus_hydrogen_uses_larger_exemption():
     assert out is not None
     assert out["exemption_amount"] == 1_400_000
     assert out["acquisition_tax"] == 600_000
-    assert any("제180조" in n for n in out["notices"])
-    assert any("수소자동차" in n for n in out["notices"])
+    assert out["_overlap_case"] == 1 and out["_exempt_text"] == "수소차"
 
 
 # ── M. CQ-17 P0: 50만원 이하 미부과 경계 ───────────────────────────
@@ -238,7 +234,7 @@ def test_m1_price_500000_no_tax():
     assert out["standard_acquisition_tax"] == 0
     assert out["exemption_amount"] == 0
     assert out["acquisition_tax"] == 0
-    assert any("50만원 이하" in n for n in out["notices"])
+    assert out["_free_case"] == 1
 
 
 def test_m2_price_500001_taxed():
@@ -269,7 +265,7 @@ def test_n1_electric_cap_by_year():
         out = _run_asof(asof, 20_000_000, 1, 1)
         assert out["acquisition_tax"] == tax, asof
         assert sum("제66조제4항" in n for n in out["notices"]) == (asof < "2030"), asof
-        assert any("2029-12-31에 종료" in n for n in out["notices"]) is (asof > "2030"), asof
+        assert any("2029-12-31에 끝났" in n for n in out["notices"]) is (asof > "2030"), asof
 
 
 def test_n2_hydrogen_sunset_2027():

@@ -110,12 +110,10 @@ def test_parental_registry_reference_date_and_constants():
     from modules.registry_loader import load_registry
     reg = load_registry()
     plb = reg["육아휴직_급여_계산기"]["parental_leave_benefit"]
-    assert plb["reference_date"] == "2026-09-18"
+    assert plb["reference_date"] == "2027-01-01"
     assert plb["child_age_limit_months"] == 96
     assert plb["special_child_age_limit_months"] == 18
-    extra = reg["육아휴직_급여_계산기"]["extra_inputs"]
-    assert extra["child_age_months"]["type"] == "number"
-    assert extra["both_parents_used"]["type"] == "boolean"
+    assert plb["single_parent"]["first_tier_ceiling"] == 3000000
     tiers = plb["general"]["tiers"]
     assert [(t["max_month"], t["rate"], t["ceiling"]) for t in tiers] == [
         (3, 1.0, 2500000), (6, 1.0, 2000000), (None, 0.8, 1600000)

@@ -120,18 +120,18 @@
     "slug": "육아휴직_급여_계산기",
     "name": "육아휴직 급여 계산기",
     "formula": "",
-    "input_schema": "{\"monthly_wage\": \"number\", \"insured_days\": \"number\", \"use_6plus6\": \"boolean\", \"leave_month\": \"number\"}",
-    "output_schema": "{\"monthly_allowance\": \"number\"}",
+    "input_schema": "{\"monthly_wage\": \"number\", \"leave_months\": \"number\", \"situation\": \"select:1=나만 휴직,2=부모가 모두 휴직,3=한부모\", \"spouse_months\": \"number\", \"child_over\": \"boolean\", \"disabled_child\": \"boolean\", \"short_insured\": \"boolean\"}",
+    "output_schema": "{\"total_benefit\": \"number\", \"early_benefit\": \"number\", \"middle_benefit\": \"number\", \"late_benefit\": \"number\"}",
     "labels": "",
     "status": "active"
   },
   {
     "slug": "자동차_취등록세_계산기",
-    "name": "자동차 취등록세 계산기",
+    "name": "자동차 취득세 계산기",
     "formula": "{}",
-    "input_schema": "{\"car_price\": \"number\", \"car_type\": \"select:1=비영업 승용차,2=경차(승용),3=영업용(화물·특수 제외),4=승합차,5=이륜차,6=화물·특수차(비영업),7=화물·특수차(영업용),8=경형 승합·화물차\", \"eco_type\": \"select:0=일반,1=전기,2=수소\"}",
-    "output_schema": "{\"acquisition_tax\": \"number\", \"standard_acquisition_tax\": \"number\", \"exemption_amount\": \"number\"}",
-    "labels": "{\"car_type\": \"차량 종류\", \"car_price\": \"차량 가격\", \"eco_type\": \"친환경차 구분\", \"acquisition_tax\": \"취득세\", \"standard_acquisition_tax\": \"표준 취득세액\", \"exemption_amount\": \"감면액\"}",
+    "input_schema": "{\"car_price\": \"number\", \"vat_type\": \"select:1=포함된 가격,2=뺀 가격\", \"car_type\": \"select:1=승용차(6인승 이하),10=승용차(7~10인승),2=경차(승용),4=승합차,6=화물·특수차,8=경형 승합·화물차,5=이륜차(125cc 이하 또는 12kW 이하),9=이륜차(그보다 큰 것),3=영업용 차(화물·특수 제외),7=영업용 화물·특수차\", \"eco_type\": \"select:0=해당 없음,1=전기차,2=수소차\", \"children\": \"select:0=1명 이하,2=2명,3=3명 이상\", \"standard_price\": \"number\"}",
+    "output_schema": "{\"acquisition_tax\": \"number\", \"tax_base\": \"number\", \"standard_acquisition_tax\": \"number\", \"exemption_amount\": \"number\"}",
+    "labels": "",
     "status": "active"
   }
 ]

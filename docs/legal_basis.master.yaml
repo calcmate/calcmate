@@ -839,19 +839,14 @@ four-insurances:
     update_cycle: null
     content_caveat: null
   related_slugs: [unemployment-benefit, annual-leave-allowance, weekly-holiday-allowance, four-insurances]
-  # 코드정합: input(monthly_wage, insured_days, use_6plus6, leave_month,
-  #   child_age_months, both_parents_used) / output(monthly_allowance)
-  # child_age_months·both_parents_used는 DB input_schema 변경 없이 extra_inputs로 추가하고
-  # 요건 미충족은 계산 차단 없이 notice로만 안내한다.
-  # slug 전용 _compute_js 분기 사용 — formula 필드 미사용.
-  extra_inputs:
-    child_age_months: {type: number, label: "자녀 생후 개월 수(개월)"}
-    both_parents_used: {type: boolean, label: "부모 모두 육아휴직 사용"}
+  # 코드정합(AP-9.1): input(monthly_wage, leave_months, situation, spouse_months, child_over, disabled_child, short_insured)
+  #   / output(total_benefit, early_benefit, middle_benefit, late_benefit)
+  # slug 전용 _compute_js 분기 사용 — formula 필드 미사용. 금액은 아래 parental_leave_benefit에서 읽는다.
   parental_leave_benefit:
     # 법적 근거: 고용보험법 제70조(수급 요건) / 시행령 제95조(일반) / 시행령 제95조의3(부모함께육아휴직)
-    # 2025-01-01 개편 반영, 2026-09-18 시행 대통령령 제36588호 기준
+    # 2025-01-01 개편 반영, 2027-01-01 시행 대통령령 제37052호 기준
     # 갱신 주기: 연 1회 (시행령 개정 시 monthly_ceilings 및 general tiers 우선 확인)
-    reference_date: "2026-09-18"
+    reference_date: "2027-01-01"
     law_effective_from: "2025-01-01"
     min_insured_days: 180       # 피보험단위기간 최소 (고용보험법 제70조 제1항)
     child_age_limit_months: 96        # 육아휴직 급여 대상 자녀 만 8세 이하 기준
@@ -880,6 +875,11 @@ four-insurances:
         - 3500000               # 4개월: 350만원
         - 4000000               # 5개월: 400만원
         - 4500000               # 6개월: 450만원
+    single_parent:
+      first_tier_ceiling: 3000000   # 한부모 1~3개월: 월 300만원 (고용보험법 시행령 제95조의3제3항)
+    base_months: 12             # 기본 사용 기간 (남녀고용평등법 제19조제2항)
+    max_months: 18              # 추가 6개월을 더한 기간
+    extra_each_parent_months: 3 # 부모가 각각 이만큼 쓰면 추가 기간을 쓸 수 있음
   content_ssot:
     # writer_note에서 "구체 금액은 절대 언급하지 않는다"고 명시.
     # 특정 상한·하한 금액이 기사 본문에 등장하면 CRITICAL fail.

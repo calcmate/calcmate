@@ -30,12 +30,12 @@ OPPOSITE = {
     "weekly-holiday-allowance": {"weekly_hours": "10", "hourly_wage": "12000"},
     "severance-pay": {"wages_3m": "9000000", "start_date": "2025-06-01", "end_date": "2026-01-01"},
     "연말정산_환급액_계산기": {"total_salary": "40000000", "family_count": "1", "paid_tax": "9000000"},
-    "육아휴직_급여_계산기": {"monthly_wage": "3000000", "insured_days": "30", "leave_month": "1",
-                       "child_age_months": "12"},
+    "육아휴직_급여_계산기": {"monthly_wage": "3000000", "leave_months": "13"},
 }
 
 RESULT = {"unemployment-benefit": "total_benefit", "severance-pay": "severance_pay",
-          "weekly-holiday-allowance": "weekly_holiday_pay", "연말정산_환급액_계산기": "estimated_refund"}      # 새 화면 계산기의 대표 결과
+          "weekly-holiday-allowance": "weekly_holiday_pay", "연말정산_환급액_계산기": "estimated_refund",
+          "육아휴직_급여_계산기": "total_benefit"}      # 새 화면 계산기의 대표 결과
 
 _RUNNER = r"""
 const fs = require("fs");

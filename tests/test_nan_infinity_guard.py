@@ -269,7 +269,7 @@ def test_regression_car_tax_normal_and_boundary():
     코드)로 입력하고 새 출력 필드를 검증한다. DB record(Sheets) 자체는 이
     변경으로 건드리지 않는다 — 여전히 구 스키마를 저장하고 있어도 무방하다."""
     out = _run_compute_result("자동차_취등록세_계산기",
-                               {"car_type": 1, "car_price": 30000000, "eco_type": 0})
+                               {"car_type": 1, "car_price": 30000000, "eco_type": 0, "vat_type": 2})
     assert out["acquisition_tax"] == 2100000
     assert out["standard_acquisition_tax"] == 2100000
     assert out["exemption_amount"] == 0

@@ -30,13 +30,6 @@ from tests.test_weekly_holiday_compute import compute_weekly_allowance
 from tests.test_severance_compute import _run as run_severance
 from tests.test_four_insurances_compute import compute_fi
 from tests.test_annual_leave_compute import _run as run_annual_leave   # 배포된 script.js
-from tests.test_parental_leave_compute import (
-    determine_leave_mode, calculate_general, calculate_6plus6,
-    MIN_INSURED_DAYS, GEN_FLOOR, GEN_TIERS, SP_RATE, SP_CEILINGS, SP_MAX_MONTHS,
-    MODE_GENERAL, MODE_6PLUS6,
-)
-GEN_CEIL   = int(GEN_TIERS[-1]["ceiling"])
-SP_MAX_MO  = SP_MAX_MONTHS
 from modules.income_tax_calculator import (
     compute_labor_income_deduction,
     compute_year_end_settlement,
@@ -139,71 +132,24 @@ def test_inv4_annual_leave_monotone_increasing(d1, d2):
 # INV-5  육아휴직: 6→7개월 전환 시 지급률/상한/notices/formula 동시 변경
 # ══════════════════════════════════════════════════════════════════════════════
 
-def _compute_parental(monthly_wage, insured_days, use_6plus6, leave_month):
-    """육아휴직 계산 헬퍼 (test_parental_leave_compute.py 패턴)."""
-    if monthly_wage <= 0 or insured_days <= 0 or leave_month <= 0:
-        return None
-    out = {"notices": []}
-    if insured_days < MIN_INSURED_DAYS:
-        out["monthly_allowance"] = 0
-        out.update({"_formula": "수급 불가"})
-        return out
-    if use_6plus6 >= 1 and leave_month > SP_MAX_MO:
-        out["notices"].append(f"6+6 특례 초과: {leave_month}개월은 일반 적용")
-    mode = determine_leave_mode(use_6plus6, leave_month)
-    if mode == MODE_6PLUS6:
-        cr = calculate_6plus6(monthly_wage, leave_month)
-        rate = SP_RATE
-    else:
-        cr = calculate_general(monthly_wage, leave_month)
-        rate = float(cr["rate_pct"].rstrip("%")) / 100
-    out["monthly_allowance"] = cr["applied"]
-    out["mode"] = mode
-    out["rate"] = rate
-    out["ceiling"] = cr["ceiling"]
-    out["_formula"] = f"{mode}:{cr['applied']}"
-    return out
+def _compute_parental(monthly_wage, months, situation, spouse):
+    """배포된 계산기를 실행한다(AP-9.1: 휴직 전체 기간)."""
+    import shutil
+    from modules.js_node_runner import run_calculator
+    if shutil.which("node") is None:
+        pytest.skip("node 없음")
+    results, meta = run_calculator("육아휴직_급여_계산기", [{"monthly_wage": monthly_wage, "leave_months": months,
+                                                       "situation": situation, "spouse_months": spouse}])
+    assert meta.get("ok") is True, meta
+    return results[0]
 
 
-def test_inv5_parental_6to7_mode_switches():
-    """6→7개월 전환 시 mode가 GENERAL로 바뀌어야 한다."""
-    wage = 2_000_000
-    r6 = _compute_parental(wage, 200, 1, 6)
-    r7 = _compute_parental(wage, 200, 1, 7)
-    assert r6 is not None and r7 is not None
-    assert r6["mode"] == MODE_6PLUS6
-    assert r7["mode"] == MODE_GENERAL
-
-
-def test_inv5_parental_6to7_rate_decreases():
-    """6→7개월 전환 시 지급률이 낮아져야 한다 (100% → 80%)."""
-    wage = 2_000_000
-    r6 = _compute_parental(wage, 200, 1, 6)
-    r7 = _compute_parental(wage, 200, 1, 7)
-    assert r6 is not None and r7 is not None
-    assert r6["rate"] == SP_RATE  # 100%
-    assert r7["rate"] == pytest.approx(0.8)  # 7개월~ 80%
-    assert r6["rate"] > r7["rate"]
-
-
-def test_inv5_parental_6to7_ceiling_decreases():
-    """6→7개월 전환 시 상한액이 낮아져야 한다 (4,500,000 → 1,500,000)."""
-    wage = 5_000_000
-    r6 = _compute_parental(wage, 200, 1, 6)
-    r7 = _compute_parental(wage, 200, 1, 7)
-    assert r6 is not None and r7 is not None
-    assert r6["ceiling"] == SP_CEILINGS[5]   # 6개월차 특례 상한 4,500,000
-    assert r7["ceiling"] == GEN_CEIL           # 일반 상한 1,500,000
-    assert r6["ceiling"] > r7["ceiling"]
-
-
-def test_inv5_parental_6to7_notice_appears():
-    """7개월째에는 전환 notice가 포함되어야 한다."""
-    r7 = _compute_parental(2_000_000, 200, 1, 7)
-    assert r7 is not None
-    has_transition_notice = any("7개월" in n or "초과" in n or "6개월" in n.lower()
-                                 for n in r7["notices"])
-    assert has_transition_notice, f"전환 notice 없음: {r7['notices']}"
+def test_inv5_parental_6to7_rate_and_ceiling_change():
+    """부모가 모두 오래 쉬어도 7개월째부터는 일반 급여(80%, 낮은 상한)다."""
+    low, high = _compute_parental(2_000_000, 7, 2, 7), _compute_parental(5_000_000, 7, 2, 7)
+    assert low["_monthly"][5:] == [2_000_000, 1_600_000]
+    assert high["_monthly"][5:] == [4_500_000, 1_600_000]
+    assert low["_common"] == high["_common"] == 6
 
 
 # ══════════════════════════════════════════════════════════════════════════════

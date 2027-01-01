@@ -156,10 +156,10 @@ real-estate-brokerage-fee:
   - jeonse-vs-monthly
 자동차_취등록세_계산기:
   slug: 자동차_취등록세_계산기
-  name: 자동차 취등록세 계산기
+  name: 자동차 취득세 계산기
   category: 세금
   emoji: 🧮
-  card_label: 자동차 취등록세 계산기
+  card_label: 자동차 취득세 계산기
   compute_type: dict
   date_fields: []
   validation_mode: formula
@@ -167,21 +167,39 @@ real-estate-brokerage-fee:
     positive_inputs:
     - car_price
   field_labels:
+    car_price: 차량 가격(원)
+    vat_type: 부가가치세
     car_type: 차량 종류
-    car_price: 차량 가격
-    eco_type: 친환경차 구분
-    acquisition_tax: 취득세
-    standard_acquisition_tax: 표준 취득세액
-    exemption_amount: 감면액
+    eco_type: 친환경차
+    children: 만 18세 미만 자녀
+    standard_price: 시가표준액 — 선택(원)
+    acquisition_tax: 내야 할 취득세(원)
+    tax_base: 세금을 매기는 금액(원)
+    standard_acquisition_tax: 감면 전 취득세(원)
+    exemption_amount: 감면받는 금액(원)
+  acquisition_tax_rules:      # AP-9.1: 지방세법 제12조·제17조, 지방세특례제한법 (2027-01-01 시행본). until은 감면이 끝나는 날
+    free_price: 500000
+    rates: {1: 0.07, 2: 0.04, 3: 0.04, 4: 0.05, 5: 0.02, 6: 0.05, 7: 0.04, 8: 0.04, 9: 0.05, 10: 0.07}
+    light: {cap: 750000, until: '2027-12-31'}
+    light_commercial: {until: '2027-12-31'}
+    electric:
+    - {until: '2026-12-31', cap: 1400000}
+    - {until: '2027-12-31', cap: 900000}
+    - {until: '2029-12-31', cap: 700000}
+    hydrogen: {cap: 1400000, until: '2027-12-31'}
+    hydrogen_truck: {rate: 0.5, until: '2028-12-31'}
+    children: {cap: 1400000, two_cap: 700000, two_rate: 0.5, until: '2027-12-31'}
+    full_limit: 2000000
+    full_rate: 0.85
   difficulty: multi_output
   difficulty_status: provisional
   needs_human_legal: true
-  law: 지방세법 제12조; 지방세법 시행령 제23조; 지방세특례제한법 제67조; 지방세특례제한법 제66조제4항; 지방세특례제한법 제180조
+  law: 지방세법 제10조의5; 지방세법 제12조; 지방세법 제17조; 지방세법 시행령 제18조; 지방세법 시행령 제23조; 지방세특례제한법 제22조의2; 지방세특례제한법 제66조; 지방세특례제한법 제67조; 지방세특례제한법 제177조의2; 지방세특례제한법 제180조
   article: null
   authority: 국가법령정보센터(law.go.kr); 법제처 찾기쉬운 생활법령정보(easylaw.go.kr)
   related_articles: []
-  writer_note: 1차 구현은 표준세율 5종 + 경형자동차/전기·수소차 감면을 반영한다. 경차·친환경 감면이 중복되면
-    지방세특례제한법 제180조에 따라 감면액이 큰 하나만 적용한다. 다자녀/장애인/국가유공자 감면은 미구현.
+  writer_note: 세율과 감면 한도는 acquisition_tax_rules에서 읽는다. 경차·친환경차·다자녀 감면이 겹치면 지방세특례제한법 제180조에 따라
+    감면액이 큰 하나만 적용한다. 장애인·국가유공자 감면은 요건이 많아 계산하지 않고 안내만 한다.
   reviewer_expectation: []
   forbidden_articles: []
   forbidden_phrases: []

@@ -1,0 +1,18 @@
+# 자동차 취득세 계산기 품질 확인 자료 (AP-9.1). 쓰는 법은 README.md 참고
+slug: 자동차_취등록세_계산기
+conditions:
+  - {name: 차 값, input: car_price}
+  - {name: 부가가치세, input: vat_type}
+  - {name: 차종과 좌석 수, input: car_type}
+  - {name: 친환경차, input: eco_type}
+  - {name: 자녀 수, input: children}
+  - {name: 시가표준액, input: standard_price}
+  - {name: 장애인과 국가유공자, not_included: 장애인·국가유공자 감면을 빼지 않은 금액}
+  - {name: 취득한 해, not_included: 2027년에 돈을 주고 산 차}
+  - {name: 조례로 바꾼 세율, not_included: 지방자치단체가 조례로 세율을 바꾸지 않은 경우}
+excludes:
+  - 공채와 번호판 비용, 보험료는 들어 있지 않습니다
+  - 2027년에 돈을 주고 산 차
+procedure: {where: 위택스나 시·군·구청, deadline: 차를 취득한 날부터 60일 안에}
+not_applicable:
+  - {item: Q3-3, rule: always_calculable, basis: "차 값이 0보다 크면 어떤 차종과 감면 조건에서도 세액이 정해진다(지방세법 제12조, 지방세특례제한법 제180조)", date: 2027-01-02}

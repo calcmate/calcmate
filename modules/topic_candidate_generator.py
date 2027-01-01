@@ -58,8 +58,8 @@ _CANDIDATE_SEED = {
         "intent": "calculator",
     },
     "자동차_취등록세_계산기": {
-        "topic": "자동차 취등록세 계산 안내",
-        "title": "자동차 취등록세 계산하는 방법",
+        "topic": "자동차 취득세 계산 안내",
+        "title": "자동차 취득세 계산하는 방법",
         "intent": "calculator",
     },
 }

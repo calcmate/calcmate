@@ -38,22 +38,17 @@ def test_amounts(monkeypatch, as_of, price, car_type, eco_type, expect):
     assert _tax(monkeypatch, as_of, price, car_type, eco_type)[0] == expect
 
 
-def test_notices_explain_the_applied_rule(monkeypatch):
-    assert "제177조의2" not in _tax(monkeypatch, "2027-01-01", 50_000_000, 8, 0)[1]
-    assert "제177조의2" in _tax(monkeypatch, "2027-01-01", 60_000_000, 8, 0)[1]
-    assert "제66조제6항" in _tax(monkeypatch, "2027-01-01", 50_000_000, 6, 2)[1]
+def test_applied_rule_is_shown(monkeypatch):
+    monkeypatch.setenv("CALCMATE_RATE_AS_OF", "2027-01-01")
+    assert T._run(50_000_000, 8, 0)["_part_limit"] == 0
+    assert T._run(60_000_000, 8, 0)["_part_limit"] == 1
+    assert T._run(50_000_000, 6, 2)["_exempt_text"] == "수소 화물·특수차"
 
 
 def test_every_option_in_schema_is_supported(monkeypatch):
-    options = T.CALC["input_schema"]["car_type"].removeprefix("select:").split(",")
-    assert [o.split("=")[0] for o in options] == [str(n) for n in range(1, 9)]
+    path = T.os.path.join(T.os.path.dirname(T.__file__), "..", "docs", "calculator_factory", "AP-9.1_본문_FAQ_교체안", "자동차_취등록세_계산기.json")
+    with open(path, encoding="utf-8") as f:
+        options = json.loads(json.load(f)["input_schema"])["car_type"].removeprefix("select:").split(",")
+    assert sorted(int(o.split("=")[0]) for o in options) == list(range(1, 11))
     for o in options:
         assert _tax(monkeypatch, "2027-01-01", 10_000_000, int(o.split("=")[0]), 0)[0][0] > 0
-
-
-def test_prepared_db_change_matches_tested_options():
-    path = T.os.path.join(T.os.path.dirname(T.__file__), "..", "docs", "calculator_factory", "AP-7.2_2027_본문_교체안.json")
-    with open(path, encoding="utf-8") as f:
-        rows = json.load(f)["계산기"]["자동차_취등록세_계산기"]
-    new = [r["이후"] for r in rows if r["열"] == ["input_schema"]]
-    assert new == [T.CALC["input_schema"]["car_type"]]

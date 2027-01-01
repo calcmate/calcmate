@@ -961,73 +961,480 @@
   else init();
 })(window, document);
 
+/* page_v3.js — AP-8.7 새 페이지 구조(calculator_v3)의 화면 동작. 표시 정의(SM_PAGE)가 있는 계산기에만 붙는다.
+   계산은 하지 않는다. components.js의 calculate()가 부른 엔진의 결과를 받아 보여 주기만 하고,
+   비교도 조건만 바꿔 같은 엔진을 다시 부른다. */
+(function (w, d) {
+  "use strict";
+  var CFG = w.SM_CONFIG || {};
+  var baseCalculate = w.calculate;
+  var shown = null;          // 지금 화면에 보이는 결과 {inputs, outputs, notices, view, date, snap}
+
+  function page() { return w.SM_PAGE || { inputs: {}, result: {} }; }
+  function $(id) { return d.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+  function find(list, key, name) {
+    return (list || []).filter(function (x) { return x[key] === name; })[0] || null;
+  }
+
+  // ── 값 → 글자 ──────────────────────────────────────────────
+  function digits(v, max) {
+    return (w.pyRound(v, max) + 0).toLocaleString("ko-KR", { maximumFractionDigits: max });
+  }
+  function dateText(s) {
+    var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s);
+    return m ? (+m[1]) + "년 " + (+m[2]) + "월 " + (+m[3]) + "일" : s;
+  }
+  // {number, unit}. 결과 값은 지금 화면과 같은 자릿수(기본 정수), 입력 값은 넣은 그대로 보여 준다.
+  function parts(name, format, ctx) {
+    var isOut = ctx.outputs[name] != null, v = isOut ? ctx.outputs[name] : ctx.inputs[name];
+    var input = isOut ? null : find(CFG.inputs, "name", name), output = isOut ? find(CFG.outputs, "key", name) : null;
+    var el = input && $("in_" + name);
+    if (el && el.tagName === "SELECT") {
+      var o = Array.prototype.filter.call(el.options, function (x) { return String(Number(x.value)) === String(Number(v)); })[0];
+      return { number: o ? o.textContent : String(v), unit: "" };
+    }
+    if (input && input.type === "boolean") return { number: v ? "예" : "아니요", unit: "" };
+    if (typeof v !== "number") return { number: v == null || v === "" ? "-" : dateText(String(v)), unit: "" };
+    if (format === "percent") return { number: digits(v * 100, 4), unit: "%" };
+    if (format === "abs") v = Math.abs(v);
+    var own = (page().result.decimals || {})[name];
+    var max = own != null ? own : input ? 4 : output ? (output.decimals || 0) : 4;
+    return { number: digits(v, max), unit: format === "won" ? "원" : format === "number" ? "" : ((input || output || {}).unit || "") };
+  }
+  function show(name, format, ctx) { var p = parts(name, format, ctx); return p.number + p.unit; }
+  function fill(text, ctx) {
+    return String(text).replace(/\{(\w+)(?:\|(\w+))?\}/g, function (_, name, format) { return show(name, format, ctx); });
+  }
+  function holds(when, ctx) {
+    return (Array.isArray(when) ? when : [when]).every(function (r) {
+      var v = ctx.outputs[r.field] != null ? ctx.outputs[r.field] : ctx.inputs[r.field];
+      if ("eq" in r) return v === r.eq;
+      if ("ne" in r) return v !== r.ne;
+      if (typeof v !== "number") return false;
+      return "lt" in r ? v < r.lt : "lte" in r ? v <= r.lte : "gt" in r ? v > r.gt : v >= r.gte;
+    });
+  }
+  function pick(list, ctx) {
+    return (list || []).filter(function (x) { return !x.when || holds(x.when, ctx); });
+  }
+
+  // ── 결과 하나를 화면·복사·저장이 함께 쓰는 내용으로 만든다 ──
+  function headline(ctx) {
+    var h = page().result.headline, v = ctx.outputs[h.value];
+    var note = [h.conditional ? "요건을 모두 충족할 때의 예상 금액입니다" : "", h.note ? fill(h.note, ctx) : ""]
+      .filter(Boolean).join(" · ");
+    if (h.kind === "compare") {
+      return { label: fill(h.label, ctx), main: fill(v > 0 ? h.positive : v < 0 ? h.negative : h.zero, ctx), unit: "", text: true, note: note };
+    }
+    var p = parts(h.value, h.kind === "direction" ? "abs" : null, ctx);
+    var label = h.kind === "direction" ? (v > 0 ? h.positive : v < 0 ? h.negative : h.zero) : h.label;
+    return { label: fill(label, ctx) + (h.period ? " (" + h.period + ")" : ""),
+             main: (h.kind === "limit" ? "최대 " : "") + p.number, unit: p.unit, text: false, note: note };
+  }
+  function makeView(ctx) {
+    var r = page().result, blocked = pick(r.unavailable, ctx)[0];
+    if (blocked) return { blocked: fill(blocked.text, ctx) };
+    var steps = r.steps === "engine"
+      ? (ctx.outputs._detail || []).map(function (x) { return { label: x.label, text: x.value }; })
+      : pick(r.steps, ctx).map(function (x) { return { label: x.label, text: fill(x.text, ctx) }; });
+    return {
+      head: headline(ctx),
+      status: pick(r.status, ctx).map(function (x) { return fill(x.text, ctx); }),
+      rows: ((r.breakdown || {}).items || []).map(function (x) {
+        return { key: x.value, label: x.label, value: show(x.value, x.format, ctx) };
+      }),
+      steps: steps,
+      premises: (r.premises || []).map(function (t) { return fill(t, ctx); }).concat(["적용 기준: " + page().basis]),
+      caution: r.caution
+    };
+  }
+  function mainHtml(h) {
+    return esc(h.main) + (h.unit ? '<span class="pg-unit">' + esc(h.unit) + "</span>" : "");
+  }
+  function list(items) { return items.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join(""); }
+
+  // ── 그리기 ────────────────────────────────────────────────
+  function setHtml(id, html) { var el = $(id); if (el) { el.innerHTML = html; el.hidden = !html; } }
+  function draw(ctx) {
+    var v = ctx.view, ok = !v.blocked;
+    $("pg-ok").hidden = !ok;
+    $("pg-blocked").hidden = ok;
+    $("result-actions").classList.toggle("show", ok);
+    if (ok) {
+      $("pg-label").textContent = v.head.label;
+      $("pg-main").className = "pg-main" + (v.head.text ? " is-text" : "");
+      $("pg-main").innerHTML = mainHtml(v.head);
+      setHtml("pg-note", esc(v.head.note));
+      setHtml("pg-status", list(v.status));
+      v.rows.forEach(function (r) {
+        var el = d.querySelector('.pg-rows [data-out="' + r.key + '"]');
+        if (el) el.textContent = r.value;
+      });
+      setHtml("pg-steps-list", v.steps.map(function (s) {
+        return "<li><b>" + esc(s.label) + "</b>" + esc(s.text) + "</li>";
+      }).join(""));
+      $("pg-steps").hidden = !v.steps.length;
+      $("pg-steps").open = false;
+      setHtml("pg-premises-list", list(v.premises));
+    } else {
+      $("pg-blocked-text").textContent = v.blocked;
+    }
+    $("result-live").textContent = ok
+      ? v.head.label + " " + v.head.main + v.head.unit : "계산할 수 없습니다. " + v.blocked;
+    $("page-notices").hidden = !ctx.notices.length;
+    $("page-notices").open = false;
+    $("page-notices-count").textContent = ctx.notices.length + "개";
+    $("page-notices-list").innerHTML = list(ctx.notices);
+    $("result-after").hidden = false;
+    toast("");
+    drawCompare(ctx);
+  }
+  function drawCompare(ctx) {
+    var box = $("compare-card"), c = page().compare;
+    if (!box) return;
+    var h = page().result.headline, rows = [];
+    if (!ctx.view.blocked) c.cases.forEach(function (one) {
+      var inputs = {}, k, changed = false, o;
+      for (k in ctx.inputs) inputs[k] = ctx.inputs[k];
+      for (k in one.set || {}) inputs[k] = one.set[k];
+      for (k in one.add || {}) inputs[k] = Number(inputs[k]) + one.add[k];
+      for (k in inputs) if (inputs[k] !== ctx.inputs[k]) changed = true;
+      if (!changed) return;
+      try { o = w.computeResult(inputs); } catch (e) { return; }
+      if (!o || o._error || !isFinite(o[h.value])) return;
+      var other = { inputs: inputs, outputs: o }, view = makeView(other), gap = "";
+      if (view.blocked) { rows.push([one.label, "계산할 수 없음", view.blocked]); return; }
+      if (h.kind === "amount" || h.kind === "limit" || h.kind === "plain") {
+        var diff = o[h.value] - ctx.outputs[h.value], t = parts(h.value, "abs", { inputs: {}, outputs: (function (x) { x[h.value] = diff; return x; })({}) });
+        var unit = parts(h.value, null, other).unit;
+        gap = diff === 0 ? "지금과 같음" : "지금보다 " + t.number + unit + (diff > 0 ? " 많음" : " 적음");
+      }
+      rows.push([one.label, (h.kind === "direction" ? view.head.label + " " : "") + view.head.main + view.head.unit, gap]);
+    });
+    box.hidden = !rows.length;
+    if (!rows.length) return;
+    var now = ctx.view.head;
+    $("compare-rows").innerHTML = '<tr class="is-now"><th scope="row">지금 조건</th><td>'
+      + esc((h.kind === "direction" ? now.label + " " : "") + now.main + now.unit) + "</td></tr>"
+      + rows.map(function (r) {
+        return '<tr><th scope="row">' + esc(r[0]) + "</th><td>" + esc(r[1])
+          + (r[2] ? "<small>" + esc(r[2]) + "</small>" : "") + "</td></tr>";
+      }).join("");
+  }
+  function hideResult() {
+    shown = null;
+    ["result-card", "result-actions"].forEach(function (id) { $(id).classList.remove("show"); });
+    $("result-after").hidden = true;
+    $("result-live").textContent = "";
+    if ($("compare-card")) $("compare-card").hidden = true;
+    markStale();
+  }
+
+  // ── 입력칸 ────────────────────────────────────────────────
+  function fields() {
+    return (CFG.inputs || []).map(function (f) { return { f: f, el: $("in_" + f.name), p: page().inputs[f.name] || {} }; })
+      .filter(function (x) { return x.el; });
+  }
+  function snapshot() {
+    return JSON.stringify(fields().map(function (x) { return x.f.type === "boolean" ? x.el.checked : x.el.value; }));
+  }
+  function setField(x, v) {
+    if (x.f.type === "boolean") x.el.checked = !!Number(v);
+    else if (x.el.tagName === "SELECT") { if (v == null) x.el.selectedIndex = 0; else x.el.value = String(v); }
+    else x.el.value = v == null ? "" : String(v);
+    x.el.dispatchEvent(new w.Event("input", { bubbles: true }));
+  }
+  function clearErrors() {
+    $("calc-error").textContent = "";
+    fields().forEach(function (x) {
+      var msg = $("err_" + x.f.name);
+      if (msg) msg.parentNode.removeChild(msg);
+      x.el.removeAttribute("aria-invalid");
+      describe(x);
+    });
+  }
+  // 도움말은 늘 읽히게 하고, 오류가 있으면 오류를 먼저 읽힌다(components.js는 오류만 연결한다).
+  function describe(x) {
+    var ids = [$("err_" + x.f.name) ? "err_" + x.f.name : "", $("help_" + x.f.name) ? "help_" + x.f.name : ""].filter(Boolean);
+    if (ids.length) x.el.setAttribute("aria-describedby", ids.join(" "));
+  }
+  function summary() {
+    var el = $("more-now");
+    if (!el) return;
+    el.textContent = fields().filter(function (x) { return x.p.advanced; }).map(function (x) {
+      var raw = x.f.type === "boolean" ? (x.el.checked ? "예" : "아니요")
+        : x.el.tagName === "SELECT" ? (x.el.options[x.el.selectedIndex] || {}).textContent : x.el.value;
+      if (raw === "" && x.p["default"] != null) raw = String(x.p["default"]);
+      var plain = x.f.type === "boolean" || x.el.tagName === "SELECT";
+      return x.f.label.split(" — ")[0] + ": "
+        + (raw === "" ? (x.p.empty_text || "입력 안 함") : x.f.type === "date" ? dateText(raw) : raw + (plain ? "" : x.f.unit || ""));
+    }).join(" · ");
+  }
+  function markStale() {
+    var stale = !!shown && shown.snap !== snapshot();
+    $("result-stale").hidden = !stale;
+    $("result-card").classList.toggle("is-stale", stale);
+    $("mobile-cta-btn").textContent = shown ? "다시 계산" : "지금 계산하기";
+  }
+
+  // ── 이동 ──────────────────────────────────────────────────
+  function goTo(el) {
+    if (!el || !w.scrollTo) return;
+    var still = w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var top = 0, x = el;   // 등장 효과로 옮겨진 위치가 아니라 원래 자리로 간다
+    while (x) { top += x.offsetTop; x = x.offsetParent; }
+    w.scrollTo({ top: Math.max(0, top - 12), behavior: still ? "auto" : "smooth" });
+  }
+
+  // ── 이용 측정: 횟수만 센다. 입력, 결과, 오류가 난 칸은 보내지 않는다(품질 기준 C4-1) ──
+  var COUNTED = ["calculation_error", "example_load", "result_copy"];
+  function count(name) {
+    if (COUNTED.indexOf(name) >= 0 && typeof w.gtag === "function") {
+      w.gtag("event", name, { calc_name: CFG.name || "", calc_slug: CFG.slug || "" });
+    }
+  }
+
+  // ── 계산: components.js의 calculate()를 그대로 부르고 엔진이 돌려준 값만 받아 온다 ──
+  function runCalculate() {
+    var engine = w.computeResult, last = null;
+    fields().forEach(function (x) {
+      if (x.p["default"] != null && x.f.type !== "boolean" && String(x.el.value).trim() === "") setField(x, x.p["default"]);
+    });
+    w.computeResult = function (inputs) {
+      var o = engine(inputs);
+      last = { inputs: inputs, outputs: o, notices: ((o && o.notices) || []).concat(o && o._disclaimer ? [o._disclaimer] : []) };
+      return o;
+    };
+    try { baseCalculate(); } finally { w.computeResult = engine; }
+    fields().forEach(describe);
+    if (!last || !last.outputs || !$("result-card").classList.contains("show")) {
+      hideResult();
+      var bad = d.querySelector('[aria-invalid="true"]'), more = bad && bad.closest("details");
+      if (more && !more.open) { more.open = true; bad.focus(); }
+      if (!bad) goTo($("input-card"));
+      count("calculation_error");
+      return;
+    }
+    last.view = makeView(last);
+    last.date = new Date();
+    last.snap = snapshot();
+    shown = last;
+    draw(last);
+    markStale();
+    goTo($("result-card"));
+  }
+  w.calculate = runCalculate;
+  w.smPrimaryAction = function () {
+    if (shown && shown.snap === snapshot()) goTo($("input-card"));
+    else w.calculate();
+  };
+  w.smLoadExample = function () {
+    clearErrors();
+    fields().forEach(function (x) { setField(x, x.p.example != null ? x.p.example : x.p["default"]); });
+    count("example_load");
+  };
+  w.smResetForm = function () {
+    clearErrors();
+    fields().forEach(function (x) { setField(x, x.p["default"]); });
+    d.querySelectorAll("[data-ph-default]").forEach(function (el) { el.textContent = el.getAttribute("data-ph-default"); });
+    if ($("more-fields")) $("more-fields").open = false;
+    hideResult();
+    goTo($("input-card"));
+  };
+
+  // ── 복사·공유·저장: 결론, 내역, 전제를 함께 담는다 ─────────
+  function address() { return w.location.origin + w.location.pathname; }
+  function plainText(withRows) {
+    var v = shown.view, out = [(CFG.name || "계산 결과"), v.head.label + ": " + v.head.main + v.head.unit];
+    if (v.head.note) out.push("(" + v.head.note + ")");
+    out = out.concat(v.status);
+    if (withRows) v.rows.forEach(function (r) { out.push("- " + r.label + ": " + r.value); });
+    return out.concat(v.premises.map(function (t) { return "· " + t; }), [v.caution]).join("\n");
+  }
+  function toast(t) { $("result-toast").textContent = t; }
+  function ready() { return !!(shown && !shown.view.blocked); }
+  function copy(text) {
+    function old() {
+      var t = d.createElement("textarea");
+      t.value = text; t.style.cssText = "position:fixed;left:-10000px;top:0";
+      d.body.appendChild(t); t.select();
+      var ok = false;
+      try { ok = d.execCommand("copy"); } catch (e) { ok = false; }
+      d.body.removeChild(t);
+      return ok;
+    }
+    var nav = w.navigator;
+    var done = nav.clipboard && nav.clipboard.writeText
+      ? nav.clipboard.writeText(text).then(function () { return true; }, old) : Promise.resolve(old());
+    return done.then(function (ok) { toast(ok ? "결과를 복사했습니다." : "복사하지 못했습니다. 결과를 직접 선택해 복사해 주세요."); });
+  }
+  w.smCopyResult = function () {
+    if (!ready()) return;
+    count("result_copy");
+    return copy(plainText(true) + "\n" + address());
+  };
+  w.kakaoShare = function () {
+    if (!ready()) return;
+    var text = plainText(false), url = address(), K = w.Kakao;
+    try {
+      if (CFG.kakao_js_key && K && K.Share && K.isInitialized && K.isInitialized()) {
+        K.Share.sendDefault({ objectType: "text", text: text, link: { mobileWebUrl: url, webUrl: url } });
+        return;
+      }
+    } catch (e) { console.error(e); }
+    if (w.navigator.share) {
+      w.navigator.share({ title: CFG.name || "계산 결과", text: text, url: url }).catch(function () {});
+      return;
+    }
+    copy(text + "\n" + url);
+  };
+  function two(n) { return (n < 10 ? "0" : "") + n; }
+  function saveCard() {
+    var v = shown.view, t = shown.date, el = d.createElement("div");
+    el.className = "pg-save";
+    el.innerHTML = "<h3>" + esc(CFG.name) + "</h3>"
+      + '<p class="pg-label">' + esc(v.head.label) + "</p>"
+      + '<p class="pg-main' + (v.head.text ? " is-text" : "") + '">' + mainHtml(v.head) + "</p>"
+      + (v.head.note ? '<p class="pg-note">' + esc(v.head.note) + "</p>" : "")
+      + (v.status.length ? '<ul class="pg-status">' + list(v.status) + "</ul>" : "")
+      + (v.rows.length ? '<dl class="pg-rows">' + v.rows.map(function (r) {
+        return "<div><dt>" + esc(r.label) + "</dt><dd>" + esc(r.value) + "</dd></div>";
+      }).join("") + "</dl>" : "")
+      + '<div class="pg-premises"><ul>' + list(v.premises) + "</ul></div>"
+      + '<p class="pg-foot">' + esc(v.caution) + "<br>"
+      + esc(t.getFullYear() + "년 " + (t.getMonth() + 1) + "월 " + t.getDate() + "일 계산 · " + decodeURI(address())) + "</p>";
+    return el;
+  }
+  function loadCanvas() {
+    return new Promise(function (ok, fail) {
+      if (w.html2canvas) return ok(w.html2canvas);
+      var s = d.createElement("script");
+      s.src = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+      s.onload = function () { ok(w.html2canvas); }; s.onerror = fail;
+      d.head.appendChild(s);
+    });
+  }
+  w.saveResultPng = function () {
+    if (!ready()) return;
+    var card = saveCard(), t = shown.date;
+    d.body.appendChild(card);
+    toast("이미지를 만드는 중입니다.");
+    return loadCanvas().then(function (h2c) {
+      return h2c(card, { backgroundColor: "#ffffff", scale: 2 });
+    }).then(function (canvas) {
+      var a = d.createElement("a");
+      a.href = canvas.toDataURL("image/png");
+      a.download = (CFG.name || "calculator").replace(/\s+/g, "") + "_" + t.getFullYear() + two(t.getMonth() + 1)
+        + two(t.getDate()) + "_" + two(t.getHours()) + two(t.getMinutes()) + ".png";
+      a.click();
+      toast("이미지로 저장했습니다.");
+    }).catch(function (e) { console.error(e); toast("이미지를 저장하지 못했습니다."); })
+      .then(function () { if (card.parentNode) card.parentNode.removeChild(card); });
+  };
+
+  function init() {
+    fields().forEach(function (x) {
+      ["input", "change"].forEach(function (ev) {
+        x.el.addEventListener(ev, function () { summary(); markStale(); });
+      });
+    });
+    summary();
+    if (w.IntersectionObserver && $("calc-btn")) {
+      new w.IntersectionObserver(function (e) {
+        $("mobile-cta").classList.toggle("is-hidden", e[e.length - 1].isIntersecting);
+      }).observe($("calc-btn"));
+    }
+  }
+  if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", init);
+  else w.setTimeout(init, 0);   // SM_PAGE는 이 파일 뒤에서 정해진다
+})(window, document);
+
 
 window.computeResult = function(inputs){
   var car_price = inputs["car_price"] || 0;
-  var car_type = inputs["car_type"] || 0;
-  var eco_type = inputs["eco_type"] || 0;
-  if (!Number.isFinite(car_price) || car_price <= 0) { return null; }
-  var RATE_MAP = {1: 0.07, 2: 0.04, 3: 0.04, 4: 0.05, 5: 0.02, 6: 0.05, 7: 0.04, 8: 0.04};
-  if (!RATE_MAP.hasOwnProperty(car_type)) { return null; }
-  if (eco_type !== 0 && eco_type !== 1 && eco_type !== 2) { return null; }
+  var standard_price = inputs["standard_price"] || 0;
+  var car_type = Number(inputs["car_type"]) || 0;
+  var eco_type = Number(inputs["eco_type"]) || 0;
+  var vat_type = Number(inputs["vat_type"]) || 1;
+  var children = Number(inputs["children"]) || 0;
+  var RULES = {"free_price": 500000, "full_limit": 2000000, "full_percent": 85, "rates": {"1": 7, "2": 4, "3": 4, "4": 5, "5": 2, "6": 5, "7": 4, "8": 4, "9": 5, "10": 7}, "electric": {"active": true, "cap": 900000, "ends": "2029-12-31", "label": "전기차"}, "children_half": 50, "light": {"active": true, "ends": "2027-12-31", "label": "경차", "cap": 750000, "percent": null}, "light_commercial": {"active": true, "ends": "2027-12-31", "label": "경형 승합·화물차", "cap": null, "percent": null}, "hydrogen": {"active": true, "ends": "2027-12-31", "label": "수소차", "cap": 1400000, "percent": null}, "hydrogen_truck": {"active": true, "ends": "2028-12-31", "label": "수소 화물·특수차", "cap": null, "percent": 50}, "children": {"active": true, "ends": "2027-12-31", "label": "다자녀", "cap": 1400000, "percent": null, "cap2": 700000}};
+  var YEAR = "2027";
+  if (!Number.isFinite(car_price) || car_price <= 0 || !Number.isFinite(standard_price) || standard_price < 0) { return null; }
+  if (!RULES.rates.hasOwnProperty(car_type) || [0, 1, 2].indexOf(eco_type) < 0 || [1, 2].indexOf(vat_type) < 0 || [0, 2, 3].indexOf(children) < 0) { return null; }
+  var price = vat_type === 1 ? Math.floor(Math.round(car_price * 100) / 110) : Math.floor(car_price);
+  var base = Math.max(price, Math.floor(standard_price));
+  var rate = RULES.rates[car_type];
   var out = {};
   out.notices = [];
-  var EXEMPTION_RULES = {"light": {"active": true, "cap": 750000, "ends": "2027-12-31", "label": "경형자동차"}, "electric": {"active": true, "cap": 900000, "ends": "2029-12-31", "label": "전기자동차"}, "hydrogen": {"active": true, "cap": 1400000, "ends": "2027-12-31", "label": "수소자동차"}, "hydrogen_truck": {"active": true, "percent": 50, "ends": "2028-12-31", "label": "수소 화물·특수차"}, "light_commercial": {"active": true, "percent": 100, "ends": "2027-12-31", "label": "경형 승합·화물차"}};
-  if (car_price <= 500000) {
-    out["standard_acquisition_tax"] = 0;
-    out["exemption_amount"] = 0;
-    out["acquisition_tax"] = 0;
-    out.notices.push("취득가액 50만원 이하 차량은 취득세를 부과하지 않습니다(지방세법 제17조제1항).");
-    out._formula = car_price.toLocaleString() + "원 — 취득가액 50만원 이하 취득세 미부과";
+  out["acquisition_tax"] = 0;
+  out["tax_base"] = base;
+  out["standard_acquisition_tax"] = 0;
+  out["exemption_amount"] = 0;
+  out._price = price;
+  out._year = YEAR;
+  out._vat_case = vat_type === 1 && base === price ? 1 : 0;
+  out._standard_case = standard_price > price ? 1 : 0;
+  out._free_price = RULES.free_price;
+  out._cut = 10;
+  if (base <= RULES.free_price) {
+    out._free_case = 1;
+    out._formula = base.toLocaleString("ko-KR") + "원 — 취득세를 내지 않는 금액";
     return out;
   }
-  var rate = RATE_MAP[car_type];
-  var standard_acquisition_tax = pyRound(car_price * rate, 0);
-  var exemption_keys = [];
-  if (car_type === 2) { exemption_keys.push("light"); }
-  if (eco_type === 1) { exemption_keys.push("electric"); }
-  else if (eco_type === 2) { exemption_keys.push(car_type === 6 || car_type === 7 ? "hydrogen_truck" : "hydrogen"); }
-  if (car_type === 8) { exemption_keys.push("light_commercial"); }
-  function exemptionOf(rule) {
-    if (!rule.percent) { return Math.min(standard_acquisition_tax, rule.cap); }
-    var percent = rule.percent === 100 && standard_acquisition_tax > 2000000 ? 85 : rule.percent;
-    return pyRound(standard_acquisition_tax * percent / 100, 0);
+  out._rate = rate / 100;
+  var UNIT = 20000, tax = base * rate * 200;          // 1/20,000원 단위
+  function full() { return tax <= RULES.full_limit * UNIT ? tax : tax / 100 * RULES.full_percent; }
+  function upTo(cap) { return Math.min(tax, cap * UNIT); }
+  var moto = car_type === 5 || car_type === 9, business = car_type === 3 || car_type === 7;
+  var found = [];
+  function add(rule, amount, text) {
+    if (rule.active) { found.push({ amount: amount, text: text || rule.label }); }
+    else { out.notices.push(rule.label + " 취득세 감면은 " + rule.ends + "에 끝났습니다."); }
   }
-  var exemption_amount = 0;
-  var active_rules = [];
-  for (var i = 0; i < exemption_keys.length; i++) {
-    var rule = EXEMPTION_RULES[exemption_keys[i]];
-    if (rule.active) { active_rules.push(rule); }
-    else { out.notices.push(rule.label + " 취득세 감면은 " + rule.ends + "에 종료되었습니다."); }
+  if (car_type === 2) { add(RULES.light, upTo(RULES.light.cap)); }
+  if (car_type === 8) { add(RULES.light_commercial, full()); }
+  if (eco_type > 0 && moto) { out._eco_ignored = 1; }
+  else if (eco_type === 1) { add(RULES.electric, upTo(RULES.electric.cap)); }
+  else if (eco_type === 2 && (car_type === 6 || car_type === 7)) { add(RULES.hydrogen_truck, tax / 100 * RULES.hydrogen_truck.percent); }
+  else if (eco_type === 2) { add(RULES.hydrogen, upTo(RULES.hydrogen.cap)); }
+  if (children > 0 && business) { out._children_ignored = 1; }
+  else if (children > 0) {
+    var capped = car_type === 1 || car_type === 2, half = tax / 100 * RULES.children_half;
+    add(RULES.children, children === 3 ? (capped ? upTo(RULES.children.cap) : full())
+      : capped ? Math.min(half, RULES.children.cap2 * UNIT) : half, children === 3 ? "자녀 3명 이상" : "자녀 2명");
   }
-  if (eco_type === 1 && EXEMPTION_RULES.electric.active) { out.notices.push("전기자동차 취득세 감면 한도는 취득일이 2026년이면 140만원, 2027년이면 90만원, 2028~2029년이면 70만원입니다(지방세특례제한법 제66조제4항, 법률 제22178호). 이 결과는 2027년 취득 기준입니다. 다른 해에 취득했다면 위택스나 관할 지방자치단체에서 확인하세요."); }
-  var overlap = active_rules.length > 1;
-  if (overlap) {
-    out.notices.push("경형자동차와 친환경자동차 감면이 중복되는 경우에는 감면액이 큰 하나만 적용합니다(지방세특례제한법 제180조).");
+  var best = null;
+  found.forEach(function (x) { if (!best || x.amount > best.amount) { best = x; } });
+  var cut = best ? best.amount : 0;
+  out["standard_acquisition_tax"] = Math.floor(tax / UNIT);
+  out["exemption_amount"] = Math.floor(cut / UNIT);
+  out["acquisition_tax"] = Math.floor((tax - cut) / (UNIT * 10)) * 10;
+  out._exempt_text = best ? best.text : "";
+  out._exempt_case = best ? 1 : 0;
+  out._none_case = best ? 0 : 1;
+  out._overlap_case = found.length > 1 ? 1 : 0;
+  out._part_limit = best && (car_type === 8 || children === 3) && cut === tax / 100 * RULES.full_percent ? 1 : 0;
+  out._full_base = RULES.full_limit;
+  out._full_rate = RULES.full_percent / 100;
+  out._keep_car = best && best.text.indexOf("자녀") === 0 ? 1 : 0;
+  if (eco_type === 1 && !moto && RULES.electric.active) {
+    out.notices.push("전기차 감면 한도는 취득일이 2027년이면 90만원, 2028~2029년이면 70만원입니다(지방세특례제한법 제66조제4항). 이 결과는 " + YEAR + "년 취득 기준입니다.");
   }
-  if (active_rules.length > 0) {
-    var chosen = active_rules[0];
-    for (var j = 1; j < active_rules.length; j++) {
-      if (exemptionOf(active_rules[j]) >= exemptionOf(chosen)) { chosen = active_rules[j]; }
-    }
-    exemption_amount = exemptionOf(chosen);
-    if (chosen === EXEMPTION_RULES.hydrogen_truck) {
-      out.notices.push("수소 화물·특수차는 2028년 12월 31일까지 취득세의 50%를 경감합니다(지방세특례제한법 제66조제6항). 캠핑용 자동차 등 일부 차량은 대상이 아닐 수 있습니다.");
-    }
-    if (chosen === EXEMPTION_RULES.light_commercial) {
-      out.notices.push("경형 승합·화물차는 배기량 1,000cc 미만, 길이 3.6m·너비 1.6m·높이 2.0m 이하인 차량이며, 전기차는 크기만 봅니다(지방세특례제한법 제67조제2항, 같은 법 시행령 제31조제1항).");
-      if (standard_acquisition_tax > 2000000) {
-        out.notices.push("산출된 취득세액이 200만원을 넘어 전액 면제 대신 85%만 감면합니다(지방세특례제한법 제177조의2).");
-      }
-    }
-    if (overlap) {
-      out.notices.push(chosen.label + " 감면(" + exemption_amount.toLocaleString() + "원)을 적용합니다.");
-    }
+  if (eco_type > 0 && !moto) {
+    out.notices.push("친환경차 감면은 산업통상부장관이 고시한 차에만 적용됩니다. 계약 전에 판매사나 지방자치단체에 대상인지 확인하세요.");
   }
-  var final_acquisition_tax = Math.max(0, standard_acquisition_tax - exemption_amount);
-  out["standard_acquisition_tax"] = standard_acquisition_tax;
-  out["exemption_amount"] = exemption_amount;
-  out["acquisition_tax"] = final_acquisition_tax;
-  out._formula = car_price.toLocaleString() + "원 × " + pyRound(rate * 100, 2) + "% = " + Math.round(standard_acquisition_tax).toLocaleString() + "원" + (exemption_amount > 0 ? (" → 감면 " + Math.round(exemption_amount).toLocaleString() + "원 적용 → " + Math.round(final_acquisition_tax).toLocaleString() + "원") : "");
+  if (out._keep_car) {
+    out.notices.push("다자녀 감면을 받은 차를 등록한 날부터 1년 안에 팔면 감면받은 세금을 다시 낼 수 있습니다(지방세특례제한법 제22조의2).");
+  }
+  out.notices.push("장애인과 국가유공자도 요건에 맞는 차는 취득세를 감면받을 수 있습니다. 등급과 차의 크기에 따라 달라 계산에 넣지 않았습니다(지방세특례제한법 제17조·제29조).");
+  out._formula = base.toLocaleString("ko-KR") + "원 × " + rate + "% = " + out["standard_acquisition_tax"].toLocaleString("ko-KR") + "원"
+    + (best ? ", 감면 " + out["exemption_amount"].toLocaleString("ko-KR") + "원" : "") + " → " + out["acquisition_tax"].toLocaleString("ko-KR") + "원";
   return out;
 };
+
+window.SM_PAGE = {"version": 3, "basis": "2027년 1월 1일 ~ 2027년 12월 31일", "inputs": {"car_price": {"example": 33000000}, "vat_type": {"default": 1}, "car_type": {"default": 1}, "eco_type": {"default": 0}, "children": {"example": 2, "default": 0}, "standard_price": {"empty_text": "입력 안 함", "advanced": true}}, "result": {"headline": {"value": "acquisition_tax", "kind": "amount", "label": "내야 할 취득세", "period": "1회", "note": "공채와 번호판 비용, 보험료는 들어 있지 않습니다"}, "status": [{"when": {"field": "_free_case", "eq": 1}, "text": "세금을 매기는 금액이 {_free_price|won} 이하라 취득세를 내지 않습니다."}, {"when": {"field": "_exempt_case", "eq": 1}, "text": "{_exempt_text} 감면으로 {exemption_amount}이 줄었습니다."}, {"when": {"field": "_overlap_case", "eq": 1}, "text": "여러 감면에 해당하지만 함께 쓸 수 없어 가장 큰 것 하나만 적용했습니다."}, {"when": {"field": "_part_limit", "eq": 1}, "text": "면제 대상이지만 감면 전 세금이 {_full_base|won}을 넘어 {_full_rate|percent}만 줄었습니다."}, {"when": {"field": "_vat_case", "eq": 1}, "text": "부가가치세를 뺀 {_price|won}으로 계산했습니다."}, {"when": {"field": "_standard_case", "eq": 1}, "text": "시가표준액이 산 가격보다 높아 시가표준액으로 계산했습니다."}, {"when": {"field": "_eco_ignored", "eq": 1}, "text": "친환경차 고시에 이륜차 요건이 없어 전기·수소 이륜차는 감면하지 않은 금액입니다."}, {"when": {"field": "_children_ignored", "eq": 1}, "text": "영업용 차에는 다자녀 감면을 계산하지 않습니다."}], "breakdown": {"sum": false, "items": [{"value": "tax_base", "label": "세금을 매기는 금액 (과세표준)"}, {"value": "standard_acquisition_tax", "label": "감면 전 취득세"}, {"value": "exemption_amount", "label": "감면받는 금액"}]}, "steps": [{"label": "세금을 매기는 금액", "text": "입력한 {car_price}({vat_type})에서 부가세를 뺀 값은 {_price|won}. 시가표준액과 비교해 높은 쪽 → {tax_base}"}, {"when": {"field": "_rate", "gt": 0}, "label": "감면 전 취득세", "text": "{tax_base} × {_rate|percent} → {standard_acquisition_tax}"}, {"when": {"field": "_exempt_case", "eq": 1}, "label": "감면", "text": "{_exempt_text} 감면 → {exemption_amount}"}, {"when": {"field": "_none_case", "eq": 1}, "label": "감면", "text": "입력한 조건에 맞는 감면이 없습니다."}, {"label": "내야 할 취득세", "text": "{standard_acquisition_tax}에서 {exemption_amount}을 빼고 {_cut|won} 미만은 버림 → {acquisition_tax}"}], "premises": ["{car_type}, 친환경차 {eco_type}, 만 18세 미만 자녀 {children}", "시가표준액으로 넣은 값 {standard_price}", "2027년에 돈을 주고 산 차", "지방자치단체가 조례로 세율을 바꾸지 않은 경우", "장애인·국가유공자 감면을 빼지 않은 금액"], "caution": "예상 금액입니다. 감면은 신청해야 받을 수 있고 지방자치단체가 요건을 확인해 정합니다."}, "compare": {"title": "차종이나 자녀 수가 다르면", "note": "차 값은 그대로 두고 한 가지만 바꾼 결과입니다.", "cases": [{"label": "전기차라면", "set": {"eco_type": 1}}, {"label": "7~10인승 승용차라면", "set": {"car_type": 10}}, {"label": "만 18세 미만 자녀가 3명 이상이라면", "set": {"children": 3}}, {"label": "감면이 하나도 없다면", "set": {"eco_type": 0, "children": 0}}]}};

@@ -396,68 +396,37 @@ def _provide_real_estate_brokerage_fee(calc: dict) -> dict:
 
 
 def _provide_parental_leave_benefit(calc: dict) -> dict:
-    """SSOT: app_generator.py:693-778(JS). CALCMATE-BLOG-QUALITY-STEP129에서
-    modules/parental_leave_calculator.py가 실제 JS와 입력필드명·registry 경로·출력
-    구조가 전부 달라(DIVERGED) 재사용 불가로 확정됨 — 이 provider는 그 Python 모듈을
-    전혀 사용하지 않는다. 예시 결과는 Node 러너(_node_results)로 운영 JS
-    (script.js computeResult)를 실행해 소비한다. Node 실패 시 Python으로 대체하지
-    않는다."""
-    plb = (load_registry().get("육아휴직_급여_계산기") or {}).get("parental_leave_benefit") or {}
-    min_insured = int(plb.get("min_insured_days", 180))
-    gen = plb.get("general") or {}
-    tiers = list(gen.get("tiers") or [
-        {"max_month": 3, "rate": 1.00, "ceiling": 2_500_000},
-        {"max_month": 6, "rate": 1.00, "ceiling": 2_000_000},
-        {"max_month": None, "rate": 0.80, "ceiling": 1_600_000},
-    ])
-    gen_floor = int(gen.get("floor", 700_000))
-    # 일반 예시는 3개월차(첫 구간) 기준 상한/지급률에서 역산한다.
-    tier0 = next((t for t in tiers if t.get("max_month") is None or 3 <= t["max_month"]), tiers[-1])
-    gen_rate = float(tier0["rate"])
-    gen_ceil = int(tier0["ceiling"])
-    sp = plb.get("special_6plus6") or {}
-    sp_rate = float(sp.get("rate", 1.00))
-    sp_max_mo = int(sp.get("max_months", 6))
-    sp_ceils = list(sp.get("monthly_ceilings") or [2_000_000, 2_500_000, 3_000_000, 3_500_000, 4_000_000, 4_500_000])
-
-    # 클램프 경계를 registry 라이브 값에서 대수적으로 역산(레지스트리 변경에도 분기 유지).
-    baseline_wage = round((gen_floor + gen_ceil) / 2 / gen_rate)
-    upper_wage = round((gen_ceil / gen_rate) * 1.3)
-    lower_wage = round((gen_floor / gen_rate) * 0.5)
-    sp_month3_wage = round((sp_ceils[2] / sp_rate) * 0.6)
-
+    """SSOT: app_generator.py _parental_js(AP-9.1). 금액 기준은 registry의 parental_leave_benefit이다.
+    예시 결과는 Node 러너(_node_results)로 운영 JS(script.js computeResult)를 실행해 소비한다.
+    Node 실패 시 Python으로 대체하지 않는다."""
+    plb = load_registry()["육아휴직_급여_계산기"]["parental_leave_benefit"]
+    floor, ceiling = plb["general"]["floor"], plb["general"]["tiers"][0]["ceiling"]
+    middle = round((floor + ceiling) / 2)
     cases = [
-        # (label, monthly_wage, insured_days, use_6plus6, leave_month, child_age_months, both_parents_used)
-        ("insured_days_below_180", baseline_wage, 150, 0, 3, 24, 0),
-        ("general_baseline", baseline_wage, 200, 0, 3, 24, 0),
-        ("general_upper_clamp", upper_wage, 200, 0, 3, 24, 0),
-        ("general_lower_clamp", lower_wage, 200, 0, 3, 24, 0),
-        ("special_6plus6_month3", sp_month3_wage, 200, 1, 3, 12, 1),
-        ("special_to_general_month7_transition", baseline_wage, 200, 1, 7, 12, 1),
+        # (통상임금, 휴직 개월, 상황, 배우자 개월)
+        (middle, 12, 1, 0),                                             # 혼자, 상한과 하한 사이
+        (round(ceiling * 1.3), 12, 1, 0),                               # 상한 적용
+        (round(floor * 0.5), 3, 1, 0),                                  # 하한 적용
+        (plb["special_6plus6"]["monthly_ceilings"][-1], 6, 2, 6),       # 부모 모두 6개월
+        (plb["special_6plus6"]["monthly_ceilings"][-1], 6, 2, 3),       # 공통으로 쓴 3개월까지만
+        (plb["single_parent"]["first_tier_ceiling"], 6, 3, 0),          # 한부모
     ]
-    cases_inputs = [
-        {"monthly_wage": wage, "insured_days": insured_days,
-         "use_6plus6": use6, "leave_month": month,
-         "child_age_months": child_age, "both_parents_used": both_parents}
-        for _label, wage, insured_days, use6, month, child_age, both_parents in cases
-    ]
+    cases_inputs = [{"monthly_wage": wage, "leave_months": months, "situation": kind, "spouse_months": spouse}
+                    for wage, months, kind, spouse in cases]
     results, _engine_hash = _node_results("육아휴직_급여_계산기", cases_inputs)
-    examples = [
-        _example(inputs, {"monthly_allowance": r["monthly_allowance"]})
-        for inputs, r in zip(cases_inputs, results)
-    ]
+    keys = ("total_benefit", "early_benefit", "middle_benefit", "late_benefit")
+    examples = [_example(inputs, {k: r[k] for k in keys}) for inputs, r in zip(cases_inputs, results)]
     return _context(examples, engine_hash=_engine_hash)
 
 
 def _provide_car_acquisition_tax(calc: dict) -> dict:
-    """SSOT: app_generator.py:1018-1071(JS). registry 미사용 — RATE_MAP이 JS 코드에
-    직접 리터럴로 존재(real-estate-brokerage-fee와 동일한 유지보수 주의사항 적용).
-    예시 결과는 Node 러너(_node_results)로 운영 JS(script.js computeResult)를 실행해
-    소비한다. Node 실패 시 Python으로 대체하지 않는다. facts의 요율표(_RATE_MAP)는
-    JS 리터럴을 provider 안에서 전사한 값이므로, JS 리터럴이 바뀌면 함께 갱신해야 한다."""
-    _RATE_MAP = {1: 0.07, 2: 0.04, 3: 0.04, 4: 0.05, 5: 0.02, 6: 0.05, 7: 0.04, 8: 0.04}
-    _CAR_TYPE_LABEL = {1: "비영업 승용차", 2: "경차(승용)", 3: "영업용(화물·특수 제외)", 4: "승합차", 5: "이륜차",
-                       6: "화물·특수차(비영업)", 7: "화물·특수차(영업용)", 8: "경형 승합·화물차"}
+    """SSOT: app_generator.py _car_tax_js(AP-9.1). 세율과 감면 한도는 registry의 acquisition_tax_rules에서 읽는다.
+    예시 결과는 Node 러너(_node_results)로 운영 JS(script.js computeResult)를 실행해 소비한다.
+    Node 실패 시 Python으로 대체하지 않는다."""
+    _RATE_MAP = load_registry()["자동차_취등록세_계산기"]["acquisition_tax_rules"]["rates"]
+    _CAR_TYPE_LABEL = {1: "비영업 승용차(6인승 이하)", 2: "경차(승용)", 3: "영업용(화물·특수 제외)", 4: "승합차", 5: "이륜차(125cc 이하 또는 12kW 이하)",
+                       6: "화물·특수차(비영업)", 7: "화물·특수차(영업용)", 8: "경형 승합·화물차",
+                       9: "이륜차(더 큰 것)", 10: "비영업 승용차(7~10인승)"}
     _ECO_TYPE_LABEL = {0: "일반", 1: "전기", 2: "수소"}
 
     cases = [
@@ -467,7 +436,7 @@ def _provide_car_acquisition_tax(calc: dict) -> dict:
         (4, 0, 40_000_000),   # 다른 요율(승합) 대표
         (2, 1, 50_000_000),   # 경차+전기 중복 — 큰 감면 하나만 적용
     ]
-    cases_inputs = [{"car_price": price, "car_type": car_type, "eco_type": eco_type}
+    cases_inputs = [{"car_price": price, "vat_type": 2, "car_type": car_type, "eco_type": eco_type}
                     for car_type, eco_type, price in cases]
     results, _engine_hash = _node_results("자동차_취등록세_계산기", cases_inputs)
     examples = [

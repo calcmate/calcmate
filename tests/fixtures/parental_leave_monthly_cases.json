@@ -1,0 +1,849 @@
+[
+{
+"input": {
+"monthly_wage": 3000000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 1,
+"child_age_months": 6,
+"both_parents_used": 0
+},
+"expected": 2500000
+},
+{
+"input": {
+"monthly_wage": 4000000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 3,
+"child_age_months": 4,
+"both_parents_used": 1
+},
+"expected": 3000000
+},
+{
+"input": {
+"monthly_wage": 2000000,
+"insured_days": 100,
+"use_6plus6": 0,
+"leave_month": 2,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 0
+},
+{
+"input": {
+"monthly_wage": 5000000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 5,
+"child_age_months": 12,
+"both_parents_used": 0
+},
+"expected": 2000000
+},
+{
+"input": {
+"monthly_wage": 3500000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 6,
+"child_age_months": 3,
+"both_parents_used": 1
+},
+"expected": 3500000
+},
+{
+"input": {
+"monthly_wage": 600000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 1,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 700000
+},
+{
+"input": {
+"monthly_wage": 700000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 1,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 700000
+},
+{
+"input": {
+"monthly_wage": 1900000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 1,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 1900000
+},
+{
+"input": {
+"monthly_wage": 2100000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 1,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 2100000
+},
+{
+"input": {
+"monthly_wage": 3000000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 1,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 2500000
+},
+{
+"input": {
+"monthly_wage": 600000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 3,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 700000
+},
+{
+"input": {
+"monthly_wage": 700000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 3,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 700000
+},
+{
+"input": {
+"monthly_wage": 1900000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 3,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 1900000
+},
+{
+"input": {
+"monthly_wage": 2100000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 3,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 2100000
+},
+{
+"input": {
+"monthly_wage": 3000000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 3,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 2500000
+},
+{
+"input": {
+"monthly_wage": 600000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 4,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 700000
+},
+{
+"input": {
+"monthly_wage": 700000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 4,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 700000
+},
+{
+"input": {
+"monthly_wage": 1900000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 4,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 1900000
+},
+{
+"input": {
+"monthly_wage": 2100000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 4,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 2000000
+},
+{
+"input": {
+"monthly_wage": 3000000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 4,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 2000000
+},
+{
+"input": {
+"monthly_wage": 600000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 6,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 700000
+},
+{
+"input": {
+"monthly_wage": 700000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 6,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 700000
+},
+{
+"input": {
+"monthly_wage": 1900000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 6,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 1900000
+},
+{
+"input": {
+"monthly_wage": 2100000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 6,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 2000000
+},
+{
+"input": {
+"monthly_wage": 3000000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 6,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 2000000
+},
+{
+"input": {
+"monthly_wage": 600000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 7,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 700000
+},
+{
+"input": {
+"monthly_wage": 700000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 7,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 700000
+},
+{
+"input": {
+"monthly_wage": 1900000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 7,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 1520000
+},
+{
+"input": {
+"monthly_wage": 2100000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 7,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 1600000
+},
+{
+"input": {
+"monthly_wage": 3000000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 7,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 1600000
+},
+{
+"input": {
+"monthly_wage": 600000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 12,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 700000
+},
+{
+"input": {
+"monthly_wage": 700000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 12,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 700000
+},
+{
+"input": {
+"monthly_wage": 1900000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 12,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 1520000
+},
+{
+"input": {
+"monthly_wage": 2100000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 12,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 1600000
+},
+{
+"input": {
+"monthly_wage": 3000000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 12,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 1600000
+},
+{
+"input": {
+"monthly_wage": 870000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 7,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 700000
+},
+{
+"input": {
+"monthly_wage": 880000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 7,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 704000
+},
+{
+"input": {
+"monthly_wage": 1990000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 7,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 1592000
+},
+{
+"input": {
+"monthly_wage": 2010000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 7,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 1600000
+},
+{
+"input": {
+"monthly_wage": 2490000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 1,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 2490000
+},
+{
+"input": {
+"monthly_wage": 2510000,
+"insured_days": 365,
+"use_6plus6": 0,
+"leave_month": 1,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 2500000
+},
+{
+"input": {
+"monthly_wage": 600000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 1,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 700000
+},
+{
+"input": {
+"monthly_wage": 2400000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 1,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 2400000
+},
+{
+"input": {
+"monthly_wage": 2600000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 1,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 2500000
+},
+{
+"input": {
+"monthly_wage": 5000000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 1,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 2500000
+},
+{
+"input": {
+"monthly_wage": 600000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 2,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 700000
+},
+{
+"input": {
+"monthly_wage": 2400000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 2,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 2400000
+},
+{
+"input": {
+"monthly_wage": 2600000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 2,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 2500000
+},
+{
+"input": {
+"monthly_wage": 5000000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 2,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 2500000
+},
+{
+"input": {
+"monthly_wage": 600000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 3,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 700000
+},
+{
+"input": {
+"monthly_wage": 2400000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 3,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 2400000
+},
+{
+"input": {
+"monthly_wage": 2600000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 3,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 2600000
+},
+{
+"input": {
+"monthly_wage": 5000000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 3,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 3000000
+},
+{
+"input": {
+"monthly_wage": 600000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 4,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 700000
+},
+{
+"input": {
+"monthly_wage": 2400000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 4,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 2400000
+},
+{
+"input": {
+"monthly_wage": 2600000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 4,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 2600000
+},
+{
+"input": {
+"monthly_wage": 5000000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 4,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 3500000
+},
+{
+"input": {
+"monthly_wage": 600000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 5,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 700000
+},
+{
+"input": {
+"monthly_wage": 2400000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 5,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 2400000
+},
+{
+"input": {
+"monthly_wage": 2600000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 5,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 2600000
+},
+{
+"input": {
+"monthly_wage": 5000000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 5,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 4000000
+},
+{
+"input": {
+"monthly_wage": 600000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 6,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 700000
+},
+{
+"input": {
+"monthly_wage": 2400000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 6,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 2400000
+},
+{
+"input": {
+"monthly_wage": 2600000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 6,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 2600000
+},
+{
+"input": {
+"monthly_wage": 5000000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 6,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 4500000
+},
+{
+"input": {
+"monthly_wage": 2990000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 3,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 2990000
+},
+{
+"input": {
+"monthly_wage": 3010000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 3,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 3000000
+},
+{
+"input": {
+"monthly_wage": 3490000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 4,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 3490000
+},
+{
+"input": {
+"monthly_wage": 3510000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 4,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 3500000
+},
+{
+"input": {
+"monthly_wage": 3990000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 5,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 3990000
+},
+{
+"input": {
+"monthly_wage": 4010000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 5,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 4000000
+},
+{
+"input": {
+"monthly_wage": 4490000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 6,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 4490000
+},
+{
+"input": {
+"monthly_wage": 4510000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 6,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 4500000
+},
+{
+"input": {
+"monthly_wage": 3000000,
+"insured_days": 365,
+"use_6plus6": 1,
+"leave_month": 7,
+"child_age_months": 10,
+"both_parents_used": 1
+},
+"expected": 1600000
+},
+{
+"input": {
+"monthly_wage": 2000000,
+"insured_days": 179,
+"use_6plus6": 0,
+"leave_month": 1,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 0
+},
+{
+"input": {
+"monthly_wage": 2000000,
+"insured_days": 180,
+"use_6plus6": 0,
+"leave_month": 1,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 2000000
+},
+{
+"input": {
+"monthly_wage": 2000000,
+"insured_days": 181,
+"use_6plus6": 0,
+"leave_month": 1,
+"child_age_months": 10,
+"both_parents_used": 0
+},
+"expected": 2000000
+}
+]

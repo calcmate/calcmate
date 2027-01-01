@@ -430,27 +430,3 @@ def test_ub_cta_faq_consistent(monkeypatch, as_of):
                 assert (cta == "cta_ub_ineligible") == (_Q_INELIGIBLE in faq), key
                 assert cta != "cta_ub_period_pending", key
                 assert (cta == "cta_ub_eligible") == (out["total_benefit"] > 0), key
-
-
-@pytest.mark.parametrize("slug", ["육아휴직_급여_계산기"])        # 나머지는 AP-9.1에서 동적 FAQ·CTA가 없는 새 구조로 옮겼다
-def test_dynamic_faq_other_calculators_unchanged(slug):
-    """다른 계산기 동적 FAQ = 배포 스냅샷(master 빌드)과 동일."""
-    import json, re
-    from pathlib import Path
-    src = (Path(RL.__file__).resolve().parent.parent / "data" / "workspace" / "_site" / slug / "script.js").read_text(encoding="utf-8")
-    m = re.search(r"window\.SM_DYNAMIC_FAQ = (.*?);\r?\n", src)
-    assert m, slug
-    assert _faq_items(slug) == json.loads(m.group(1))
-
-
-
-@pytest.mark.parametrize("slug", ["육아휴직_급여_계산기"])        # 나머지는 AP-9.1에서 동적 FAQ·CTA가 없는 새 구조로 옮겼다
-def test_cta_rules_other_calculators_match_deployed(slug):
-    """D169: CI(얕은 체크아웃, origin/master 없음)에서도 돈다 — 다른 계산기 CTA 규칙 = 배포 스냅샷과 동일."""
-    import json, re
-    from pathlib import Path
-    from modules.app_generator import _cta_rules
-    src = (Path(RL.__file__).resolve().parent.parent / "data" / "workspace" / "_site" / slug / "script.js").read_text(encoding="utf-8")
-    m = re.search(r"window\.SM_CTA_RULES = (.*?);\r?\n", src)
-    assert m, slug
-    assert _cta_rules(slug) == json.loads(m.group(1))

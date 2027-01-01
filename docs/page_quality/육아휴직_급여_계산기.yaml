@@ -1,0 +1,16 @@
+# 육아휴직 급여 계산기 품질 확인 자료 (AP-9.1). 쓰는 법은 README.md 참고
+slug: 육아휴직_급여_계산기
+conditions:
+  - {name: 통상임금, input: monthly_wage}
+  - {name: 휴직 개월 수, input: leave_months}
+  - {name: 혼자·부모 모두·한부모, input: situation}
+  - {name: 배우자의 휴직 개월 수, input: spouse_months}
+  - {name: 휴직을 시작할 때 자녀 나이, input: child_over}
+  - {name: 장애아동, input: disabled_child}
+  - {name: 고용보험 가입 기간, input: short_insured}
+  - {name: 한 달이 안 되는 기간, not_included: 꽉 찬 달만 계산}
+  - {name: 회사가 주는 돈, not_included: 휴직 중에 회사에서 돈을 받지 않는 경우}
+excludes:
+  - 꽉 찬 달만 계산
+  - 휴직 중에 회사에서 돈을 받지 않는 경우
+procedure: {where: 고용24나 고용센터, deadline: 휴직이 끝난 날부터 12개월 안에}

@@ -50,8 +50,8 @@ def _run(monkeypatch, tmp_path, slug, inputs, as_of="2027-01-01"):
     ("unemployment-benefit", {"avg_daily_wage": 150_000, "age": 40, "employment_months": 24,
                               "separation_date": "2026-12-31"},
      {"daily_benefit": 68_100, "benefit_days": 150, "total_benefit": 10_215_000}),
-    (CAR, {"car_price": 20_000_000, "car_type": 1, "eco_type": 1}, {"exemption_amount": 900_000, "acquisition_tax": 500_000}),
-    (CAR, {"car_price": 20_000_000, "car_type": 1, "eco_type": 2}, {"exemption_amount": 1_400_000, "acquisition_tax": 0}),
+    (CAR, {"car_price": 20_000_000, "car_type": 1, "eco_type": 1, "vat_type": 2}, {"exemption_amount": 900_000, "acquisition_tax": 500_000}),
+    (CAR, {"car_price": 20_000_000, "car_type": 1, "eco_type": 2, "vat_type": 2}, {"exemption_amount": 1_400_000, "acquisition_tax": 0}),
 ])
 def test_2027_amounts(monkeypatch, tmp_path, slug, inputs, expected):
     out = _run(monkeypatch, tmp_path, slug, inputs)
@@ -75,7 +75,7 @@ def test_ev_notice_once_and_only_for_electric(monkeypatch, tmp_path, car_type, e
     ev = [n for n in out["notices"] if "제66조제4항" in n]
     assert len(ev) == shown
     if shown:      # 취득일 입력이 없으므로 어느 해 기준인지와 다른 해의 한도를 알려야 한다
-        assert "2026년이면 140만원" in ev[0] and "2027년이면 90만원" in ev[0] and "2027년 취득 기준" in ev[0]
+        assert "2027년이면 90만원" in ev[0] and "2028~2029년이면 70만원" in ev[0] and "2027년 취득 기준" in ev[0]
 
 
 @pytest.mark.parametrize("ref,ok", [

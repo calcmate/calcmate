@@ -1,0 +1,39 @@
+# 자동차 취득세 본문의 계산 예시 (AP-9.1). 형식은 README.md 참고
+slug: 자동차_취등록세_계산기
+examples:
+  - id: ex1
+    where: "예시 1"
+    inputs: {car_price: 33000000, vat_type: 1, car_type: 1}
+    expect: ["exemption_amount == 0", "acquisition_tax == standard_acquisition_tax"]
+    lines:
+      - "승용차(6인승 이하), 부가세 포함 {car_price|n}원"
+      - "세금을 매기는 금액 = {car_price|n}원 ÷ 1.1 = {tax_base|n}원"
+      - "내야 할 취득세 = {tax_base|n}원 × 7% = {acquisition_tax|n}원"
+    explained:
+      - {text: "승용차(6인승 이하)", reason: 차종 선택지의 이름}
+      - {text: "÷ 1.1", reason: 부가가치세 10%가 든 가격에서 세금을 뺀 값}
+      - {text: "× 7%", reason: 지방세법 제12조제1항제2호의 비영업용 승용차 세율}
+  - id: ex2
+    where: "예시 2"
+    inputs: {car_price: 40000000, vat_type: 2, car_type: 1, children: 2}
+    expect: ["acquisition_tax == standard_acquisition_tax - exemption_amount"]
+    lines:
+      - "승용차(6인승 이하), 부가세를 뺀 가격 {car_price|n}원, 만 18세 미만 자녀 {children|n}명"
+      - "감면 전 취득세 = {car_price|n}원 × 7% = {standard_acquisition_tax|n}원"
+      - "내야 할 취득세 = {standard_acquisition_tax|n}원 − {exemption_amount|n}원 = {acquisition_tax|n}원"
+    explained:
+      - {text: "승용차(6인승 이하)", reason: 차종 선택지의 이름}
+      - {text: "만 18세 미만", reason: 지방세특례제한법 제22조의2의 자녀 나이}
+      - {text: "× 7%", reason: 지방세법 제12조제1항제2호의 비영업용 승용차 세율}
+  - id: ex3
+    where: "예시 3"
+    inputs: {car_price: 40000000, vat_type: 2, car_type: 1, eco_type: 1, children: 3}
+    expect: ["acquisition_tax == standard_acquisition_tax - exemption_amount"]
+    lines:
+      - "전기 승용차(6인승 이하), 부가세를 뺀 가격 {car_price|n}원, 만 18세 미만 자녀 {children|n}명"
+      - "감면 전 취득세 = {standard_acquisition_tax|n}원"
+      - "전기차 감면보다 다자녀 감면이 커서 {exemption_amount|n}원만 뺌"
+      - "내야 할 취득세 = {standard_acquisition_tax|n}원 − {exemption_amount|n}원 = {acquisition_tax|n}원"
+    explained:
+      - {text: "승용차(6인승 이하)", reason: 차종 선택지의 이름}
+      - {text: "만 18세 미만", reason: 지방세특례제한법 제22조의2의 자녀 나이}

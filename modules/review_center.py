@@ -63,16 +63,11 @@ CODE_BASED_EVIDENCE = {
         "formula_accuracy": (
             "⚠️ DB formula 없음(formula={}) — 실제 계산 로직은 "
             "modules/app_generator.py의 slug 조건부 분기(자동차_취등록세_계산기)에 구현됨. "
-            "검증 테스트(정적 기준): tests/test_step28_193_car_tax_compute.py(33개 케이스, Git 미추적), "
-            "tests/test_car_tax_input_validation.py(8개 케이스) — 실행 결과는 이 화면에 연결되지 않음, "
-            "CI/Build 강제 아님."
+            "검증 테스트: tests/test_ap91_car_tax.py, tests/test_step28_193_car_tax_compute.py."
         ),
         "rate_constant": (
-            "⚠️ DB formula 없음 — 코드 내 RATE_MAP={1:0.07,2:0.04,3:0.04,4:0.05,5:0.02}, "
-            "경차 감면 한도 750,000원, 수소차 감면 한도 1,400,000원, 전기차 감면 한도 2027년 900,000원·2028~2029년 700,000원, 중복 시 큰 감면 하나만 적용(제180조)"
-            "(modules/app_generator.py). 근거: legal_master local_tax_act_12, local_tax_special_act_67, "
-            "local_tax_special_act_66_4, local_tax_special_act_180. "
-            "관련 테스트: tests/test_step28_193_car_tax_compute.py(실행 결과 미연결)."
+            "⚠️ DB formula 없음 — 세율과 감면 한도는 registry 자동차_취등록세_계산기.acquisition_tax_rules에서 읽음"
+            "(modules/app_generator.py). 중복 시 큰 감면 하나만 적용(제180조)"
         ),
     },
     # IRP-10/11: DB calculators.formula는 여전히 옛 공식(min(7000000, ...,
@@ -174,13 +169,12 @@ CODE_BASED_EVIDENCE = {
     },
     "육아휴직_급여_계산기": {
         "formula_accuracy": (
-            "⚠️ DB formula 없음 — 실제 계산 로직(일반·6+6 특례)은 modules/app_generator.py의 "
+            "⚠️ DB formula 없음 — 실제 계산 로직(일반·부모 특례·한부모)은 modules/app_generator.py의 "
             "slug 조건부 분기(육아휴직_급여_계산기)에 구현됨. 검증 테스트: tests/test_parental_leave_compute.py."
         ),
         "rate_constant": (
-            "⚠️ 지급률·상한·하한·특례 월 상한(GEN_RATE·GEN_CEIL·GEN_FLOOR·SP_RATE·SP_CEILS 등)은 "
-            "registry 육아휴직_급여_계산기.parental_leave_benefit에서 읽음(modules/app_generator.py). "
-            "registry 값이 없으면 코드 내 기본값으로 대체됨 — registry 값 확인 필요."
+            "⚠️ 지급률·상한·하한·부모 특례·한부모 상한은 registry 육아휴직_급여_계산기.parental_leave_benefit에서 읽음"
+            "(modules/app_generator.py). 값이 없으면 페이지를 만들지 않음."
         ),
     },
     # T1-A: custom JS 계산기 5종 — 실제 계산은 modules/app_generator.py slug 조건부 분기.
@@ -733,7 +727,7 @@ def _js_smoke_test(js_content: str, ins: dict, date_fields: list) -> tuple:
 # 법정 수치가 아닌 일반 예시값이다. 필드가 하나라도 해석되지 않으면 Step 6은 SKIP(차단)이다.
 CODE_BASED_SMOKE_INPUTS = {
     "severance-pay": {"start_date": "2020-01-01", "end_date": "2024-12-31"},
-    "자동차_취등록세_계산기": {"car_price": 30000000, "car_type": 1, "eco_type": 0},
+    "자동차_취등록세_계산기": {"car_price": 30000000, "vat_type": 2, "car_type": 1, "eco_type": 0},
     "loan-repayment-calculator": {"principal": 100000000, "annual_rate": 4.5, "term_years": 30},
     "연금저축_irp_세액공제_계산기": {"annual_income": 50000000, "pension_contribution": 4000000,
                                   "irp_contribution": 3000000},

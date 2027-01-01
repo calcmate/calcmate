@@ -34,35 +34,13 @@ def test_no_page_carries_forbidden_text():
             assert not bad, (f.parent.name, bad)
     # 새 화면(표시 정의가 있는 계산기)에는 조건부 FAQ가 없다
     new = {p.stem for p in (SITE.parents[2] / "docs" / "page_display").glob("*.yaml")}
-    assert checked == 7 - len(new & {"annual-leave-allowance", "four-insurances", "unemployment-benefit", "severance-pay", "weekly-holiday-allowance", YEAREND})
+    assert checked == 7 - len(new & {"annual-leave-allowance", "four-insurances", "unemployment-benefit", "severance-pay", "weekly-holiday-allowance", YEAREND, PARENTAL})
 
 
 def test_forbidden_text_stops_the_build(monkeypatch):
-    monkeypatch.setattr(law_ssot, "get_forbidden_in_content", lambda slug: [{"value": "월 상한은 1~3개월"}])
+    monkeypatch.setattr(law_ssot, "get_forbidden_in_content", lambda slug: [{"value": "세액공제 항목"}])
     with pytest.raises(ValueError, match="금지 문구"):
-        AG._dynamic_faq_js({"slug": PARENTAL})
-
-
-def test_parental_amounts():
-    text = answers(PARENTAL)
-    assert "1~3개월 250만원, 4~6개월 200만원, 7개월부터 160만원" in text
-    assert "250만~450만원" in text and "제95조의3" in text
-
-
-def test_parental_amounts_follow_the_basis_data(monkeypatch):
-    reg = copy.deepcopy(load_registry())
-    basis = reg[PARENTAL]["parental_leave_benefit"]
-    basis["general"]["tiers"][0]["ceiling"] = 2700000
-    basis["special_6plus6"]["monthly_ceilings"][-1] = 4800000
-    monkeypatch.setattr(AG, "_registry", lambda: reg)
-    text = answers(PARENTAL)
-    assert "1~3개월 270만원" in text and "250만~480만원" in text
-
-
-def test_missing_parental_data_is_an_error(monkeypatch):
-    monkeypatch.setattr(AG, "_registry", lambda: {})
-    with pytest.raises(ValueError, match="육아휴직"):
-        AG._dynamic_faq_js({"slug": PARENTAL})
+        AG._dynamic_faq_js({"slug": YEAREND})
 
 
 def test_yearend_limits_match_the_engine():

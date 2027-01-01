@@ -29,7 +29,7 @@ def test_only_pending_pages_have_article_faq():
 @pytest.mark.parametrize("slug,count", [("bmi-calculator", 6), ("freelancer-tax-3p3", 4),
                                         ("연말정산_환급액_계산기", 4),
                                         ("severance-pay", 5), ("annual-leave-allowance", 5),
-                                        ("annual-leave-remaining", 5), ("육아휴직_급여_계산기", 4)])
+                                        ("annual-leave-remaining", 5), ("육아휴직_급여_계산기", 5), ("자동차_취등록세_계산기", 5)])
 def test_visible_faq_matches_structured_data(slug, count):
     page = _page(slug)
     assert page.count("자주 묻는 질문</h2>") == 1

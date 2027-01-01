@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2563EB">
 <meta name="naver-site-verification" content="de4ad3f1575284b5a8ea58baab7bc7a77b7cf07e">
-<meta name="description" content="통상임금·피보험단위기간·휴직 개월 차를 입력하면 육아휴직 급여 월 지급액을 고용보험법 기준으로 자동 계산합니다.">
-<title>2026 육아휴직 급여 계산기 | 6+6 특례 포함 월 지급액 자동 계산</title>
+<meta name="description" content="월 통상임금과 휴직 개월 수를 넣으면 육아휴직 동안 받는 급여를 달마다 계산해 더합니다. 부모가 모두 휴직하거나 한부모일 때의 높은 상한도 반영합니다.">
+<title>육아휴직 급여 계산기 | 전체 기간 합계와 부모 함께 휴직·한부모 반영</title>
 <link rel="canonical" href="https://calcmate.kr/육아휴직_급여_계산기/">
 <link rel="stylesheet" href="style.css">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-EP2Q8035VF"></script>
@@ -18,34 +18,42 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "육아휴직 급여를 받으려면 어떤 조건이 필요한가요?",
+      "name": "아빠와 엄마가 같은 때에 쉬어야 높은 상한을 받나요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "고용보험 피보험단위기간이 180일 이상이고, 일반 육아휴직은 30일 이상(자녀의 방학·휴교·입원 등 법에서 정한 사유로 쓰는 1주·2주 단위 단기 육아휴직은 7일 이상, 출산전후휴가와 겹치는 기간은 각각 제외) 부여받아야 하며 만 8세 이하 또는 초등학교 2학년 이하 자녀가 있어야 합니다(고용보험법 제70조)."
+        "text": "아닙니다. 겹치지 않아도 됩니다. 다만 나누어 쉬면 쉴 때마다 시작하는 날에 자녀가 생후 18개월 이내여야 합니다. 휴직하는 도중에 18개월을 넘는 것은 괜찮습니다."
       }
     },
     {
       "@type": "Question",
-      "name": "2025년 개편된 육아휴직 급여 계산 방식은 어떻게 되나요?",
+      "name": "배우자가 공무원이어도 적용되나요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "일반 육아휴직은 1~3개월과 4~6개월에 통상임금의 100%, 7개월부터는 80%가 지급되며 개월 차별 월 상한액과 월 하한액이 적용됩니다. 구체 금액은 시행령·고시로 정해지므로 계산기 결과나 고용노동부 최신 안내를 확인하세요(고용보험법 시행령 제95조)."
+        "text": "고용보험에 가입한 근로자 쪽은 적용됩니다. 공무원인 배우자가 휴직했다는 서류를 고용센터에 내면 됩니다. 공무원 본인의 수당은 소속 기관의 규정을 따릅니다."
       }
     },
     {
       "@type": "Question",
-      "name": "6+6 부모 육아휴직 특례는 어떻게 적용되나요?",
+      "name": "임신 중에 쓴 육아휴직도 들어가나요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "같은 자녀에 대해 자녀가 생후 18개월이 될 때까지 부모가 모두 육아휴직을 사용하면, 부모 각각의 첫 6개월에 통상임금의 100%를 지급합니다. 휴직 기간이 겹쳐도 되고 겹치지 않아도 됩니다. 월 상한액은 1~6개월 차에 따라 단계적으로 인상되며 7개월 차부터는 일반 기준이 적용됩니다(고용보험법 시행령 제95조의3)."
+        "text": "들어갑니다. 임신 중에 쓴 기간도 부모가 쓴 개월 수에 더합니다(고용보험법 시행령 제95조의3제2항)."
       }
     },
     {
       "@type": "Question",
-      "name": "육아휴직 급여 신청은 어떻게 하나요?",
+      "name": "육아휴직 급여에서 세금을 떼나요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "육아휴직 시작 후 매월 단위로 고용센터 또는 고용보험 홈페이지에서 신청하며, 육아휴직 종료 후 12개월 이내에 신청해야 합니다."
+        "text": "떼지 않습니다. 소득세를 매기지 않는 비과세 소득이라 계산한 금액을 그대로 받습니다(소득세법 제12조)."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "한 달에서 며칠이 모자라면 어떻게 되나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "그 달은 쉰 날수만큼만 받습니다. 예를 들어 30일인 달에 10일을 쉬었다면 그 달 급여의 3분의 1입니다(고용보험법 시행령 제95조제3항)."
       }
     }
   ]
@@ -90,7 +98,7 @@
 <body>
 <div class="sm-wrap">
 
-  <!-- ① Hero -->
+  <!-- 1 소개 -->
   <header class="sm-hero">
         <nav class="sm-hero-nav" aria-label="사이트 내비게이션">
       <a class="sm-hero-nav-link" href="https://calcmate.kr/">홈</a>
@@ -98,138 +106,155 @@
     </nav>
     <div class="sm-hero-badge">💰 노무/급여/보험</div>
     <h1>육아휴직 급여 계산기</h1>
-    <p class="sm-hero-sub">통상임금·피보험단위기간·휴직 개월 차를 입력하면 육아휴직 급여 월 지급액을 고용보험법 기준으로 자동 계산합니다.</p>
+    <p class="sm-hero-sub">휴직하는 개월 수와 내 상황을 넣으면 육아휴직 동안 받는 급여를 달마다 계산해 모두 더합니다.</p>
+    <p class="pg-basis">적용 기준: 2027년 1월 1일부터</p>
   </header>
 
-  <!-- ② 계산 입력 -->
-  <section class="sm-card" aria-label="계산 입력">
-    <h2 class="sm-card-title">계산 입력</h2>
-    <div class="sm-field"><label class="sm-label" for="in_monthly_wage">월 통상임금</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_monthly_wage" name="in_monthly_wage" placeholder="예) 3000000"><span class="sm-unit">원</span></div></div>
-<div class="sm-field"><label class="sm-label" for="in_insured_days">피보험단위기간</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_insured_days" name="in_insured_days" placeholder="예) 365"><span class="sm-unit">일</span></div></div>
-<div class="sm-field"><label class="sm-label" for="in_use_6plus6" style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="in_use_6plus6" name="in_use_6plus6" style="width:18px;height:18px;flex-shrink:0;cursor:pointer"><span>6+6 특례 적용</span></label></div>
-<div class="sm-field"><label class="sm-label" for="in_leave_month">육아휴직 개월 차</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_leave_month" name="in_leave_month" placeholder="예) 1"></div></div>
-<div class="sm-field"><label class="sm-label" for="in_child_age_months">자녀 생후 개월 수</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_child_age_months" name="in_child_age_months" placeholder="예) 12"><span class="sm-unit">개월</span></div></div>
-<div class="sm-field"><label class="sm-label" for="in_both_parents_used" style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="in_both_parents_used" name="in_both_parents_used" style="width:18px;height:18px;flex-shrink:0;cursor:pointer"><span>부모 모두 육아휴직 사용</span></label></div>
-    <button class="sm-btn" type="button" onclick="calculate()">육아휴직 급여 계산하기</button>
+  <!-- 2 입력 -->
+  <section class="sm-card" id="input-card" aria-label="계산 입력">
+    <div class="pg-card-head">
+      <h2 class="sm-card-title">계산 입력</h2>
+      <button class="pg-text-btn" type="button" onclick="smLoadExample()">예시 불러오기</button>
+    </div>
+    <div class="sm-field"><label class="sm-label" for="in_monthly_wage">월 통상임금</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_monthly_wage" aria-describedby="help_monthly_wage" name="in_monthly_wage" placeholder="예) 3000000"><span class="sm-unit">원</span></div><p class="pg-help" id="help_monthly_wage">휴직을 시작하는 날의 한 달 통상임금(세전)입니다. 기본급과 매달 정해진 수당을 더하고 성과급이나 실제로 더 일해 받은 수당은 뺍니다.</p></div>
+    <div class="sm-field"><label class="sm-label" for="in_leave_months">휴직하는 개월 수</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_leave_months" aria-describedby="help_leave_months" name="in_leave_months" placeholder="예) 12"><span class="sm-unit">개월</span></div><p class="pg-help" id="help_leave_months">내가 쉬는 달의 수입니다. 나누어 쓰면 모두 더합니다. 열두 달까지 쓸 수 있고 요건에 맞으면 여섯 달을 더 쓸 수 있습니다.</p></div>
+    <div class="sm-field"><label class="sm-label" for="in_situation">내 상황</label><div class="sm-input-wrap"><select class="sm-input" id="in_situation" aria-describedby="help_situation" name="in_situation"><option value="1" selected>나만 휴직</option><option value="2">부모가 모두 휴직</option><option value="3">한부모</option></select></div><p class="pg-help" id="help_situation">같은 자녀로 부모가 둘 다 휴직하면 시기가 겹치지 않아도 &#x27;부모가 모두 휴직&#x27;을 고르세요.</p></div>
+    <div class="sm-field"><label class="sm-label" for="in_spouse_months">배우자가 휴직하는 개월 수 — 선택</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_spouse_months" aria-describedby="help_spouse_months" name="in_spouse_months" placeholder="예) 6"><span class="sm-unit">개월</span></div><p class="pg-help" id="help_spouse_months">부모가 모두 휴직할 때만 넣으세요. 배우자가 이 자녀로 이미 쉬었거나 쉴 달의 수를 모두 더합니다.</p></div>
+    <div class="sm-field"><label class="sm-label" for="in_child_over" style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="in_child_over" aria-describedby="help_child_over" name="in_child_over" style="width:18px;height:18px;flex-shrink:0;cursor:pointer"><span>휴직을 시작할 때 자녀가 생후 18개월을 넘어요</span></label><p class="pg-help" id="help_child_over">부모가 모두 휴직할 때만 봅니다. 나누어 쉬면 쉴 때마다 시작하는 날을 기준으로 합니다. 임신 중에 쉬거나 휴직 도중에 넘는 것은 괜찮습니다.</p></div>
+    <details class="pg-more" id="more-fields">
+      <summary>상세 조건<span class="pg-more-now" id="more-now"></span></summary>
+    <div class="sm-field"><label class="sm-label" for="in_disabled_child" style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="in_disabled_child" aria-describedby="help_disabled_child" name="in_disabled_child" style="width:18px;height:18px;flex-shrink:0;cursor:pointer"><span>장애아동의 부모예요</span></label><p class="pg-help" id="help_disabled_child">자녀가 법에서 정한 장애아동이면 선택하세요. 열두 달을 넘겨 쉴 수 있습니다.</p></div>
+    <div class="sm-field"><label class="sm-label" for="in_short_insured" style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="in_short_insured" aria-describedby="help_short_insured" name="in_short_insured" style="width:18px;height:18px;flex-shrink:0;cursor:pointer"><span>고용보험 가입 기간이 180일보다 짧아요</span></label><p class="pg-help" id="help_short_insured">휴직을 시작하기 전 고용보험에 가입해 보수를 받은 날이 모자라면 선택하세요. 주 5일 근무이면 보통 일주일을 6일로 셉니다.</p></div>
+    </details>
+    <button class="sm-btn" id="calc-btn" type="button" onclick="calculate()">육아휴직 급여 계산하기</button>
+    <p class="pg-error" id="calc-error" role="alert"></p>
+    <button class="pg-text-btn pg-reset" type="button" onclick="smResetForm()">입력 초기화</button>
   </section>
 
-  <!-- ③ 결과 카드 -->
-  <div class="sm-result-card" id="result-card" role="region" aria-label="계산 결과" aria-live="polite">
-    <div class="sm-result-label">예상 월 지급액</div>
-    <div>
-      <span class="sm-result-value" id="out_monthly_allowance">-</span>
-      <span class="sm-result-unit">원</span>
+  <!-- 3 결과 -->
+  <p class="pg-stale" id="result-stale" role="status" hidden>입력을 바꾸었습니다. 아래는 바꾸기 전 값으로 계산한 결과이니 다시 계산해 주세요.</p>
+  <p class="pg-sr" id="result-live" role="status"></p>
+  <section class="sm-result-card pg-result" id="result-card" aria-label="계산 결과">
+    <div id="pg-ok">
+      <p class="pg-label" id="pg-label"></p>
+      <p class="pg-main" id="pg-main" data-out="total_benefit">-</p>
+      <p class="pg-note" id="pg-note" hidden></p>
+      <ul class="pg-status" id="pg-status" hidden></ul>
+      <dl class="pg-rows">
+        <div><dt>1~3개월째에 받는 급여</dt><dd data-out="early_benefit">-</dd></div>
+        <div><dt>4~6개월째에 받는 급여</dt><dd data-out="middle_benefit">-</dd></div>
+        <div><dt>7개월째부터 받는 급여</dt><dd data-out="late_benefit">-</dd></div>
+      </dl>
+      <details class="pg-steps" id="pg-steps" hidden>
+        <summary>이렇게 계산했습니다</summary>
+        <ol id="pg-steps-list"></ol>
+      </details>
+      <div class="pg-premises"><ul id="pg-premises-list"></ul></div>
+      <p class="pg-caution">예상 금액입니다. 실제 급여는 고용센터가 통상임금과 휴직 기간을 확인해 정합니다.</p>
     </div>
-
-    <div class="sm-result-sub" id="result-formula"></div>
-    <!-- ③-CTA: 결과 하단 CTA (정적, Phase D에서 개인화) -->
-        <div id="sm-result-cta" class="sm-result-cta">
-      <p class="sm-result-cta-text">실업급여도 확인해 보기</p>
-      <div class="sm-result-cta-links"><a class="sm-result-cta-link" href="https://calcmate.kr/unemployment-benefit/">실업급여도 확인해 보기</a><a class="sm-result-cta-link" href="https://calcmate.kr/">전체 계산기 보기</a></div>
+    <div id="pg-blocked" hidden>
+      <p class="pg-label">계산할 수 없습니다</p>
+      <p class="pg-main is-text" id="pg-blocked-text"></p>
     </div>
-  </div>
-
-  <!-- ④ 결과 액션 버튼 (계산 후에만 표시) -->
-  <div class="sm-result-actions" id="result-actions">
+  </section>
+  <div class="sm-result-actions pg-actions" id="result-actions">
     <button class="sm-action-btn" type="button" data-action="result_save" onclick="saveResultPng()">
-      <span class="sm-action-icon" aria-hidden="true">📄</span>결과 저장
+      <span class="sm-action-icon" aria-hidden="true">📄</span>이미지 저장
+    </button>
+    <button class="sm-action-btn" type="button" data-action="copy" onclick="smCopyResult()">
+      <span class="sm-action-icon" aria-hidden="true">📋</span>결과 복사
     </button>
     <button class="sm-action-btn" type="button" data-action="share" onclick="kakaoShare()">
-      <span class="sm-action-icon" aria-hidden="true">💬</span>카카오 공유
+      <span class="sm-action-icon" aria-hidden="true">💬</span>공유
     </button>
     <button class="sm-action-btn" type="button" data-action="pwa" id="pwa-btn" onclick="pwaInstall()">
       <span class="sm-action-icon" aria-hidden="true">📱</span>홈 화면 추가
     </button>
   </div>
-
-  <!-- ⑤ Notices: 계산 결과 안내 메시지 (JS가 동적으로 채움) -->
-  <div class="sm-notices" id="notices-container" role="status" aria-label="계산 결과 안내"></div>
-
-  <!-- ⑥ 계산 과정 보기 (Phase C: step accordion, JS가 채움) -->
-  <section class="sm-card" id="steps-card" style="display:none" aria-label="계산 과정">
-    <h2 class="sm-card-title">계산 과정 보기</h2>
-    <div id="steps-list"></div>
-  </section>
-
-  <!-- ⑦ 기존 계산 상세 (steps-card 없는 계산기 폴백) -->
-  <section class="sm-card" id="detail-card" style="display:none" aria-label="계산 상세">
-    <h2 class="sm-card-title">계산 상세</h2>
-    <div id="detail-rows"></div>
-  </section>
-
-  <!-- ⑧ 안내사항 -->
-  <div class="sm-notice" role="note">
-    <span class="sm-notice-icon" aria-hidden="true">⚠️</span>
-    <span>본 계산 결과는 참고용이며, 실제 육아휴직 급여는 통상임금 및 관련 법령에 따라 달라질 수 있습니다.</span>
+  <div class="pg-after" id="result-after" hidden>
+    <p class="pg-toast" id="result-toast" role="status"></p>
+    <details class="pg-notices" id="page-notices" hidden>
+      <summary>함께 확인할 내용 <span id="page-notices-count"></span></summary>
+      <ul id="page-notices-list"></ul>
+    </details>
+    <p class="pg-report"><a href="https://calcmate.kr/contact/">계산이 이상한가요? 알려 주세요</a></p>
   </div>
 
+  <!-- 4 비교와 다음 할 일 -->
+  <section class="sm-card" id="compare-card" hidden>
+    <h2 class="sm-card-title">휴직 기간과 배우자의 휴직이 달라지면</h2>
+    <table class="pg-table"><tbody id="compare-rows"></tbody></table>
+    <p class="pg-sub">나머지 조건은 그대로 두고 계산한 합계입니다.</p>
+  </section>
 
+  <section class="sm-card" id="next-card">
+    <h2 class="sm-card-title">다음에 할 일</h2>
+    <ol class="pg-next">
+      <li>회사에 휴직 신청서를 내고 육아휴직 확인서를 고용센터에 보내 달라고 요청합니다. 신청은 보통 시작하기 30일 전까지 합니다.</li>
+      <li>휴직을 시작하고 1개월이 지나면 고용24나 고용센터에서 급여를 신청합니다. 휴직이 끝난 날부터 12개월 안에 신청해야 합니다. <a href="https://www.work24.go.kr/">고용24 열기</a></li>
+      <li>배우자가 나중에 휴직하면 내가 이미 받은 달의 차액도 함께 신청합니다.</li>
+    </ol>
+  </section>
+
+
+
+  <!-- 5~7 적용 대상, 계산 기준, 자주 하는 실수 -->
+  <!-- ⑧ 본문 -->
+  <section class="sm-card sm-article">
+    <h2>누가 받을 수 있나요</h2>
+<table>
+<thead><tr><th>확인할 것</th><th>기준</th></tr></thead>
+<tbody>
+<tr><td>자녀 나이</td><td>만 8세 이하이거나 초등학교 2학년 이하</td></tr>
+<tr><td>고용보험</td><td>휴직을 시작하기 전 피보험 단위기간이 모두 더해 180일 이상</td></tr>
+<tr><td>휴직 기간</td><td>30일 이상. 방학이나 입원 때문에 1주나 2주를 쓰는 단기 휴직은 7일 이상</td></tr>
+<tr><td>쓸 수 있는 기간</td><td>부모 각각 1년. 부모가 각각 3개월 이상 쓰거나, 한부모이거나, 장애아동의 부모이면 6개월 추가</td></tr>
+</tbody>
+</table>
+<p>고용보험법 제70조와 남녀고용평등법 제19조의 기준입니다. 공무원과 교사는 고용보험이 아니라 다른 법에 따라 휴직 수당을 받으므로 이 계산이 맞지 않습니다.</p>
+
+<h2>부모가 모두 쉬면 몇 달까지 더 받나요</h2>
+<p>자녀가 생후 18개월이 되기 전에 부모가 모두 휴직하면 첫 6개월의 상한이 올라갑니다. '6+6 부모육아휴직제'라고 불렸고, 지금 이름은 '부모함께육아휴직제'입니다.</p>
+<p>높은 상한은 <strong>두 사람이 공통으로 쓴 개월 수까지만</strong> 적용됩니다. 내가 6개월, 배우자가 3개월을 쉬면 두 사람 모두 3개월까지입니다. 나머지 달은 일반 급여로 계산합니다. 같은 때에 쉬지 않아도 됩니다(고용보험법 시행령 제95조의3).</p>
+
+<h2>자주 하는 실수</h2>
+<ul>
+<li><strong>배우자가 한 달만 쉬어도 여섯 달을 모두 높은 상한으로 계산합니다.</strong> 공통으로 쓴 한 달만 해당합니다. 첫 두 달의 상한은 혼자 쉴 때와 같아서 금액이 늘지 않습니다.</li>
+<li><strong>월급 전체를 통상임금으로 넣습니다.</strong> 성과급과 실제로 더 일해 받은 연장근로수당은 빠집니다. 급여명세서에서 매달 정해진 금액만 더하세요.</li>
+<li><strong>먼저 쉰 사람이 처음부터 높은 급여를 받는다고 생각합니다.</strong> 처음에는 일반 급여가 나오고, 배우자가 쉰 다음 차액을 받습니다.</li>
+<li><strong>급여의 일부를 복직한 뒤에 준다고 알고 있습니다.</strong> 2025년부터는 휴직하는 동안 전액을 받습니다.</li>
+</ul>
+
+
+  </section>
+
+  <section class="sm-card" id="criteria-card">
+    <h2 class="sm-card-title">계산 기준</h2>
+    <table class="pg-table"><tbody><tr><th scope="row">적용 기간</th><td>2027년 1월 1일부터</td></tr><tr><th scope="row">1~3개월째 상한 (통상임금 전액)</th><td>2,500,000원</td></tr><tr><th scope="row">4~6개월째 상한 (통상임금 전액)</th><td>2,000,000원</td></tr><tr><th scope="row">7개월째부터의 상한</th><td>1,600,000원</td></tr><tr><th scope="row">1~6개월째에 곱하는 비율</th><td>100%</td></tr><tr><th scope="row">7개월째부터 곱하는 비율</th><td>80%</td></tr><tr><th scope="row">매달 하한</th><td>700,000원</td></tr><tr><th scope="row">부모가 모두 쉴 때 1~2개월째 상한</th><td>2,500,000원</td></tr><tr><th scope="row">부모가 모두 쉴 때 3개월째 상한</th><td>3,000,000원</td></tr><tr><th scope="row">부모가 모두 쉴 때 4개월째 상한</th><td>3,500,000원</td></tr><tr><th scope="row">부모가 모두 쉴 때 5개월째 상한</th><td>4,000,000원</td></tr><tr><th scope="row">부모가 모두 쉴 때 6개월째 상한</th><td>4,500,000원</td></tr><tr><th scope="row">한부모의 1~3개월째 상한</th><td>3,000,000원</td></tr></tbody></table>
+    <ul class="pg-links"><li><a href="https://www.law.go.kr/법령/고용보험법" rel="noopener">고용보험법</a></li><li><a href="https://www.law.go.kr/법령/고용보험법시행령" rel="noopener">고용보험법 시행령</a></li><li><a href="https://www.law.go.kr/법령/남녀고용평등과일ㆍ가정양립지원에관한법률" rel="noopener">남녀고용평등법</a></li><li><a href="https://www.law.go.kr/법령/소득세법" rel="noopener">소득세법</a></li><li><a href="https://1350.moel.go.kr/rtmview.do?id=1000325316" rel="noopener">고용노동부 상담 답변 (부모가 공통으로 쓴 기간)</a></li></ul>
+  </section>
 
   <!-- ⑧ 본문 -->
   <section class="sm-card sm-article">
-    <h2>지급 대상</h2>
-<p>육아휴직 급여는 만 8세 이하(또는 초등학교 2학년 이하) 자녀를 돌보기 위해 육아휴직을 사용한 근로자에게 고용보험에서 지원하는 급여입니다. 고용보험법 제70조에 따라 수급 요건은 다음 두 가지입니다.</p>
-<table>
-<thead><tr><th>요건</th><th>내용</th></tr></thead>
-<tbody>
-<tr><td>피보험단위기간</td><td>육아휴직 개시일 전 180일 이상</td></tr>
-<tr><td>휴직 기간</td><td>일반 육아휴직 30일 이상 (법에서 정한 사유로 쓰는 1주·2주 단위 단기 육아휴직은 7일 이상). 출산전후휴가와 겹치는 기간은 각각 제외</td></tr>
-</tbody>
-</table>
-<p>남녀 구분 없이 신청 가능합니다. 같은 자녀에 대해 자녀가 생후 18개월이 될 때까지 부모가 모두 육아휴직을 사용하면, 부모 각각의 첫 6개월에 6+6 특례가 적용됩니다.</p>
-<p>육아휴직 급여는 <strong>비과세 소득</strong>이므로 <a href="https://calcmate.kr/연말정산_환급액_계산기/" class="sm-internal-link">연말정산 계산기</a> 과세표준에 포함되지 않습니다. 또한 육아휴직 기간은 계속근로기간(<a href="https://calcmate.kr/severance-pay/" class="sm-internal-link">퇴직금 계산기</a> 산정)에 포함되어, 불이익이 없습니다.</p>
-
-<h2>근로시간 조건</h2>
-<p>육아휴직은 근로자가 아닌 자녀의 연령 요건(만 8세 이하 또는 초등학교 2학년 이하)과 근로자의 피보험단위기간(180일 이상)이 핵심입니다. 근로시간 조건은 없습니다 — 정규직·단시간 근로자 모두 신청 가능합니다.</p>
-<p>다만 근로시간 단축(주 15~35시간)을 병행하는 경우에는 육아기 근로시간 단축 급여가 별도로 지원됩니다.</p>
-
-<h2>제외 대상</h2>
-<ul>
-<li><strong>피보험단위기간 180일 미만</strong> — 육아휴직 개시일 전 피보험단위기간이 180일 미만이면 수급 자격이 없습니다. 다만 이전 직장 피보험기간을 합산할 수 있습니다.</li>
-<li><strong>휴직 기간 요건 미달</strong> — 일반 육아휴직은 30일 이상 부여받아야 급여 대상입니다. 법에서 정한 단기 육아휴직은 따로 7일 이상이면 대상이 됩니다. 두 경우 모두 출산전후휴가와 겹치는 기간은 일수에서 제외합니다. 단기 육아휴직은 자녀가 다니는 학교·유치원·어린이집의 휴업·휴교·휴원이나 방학, 자녀의 질병·사고 등으로 인한 입원, 감염병에 따른 격리·등교 중지 때문에 1년에 한 번 1주 또는 2주 단위로 쓰는 휴직입니다. 이 경우에도 피보험단위기간 180일 요건은 같으며, 한 달이 안 되는 급여 지급대상 기간은 휴직한 일수에 비례해 계산합니다(고용보험법 제70조, 시행령 제95조 제3항, 남녀고용평등법 제19조 제6항·제7항).</li>
-<li><strong>사용할 수 있는 기간 초과</strong> — 육아휴직은 부모 각각 1년 이내입니다. 같은 자녀에 대해 부모가 각각 3개월 이상 사용한 경우, 한부모, 장애아동의 부모는 6개월 이내에서 더 사용할 수 있습니다(남녀고용평등과 일·가정 양립 지원에 관한 법률 제19조제2항).</li>
-</ul>
-
-<h2>계산 방법</h2>
-<p>일반 육아휴직(2025년 1월 1일 개편): 1~3개월은 통상임금의 100%, 4~6개월은 통상임금의 100%, 7개월부터는 통상임금의 80%가 지급되며, 개월 차별 월 상한액과 월 하한액이 적용됩니다.<br>
-6+6 부모육아휴직 특례: 같은 자녀에 대해 자녀가 생후 18개월이 될 때까지 부모가 모두 육아휴직을 사용하면, 부모 각각의 첫 6개월에 통상임금의 100%가 지급됩니다. 월 상한액은 사용 개월 수(1개월 차~6개월 차)에 따라 단계적으로 인상되며, 7개월 차부터는 일반 육아휴직 기준이 적용됩니다.<br>
-출처: 고용보험법 시행령 제95조(일반) / 시행령 제95조의3(6+6 특례). 상한·하한의 구체 금액은 시행령·고시로 정해지며 연도별로 변경될 수 있으므로, 정확한 금액은 계산기 실행 결과 또는 고용노동부 최신 안내를 확인하시기 바랍니다.</p>
-
+    
 <h2>계산 예시</h2>
-<h3>예시 1 — 통상임금의 80%가 월 상한을 초과하는 경우 (일반 육아휴직)</h3>
-<p>통상임금의 80%를 계산한 값이 월 상한액을 넘으면, 실제 지급액은 상한액으로 제한됩니다. 초과분은 지급되지 않습니다.</p>
+<h3>예시 1 — 월 통상임금 3,000,000원, 나만 12개월 휴직</h3>
+<p>1~3개월째 = 2,500,000원 × 3개월 = 7,500,000원<br>
+4~6개월째 = 2,000,000원 × 3개월 = 6,000,000원<br>
+7~12개월째 = 1,600,000원 × 6개월 = 9,600,000원<br>
+합계 = 7,500,000원 + 6,000,000원 + 9,600,000원 = <strong>23,100,000원</strong></p>
 
-<h3>예시 2 — 6+6 특례, 계산값이 월 상한 이내인 경우</h3>
-<p>같은 자녀에 대해 자녀가 생후 18개월이 될 때까지 부모가 모두 육아휴직을 사용하면, 부모 각각의 첫 6개월에 6+6 특례가 적용됩니다. 통상임금의 100%를 계산한 값이 해당 월차의 상한액 이내라면 계산된 금액이 그대로 지급되며, 상한액은 사용 개월 수(1개월 차~6개월 차)에 따라 단계적으로 달라집니다.</p>
+<h3>예시 2 — 월 통상임금 5,000,000원, 나는 6개월, 배우자는 3개월 휴직</h3>
+<p>1~3개월째 = 2,500,000원 + 2,500,000원 + 3,000,000원 = 8,000,000원<br>
+4~6개월째 = 2,000,000원 × 3개월 = 6,000,000원<br>
+합계 = 8,000,000원 + 6,000,000원 = <strong>14,000,000원</strong></p>
 
-<h3>예시 3 — 피보험단위기간 160일 (요건 미충족)</h3>
-<p>180일 미만으로 수급 자격이 없습니다. 이전 직장 피보험기간을 합산할 수 있으며, 육아휴직 시작 전 고용센터에서 자격 여부를 미리 확인하세요.</p>
+<h3>예시 3 — 한부모, 월 통상임금 2,800,000원, 3개월 휴직</h3>
+<p>상한보다 적으므로 통상임금 전액<br>
+합계 = 2,800,000원 × 3개월 = <strong>8,400,000원</strong></p>
 
-<h2>주의사항</h2>
-<ul>
-<li><strong>통상임금과 평균임금을 혼동합니다.</strong> 육아휴직 급여는 평균임금이 아닌 통상임금 기준입니다. 통상임금은 정기적·일률적으로 지급되는 기본급·직책수당·자격수당 등이며, 성과급·연장근로수당·비정기 상여금은 제외됩니다.</li>
-<li><strong>6+6 특례를 두 번째로 사용하는 부모만 받는 것으로 오해합니다.</strong> 요건을 갖추면 부모 각각에게 적용됩니다. 부모의 휴직 기간이 겹쳐도 되고 겹치지 않아도 됩니다(고용보험법 시행령 제95조의3제1항).</li>
-<li><strong>상한·하한을 고정값으로 오해합니다.</strong> 2025년 개편 기준과 고용노동부 고시에 따라 달라질 수 있으므로 계산기 결과와 최신 안내를 확인해야 합니다.</li>
-<li><strong>신청 기한을 놓칩니다.</strong> 육아휴직 급여는 매월 신청을 원칙으로 하며, 육아휴직 종료 후 12개월 이내에 신청해야 합니다.</li>
-</ul>
-
-<h2>육아기 근로시간 단축 급여</h2>
-<p>육아휴직 대신 근로시간을 단축(주 15~35시간)해 계속 근무하는 '육아기 근로시간 단축' 제도도 활용할 수 있습니다(고용보험법 제73조의2). 단축된 근로시간에 비례해 통상임금을 기준으로 급여가 산정되며, 육아휴직과 마찬가지로 월 상한액과 하한액이 적용됩니다. 육아휴직과 합산해 사용할 수 있는 기간이 정해져 있어, 전면 휴직 대신 단축 근무를 선택하면 경력 단절 없이 급여를 지원받을 수 있습니다. 산정 기준과 상한·하한의 정확한 금액은 매년 변경될 수 있으므로 고용노동부 최신 안내를 확인하시기 바랍니다.</p>
-
-<h2>육아휴직 후 복직 보호</h2>
-<p>사업주는 육아휴직 종료 후 복직한 근로자를 휴직 전과 동일하거나 동등한 임금의 직무에 복귀시켜야 합니다(남녀고용평등법 제19조 제4항). 이를 거부하거나 불리한 처우를 하면 법령에 따른 제재 대상이 되며, 구체적인 처벌 수준은 관련 법령과 최신 공식 안내를 확인해야 합니다. 복직 후 임금이 줄거나 부당한 보직 변경이 있었다면 노동청에 신고할 수 있습니다.</p>
-
-<h2>관련 계산기</h2>
-<p>육아휴직 급여는 비과세이지만, 배우자의 부양가족 공제 적용 여부가 달라질 수 있습니다. <a href="/연말정산_환급액_계산기/">연말정산 환급액 계산기</a>로 부부 합산 절세 전략을 세워 보세요. 복직 후에는 <a href="/four-insurances/">4대보험 계산기</a>로 실수령액 변화를 미리 확인하고, <a href="/weekly-holiday-allowance/">주휴수당 계산기</a>로 시급제 전환 시 총 급여도 점검해 두세요.</p>
 
   </section>
-
-  <!-- Phase C: 본문 중간 CTA -->
-  <div class="sm-inline-cta">
-    <p class="sm-inline-cta-title">지금 바로 육아휴직 급여 계산해 보세요</p>
-    <p class="sm-inline-cta-sub">무료 · 회원가입 불필요 · 결과 즉시 확인</p>
-    <a class="sm-inline-cta-btn" href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">계산 바로 하기 ↑</a>
-  </div>
 
 
 
@@ -237,43 +262,20 @@
   <section class="sm-card" id="faq-card">
     <h2 class="sm-card-title">자주 묻는 질문</h2>
     <div id="sm-dynamic-faq"></div>
-    <div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">육아휴직 급여를 받으려면 어떤 조건이 필요한가요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">고용보험 피보험단위기간이 180일 이상이고, 일반 육아휴직은 30일 이상(자녀의 방학·휴교·입원 등 법에서 정한 사유로 쓰는 1주·2주 단위 단기 육아휴직은 7일 이상, 출산전후휴가와 겹치는 기간은 각각 제외) 부여받아야 하며 만 8세 이하 또는 초등학교 2학년 이하 자녀가 있어야 합니다(고용보험법 제70조).</div></div>
-<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">2025년 개편된 육아휴직 급여 계산 방식은 어떻게 되나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">일반 육아휴직은 1~3개월과 4~6개월에 통상임금의 100%, 7개월부터는 80%가 지급되며 개월 차별 월 상한액과 월 하한액이 적용됩니다. 구체 금액은 시행령·고시로 정해지므로 계산기 결과나 고용노동부 최신 안내를 확인하세요(고용보험법 시행령 제95조).</div></div>
-<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">6+6 부모 육아휴직 특례는 어떻게 적용되나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">같은 자녀에 대해 자녀가 생후 18개월이 될 때까지 부모가 모두 육아휴직을 사용하면, 부모 각각의 첫 6개월에 통상임금의 100%를 지급합니다. 휴직 기간이 겹쳐도 되고 겹치지 않아도 됩니다. 월 상한액은 1~6개월 차에 따라 단계적으로 인상되며 7개월 차부터는 일반 기준이 적용됩니다(고용보험법 시행령 제95조의3).</div></div>
-<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">육아휴직 급여 신청은 어떻게 하나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">육아휴직 시작 후 매월 단위로 고용센터 또는 고용보험 홈페이지에서 신청하며, 육아휴직 종료 후 12개월 이내에 신청해야 합니다.</div></div>
+    <div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">아빠와 엄마가 같은 때에 쉬어야 높은 상한을 받나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">아닙니다. 겹치지 않아도 됩니다. 다만 나누어 쉬면 쉴 때마다 시작하는 날에 자녀가 생후 18개월 이내여야 합니다. 휴직하는 도중에 18개월을 넘는 것은 괜찮습니다.</div></div>
+<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">배우자가 공무원이어도 적용되나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">고용보험에 가입한 근로자 쪽은 적용됩니다. 공무원인 배우자가 휴직했다는 서류를 고용센터에 내면 됩니다. 공무원 본인의 수당은 소속 기관의 규정을 따릅니다.</div></div>
+<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">임신 중에 쓴 육아휴직도 들어가나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">들어갑니다. 임신 중에 쓴 기간도 부모가 쓴 개월 수에 더합니다(고용보험법 시행령 제95조의3제2항).</div></div>
+<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">육아휴직 급여에서 세금을 떼나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">떼지 않습니다. 소득세를 매기지 않는 비과세 소득이라 계산한 금액을 그대로 받습니다(소득세법 제12조).</div></div>
+<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">한 달에서 며칠이 모자라면 어떻게 되나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">그 달은 쉰 날수만큼만 받습니다. 예를 들어 30일인 달에 10일을 쉬었다면 그 달 급여의 3분의 1입니다(고용보험법 시행령 제95조제3항).</div></div>
   </section>
 
-  <!-- ⑩ 관련 계산기 -->
+  <!-- 8 관련 계산기 -->
   <section class="sm-card" id="related-card">
     <h2 class="sm-card-title">관련 계산기</h2>
-    <div class="sm-related-grid">
-      <a class="sm-related-item" href="../unemployment-benefit/" target="_self"><span class="sm-related-emoji">📋</span><span class="sm-related-name">실업급여 계산기</span></a>
-<a class="sm-related-item" href="../annual-leave-allowance/" target="_self"><span class="sm-related-emoji">📅</span><span class="sm-related-name">연차수당 계산기</span></a>
-<a class="sm-related-item" href="../weekly-holiday-allowance/" target="_self"><span class="sm-related-emoji">💰</span><span class="sm-related-name">주휴수당 계산기</span></a>
-<a class="sm-related-item" href="../four-insurances/" target="_self"><span class="sm-related-emoji">🏢</span><span class="sm-related-name">4대보험 계산기</span></a>
-    </div>
-  </section>
-  <!-- ⑩-b 관련 글(Golden10) -->
-  <section class="sm-card" id="related-blog-card">
-    <h2 class="sm-card-title">관련 글</h2>
-    <div class="sm-related-grid">
-      <a class="sm-related-item" href="../blog/육아휴직_급여_계산기/" target="_self"><span class="sm-related-emoji">📖</span><span class="sm-related-name">육아휴직 급여 받을 수 있나요? 자격 조건</span></a>
-    </div>
+    <div class="sm-related-grid"><a class="sm-related-item" href="../annual-leave-remaining/" target="_self"><span class="sm-related-emoji" aria-hidden="true">🧮</span><span class="sm-related-name">연차 잔여일 계산기</span><span class="pg-reason">휴직을 마치고 돌아와 남은 연차가 궁금할 때</span></a><a class="sm-related-item" href="../연말정산_환급액_계산기/" target="_self"><span class="sm-related-emoji" aria-hidden="true">🧾</span><span class="sm-related-name">연말정산 계산기</span><span class="pg-reason">휴직한 해의 연말정산을 미리 볼 때</span></a><a class="sm-related-item" href="../unemployment-benefit/" target="_self"><span class="sm-related-emoji" aria-hidden="true">📋</span><span class="sm-related-name">실업급여 계산기</span><span class="pg-reason">휴직 뒤 회사를 그만두게 되었을 때</span></a></div>
   </section>
 
 
-
-
-
-  <!-- Phase C: 페이지 하단 CTA -->
-  <div class="sm-footer-cta">
-    <p class="sm-footer-cta-title">CalcMate — 실생활 계산기 모음</p>
-    <p class="sm-footer-cta-sub">필요한 계산을 쉽고 빠르게, 한곳에서 확인하세요.</p>
-    <div class="sm-footer-cta-links">
-      <a class="sm-footer-cta-link" href="https://calcmate.kr">전체 계산기</a>
-      <a class="sm-footer-cta-link" href="https://calcmate.kr">다른 계산기 보기</a>
-    </div>
-  </div>
 
 
   <!-- ⑫ Footer -->
@@ -286,15 +288,12 @@
 
 </div>
 
-<!-- Mobile Fixed CTA -->
-<div class="sm-mobile-cta">
-  <button class="sm-btn" type="button" onclick="calculate()">
-    지금 계산하기
-  </button>
+<!-- 휴대폰 고정 버튼: 입력란의 계산 버튼이 보이면 숨긴다 -->
+<div class="sm-mobile-cta" id="mobile-cta">
+  <button class="sm-btn" id="mobile-cta-btn" type="button" onclick="smPrimaryAction()">지금 계산하기</button>
 </div>
 
-<!-- 계산기 설정(파라미터) — app_generator가 주입 -->
-<script>window.SM_CONFIG = {"name": "육아휴직 급여 계산기", "slug": "육아휴직_급여_계산기", "primaryOutput": "monthly_allowance", "resultUnit": "원", "inputs": [{"name": "monthly_wage", "label": "월 통상임금", "type": "number", "unit": "원"}, {"name": "insured_days", "label": "피보험단위기간", "type": "number", "unit": "일"}, {"name": "use_6plus6", "label": "6+6 특례 적용", "type": "boolean", "unit": ""}, {"name": "leave_month", "label": "육아휴직 개월 차", "type": "number", "unit": ""}, {"name": "child_age_months", "label": "자녀 생후 개월 수", "type": "number", "unit": "개월"}, {"name": "both_parents_used", "label": "부모 모두 육아휴직 사용", "type": "boolean", "unit": ""}], "outputs": [{"key": "monthly_allowance", "label": "예상 월 지급액", "unit": "원"}], "show_adsense": false, "show_cpa": false, "show_share": true, "show_pwa": false, "show_result_save": true, "show_faq": true, "show_notice": true, "show_related": true, "show_detail": true, "show_article": true, "site_mode": "cpa", "result_export_type": "pdf", "kakao_js_key": "test_key", "calculator_version": "3.0.0", "law_version": "2027-01", "ga4_id": "G-EP2Q8035VF"};</script>
-<script src="script.js?v=5cdf37b5c1"></script>
+<script>window.SM_CONFIG = {"name": "육아휴직 급여 계산기", "slug": "육아휴직_급여_계산기", "primaryOutput": "total_benefit", "resultUnit": "원", "inputs": [{"name": "monthly_wage", "label": "월 통상임금", "type": "number", "unit": "원"}, {"name": "leave_months", "label": "휴직하는 개월 수", "type": "number", "unit": "개월"}, {"name": "situation", "label": "내 상황", "type": "number", "unit": ""}, {"name": "spouse_months", "label": "배우자가 휴직하는 개월 수 — 선택", "type": "number", "unit": "개월"}, {"name": "child_over", "label": "휴직을 시작할 때 자녀가 생후 18개월을 넘어요", "type": "boolean", "unit": ""}, {"name": "disabled_child", "label": "장애아동의 부모예요", "type": "boolean", "unit": ""}, {"name": "short_insured", "label": "고용보험 가입 기간이 180일보다 짧아요", "type": "boolean", "unit": ""}], "outputs": [{"key": "total_benefit", "label": "육아휴직 급여 합계", "unit": "원"}, {"key": "early_benefit", "label": "1~3개월째 급여", "unit": "원"}, {"key": "middle_benefit", "label": "4~6개월째 급여", "unit": "원"}, {"key": "late_benefit", "label": "7개월째부터의 급여", "unit": "원"}], "show_adsense": false, "show_cpa": false, "show_share": true, "show_pwa": false, "show_result_save": true, "show_faq": true, "show_notice": true, "show_related": true, "show_detail": true, "show_article": true, "site_mode": "cpa", "result_export_type": "pdf", "kakao_js_key": "test_key", "calculator_version": "3.0.0", "law_version": "2027-01", "ga4_id": "G-EP2Q8035VF"};</script>
+<script src="script.js?v=104695d211"></script>
 </body>
 </html>
