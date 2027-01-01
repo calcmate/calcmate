@@ -32,6 +32,8 @@ CUSTOM_COMPUTE_SLUGS: frozenset = frozenset({
     "real-estate-brokerage-fee",     # AP-9.1: 구간표와 월세 환산은 식 한 줄로 나타낼 수 없다
     "jeonse-vs-monthly",             # AP-9.1: 내 돈과 대출을 나눈다
     "annual-leave-remaining",        # AP-9.1: 입사일로 세므로 식 한 줄로 나타낼 수 없다
+    "bmi-calculator",                # AP-9.1: 반올림 전 값으로 판정하고 정상체중 범위를 함께 구한다
+    "military-discharge-date",       # AP-9.1: 날짜를 센다
 })
 
 from .logger import get_logger

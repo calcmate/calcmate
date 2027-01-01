@@ -1,0 +1,67 @@
+# 군인 전역일 계산기 표시 정의 (AP-9.1). 쓰는 법은 README.md 참고
+version: 3
+intro: 입영일과 복무 구분을 넣으면 전역일과 남은 날, 복무 진행률을 계산합니다. 사회복무요원의 소집해제일도 계산합니다.
+basis: {from: 2027-01-01}
+inputs:
+  enlistment_date: {help: "부대에 들어간 날입니다. 훈련소에 들어간 날부터 셉니다. 사회복무요원은 소집된 날을 넣으세요.", example: 2026-07-06}
+  branch: {help: "괄호 안은 지금 적용되는 복무기간입니다.", default: 1}
+  reference_date: {help: "남은 날과 진행률을 세는 날입니다. 비우면 오늘로 계산합니다.", empty_text: 오늘, advanced: true}
+  extra_days: {help: "군기교육이나 복무이탈처럼 복무기간에 넣지 않아 더 복무해야 하는 날 수입니다. 없으면 비워 두세요.", empty_text: 없음, advanced: true}
+result:
+  headline: {value: remaining_days, kind: compare, label: "예상 {_end_name}", positive: "{discharge_date}", negative: "{discharge_date}", zero: "{discharge_date}", note: "{_reference} 기준, {_left_text}"}
+  status:
+    - {when: {field: _before_case, eq: 1}, text: "아직 {_start_name} 전입니다. {_start_name}까지 {_days_to_start|number}일 남았습니다."}
+    - {when: {field: _ended_case, eq: 1}, text: "기준일이 {_end_name}보다 뒤입니다."}
+    - {when: {field: _capped_limit, eq: 1}, text: "{_end_word}까지 하루라도 남아 있어 진행률을 100으로 올리지 않았습니다."}
+    - {when: {field: _has_extra, eq: 1}, text: "늘어난 복무일 {extra_days}을 더했습니다."}
+  breakdown:
+    sum: false
+    items:
+      - {value: discharge_date, label: 복무가 끝나는 날}
+      - {value: total_days, label: 전체 복무일}
+      - {value: progress_pct, label: 복무 진행률}
+  steps:
+    - {label: 복무기간, text: "{_branch} {_months|number}개월. {_start_name}이 {_since} 이후인 사람에게 적용합니다."}
+    - {when: {field: _same_day, eq: 1}, label: 끝나는 날, text: "{enlistment_date}부터 {_months|number}개월째 같은 날의 전날인 {_base_end}"}
+    - {when: {field: _same_day, eq: 0}, label: 끝나는 날, text: "{enlistment_date}부터 {_months|number}개월째 달에는 같은 날이 없어 그 달 말일인 {_base_end}"}
+    - {when: {field: _has_extra, eq: 1}, label: 늘어난 날 더하기, text: "{_base_end}에 {extra_days}을 더해 {discharge_date}"}
+    - {label: 전체 복무일, text: "{enlistment_date}부터 {discharge_date}까지 첫날과 마지막 날을 모두 세어 {total_days}"}
+    - {when: {field: _ended_case, eq: 0}, label: 남은 날, text: "{_reference} 다음 날부터 {discharge_date}까지 {remaining_days}"}
+    - {when: {field: _ended_case, eq: 1}, label: 지난 날, text: "{discharge_date} 다음 날부터 {_reference}까지 {remaining_days|abs}"}
+    - {when: {field: _capped_limit, eq: 0}, label: 진행률, text: "지난 {_served|number}일을 전체 {total_days}로 나누어 100을 곱하고 반올림한 {progress_pct|number}"}
+    - {when: {field: _capped_limit, eq: 1}, label: 진행률, text: "지난 {_served|number}일은 전체 {total_days}에 거의 닿았지만 남은 날이 있어 {progress_pct|number}"}
+  unavailable:
+    - when: {field: _too_early_excluded, eq: 1}
+      text: "복무기간을 조금씩 줄이던 때에 시작해 계산하지 않습니다. {_branch} {_months|number}개월은 {_start_name}이 {_since} 이후일 때 적용됩니다. 그 전에는 시작한 날짜마다 줄어든 날 수가 다르므로 병무청에서 확인하세요."
+  premises: ["{_start_name} {enlistment_date}, {_branch} {_months|number}개월", "늘어난 복무일 {extra_days}", "기준일 {_reference}", 입영한 뒤 집으로 돌아갔다가 다시 입영한 일이 없는 경우, 상근예비역이 아닌 경우]
+  caution: 입영일로 계산한 예상 날짜입니다. 실제 날짜는 부대나 복무기관의 기록에 따라 다를 수 있습니다.
+compare:
+  title: 복무일이 늘어나면
+  note: 나머지 입력은 그대로 두고 늘어난 복무일만 더한 결과입니다.
+  cases:
+    - {label: 복무일이 5일 더 늘 때, add: {extra_days: 5}}
+    - {label: 복무일이 15일 더 늘 때, add: {extra_days: 15}}
+next:
+  - {text: "전역하기 전에 부대 인사 담당자에게 기록된 전역일을 확인합니다. 사회복무요원은 복무기관 담당자에게 소집해제일을 확인합니다."}
+  - {text: "군기교육이나 복무이탈로 늘어난 날이 있으면 며칠인지 물어보고 '늘어난 복무일'에 넣어 다시 계산합니다."}
+  - {text: "복무기간이 바뀌었는지는 병무청에서 확인합니다.", url: "https://www.mma.go.kr/", link: 병무청 열기}
+criteria:
+  items:
+    - {label: 육군 복무기간(개월), registry: service_rules.branches.1.months, format: number}
+    - {label: 해병대 복무기간(개월), registry: service_rules.branches.2.months, format: number}
+    - {label: 해군 복무기간(개월), registry: service_rules.branches.3.months, format: number}
+    - {label: 공군 복무기간(개월), registry: service_rules.branches.4.months, format: number}
+    - {label: 사회복무요원 복무기간(개월), registry: service_rules.branches.5.months, format: number}
+    - {label: 적용되는 입영일, text: "육군·해병대 2020년 6월 16일부터, 해군 2020년 4월 16일부터, 공군·사회복무요원 2020년 3월 16일부터"}
+    - {label: 끝나는 날, text: "마지막 달에 시작한 날과 같은 날이 있으면 그 전날, 없으면 그 달 말일"}
+  links:
+    - {label: 병역법, url: "https://www.law.go.kr/법령/병역법"}
+    - {label: 병역법 시행령, url: "https://www.law.go.kr/법령/병역법시행령"}
+    - {label: 민법, url: "https://www.law.go.kr/법령/민법"}
+    - {label: 사회복무요원 소집업무 규정 (별표 5 복무기간 단축 계획), url: "https://www.law.go.kr/행정규칙/사회복무요원소집업무규정"}
+    - {label: 군인사법 시행규칙, url: "https://www.law.go.kr/법령/군인사법시행규칙"}
+    - {label: 병무청 안내 (현역병 복무기간), url: "https://www.mma.go.kr/board/boardView.do?gesipan_id=317&gsgeul_no=1501414&mc=mma0002306"}
+related:
+  - {slug: unemployment-benefit, reason: 전역한 뒤 다니던 회사를 그만두었을 때}
+  - {slug: four-insurances, reason: 전역하고 취업해 월급에서 빠지는 돈을 볼 때}
+  - {slug: bmi-calculator, reason: 키와 몸무게로 체질량지수를 확인할 때}

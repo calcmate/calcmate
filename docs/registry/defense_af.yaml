@@ -9,25 +9,32 @@ military-discharge-date:
   category: 병역/공무
   emoji: 🧮
   card_label: 군인 전역일 계산기
-  compute_type: date_based_custom
+  compute_type: date_based
   date_fields:
   - enlistment_date
+  - reference_date
   validation_mode: skip
   field_labels:
-    enlistment_date: 입영일
-    branch: 군별
-    discharge_date: 예상 전역일
-    remaining_days: 남은 일수
-    progress_pct: 복무 진행률
+    enlistment_date: 입영일 (사회복무요원은 소집일)
+    branch: 복무 구분
+    reference_date: 기준일 — 선택, 비우면 오늘
+    extra_days: 늘어난 복무일 (일)
+    remaining_days: 남은 날 (일)
+    discharge_date: 전역일
+    total_days: 전체 복무일 (일)
+    progress_pct: 복무 진행률 (%)
   input_labels:
   - enlistment_date
   - branch
+  - reference_date
+  - extra_days
   output_labels:
-  - discharge_date
   - remaining_days
+  - discharge_date
+  - total_days
   - progress_pct
   display_order: 11
-  card_desc: 입영일과 군별을 선택하면 예상 전역일을 계산합니다
+  card_desc: 입영일을 넣으면 전역일과 남은 날, 진행률을 계산합니다
   difficulty: date_based
   difficulty_status: provisional
   status: READY
@@ -44,21 +51,22 @@ military-discharge-date:
   writer_context:
     emphasize: []
     example_patterns:
-    - '입영일과 군별을 선택하면 예상 전역일을 계산합니다. (관행 계산식: 입영일+N개월-1일)'
+    - 입영일과 복무 구분으로 전역일과 남은 날을 계산합니다. 마지막 달에 같은 날이 있으면 그 전날, 없으면 말일입니다.
     calculation_story: []
   contract_source:
     contract_slug: military-discharge-date
     input_fields:
     - enlistment_date
     - branch
+    - reference_date
+    - extra_days
     output_fields:
-    - discharge_date
     - remaining_days
+    - discharge_date
+    - total_days
     - progress_pct
     formula_status: operator_confirmed
-    test_cases_status: not_generated
-  tier_subtype: B
-  html_source: template_db
+    test_cases_status: operator_confirmed
   review_checklist:
   - id: legal_basis
     severity: critical
@@ -71,7 +79,7 @@ military-discharge-date:
   - id: base_year
     severity: critical
     label: 기준 연도/시행일 확인
-    display_value: 2026년 기준 — 육군/해병대 18개월, 해군 20개월, 공군/사복요원 21개월 (국방부 고시·소집업무규정 별표5)
+    display_value: 육군·해병대 18개월(2020-06-16 입영부터), 해군 20개월(2020-04-16부터), 공군·사회복무요원 21개월(2020-03-16부터) — 사회복무요원 소집업무 규정 별표 5
     auto_source: critical_category
     checked: true
     checked_by: operator
@@ -79,7 +87,7 @@ military-discharge-date:
   - id: schema_match
     severity: critical
     label: Schema 일치 확인 (Contract vs AI 생성)
-    display_value: ✅ Schema 일치 — Contract 확정 필드명과 동일 (Tier2-B AI 생성 없음)
+    display_value: ✅ Schema 일치 — Contract 확정 필드명과 동일
     auto_source: contract_schema_drift
     checked: true
     checked_by: operator
@@ -87,7 +95,7 @@ military-discharge-date:
   - id: description_text
     severity: advisory
     label: 화면 안내문 확인
-    display_value: '입영일과 군별을 선택하면 예상 전역일을 계산합니다. (관행 계산식: 입영일+N개월-1일)'
+    display_value: 입영일을 넣으면 전역일과 남은 날, 진행률을 계산합니다
     auto_source: description_field
     checked: false
     checked_by: null
@@ -95,7 +103,7 @@ military-discharge-date:
   - id: seo_title
     severity: advisory
     label: SEO 제목 검토
-    display_value: 군인 전역일 계산기 | CalcMate
+    display_value: 군인 전역일 계산기 | 육군·해군·공군·해병대·사회복무요원
     auto_source: seo_title_field
     checked: false
     checked_by: null

@@ -74,13 +74,25 @@ def _case_law(table, tc, date_field=None):
 
 
 # ── BMI ────────────────────────────────────────────────────────────────────
+_BMI_GRADES = [(Fraction(37, 2), "저체중"), (23, "정상체중"), (25, "비만전단계"), (30, "1단계 비만"), (35, "2단계 비만"), (None, "3단계 비만")]
+
+
 def verify_bmi():
+    """대한비만학회 2022 진료지침. 판정과 범위는 반올림하지 않은 분수로 구한다. 예전 사례는 BMI만 적혀 있다."""
     out = []
     for tc in _load("bmi-calculator"):
-        h = Decimal(str(tc["input"]["height_cm"]))
-        w = Decimal(str(tc["input"]["weight_kg"]))
-        got = (w / ((h / Decimal(100)) ** 2)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        exp = Decimal(str(tc["expected"]["bmi"]))
+        inp, exp = tc["input"], tc["expected"]
+        w = Fraction(str(inp["weight_kg"]))
+        square = (Fraction(str(inp["height_cm"])) / 100) ** 2
+        bmi = w / square
+        low = math.ceil(Fraction(37, 2) * square * 10)            # 0.1kg 단위로 정상체중인 가장 작은 값
+        high = math.ceil(23 * square * 10) - 1                    # 23 미만인 가장 큰 값
+        gap = w - Fraction(low, 10) if bmi < Fraction(37, 2) else w - Fraction(high, 10) if bmi >= 23 else 0
+        waist, limit = inp.get("waist_cm"), {1: 90, 2: 85}.get(inp.get("sex"))
+        got = {"bmi": _half_up(bmi * 100) / 100, "grade": next(n for cut, n in _BMI_GRADES if cut is None or bmi < cut),
+               "normal_min_kg": low / 10, "normal_max_kg": high / 10, "to_normal_kg": float(gap),
+               "waist_result": "확인 안 함" if not waist or not limit else "복부비만" if waist >= limit else "복부비만 아님"}
+        got = {k: got[k] for k in exp}
         out.append((tc, got, exp, got == exp))
     return out
 
@@ -570,9 +582,10 @@ def verify_military():
         inp = tc["input"]
         en = date.fromisoformat(inp["enlistment_date"])
         branch = inp["branch"]
-        months = {"army": 18, "marine": 18, "navy": 20, "air_force": 21, "social_service": 21}[branch]
+        months = {1: 18, 2: 18, 3: 20, 4: 21, 5: 21}[branch]      # 육군, 해병대, 해군, 공군, 사회복무요원
         cand = _mil_add_months(en, months)
         dc = (cand - timedelta(days=1)) if cand.day == en.day else cand
+        dc += timedelta(days=inp.get("extra_days") or 0)
         total = (dc - en).days + 1
         got = {"discharge_date": dc.isoformat(), "total_days": total}
         ref_str = inp.get("reference_date")
@@ -581,7 +594,7 @@ def verify_military():
             remaining = (dc - ref).days
             served = min(max(0, (ref - en).days), total)
             # 일반적인 반올림(0.5는 올림). 파이썬 round는 2.5를 2로 만든다.
-            progress = min(100, (200 * served + total) // (2 * total))
+            progress = 100 if remaining <= 0 else min(99, (200 * served + total) // (2 * total))
             got["remaining_days"] = remaining
             got["progress_pct"] = progress
         exp = tc["expected"]

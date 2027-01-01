@@ -2,7 +2,7 @@
 """D42(2026-12-14): 날짜형·Tier2-B 계산기의 Step 3~7/9를 건너뛰지 않고 실제 검사한다.
 
 - D42-a: 날짜형(퇴직금 등)도 out_* 구조이므로 Step 3·5는 일반 검사, Step 4는 JS 출력 기록 여부.
-- D42-b: Tier2-B(군 전역일)는 인라인 스크립트를 Node로 실제 실행해 Python 기준값과 대조.
+- D42-b: Tier2-B(예전 군 전역일 페이지를 견본으로 둔 것)는 인라인 스크립트를 Node로 실제 실행해 Python 기준값과 대조.
 운영 DB/_site를 쓰지 않는다(HTML 문자열과 dict만 사용, _site는 읽기만).
 """
 import shutil
@@ -19,15 +19,61 @@ T2B_INS = {"enlistment_date": {"type": "date"}, "branch": {"type": "select"}}
 T2B_OUTS = {"discharge_date": {}, "remaining_days": {}, "progress_pct": {}}
 
 
+_MILITARY_DUTY_MONTHS = {"army": 18, "marine": 18, "navy": 20, "air_force": 21, "social_service": 21}
+_MILITARY_BRANCH_NAMES = {"army": "육군", "marine": "해병대", "navy": "해군",
+                          "air_force": "공군", "social_service": "사회복무요원"}
+
+
+def _ref_military_discharge(enlistment_iso: str, branch: str) -> str:
+    """관행 계산식: 입영일 + N개월 (민법 제160조 — 해당일 존재 시 전날, 없으면 말일). 'YYYY년 M월 D일' 텍스트로 반환."""
+    import calendar
+    from datetime import date, timedelta
+    y, m, d = (int(x) for x in enlistment_iso.split("-"))
+    tm = m - 1 + _MILITARY_DUTY_MONTHS[branch]
+    ty, nm = y + tm // 12, tm % 12 + 1
+    last = calendar.monthrange(ty, nm)[1]
+    if d <= last:
+        dc = date(ty, nm, d) - timedelta(days=1)
+    else:
+        dc = date(ty, nm, last)
+    return f"{dc.year}년 {dc.month}월 {dc.day}일"
+
+
+def _military_qa_cases():
+    rx_rem = r"^(D-\d+|D-Day \(오늘 전역\)|전역 완료)$"
+    rx_pct = r"^(\d|[1-9]\d|100)%$"
+    cases = []
+    for en, br in [("2025-01-15", "army"), ("2025-01-15", "navy"), ("2025-01-15", "air_force"),
+                   ("2025-01-15", "marine"), ("2025-01-15", "social_service"),
+                   ("2025-01-31", "navy"), ("2027-06-01", "army"), ("2024-02-29", "army"),
+                   ("2025-05-31", "air_force"),
+                   # 날짜 경계값: 연말/연초, 윤년 전역, 31일→30일/2월 말일 클램프
+                   ("2024-12-31", "army"), ("2022-08-29", "army"),
+                   ("2025-03-31", "navy"), ("2025-08-31", "army"),
+                   ("2025-12-31", "air_force"), ("2024-02-29", "navy")]:
+        cases.append(({"enlistment_date": en, "branch": br},
+                      {"discharge_date": _ref_military_discharge(en, br),
+                       "service_period": f"{_MILITARY_BRANCH_NAMES[br]} {_MILITARY_DUTY_MONTHS[br]}개월",
+                       "remaining_days": ("re", rx_rem), "progress_pct": ("re", rx_pct)}))
+    return cases
+
+
+@pytest.fixture(autouse=True)
+def _sample_spec(monkeypatch):
+    spec = {"qa_cases": _military_qa_cases}
+    monkeypatch.setattr("modules.app_factory.get_tier2b_spec",
+                        lambda slug: spec if slug == "military-discharge-date" else None)
+
+
 def _t2b_html(months_army=18, drop_id=None):
-    html = (ROOT / "data/workspace/_site/military-discharge-date/index.html").read_text(encoding="utf-8")
+    html = (ROOT / "tests/fixtures/tier2b_sample/index.html").read_text(encoding="utf-8")
     if drop_id:
         html = html.replace(f'id="{drop_id}"', 'id="zz_removed"')
     return html
 
 
 def _t2b_js(months_army=18):
-    js = (ROOT / "data/workspace/_site/military-discharge-date/script.js").read_text(encoding="utf-8")
+    js = (ROOT / "tests/fixtures/tier2b_sample/script.js").read_text(encoding="utf-8")
     if months_army != 18:
         js = js.replace("army:18,", f"army:{months_army},")
     return js
@@ -43,7 +89,6 @@ def _t2b_js(months_army=18):
     ("2027-06-01", "army", "2028년 11월 30일"),
 ])
 def test_reference_matches_existing_military_cases(en, br, want):
-    from modules.app_factory import _ref_military_discharge
     assert _ref_military_discharge(en, br) == want
 
 
@@ -62,8 +107,7 @@ def test_tier2b_live_html_all_steps_pass():
     assert set(res) == {3, 4, 5, 6, 7, 9}
     for s, r in res.items():
         assert r["passed"] and not r["skipped"], (s, r["detail"])
-    from modules.app_factory import get_tier2b_spec, MILITARY_DISCHARGE_SLUG
-    expected_cases = len(get_tier2b_spec(MILITARY_DISCHARGE_SLUG)["qa_cases"]())
+    expected_cases = len(_military_qa_cases())
     assert f"{expected_cases}개 케이스" in res[6]["detail"]
 
 

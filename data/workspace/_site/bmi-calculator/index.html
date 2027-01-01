@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2563EB">
 <meta name="naver-site-verification" content="de4ad3f1575284b5a8ea58baab7bc7a77b7cf07e">
-<meta name="description" content="BMI 계산기를 통해 간편하게 체질량지수를 확인하고 건강한 체중 유지 방법을 알아보세요.">
-<title>BMI 계산기로 건강 관리 시작하기</title>
+<meta name="description" content="키와 몸무게를 넣으면 체질량지수(BMI)와 비만 단계, 내 키의 정상체중 범위, 정상체중까지의 차이를 계산합니다. 허리둘레로 복부비만도 확인합니다. 성인 기준입니다.">
+<title>BMI 계산기 | 체질량지수 판정과 정상체중까지 몇 kg 차이</title>
 <link rel="canonical" href="https://calcmate.kr/bmi-calculator/">
 <link rel="stylesheet" href="style.css">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-EP2Q8035VF"></script>
@@ -18,50 +18,34 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "BMI는 어떻게 계산하나요?",
+      "name": "정상체중이면 건강한 건가요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "체질량지수(BMI)는 신체의 체중(kg)을 신장의 제곱(m²)으로 나누어 계산합니다. 공식은 BMI = 체중(kg) ÷ 키(m)의 제곱입니다. 예를 들어, 키가 170cm이고 몸무게가 70kg일 경우, BMI는 약 24.22입니다."
+        "text": "BMI만으로는 알 수 없습니다. 혈압, 혈당, 허리둘레처럼 함께 봐야 하는 것이 많습니다. 국가건강검진 결과와 같이 보세요."
       }
     },
     {
       "@type": "Question",
-      "name": "BMI의 판정 기준은 무엇인가요?",
+      "name": "비만전단계는 비만인가요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "이 계산기는 대한비만학회의 성인 기준을 씁니다. 18.5 미만은 저체중, 18.5 이상 23 미만은 정상체중, 23 이상 25 미만은 비만전단계, 25 이상 30 미만은 1단계 비만, 30 이상 35 미만은 2단계 비만, 35 이상은 3단계 비만입니다. 따라서 BMI가 26이라면 '1단계 비만'으로 판정됩니다."
+        "text": "아닙니다. 비만의 바로 앞 단계입니다. 질병관리청과 대한비만학회는 BMI 25부터 비만으로 봅니다."
       }
     },
     {
       "@type": "Question",
-      "name": "BMI 결과 수치의 의미는 무엇인가요?",
+      "name": "남자와 여자의 BMI 기준이 다른가요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "BMI 수치는 비만도 및 건강 위험도를 가늠할 수 있는 지표입니다. 예를 들어, BMI가 30 이상이면 심혈관 질환, 당뇨병 등의 건강 문제 위험이 높아질 수 있습니다."
+        "text": "같습니다. 성별에 따라 다른 것은 허리둘레 기준입니다."
       }
     },
     {
       "@type": "Question",
-      "name": "BMI를 측정할 때 주의할 점은 무엇인가요?",
+      "name": "왜 다른 계산기의 정상체중 범위와 조금 다른가요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "BMI는 신체 내부 구성이나 근육량을 반영하지 않습니다. 운동선수처럼 근육량이 많은 경우 실제 체지방률과 다를 수 있으므로, 이 점을 유의해야 합니다."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "BMI와 연결된 흔한 오류는 무엇인가요?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "BMI를 계산할 때 흔히 신장과 체중의 단위를 혼동해 단위 오류를 범합니다. 반드시 체중은 kg, 신장은 cm 단위로 입력해야 정확한 결과를 얻을 수 있습니다."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "BMI와 관련한 다른 건강 지표에는 어떤 것들이 있나요?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "BMI는 체중과 신장만을 고려하므로, 허리둘레, 체지방률 등과 함께 사용하는 것이 좋습니다. 이들 지표는 보다 정확한 건강 상태 평가에 도움을 줍니다."
+        "text": "위쪽 끝을 22.9로 계산하는 곳도 있습니다. 이 계산기는 23보다 작은 가장 큰 무게를 0.1kg 단위로 찾습니다. 아래쪽 끝도 저체중이 섞이지 않게 올림합니다."
       }
     }
   ]
@@ -106,7 +90,7 @@
 <body>
 <div class="sm-wrap">
 
-  <!-- ① Hero -->
+  <!-- 1 소개 -->
   <header class="sm-hero">
         <nav class="sm-hero-nav" aria-label="사이트 내비게이션">
       <a class="sm-hero-nav-link" href="https://calcmate.kr/">홈</a>
@@ -114,111 +98,150 @@
     </nav>
     <div class="sm-hero-badge">🧮 건강/피트니스</div>
     <h1>BMI(체질량지수) 계산기</h1>
-    <p class="sm-hero-sub">BMI 계산기를 통해 간편하게 체질량지수를 확인하고 건강한 체중 유지 방법을 알아보세요.</p>
+    <p class="sm-hero-sub">키와 몸무게를 넣으면 체질량지수(BMI)와 판정, 정상체중까지 몇 kg 차이인지 계산합니다. 성인 기준입니다.</p>
+    <p class="pg-basis">적용 기준: 2027년 1월 1일부터</p>
   </header>
 
-  <!-- ② 계산 입력 -->
-  <section class="sm-card" aria-label="계산 입력">
-    <h2 class="sm-card-title">계산 입력</h2>
-    <div class="sm-field"><label class="sm-label" for="in_height_cm">키</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_height_cm" name="in_height_cm" placeholder="예) 170"><span class="sm-unit">cm</span></div></div>
-<div class="sm-field"><label class="sm-label" for="in_weight_kg">몸무게</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_weight_kg" name="in_weight_kg" placeholder="예) 65"><span class="sm-unit">kg</span></div></div>
-    <button class="sm-btn" type="button" onclick="calculate()">BMI(체질량지수) 계산하기</button>
+  <!-- 2 입력 -->
+  <section class="sm-card" id="input-card" aria-label="계산 입력">
+    <div class="pg-card-head">
+      <h2 class="sm-card-title">계산 입력</h2>
+      <button class="pg-text-btn" type="button" onclick="smLoadExample()">예시 불러오기</button>
+    </div>
+    <div class="sm-field"><label class="sm-label" for="in_height_cm">키</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="decimal" data-comma id="in_height_cm" aria-describedby="help_height_cm" name="in_height_cm" placeholder="예) 170"><span class="sm-unit">cm</span></div><p class="pg-help" id="help_height_cm">신발을 벗고 잰 키를 센티미터로 넣으세요. 1m 70cm이면 170입니다.</p></div>
+    <div class="sm-field"><label class="sm-label" for="in_weight_kg">몸무게</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="decimal" data-comma id="in_weight_kg" aria-describedby="help_weight_kg" name="in_weight_kg" placeholder="예) 65"><span class="sm-unit">kg</span></div><p class="pg-help" id="help_weight_kg">가벼운 옷차림으로 잰 몸무게입니다. 소수점도 넣을 수 있습니다.</p></div>
+    <details class="pg-more" id="more-fields">
+      <summary>상세 조건<span class="pg-more-now" id="more-now"></span></summary>
+    <div class="sm-field"><label class="sm-label" for="in_sex">성별</label><div class="sm-input-wrap"><select class="sm-input" id="in_sex" aria-describedby="help_sex" name="in_sex"><option value="0" selected>선택 안 함</option><option value="1">남성</option><option value="2">여성</option></select></div><p class="pg-help" id="help_sex">허리둘레로 복부비만을 볼 때만 씁니다. BMI 기준은 남녀가 같습니다.</p></div>
+    <div class="sm-field"><label class="sm-label" for="in_waist_cm">허리둘레</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="decimal" data-comma id="in_waist_cm" aria-describedby="help_waist_cm" name="in_waist_cm"><span class="sm-unit">cm</span></div><p class="pg-help" id="help_waist_cm">숨을 편하게 내쉰 뒤 갈비뼈 맨 아래와 골반뼈 맨 위의 가운데를 잰 둘레입니다.</p></div>
+    </details>
+    <button class="sm-btn" id="calc-btn" type="button" onclick="calculate()">BMI(체질량지수) 계산하기</button>
+    <p class="pg-error" id="calc-error" role="alert"></p>
+    <button class="pg-text-btn pg-reset" type="button" onclick="smResetForm()">입력 초기화</button>
   </section>
 
-  <!-- ③ 결과 카드 -->
-  <div class="sm-result-card" id="result-card" role="region" aria-label="계산 결과" aria-live="polite">
-    <div class="sm-result-label">예상 체질량지수</div>
-    <div>
-      <span class="sm-result-value" id="out_bmi">-</span>
-      <span class="sm-result-unit">BMI</span>
+  <!-- 3 결과 -->
+  <p class="pg-stale" id="result-stale" role="status" hidden>입력을 바꾸었습니다. 아래는 바꾸기 전 값으로 계산한 결과이니 다시 계산해 주세요.</p>
+  <p class="pg-sr" id="result-live" role="status"></p>
+  <section class="sm-result-card pg-result" id="result-card" aria-label="계산 결과">
+    <div id="pg-ok">
+      <p class="pg-label" id="pg-label"></p>
+      <p class="pg-main" id="pg-main" data-out="bmi">-</p>
+      <p class="pg-note" id="pg-note" hidden></p>
+      <ul class="pg-status" id="pg-status" hidden></ul>
+      <dl class="pg-rows">
+        <div><dt>판정 결과</dt><dd data-out="grade">-</dd></div>
+        <div><dt>정상체중의 가장 적은 무게</dt><dd data-out="normal_min_kg">-</dd></div>
+        <div><dt>정상체중의 가장 많은 무게</dt><dd data-out="normal_max_kg">-</dd></div>
+        <div><dt>정상체중과의 차이 (−는 모자란 무게)</dt><dd data-out="to_normal_kg">-</dd></div>
+        <div><dt>허리둘레로 본 복부비만</dt><dd data-out="waist_result">-</dd></div>
+      </dl>
+      <details class="pg-steps" id="pg-steps" hidden>
+        <summary>이렇게 계산했습니다</summary>
+        <ol id="pg-steps-list"></ol>
+      </details>
+      <div class="pg-premises"><ul id="pg-premises-list"></ul></div>
+      <p class="pg-caution">키와 몸무게로만 본 참고용 수치이며 병을 진단하지 않습니다. 건강 상태는 의료진과 상의하세요.</p>
     </div>
-
-    <div class="sm-result-sub" id="result-formula"></div>
-    <!-- ③-CTA: 결과 하단 CTA (정적, Phase D에서 개인화) -->
-        <div id="sm-result-cta" class="sm-result-cta">
-      <p class="sm-result-cta-text">더 알아보기</p>
-      <div class="sm-result-cta-links"><a class="sm-result-cta-link" href="https://calcmate.kr/">전체 계산기 보기</a></div>
+    <div id="pg-blocked" hidden>
+      <p class="pg-label">계산할 수 없습니다</p>
+      <p class="pg-main is-text" id="pg-blocked-text"></p>
     </div>
-  </div>
-
-  <!-- ④ 결과 액션 버튼 (계산 후에만 표시) -->
-  <div class="sm-result-actions" id="result-actions">
+  </section>
+  <div class="sm-result-actions pg-actions" id="result-actions">
     <button class="sm-action-btn" type="button" data-action="result_save" onclick="saveResultPng()">
-      <span class="sm-action-icon" aria-hidden="true">📄</span>결과 저장
+      <span class="sm-action-icon" aria-hidden="true">📄</span>이미지 저장
+    </button>
+    <button class="sm-action-btn" type="button" data-action="copy" onclick="smCopyResult()">
+      <span class="sm-action-icon" aria-hidden="true">📋</span>결과 복사
     </button>
     <button class="sm-action-btn" type="button" data-action="share" onclick="kakaoShare()">
-      <span class="sm-action-icon" aria-hidden="true">💬</span>카카오 공유
+      <span class="sm-action-icon" aria-hidden="true">💬</span>공유
     </button>
     <button class="sm-action-btn" type="button" data-action="pwa" id="pwa-btn" onclick="pwaInstall()">
       <span class="sm-action-icon" aria-hidden="true">📱</span>홈 화면 추가
     </button>
   </div>
-
-  <!-- ⑤ Notices: 계산 결과 안내 메시지 (JS가 동적으로 채움) -->
-  <div class="sm-notices" id="notices-container" role="status" aria-label="계산 결과 안내"></div>
-
-  <!-- ⑥ 계산 과정 보기 (Phase C: step accordion, JS가 채움) -->
-  <section class="sm-card" id="steps-card" style="display:none" aria-label="계산 과정">
-    <h2 class="sm-card-title">계산 과정 보기</h2>
-    <div id="steps-list"></div>
-  </section>
-
-  <!-- ⑦ 기존 계산 상세 (steps-card 없는 계산기 폴백) -->
-  <section class="sm-card" id="detail-card" style="display:none" aria-label="계산 상세">
-    <h2 class="sm-card-title">계산 상세</h2>
-    <div id="detail-rows"></div>
-  </section>
-
-  <!-- ⑧ 안내사항 -->
-  <div class="sm-notice" role="note">
-    <span class="sm-notice-icon" aria-hidden="true">⚠️</span>
-    <span>본 결과는 참고용이며, 정확한 건강 상태 진단 및 평가 전문 의료진과 상담하시기 바랍니다.</span>
+  <div class="pg-after" id="result-after" hidden>
+    <p class="pg-toast" id="result-toast" role="status"></p>
+    <details class="pg-notices" id="page-notices" hidden>
+      <summary>함께 확인할 내용 <span id="page-notices-count"></span></summary>
+      <ul id="page-notices-list"></ul>
+    </details>
+    <p class="pg-report"><a href="https://calcmate.kr/contact/">계산이 이상한가요? 알려 주세요</a></p>
   </div>
 
+  <!-- 4 비교와 다음 할 일 -->
+  <section class="sm-card" id="compare-card" hidden>
+    <h2 class="sm-card-title">몸무게가 달라지면</h2>
+    <table class="pg-table"><tbody id="compare-rows"></tbody></table>
+    <p class="pg-sub">키는 그대로 두고 몸무게만 바꾼 결과입니다.</p>
+  </section>
 
+  <section class="sm-card" id="next-card">
+    <h2 class="sm-card-title">다음에 할 일</h2>
+    <ol class="pg-next">
+      <li>허리둘레도 재어 &#x27;더 보기&#x27;에 넣어 봅니다. BMI가 같아도 배에 지방이 많은지는 허리둘레로 봅니다.</li>
+      <li>비만이나 저체중으로 나왔고 걱정되는 증상이 있으면 병원이나 보건소에서 상담합니다.</li>
+      <li>비만의 원인과 검사를 더 알아보려면 질병관리청의 설명을 읽어 봅니다. <a href="https://health.kdca.go.kr/healthinfo/biz/health/gnrlzHealthInfo/gnrlzHealthInfo/gnrlzHealthInfoView.do?cntnts_sn=6694">질병관리청 비만 정보 열기</a></li>
+    </ol>
+  </section>
+
+
+
+  <!-- 5~7 적용 대상, 계산 기준, 자주 하는 실수 -->
+  <!-- ⑧ 본문 -->
+  <section class="sm-card sm-article">
+    <h2>BMI로 무엇을 알 수 있나요</h2>
+<p>BMI는 몸무게(kg)를 키(m)의 제곱으로 나눈 값입니다. 키에 비해 몸무게가 많은지 적은지를 빠르게 살펴볼 때 씁니다. 몸속 지방을 직접 재는 것은 아닙니다.</p>
+
+<h2>우리나라 기준과 세계보건기구 기준이 다릅니다</h2>
+<table>
+<thead><tr><th>BMI</th><th>대한비만학회</th><th>세계보건기구</th></tr></thead>
+<tbody>
+<tr><td>18.5 미만</td><td>저체중</td><td>과체중 아님</td></tr>
+<tr><td>18.5 이상 23 미만</td><td>정상체중</td><td>과체중 아님</td></tr>
+<tr><td>23 이상 25 미만</td><td>비만전단계</td><td>과체중 아님</td></tr>
+<tr><td>25 이상 30 미만</td><td>1단계 비만</td><td>과체중</td></tr>
+<tr><td>30 이상 35 미만</td><td>2단계 비만</td><td>비만</td></tr>
+<tr><td>35 이상</td><td>3단계 비만</td><td>비만</td></tr>
+</tbody>
+</table>
+<p>이 계산기는 대한비만학회의 2022년 진료지침을 따릅니다. 질병관리청도 BMI 25 이상을 성인 비만으로 봅니다. 해외 앱에서는 같은 몸무게가 과체중으로 나올 수 있습니다.</p>
+
+<h2>허리둘레를 함께 재면 좋은 이유</h2>
+<p>BMI가 같아도 지방이 배에 몰려 있을 수 있습니다. 허리둘레가 남성은 90cm, 여성은 85cm 이상이면 복부비만입니다. 입력칸의 '더 보기'에서 성별과 허리둘레를 넣으면 함께 확인합니다.</p>
+
+<h2>자주 하는 실수</h2>
+<ul>
+<li><strong>키를 미터로 넣습니다.</strong> 1.7이 아니라 170을 넣으세요.</li>
+<li><strong>어린이와 청소년에게 성인 기준을 씁니다.</strong> 자라는 동안에는 성별과 나이가 같은 또래와 비교합니다. 질병관리청은 또래 100명 가운데 BMI가 높은 순서로 5번째 안에 들면 소아청소년 비만으로 봅니다.</li>
+<li><strong>근육이 많은 사람도 BMI만 보고 비만이라고 생각합니다.</strong> 근육도 몸무게에 들어갑니다. 운동선수나 근육이 줄어든 사람은 BMI만으로 판단하기 어렵습니다.</li>
+<li><strong>반올림한 값으로 단계를 정합니다.</strong> 22.9997은 23.00으로 보이지만 23보다 작아 정상체중입니다.</li>
+</ul>
+
+
+  </section>
+
+  <section class="sm-card" id="criteria-card">
+    <h2 class="sm-card-title">계산 기준</h2>
+    <table class="pg-table"><tbody><tr><th scope="row">적용 기간</th><td>2027년 1월 1일부터</td></tr><tr><th scope="row">정상체중은 이 값부터</th><td>18.5</td></tr><tr><th scope="row">비만전단계는 이 값부터</th><td>23</td></tr><tr><th scope="row">1단계 비만은 이 값부터</th><td>25</td></tr><tr><th scope="row">2단계 비만은 이 값부터</th><td>30</td></tr><tr><th scope="row">3단계 비만은 이 값부터</th><td>35</td></tr><tr><th scope="row">남성 복부비만 허리둘레(cm)</th><td>90</td></tr><tr><th scope="row">여성 복부비만 허리둘레(cm)</th><td>85</td></tr></tbody></table>
+    <ul class="pg-links"><li><a href="https://health.kdca.go.kr/healthinfo/biz/health/gnrlzHealthInfo/gnrlzHealthInfo/gnrlzHealthInfoView.do?cntnts_sn=6694" rel="noopener">질병관리청 국가건강정보포털 (비만)</a></li><li><a href="https://health.kdca.go.kr/healthinfo/biz/health/gnrlzHealthInfo/gnrlzHealthInfo/gnrlzHealthInfoView.do?cntnts_sn=6886" rel="noopener">질병관리청 국가건강정보포털 (소아 비만)</a></li><li><a href="https://www.jomes.org/journal/view.html?doi=10.7570%2Fjomes23031" rel="noopener">대한비만학회 2022 비만 진료지침 (학회지)</a></li><li><a href="https://www.who.int/news-room/fact-sheets/detail/obesity-and-overweight" rel="noopener">세계보건기구 비만과 과체중</a></li></ul>
+  </section>
 
   <!-- ⑧ 본문 -->
   <section class="sm-card sm-article">
-    <h2>계산 원리</h2>
-<p>체질량지수(BMI)는 개인의 체중과 신장을 통해 평가하는 체중 상태 지표로, <strong>신체의 건강을 측정하는 데 유용</strong>합니다. BMI는 세계보건기구(WHO) 등에서 체중 상태를 나눌 때 쓰는 지표로, 벨기에의 천문학자이자 통계학자인 아돌프 케틀레(Adolphe Quetelet)가 1832년에 제시한 지수에서 유래했습니다. BMI는 다음 공식으로 계산됩니다: 체중(kg) ÷ 키(m)의 제곱. 여기서 체중은 킬로그램(kg) 단위이고, 신장은 센티미터(cm)로 측정한 값을 미터(m)로 환산해 사용합니다. 이렇게 계산된 BMI는 신체의 지방량과 비만도를 간접적으로 측정할 수 있습니다.</p>
+    
+<h2>계산 예시</h2>
+<h3>예시 1 — 키 170cm, 몸무게 70kg</h3>
+<p>BMI = 70kg ÷ (1.7m × 1.7m) = <strong>24.22</strong>, 비만전단계<br>
+정상체중은 53.5kg부터 66.4kg까지이므로 70kg − 66.4kg = <strong>3.6kg</strong> 많음</p>
 
-<h2>계산 방법</h2>
-<p>BMI를 계산하는 과정은 간단합니다. 아래는 단계별 절차입니다:</p>
-<ol>
-<li>신장(cm)을 센티미터 단위로 측정합니다.</li>
-<li>체중(kg)을 킬로그램 단위로 측정합니다.</li>
-<li>BMI 공식에 값을 대입하여 계산합니다: <strong>BMI = 체중(kg) ÷ 키(m)의 제곱</strong>.</li>
-</ol>
-<p>예를 들어, 신장이 170cm이고 체중이 70kg인 경우, 계산은 다음과 같습니다:</p>
-<p>BMI = 70kg ÷ (1.7m × 1.7m) = 24.22</p>
-<p>따라서 이 경우 BMI는 약 24.22입니다.</p>
-
-<h2>판정 기준</h2>
-<p>이 계산기는 대한비만학회의 성인 기준으로 판정합니다:</p>
-<ul>
-<li>18.5 미만: 저체중</li>
-<li>18.5 이상 23 미만: 정상체중</li>
-<li>23 이상 25 미만: 비만전단계</li>
-<li>25 이상 30 미만: 1단계 비만</li>
-<li>30 이상 35 미만: 2단계 비만</li>
-<li>35 이상: 3단계 비만</li>
-</ul>
-<p>따라서 BMI가 26인 경우 <strong>1단계 비만</strong>으로 분류됩니다. 세계보건기구(WHO)는 25 이상을 과체중, 30 이상을 비만으로 구분하므로 다른 자료에서는 판정 이름이 다를 수 있습니다.</p>
-
-<h2>해석 방법</h2>
-<p>BMI 수치는 체중 관리에 중요한 지표로, 건강상의 위험도를 가늠하는 데 유용합니다. 예를 들어, BMI가 30 이상인 경우 심혈관 질환이나 당뇨병과 같은 건강 문제의 위험이 증가할 수 있습니다. 또한, BMI 수치는 개개인의 신체 조건에 따라 해석되어야 하며, 신체 활동 수준 및 식단과도 연관이 있음을 기억해야 합니다.</p>
-
-<h2>주의사항</h2>
-<p>BMI를 측정할 때 몇 가지 주의할 점이 있습니다. 첫째, BMI는 신체 구성 요소, 즉 근육량과 체지방률을 구분하지 않습니다. 따라서 단순히 BMI 수치만으로 건강 상태를 완전히 진단할 수는 없습니다. 예를 들어, 운동선수와 비운동선수는 동일한 BMI를 가질 수 있지만, 체지방률은 상당히 다를 수 있습니다. 둘째, 신장과 체중의 단위를 정확히 입력해야 하며, 단위 오류가 발생하지 않도록 주의해야 합니다.</p>
+<h3>예시 2 — 키 150cm, 몸무게 41.6kg</h3>
+<p>BMI = <strong>18.49</strong>이고 18.5보다 작아 저체중<br>
+정상체중의 가장 적은 무게 41.7kg보다 0.1kg 적음</p>
 
   </section>
-
-  <!-- Phase C: 본문 중간 CTA -->
-  <div class="sm-inline-cta">
-    <p class="sm-inline-cta-title">지금 바로 BMI(체질량지수) 계산해 보세요</p>
-    <p class="sm-inline-cta-sub">무료 · 회원가입 불필요 · 결과 즉시 확인</p>
-    <a class="sm-inline-cta-btn" href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">계산 바로 하기 ↑</a>
-  </div>
 
 
 
@@ -226,35 +249,19 @@
   <section class="sm-card" id="faq-card">
     <h2 class="sm-card-title">자주 묻는 질문</h2>
     <div id="sm-dynamic-faq"></div>
-    <div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">BMI는 어떻게 계산하나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">체질량지수(BMI)는 신체의 체중(kg)을 신장의 제곱(m²)으로 나누어 계산합니다. 공식은 BMI = 체중(kg) ÷ 키(m)의 제곱입니다. 예를 들어, 키가 170cm이고 몸무게가 70kg일 경우, BMI는 약 24.22입니다.</div></div>
-<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">BMI의 판정 기준은 무엇인가요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">이 계산기는 대한비만학회의 성인 기준을 씁니다. 18.5 미만은 저체중, 18.5 이상 23 미만은 정상체중, 23 이상 25 미만은 비만전단계, 25 이상 30 미만은 1단계 비만, 30 이상 35 미만은 2단계 비만, 35 이상은 3단계 비만입니다. 따라서 BMI가 26이라면 &#x27;1단계 비만&#x27;으로 판정됩니다.</div></div>
-<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">BMI 결과 수치의 의미는 무엇인가요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">BMI 수치는 비만도 및 건강 위험도를 가늠할 수 있는 지표입니다. 예를 들어, BMI가 30 이상이면 심혈관 질환, 당뇨병 등의 건강 문제 위험이 높아질 수 있습니다.</div></div>
-<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">BMI를 측정할 때 주의할 점은 무엇인가요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">BMI는 신체 내부 구성이나 근육량을 반영하지 않습니다. 운동선수처럼 근육량이 많은 경우 실제 체지방률과 다를 수 있으므로, 이 점을 유의해야 합니다.</div></div>
-<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">BMI와 연결된 흔한 오류는 무엇인가요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">BMI를 계산할 때 흔히 신장과 체중의 단위를 혼동해 단위 오류를 범합니다. 반드시 체중은 kg, 신장은 cm 단위로 입력해야 정확한 결과를 얻을 수 있습니다.</div></div>
-<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">BMI와 관련한 다른 건강 지표에는 어떤 것들이 있나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">BMI는 체중과 신장만을 고려하므로, 허리둘레, 체지방률 등과 함께 사용하는 것이 좋습니다. 이들 지표는 보다 정확한 건강 상태 평가에 도움을 줍니다.</div></div>
+    <div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">정상체중이면 건강한 건가요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">BMI만으로는 알 수 없습니다. 혈압, 혈당, 허리둘레처럼 함께 봐야 하는 것이 많습니다. 국가건강검진 결과와 같이 보세요.</div></div>
+<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">비만전단계는 비만인가요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">아닙니다. 비만의 바로 앞 단계입니다. 질병관리청과 대한비만학회는 BMI 25부터 비만으로 봅니다.</div></div>
+<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">남자와 여자의 BMI 기준이 다른가요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">같습니다. 성별에 따라 다른 것은 허리둘레 기준입니다.</div></div>
+<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">왜 다른 계산기의 정상체중 범위와 조금 다른가요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">위쪽 끝을 22.9로 계산하는 곳도 있습니다. 이 계산기는 23보다 작은 가장 큰 무게를 0.1kg 단위로 찾습니다. 아래쪽 끝도 저체중이 섞이지 않게 올림합니다.</div></div>
   </section>
 
-  <!-- ⑩ 관련 계산기 -->
+  <!-- 8 관련 계산기 -->
   <section class="sm-card" id="related-card">
     <h2 class="sm-card-title">관련 계산기</h2>
-    <div class="sm-related-grid">
-      
-    </div>
+    <div class="sm-related-grid"><a class="sm-related-item" href="../military-discharge-date/" target="_self"><span class="sm-related-emoji" aria-hidden="true">🧮</span><span class="sm-related-name">군인 전역일 계산기</span><span class="pg-reason">입영일로 전역일을 계산할 때</span></a><a class="sm-related-item" href="../annual-leave-remaining/" target="_self"><span class="sm-related-emoji" aria-hidden="true">🧮</span><span class="sm-related-name">연차 잔여일 계산기</span><span class="pg-reason">검진받을 날에 쓸 연차가 남았는지 볼 때</span></a></div>
   </section>
 
 
-
-
-
-  <!-- Phase C: 페이지 하단 CTA -->
-  <div class="sm-footer-cta">
-    <p class="sm-footer-cta-title">CalcMate — 실생활 계산기 모음</p>
-    <p class="sm-footer-cta-sub">필요한 계산을 쉽고 빠르게, 한곳에서 확인하세요.</p>
-    <div class="sm-footer-cta-links">
-      <a class="sm-footer-cta-link" href="https://calcmate.kr">전체 계산기</a>
-      <a class="sm-footer-cta-link" href="https://calcmate.kr">다른 계산기 보기</a>
-    </div>
-  </div>
 
 
   <!-- ⑫ Footer -->
@@ -267,15 +274,12 @@
 
 </div>
 
-<!-- Mobile Fixed CTA -->
-<div class="sm-mobile-cta">
-  <button class="sm-btn" type="button" onclick="calculate()">
-    지금 계산하기
-  </button>
+<!-- 휴대폰 고정 버튼: 입력란의 계산 버튼이 보이면 숨긴다 -->
+<div class="sm-mobile-cta" id="mobile-cta">
+  <button class="sm-btn" id="mobile-cta-btn" type="button" onclick="smPrimaryAction()">지금 계산하기</button>
 </div>
 
-<!-- 계산기 설정(파라미터) — app_generator가 주입 -->
-<script>window.SM_CONFIG = {"name": "BMI(체질량지수) 계산기", "slug": "bmi-calculator", "primaryOutput": "bmi", "resultUnit": "BMI", "inputs": [{"name": "height_cm", "label": "키", "type": "number", "unit": "cm"}, {"name": "weight_kg", "label": "몸무게", "type": "number", "unit": "kg"}], "outputs": [{"key": "bmi", "label": "체질량지수", "unit": "BMI", "decimals": 2}], "show_adsense": false, "show_cpa": false, "show_share": true, "show_pwa": false, "show_result_save": true, "show_faq": true, "show_notice": true, "show_related": true, "show_detail": true, "show_article": true, "site_mode": "cpa", "result_export_type": "pdf", "kakao_js_key": "test_key", "calculator_version": "3.0.0", "law_version": "2027-01", "ga4_id": "G-EP2Q8035VF"};</script>
-<script src="script.js?v=be9381e7f4"></script>
+<script>window.SM_CONFIG = {"name": "BMI(체질량지수) 계산기", "slug": "bmi-calculator", "primaryOutput": "bmi", "resultUnit": "BMI", "inputs": [{"name": "height_cm", "label": "키", "type": "number", "unit": "cm"}, {"name": "weight_kg", "label": "몸무게", "type": "number", "unit": "kg"}, {"name": "sex", "label": "성별", "type": "number", "unit": ""}, {"name": "waist_cm", "label": "허리둘레", "type": "number", "unit": "cm"}], "outputs": [{"key": "bmi", "label": "체질량지수", "unit": "BMI", "decimals": 2}, {"key": "grade", "label": "판정", "unit": "원"}, {"key": "normal_min_kg", "label": "정상체중의 가장 적은 값", "unit": "kg"}, {"key": "normal_max_kg", "label": "정상체중의 가장 많은 값", "unit": "kg"}, {"key": "to_normal_kg", "label": "정상체중까지의 차이", "unit": "kg"}, {"key": "waist_result", "label": "허리둘레로 본 결과", "unit": "원"}], "show_adsense": false, "show_cpa": false, "show_share": true, "show_pwa": false, "show_result_save": true, "show_faq": true, "show_notice": true, "show_related": true, "show_detail": true, "show_article": true, "site_mode": "cpa", "result_export_type": "pdf", "kakao_js_key": "test_key", "calculator_version": "3.0.0", "law_version": "2027-01", "ga4_id": "G-EP2Q8035VF"};</script>
+<script src="script.js?v=818128f9a9"></script>
 </body>
 </html>

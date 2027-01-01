@@ -1,0 +1,23 @@
+# BMI 본문의 계산 예시 (AP-9.1). 형식은 README.md 참고
+slug: bmi-calculator
+examples:
+  - id: ex1
+    where: "예시 1"
+    inputs: {height_cm: 170, weight_kg: 70}
+    rates: {low: bmi_rules.grades.1.below, high: bmi_rules.grades.2.below}
+    derived: {meters: height_cm / 100}
+    expect: ["bmi >= low", "bmi < high", "to_normal_kg == weight_kg - normal_max_kg"]
+    lines:
+      - "키 {height_cm|n}cm, 몸무게 {weight_kg|n}kg"
+      - "BMI = {weight_kg|n}kg ÷ ({meters|소수}m × {meters|소수}m) = {bmi|소수}, 비만전단계"
+      - "정상체중은 {normal_min_kg|소수}kg부터 {normal_max_kg|소수}kg까지이므로 {weight_kg|n}kg − {normal_max_kg|소수}kg = {to_normal_kg|소수}kg 많음"
+  - id: ex2
+    where: "예시 2"
+    inputs: {height_cm: 150, weight_kg: 41.6}
+    rates: {low: bmi_rules.grades.0.below}
+    derived: {short: normal_min_kg - weight_kg}
+    expect: ["bmi < low", "to_normal_kg == weight_kg - normal_min_kg"]
+    lines:
+      - "키 {height_cm|n}cm, 몸무게 {weight_kg|소수}kg"
+      - "BMI = {bmi|소수}이고 {low|소수}보다 작아 저체중"
+      - "정상체중의 가장 적은 무게 {normal_min_kg|소수}kg보다 {short|소수}kg 적음"

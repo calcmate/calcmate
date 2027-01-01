@@ -445,18 +445,15 @@ def _provide_car_acquisition_tax(calc: dict) -> dict:
 
 
 def _provide_military_discharge_date(calc: dict) -> dict:
-    """SSOT: modules/app_factory.py:786-811(_build_tier2b_app가 생성하는 JS, "Tier2-B").
-    예시 결과는 Node 러너(_node_results)로 운영 JS(script.js computeResult)를 실행해
-    소비한다. Node 실패 시 Python으로 대체하지 않는다. discharge_date/total_days는
-    오늘 날짜와 무관하게 deterministic하다. remaining_days/progress_pct는 실제 JS가
-    'today = new Date()'를 암묵적으로 참조하므로(STEP131에서 확인된 determinism 문제),
-    이 provider는 reference_date를 명시적 입력으로 받아 example_context에 함께
-    기록한다(암묵적 today 사용 금지)."""
-    _MONTHS = {"army": 18, "marine": 18, "navy": 20, "air_force": 21, "social_service": 21}
-    _NAMES = {"army": "육군", "marine": "해병대", "navy": "해군", "air_force": "공군", "social_service": "사회복무요원"}
+    """운영 JS(script.js computeResult) 결과를 소비한다. Node 실패 시 Python으로 대체하지 않는다.
+    discharge_date/total_days는 오늘 날짜와 무관하다. remaining_days/progress_pct는 기준일에 따라 달라지므로
+    reference_date를 명시적 입력으로 받아 example_context에 함께 기록한다(암묵적 today 사용 금지).
+    복무기간은 계산기와 같은 Registry 값(service_rules)을 읽는다."""
+    from modules.registry_loader import load_registry
+    _BRANCHES = load_registry()["military-discharge-date"]["service_rules"]["branches"]
 
     enlistment = date(2026, 1, 15)
-    branch = "army"
+    branch = 1                      # 육군
     reference_date = date(2026, 6, 15)
 
     example_1_inputs = {"enlistment_date": enlistment.isoformat(), "branch": branch}
@@ -489,8 +486,8 @@ def _provide_military_discharge_date(calc: dict) -> dict:
     )
 
     facts = [
-        {"service": svc, "months": months, "name": _NAMES[svc]}
-        for svc, months in _MONTHS.items()
+        {"service": code, "months": rule["months"], "name": rule["name"]}
+        for code, rule in _BRANCHES.items()
     ]
     return _context([example_1, example_2], facts, engine_hash=_engine_hash)
 

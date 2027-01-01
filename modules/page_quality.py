@@ -38,7 +38,7 @@ ITEMS = {
 NA_RULES = {"Q2-3": "no_limits", "Q3-3": "always_calculable", "Q4-1": "no_changeable_condition",
             "Q4-2": "no_procedure"}
 
-OFFICIAL_HOSTS = re.compile(r"^https://(?:[\w-]+\.)*(?:go\.kr|nhis\.or\.kr|nps\.or\.kr|comwel\.or\.kr|bok\.or\.kr)(?:/|$)")
+OFFICIAL_HOSTS = re.compile(r"^https://(?:[\w-]+\.)*(?:go\.kr|nhis\.or\.kr|nps\.or\.kr|comwel\.or\.kr|bok\.or\.kr|who\.int|jomes\.org)(?:/|$)")
 # 엔진이 "일반적인 경우와 다르게 계산했다"고 알리는 값의 이름
 _FLAG = re.compile(r"^_\w*(?:_case|limit|excluded|ignored)$")
 _EMPTY_HELP = re.compile(r"(?:값|숫자|금액|나이|날짜|기간)?[을를]?\s*(?:정확(?:히|하게)\s*)?(?:입력|선택)(?:해\s*주세요|하세요|합니다)\.?$")

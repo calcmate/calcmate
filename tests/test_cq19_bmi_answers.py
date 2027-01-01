@@ -1,9 +1,6 @@
 # -*- coding: utf-8 -*-
-"""CQ-19: BMI 정답이 산식·반올림의 오류를 잡는지, 공개 페이지의 판정 경계가 독립 정답과 같은지 확인한다."""
-import json
-import re
+"""CQ-19: BMI 정답이 산식·반올림·판정 경계·정상체중 범위의 오류를 잡는지 확인한다."""
 import shutil
-import subprocess
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
@@ -13,21 +10,25 @@ from scripts.verify_engine_parity_gt import verify_bmi
 
 SLUG = "bmi-calculator"
 JS = (EP._ROOT / "data" / "workspace" / "_site" / SLUG / "script.js").read_text(encoding="utf-8")
-FORMULA = 'out["bmi"] = (pyRound(weight_kg / ((height_cm / 100) ** 2), 2));'
+ROUND = "Math.round(g * 10000000 / area) / 100"
 WRONG = {
-    "센티미터 환산 99": "(pyRound(weight_kg / ((height_cm / 99) ** 2), 2))",
-    "센티미터 환산 101": "(pyRound(weight_kg / ((height_cm / 101) ** 2), 2))",
-    "제곱하지 않음": "(pyRound(weight_kg / ((height_cm / 100) ** 1), 2))",
-    "세제곱": "(pyRound(weight_kg / ((height_cm / 100) ** 3), 2))",
-    "소수 한 자리": "(pyRound(weight_kg / ((height_cm / 100) ** 2), 1))",
-    "소수 세 자리": "(pyRound(weight_kg / ((height_cm / 100) ** 2), 3))",
-    "버림": "(Math.floor(weight_kg / ((height_cm / 100) ** 2) * 100) / 100)",
-    "올림": "(Math.ceil(weight_kg / ((height_cm / 100) ** 2) * 100) / 100)",
+    "센티미터 환산 99": ("Math.round(height_cm * 100)", "Math.round(height_cm * 99)"),
+    "센티미터 환산 101": ("Math.round(height_cm * 100)", "Math.round(height_cm * 101)"),
+    "제곱하지 않음": ("area = h * h", "area = h * 10000"),
+    "세제곱": ("area = h * h", "area = h * h * h / 10000"),
+    "소수 한 자리": (ROUND, "Math.round(g * 1000000 / area) / 10"),
+    "소수 세 자리": (ROUND, "Math.round(g * 100000000 / area) / 1000"),
+    "버림": (ROUND, "Math.floor(g * 10000000 / area) / 100"),
+    "올림": (ROUND, "Math.ceil(g * 10000000 / area) / 100"),
+    "반올림한 값으로 판정": ("return g * 100000 >= cut * area;", "return Math.round(g * 10000000 / area) / 100 >= cut;"),
+    "경계값을 아래 단계로 봄": ("return g * 100000 >= cut * area;", "return g * 100000 > cut * area;"),
+    "아래쪽 끝을 반올림": ("Math.ceil(RULES.cuts[0] * area / 10000000)", "Math.round(RULES.cuts[0] * area / 10000000)"),
+    "위쪽 끝을 22.9로 계산": ("Math.ceil(RULES.cuts[1] * area / 10000000) - 1", "Math.round(22.9 * area / 10000000)"),
+    "허리둘레 경계를 빼먹음": ("waist_cm >= limit ? \"복부비만\"", "waist_cm > limit ? \"복부비만\""),
+    "남녀 허리둘레를 바꿈": ('"1": 90, "2": 85', '"1": 85, "2": 90'),
+    **{f"{a}을(를) {b}로": (f"{a},", f"{b},") for a, b in (("[18.5", "[18"), (" 23", " 22.9"), (" 25", " 24.9"), (" 30", " 29.9"))},
 }
-# 별도 에이전트가 대한비만학회 지침의 구간으로 판정한 값. 이름은 페이지의 표기로 적었다.
-GRADES = [(18.48, "저체중"), (18.5, "정상체중"), (18.51, "정상체중"), (22.98, "정상체중"), (23.0, "비만전단계"), (23.01, "비만전단계"),
-          (24.98, "비만전단계"), (25.0, "1단계 비만"), (29.98, "1단계 비만"), (30.0, "2단계 비만"),
-          (34.98, "2단계 비만"), (35.0, "3단계 비만")]
+needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
 
 
 def _status(js):
@@ -36,26 +37,21 @@ def _status(js):
 
 def test_answers_recompute():
     results = verify_bmi()
-    assert len(results) == 60
+    assert len(results) == 81
     assert [r for r in results if not r[3]] == []
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
+@needs_node
 def test_deployed_page_matches():
     assert _status(JS) == EP.MATCH
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
+@needs_node
 def test_wrong_formulas_are_caught():
-    assert JS.count(FORMULA) == 1
+    at = JS.index("window.computeResult = function")
+    end = JS.index("\n};", at)
+    engine = JS[at:end]
+    assert {name: engine.count(old) for name, (old, _) in WRONG.items()} == {name: 1 for name in WRONG}
     with ThreadPoolExecutor(4) as pool:
-        found = list(pool.map(lambda w: _status(JS.replace(FORMULA, f'out["bmi"] = {w};')), WRONG.values()))
+        found = list(pool.map(lambda w: _status(JS[:at] + engine.replace(*w) + JS[end:]), WRONG.values()))
     assert [name for name, st in zip(WRONG, found) if st != EP.MISMATCH] == []
-
-
-@pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
-def test_grade_boundaries():
-    body = re.search(r"(?ms)^  function _bmiGrade\(bmi\) \{.*?^  \}", JS).group(0)
-    code = f"{body}\nconsole.log(JSON.stringify({json.dumps([v for v, _ in GRADES])}.map(_bmiGrade)))"
-    run = subprocess.run(["node", "-e", code], capture_output=True, text=True, encoding="utf-8", timeout=30)
-    assert json.loads(run.stdout) == [name for _, name in GRADES]
