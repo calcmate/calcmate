@@ -37,7 +37,7 @@ def test_right_rates_pass():
 
 def test_wrong_brokerage_rate_is_blocked():
     js = generate_js(load_registry()[SLUG], {})
-    wrong = js.replace("0.004", "0.005")
+    wrong = js.replace("[900000000, 4, null]", "[900000000, 5, null]")
     assert wrong != js
     assert _gate(wrong) == (False, ["정답 비교"])
 

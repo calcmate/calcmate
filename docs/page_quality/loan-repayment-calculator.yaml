@@ -1,0 +1,14 @@
+# 대출 상환 계산기 품질 확인 자료 (AP-9.1). 쓰는 법은 README.md 참고
+slug: loan-repayment-calculator
+conditions:
+  - {name: 대출 원금, input: principal}
+  - {name: 연이율, input: annual_rate}
+  - {name: 상환 기간(년), input: term_years}
+  - {name: 상환 기간(남는 개월), input: term_months}
+  - {name: 상환 방식, input: repay_type}
+  - {name: 거치기간, input: grace_months}
+  - {name: 변동금리, not_included: 끝날 때까지 금리가 바뀌지 않는 고정금리}
+  - {name: 중도상환, not_included: 중간에 미리 갚지 않는 경우}
+excludes:
+  - "중도상환수수료, 보증료, 연체이자는 들어 있지 않습니다"
+procedure: {where: 대출받을 금융회사, deadline: 약정한 상환일}

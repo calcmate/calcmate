@@ -13,24 +13,30 @@ jeonse-vs-monthly:
   date_fields: []
   validation_mode: formula
   field_labels:
-    jeonse_deposit: 전세보증금
-    wolse_deposit: 월세보증금
-    wolse_amount: 월세금액
-    rate: 전월세전환율
-    jeonse_opp_cost: 전세 월 기회비용
-    wolse_to_jeonse_equiv: 월세→전세 환산금액
-    monthly_savings: 월 비용 우위
+    jeonse_deposit: 전세보증금(원)
+    wolse_deposit: 월세보증금(원)
+    wolse_amount: 월세(원)
+    own_money: 보증금으로 쓸 수 있는 내 돈 — 선택(원)
+    loan_rate: 대출금리 — 선택(%)
+    savings_rate: 예금금리(%)
+    monthly_gap: 한 달 비용의 차이(원)
+    jeonse_monthly: 전세의 한 달 비용(원)
+    wolse_monthly: 월세의 한 달 비용(원)
+    two_year_gap: 2년 동안의 차이(원)
   input_labels:
   - jeonse_deposit
   - wolse_deposit
   - wolse_amount
-  - rate
+  - own_money
+  - loan_rate
+  - savings_rate
   output_labels:
-  - jeonse_opp_cost
-  - wolse_to_jeonse_equiv
-  - monthly_savings
+  - monthly_gap
+  - jeonse_monthly
+  - wolse_monthly
+  - two_year_gap
   display_order: 9
-  card_desc: 전세와 월세 조건을 비교해 어떤 게 더 유리한지 확인해보세요
+  card_desc: 내 돈과 대출금리로 한 달 비용이 적은 쪽을 찾아보세요
   difficulty: multi_output
   difficulty_status: provisional
   status: READY
@@ -49,7 +55,8 @@ jeonse-vs-monthly:
     calculation_story: []
   compute_rules:
     positive_inputs:
-    - rate
+    - jeonse_deposit
+    - wolse_amount
 real-estate-brokerage-fee:
   name: 부동산 중개수수료 계산기
   slug: real-estate-brokerage-fee
@@ -60,16 +67,24 @@ real-estate-brokerage-fee:
   date_fields: []
   validation_mode: formula
   field_labels:
+    property_type: 부동산 종류
     deal_type: 거래 유형
-    deal_amount: 거래 금액
-    brokerage_fee: 중개수수료
+    deal_amount: 매매가 또는 보증금(원)
+    monthly_rent: 월세(원)
+    brokerage_fee: 중개수수료 상한(원)
+    deal_value: 거래금액(원)
+    fee_with_vat: 부가세를 더한 금액(원)
   input_labels:
+  - property_type
   - deal_type
   - deal_amount
+  - monthly_rent
   output_labels:
   - brokerage_fee
+  - deal_value
+  - fee_with_vat
   display_order: 12
-  card_desc: 주택 매매·교환 또는 임대차(전세·월세, 환산보증금 기준) 거래금액과 거래 유형을 입력하면 공인중개사법 시행규칙에 따른 상한요율로 중개수수료를 계산합니다.
+  card_desc: 매매가나 보증금, 월세로 중개수수료 상한을 계산해보세요
   difficulty: multi_output
   difficulty_status: provisional
   status: READY

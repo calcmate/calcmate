@@ -12,7 +12,7 @@ from modules.registry_loader import load_registry
 
 SLUG = "real-estate-brokerage-fee"
 RIGHT = generate_js(load_registry()[SLUG], {})
-WRONG = RIGHT.replace("rate = 0.004", "rate = 0.005")
+WRONG = RIGHT.replace("[900000000, 4, null]", "[900000000, 5, null]")      # 주택 매매 2억~9억원 0.4% → 0.5%
 
 
 class _Repo:

@@ -80,13 +80,13 @@ def test_ground_truth_v21_8_cases_match_operating_js():
             ("total_interest", "tolerance_interest"),
         ):
             assert abs(got[field] - want[field]) <= case[tol_key], (case["case_id"], field, got[field], want[field])
-        assert got["notices"] == []
+        assert bool(got["notices"]) == (case["inputs"]["annual_rate"] > 20)      # 연 20%를 넘을 때만 경고한다
         # TP-B / I-1: 반올림 전 float 관계 유지
         n = case["inputs"]["term_years"] * 12
         assert got["total_payment"] == got["monthly_payment"] * n
         assert got["total_interest"] == got["total_payment"] - case["inputs"]["principal"]
         assert "원리금균등상환" in got["_formula"] and "월이율" in got["_formula"]
-        assert "연이율" in got["_disclaimer"] and "월복리" in got["_disclaimer"]
+        assert "고정금리" in got["_disclaimer"]
 
 
 def test_formula_matches_independent_decimal_and_worked_example():
@@ -139,30 +139,29 @@ def test_rate_warning_citation_and_assumptions():
         {"principal": 10000000, "annual_rate": 20.01, "term_years": 3},
         {"principal": 10000000, "annual_rate": 1000, "term_years": 30},
     ])
-    assert "경고" not in at20["_disclaimer"]
-    assert "경고" in over20["_disclaimer"]
-    assert "법정 최고이자율(연 20%)" in over20["_disclaimer"]
-    assert "이자제한법" in over20["_disclaimer"] and "제2조제1항" in over20["_disclaimer"]
-    assert "대통령령 제31593호" in over20["_disclaimer"] and "법률 자문이 아닙니다" in over20["_disclaimer"]
-    assert "경고" in extreme["_disclaimer"]  # 20% 초과는 차단하지 않고 경고 후 계산
+    assert at20["notices"] == [] and at20["_over_case"] == 0
+    (warning,) = over20["notices"]
+    for word in ("경고", "법정 최고이자율(연 20%)", "이자제한법 제2조제1항", "대통령령 제31593호", "10만원 미만", "금융회사와 대부업체"):
+        assert word in warning, word
+    # 20% 초과는 엔진이 막지 않고 알린다. 화면은 연 100%가 넘으면 결과 대신 이유를 보여 준다(AP-9.1)
+    assert over20["_rate_excluded"] == 0 and extreme["_rate_excluded"] == 1 and "경고" in extreme["notices"][0]
     d = at20["_disclaimer"]
-    for word in ("명목 연이율", "월복리", "고정금리", "원리금균등상환", "거치기간",
-                 "중도상환수수료", "연체이자", "내부 정밀도", "표시용 반올림된 월상환액"):
+    for word in ("고정금리", "중도상환수수료", "연체이자", "보증료", "세금", "반올림하기 전 금액", "상환표와 조금 다를 수"):
         assert word in d, word
 
 
 def test_content_legal_basis_and_faq_fixed():
     html = (SITE / SLUG / "index.html").read_text(encoding="utf-8")
-    assert "(연이율 ÷ 1200)" in html and "(대출기간 × 12)" in html
-    for good in ("민법 제598조", "민법 제600조", "민법 제387조", "이자제한법 제2조제1항", "대통령령 제31593호"):
+    for good in ("이자제한법 제2조", "금융소비자 보호에 관한 법률 제20조제1항제4호", "https://www.law.go.kr/법령/이자제한법"):
         assert good in html, good
+    assert "연이율을 12로 나누어 계산" in (SITE / SLUG / "script.js").read_text(encoding="utf-8")      # 한 달 이자를 구하는 방법
     for bad in ("제405조", "제406조", "누가 대출 상환을 받", "민법 제 3장 제 3절", "금융업 관련 법령"):
         assert bad not in html, bad
     # JSON-LD FAQ와 화면 FAQ 문구 일치
     m = re.search(r'<script type="application/ld\+json">\s*(\{\s*"@context": "https://schema.org",\s*"@type": "FAQPage".*?\})\s*</script>', html, re.S)
     assert m, "FAQPage JSON-LD 없음"
     faq = json.loads(m.group(1))["mainEntity"]
-    assert len(faq) == 8
+    assert len(faq) == 4
     for item in faq:
         assert item["name"] in html
         assert item["acceptedAnswer"]["text"] in html

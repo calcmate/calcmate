@@ -38,29 +38,28 @@ class TestLoanRepaymentCalculator:
         assert "Math.pow" in js
         assert "Number.isFinite" in js
         assert "r = annual_rate / 12 / 100" in js
-        assert "n = term_years * 12" in js
-        assert "factor = Math.pow(1 + r, n)" in js
-        assert "monthly_payment = principal * r * factor / (factor - 1)" in js
-        assert "total_payment = monthly_payment * n" in js
-        assert "total_interest = total_payment - principal" in js
+        assert "n = term_years * 12 + term_months" in js
+        assert "factor = Math.pow(1 + r, k)" in js          # k = 거치기간을 뺀 횟수
+        assert "first = principal * r * factor / (factor - 1)" in js
+        assert "now.first * n : principal + now.interest" in js
+        assert "interest = principal * r * wait + (first * k - principal)" in js
         
         # 0% 금리 분기 확인
         assert "if (r === 0)" in js
-        assert "monthly_payment = principal / n" in js
-        assert "total_interest = 0" in js
+        assert "first = principal / k; interest = 0;" in js
         
         # 검증 로직 확인
         assert "Number.isFinite" in js
         assert "if (!Number.isFinite" in js
-        assert "if (principal <= 0 || annual_rate < 0 || term_years <= 0)" in js
+        assert "if (principal <= 0 || annual_rate < 0 || term_years < 0" in js
 
     def test_compute_js_rejects_non_integer_term(self):
         """BD-05: 상환 횟수 n = term_years * 12가 정수가 아니면 null로 거절하는 검증"""
         js = _compute_js({"slug": "loan-repayment-calculator"})
         
         # Verify the guard code is generated
-        n_line = "var n = term_years * 12;\n"
-        guard = "  if (!Number.isFinite(n) || n <= 0 || !Number.isInteger(n)) { return {_error: \"non_integer_term\"}; }\n"
+        n_line = "var n = term_years * 12 + term_months;\n  if (n === 0) { return {_error: \"invalid_input\"}; }\n"
+        guard = "  if (!Number.isInteger(n)) { return {_error: \"non_integer_term\"}; }\n"
         assert guard in js
         assert js.index(n_line) + len(n_line) == js.index(guard)
 
@@ -70,7 +69,7 @@ class TestLoanRepaymentCalculator:
         assert "if (!Number.isInteger(principal))" in js
         assert 'out.notices.push("대출 원금은 1원 단위의 정수로 입력해 주세요.");' in js
         # 정수 검증은 기존 양수·유한값 검증 뒤, 계산 시작 전에 있어야 한다.
-        assert js.index("if (principal <= 0 || annual_rate < 0 || term_years <= 0)") \
+        assert js.index("if (principal <= 0 || annual_rate < 0 || term_years < 0") \
             < js.index("if (!Number.isInteger(principal))") \
             < js.index("var r = annual_rate / 12 / 100")
 

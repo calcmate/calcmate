@@ -184,6 +184,9 @@ def _rate(entry, path, as_of):
         key, _, by = part.partition("@")
         if isinstance(node, dict) and key not in node and key.isdigit():
             key = int(key)                          # 소득 유형처럼 숫자를 이름으로 쓴 표
+        if isinstance(node, list) and key.isdigit():
+            node = node[int(key)] if int(key) < len(node) else None      # 구간표는 몇 번째 줄인지로 찾는다
+            continue
         node = node.get(key) if isinstance(node, dict) else None
         if by:
             rows = [r for r in node or [] if date.fromisoformat(str(r[by])) <= as_of]

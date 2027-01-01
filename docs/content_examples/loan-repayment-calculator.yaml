@@ -1,0 +1,31 @@
+# 대출 상환 본문의 계산 예시 (AP-9.1). 형식은 README.md 참고
+slug: loan-repayment-calculator
+examples:
+  - id: ex1
+    where: "예시 1"
+    inputs: {principal: 300000000, annual_rate: 4, term_years: 30, term_months: 0, repay_type: 1, grace_months: 0}
+    expect: ["monthly_payment == last_payment"]
+    lines:
+      - "원리금균등, {principal|n}원, 연 {annual_rate|n}%, {term_years|n}년"
+      - "매달 {monthly_payment|반올림}원"
+      - "총이자 {total_interest|반올림}원"
+  - id: ex2
+    where: "예시 2"
+    inputs: {principal: 300000000, annual_rate: 4, term_years: 30, term_months: 0, repay_type: 2, grace_months: 0}
+    derived: {part: principal / (term_years * 12), first: principal * annual_rate / 1200}
+    expect: ["monthly_payment > last_payment"]
+    lines:
+      - "원금균등, {principal|n}원, 연 {annual_rate|n}%, {term_years|n}년"
+      - "매달 갚는 원금 {part|반올림}원에 첫 달 이자 {first|반올림}원을 더해 첫 달은 {monthly_payment|반올림}원"
+      - "마지막 달 {last_payment|반올림}원"
+      - "총이자 {total_interest|반올림}원"
+  - id: ex3
+    where: "예시 3"
+    inputs: {principal: 300000000, annual_rate: 4, term_years: 30, term_months: 0, repay_type: 1, grace_months: 12}
+    derived: {wait: principal * annual_rate / 1200}
+    expect: ["grace_months == 12"]
+    lines:
+      - "원리금균등, {principal|n}원, 연 {annual_rate|n}%, {term_years|n}년, 거치 {grace_months|n}개월"
+      - "처음 {grace_months|n}개월은 이자만 {wait|반올림}원"
+      - "그 뒤로는 매달 {monthly_payment|반올림}원"
+      - "총이자 {total_interest|반올림}원"

@@ -87,9 +87,13 @@ def test_loan_repayment_provider_zero_rate_example(active_calcs):
         "principal": 12_000_000,
         "annual_rate": 0,
         "term_years": 1,
+        "term_months": 0,
+        "repay_type": 1,
+        "grace_months": 0,
     }
     assert ex["result"] == {
         "monthly_payment": 1_000_000,
+        "last_payment": 1_000_000,
         "total_payment": 12_000_000,
         "total_interest": 0,
     }
@@ -111,10 +115,6 @@ def test_all_active_calculators_produce_non_empty_verified_examples(active_calcs
 # ─── 2. Type A: 공통 formula provider ────────────────────────────────────────
 
 @pytest.mark.parametrize("slug, inputs, result_keys", [
-    ("jeonse-vs-monthly",
-     {"jeonse_deposit": 200_000_000, "wolse_deposit": 30_000_000,
-      "wolse_amount": 800_000, "rate": 5},
-     {"jeonse_opp_cost", "wolse_to_jeonse_equiv", "monthly_savings"}),
     ("weekly-holiday-allowance", {"weekly_hours": 40, "hourly_wage": 10_320},
      {"weekly_holiday_pay"}),
     ("annual-leave-allowance", {"daily_wage": 100_000, "unused_days": 5},
@@ -269,15 +269,14 @@ def test_brokerage_fee_cap_binding_and_facts(active_calcs):
     calc = active_calcs["real-estate-brokerage-fee"]
     ctx = EB.build_example_context(calc)
     examples = ctx["verified_examples"]
-    assert len(examples) == 3
-    assert len(ctx["facts"]) == 12
-    # cap-binding 예시: raw_fee가 실제로 cap을 초과해서 잘렸는지 확인
+    assert len(examples) == 5
+    assert len(ctx["facts"]) == 15        # 주택 12구간, 주거용 오피스텔 2개, 상가·토지 1개
+    house = [f for f in ctx["facts"] if f["deal"].startswith("주택")]
     found_cap_binding = False
-    for e in examples:
-        deal_type, amount = e["inputs"]["deal_type"], e["inputs"]["deal_amount"]
-        bracket = next(f for f in ctx["facts"]
-                        if f["deal_type"] == deal_type and amount >= f["amount_lo"]
-                        and (f["amount_hi"] is None or amount < f["amount_hi"]))
+    for e in [e for e in examples if e["inputs"]["property_type"] == 1]:
+        sale, amount = e["inputs"]["deal_type"] == 1, e["result"]["deal_value"]
+        bracket = next(f for f in house if f["deal"].startswith("주택 매매") == sale and amount >= f["amount_lo"]
+                       and (f["amount_hi"] is None or amount < f["amount_hi"]))
         raw_fee = amount * bracket["rate"]
         if bracket["cap"] is not None and raw_fee > bracket["cap"]:
             found_cap_binding = True
@@ -285,8 +284,9 @@ def test_brokerage_fee_cap_binding_and_facts(active_calcs):
         else:
             assert e["result"]["brokerage_fee"] == round(raw_fee)
     assert found_cap_binding, "cap이 실제로 발동하는 예시가 없음"
-    assert any(e["inputs"]["deal_type"] == 1 for e in examples)
-    assert any(e["inputs"]["deal_type"] == 2 for e in examples)
+    assert {e["inputs"]["deal_type"] for e in examples} == {1, 2, 3}
+    rent = next(e for e in examples if e["inputs"]["deal_type"] == 3)
+    assert rent["result"]["deal_value"] == rent["inputs"]["deal_amount"] + rent["inputs"]["monthly_rent"] * 100
 
 
 def test_parental_leave_six_examples_and_boundaries(active_calcs):
@@ -382,48 +382,48 @@ def test_military_provider_facts_and_reference_date(active_calcs):
 
 # ─── 4b. S6-6: 표시 반올림 규칙 (원값 유지 + 표시 버림) ─────────────────────
 
-def test_s6_6_jeonse_provider_preserves_node_raw_values(active_calcs):
-    """S6-6: jeonse-vs-monthly는 Node 원값을 반올림·버림 없이 그대로 담는다."""
+def test_jeonse_provider_matches_hand_calculation(active_calcs):
+    """AP-9.1: 전세 월세 비교는 DB 계산식이 없다. 손으로 푼 값과 비교한다."""
+    first, second = EB.build_example_context(active_calcs["jeonse-vs-monthly"])["verified_examples"][:2]
+    # 모두 내 돈: 3억 × 3% ÷ 12, 90만 + 5천만 × 3% ÷ 12
+    assert first["result"] == {"jeonse_monthly": 750_000, "wolse_monthly": 1_025_000,
+                               "monthly_gap": 275_000, "two_year_gap": 6_600_000}
+    # 내 돈 1억, 대출 2억: 1억 × 2.5% ÷ 12 + 2억 × 4% ÷ 12, 90만 + 5천만 × 2.5% ÷ 12
+    assert second["result"]["jeonse_monthly"] == round(1e8 * .025 / 12 + 2e8 * .04 / 12) == 875_000
+    assert second["result"]["wolse_monthly"] == round(900_000 + 5e7 * .025 / 12) == 1_004_167
+
+
+def _loan_example(active_calcs):
+    """1,000만원, 연 5%, 3년 원리금균등. AP-9.1부터 전세 월세 비교는 원 단위라 소수가 남는 대출로 확인한다."""
+    ctx = EB.build_example_context(active_calcs["loan-repayment-calculator"])
+    return next(e for e in ctx["verified_examples"] if e["inputs"]["annual_rate"] == 5 and e["inputs"]["repay_type"] == 1)
+
+
+def test_s6_6_loan_provider_preserves_node_raw_values(active_calcs):
+    """S6-6: 소수가 남는 결과도 Node 원값을 반올림·버림 없이 그대로 담는다."""
     from modules.js_node_runner import run_calculator
-    ctx = EB.build_example_context(active_calcs["jeonse-vs-monthly"])
-    ex = ctx["verified_examples"][0]
-    result = ex["result"]
-    node_results, meta = run_calculator("jeonse-vs-monthly", [ex["inputs"]])
+    ex = _loan_example(active_calcs)
+    node_results, meta = run_calculator("loan-repayment-calculator", [ex["inputs"]])
     assert meta.get("ok") is True
-    for key, value in result.items():
+    for key, value in ex["result"].items():
         assert value == node_results[0][key]
-    assert result["jeonse_opp_cost"] == 708333.3333333334
-    assert result["monthly_savings"] == 91666.66666666663
-    # 원값이므로 소수 2자리 반올림 값과 다르다(provider 반올림 금지).
-    assert result["monthly_savings"] != round(result["monthly_savings"], 2)
-    assert int(result["jeonse_opp_cost"]) == 708333
-    assert int(result["monthly_savings"]) == 91666
+    monthly = ex["result"]["monthly_payment"]
+    assert monthly == pytest.approx(299_708.9710466555, abs=1e-6)
+    assert monthly != round(monthly, 2)        # provider 반올림 금지
 
 
 def test_s6_6_display_truncation_matches_g_calc(active_calcs):
     """S6-6: 프롬프트의 '소수점 이하 버림 + 천 단위 쉼표' 표기와 check_g_calc가 일치한다.
-    provider에서 소수 2자리로 반올림하면 G-CALC이 찾지 못하는 표기가 되는지도 고정한다."""
+    반올림한 표기(299,709원)는 G-CALC이 찾지 못하는 것도 고정한다."""
     from modules.content_integrity import check_g_calc
-    ctx = EB.build_example_context(active_calcs["jeonse-vs-monthly"])
-    result = ctx["verified_examples"][0]["result"]
-    body = (
-        f"<p>전세 월 기회비용은 {int(result['jeonse_opp_cost']):,}원, "
-        f"월세→전세 환산금액은 {int(result['wolse_to_jeonse_equiv']):,}원, "
-        f"월 비용 우위는 {int(result['monthly_savings']):,}원입니다.</p>"
-    )
-    assert "91,666원" in body
+    ex = _loan_example(active_calcs)
+    ctx, result = {"verified_examples": [ex]}, ex["result"]
+    body = "<p>" + ", ".join(f"{int(v):,}원" for v in result.values()) + "입니다.</p>"
+    assert "299,708원" in body
     assert check_g_calc(body, ctx) == []
-
-    # G-CALC은 버림(int)으로 기대값을 만든다. 반올림 표기(91,667원)는 실패한다.
-    wrong_amount = round(result["monthly_savings"])
-    assert wrong_amount == 91667 and f"{wrong_amount:,}원" == "91,667원"
-    wrong_body = (
-        f"<p>전세 월 기회비용은 {int(result['jeonse_opp_cost']):,}원, "
-        f"월세→전세 환산금액은 {int(result['wolse_to_jeonse_equiv']):,}원, "
-        f"월 비용 우위는 {wrong_amount:,}원입니다.</p>"
-    )
+    wrong_body = body.replace("299,708원", "299,709원")
     fails = check_g_calc(wrong_body, ctx)
-    assert any(f["gate"] == "G-CALC" and "monthly_savings" in f["detail"] for f in fails)
+    assert fails and all(f["gate"] == "G-CALC" for f in fails)
 
 
 def test_s6_6_all_providers_truncation_format_guard(active_calcs):

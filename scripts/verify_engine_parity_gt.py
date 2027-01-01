@@ -32,6 +32,13 @@ def _r(x, places="1"):
     return Decimal(str(x)).quantize(Decimal(places), rounding=ROUND_HALF_UP)
 
 
+def _half_up(x):
+    """원 미만 사사오입 (음수는 절댓값을 반올림)."""
+    x = Fraction(x)
+    n = int(abs(x) + Fraction(1, 2))
+    return n if x >= 0 else -n
+
+
 def _floor10(x):
     return (Decimal(str(x)) // Decimal(10)) * Decimal(10)
 
@@ -79,65 +86,74 @@ def verify_bmi():
 
 
 # ── 부동산 중개보수 (공인중개사법 시행규칙 제20조 별표1) ─────────────────────
-def _real_estate_rate(deal_type, amount):
-    if deal_type == 1:  # 매매·교환
-        if amount < 50_000_000:
-            return Decimal("0.006")
-        if amount < 200_000_000:
-            return Decimal("0.005")
-        if amount < 900_000_000:
-            return Decimal("0.004")
-        if amount < 1_200_000_000:
-            return Decimal("0.005")
-        if amount < 1_500_000_000:
-            return Decimal("0.006")
-        return Decimal("0.007")
-    if amount < 50_000_000:  # 임대차
-        return Decimal("0.005")
-    if amount < 100_000_000:
-        return Decimal("0.004")
-    if amount < 600_000_000:
-        return Decimal("0.003")
-    if amount < 1_200_000_000:
-        return Decimal("0.004")
-    if amount < 1_500_000_000:
-        return Decimal("0.005")
-    return Decimal("0.006")
-
-
-def _real_estate_cap(deal_type, amount):
-    """별표 1의 한도액. 한도액이 없는 구간은 None."""
-    if deal_type == 1:
-        return 250_000 if amount < 50_000_000 else 800_000 if amount < 200_000_000 else None
-    return 200_000 if amount < 50_000_000 else 300_000 if amount < 100_000_000 else None
+# 별표 1·2를 따로 옮겨 적는다(독립 검증). (미만, 천분율, 한도액)
+_SALE = [(50_000_000, 6, 250_000), (200_000_000, 5, 800_000), (900_000_000, 4, None),
+         (1_200_000_000, 5, None), (1_500_000_000, 6, None), (None, 7, None)]
+_LEASE = [(50_000_000, 5, 200_000), (100_000_000, 4, 300_000), (600_000_000, 3, None),
+          (1_200_000_000, 4, None), (1_500_000_000, 5, None), (None, 6, None)]
 
 
 def verify_real_estate():
     out = []
     for tc in _load("real-estate-brokerage-fee"):
-        dt = tc["input"]["deal_type"]
-        amt = Decimal(str(tc["input"]["deal_amount"]))
-        rate = _real_estate_rate(dt, int(amt))
-        got = (amt * rate).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
-        cap = _real_estate_cap(dt, int(amt))
-        got = got if cap is None else min(got, Decimal(cap))
-        exp = Decimal(str(tc["expected"]["brokerage_fee"]))
-        out.append((tc, got, exp, got == exp))
+        inp = tc["input"]
+        kind, deal = inp.get("property_type", 1), inp["deal_type"]
+        value = Fraction(inp["deal_amount"])
+        if deal == 3:                                   # 제20조제5항제1호
+            rent = Fraction(inp["monthly_rent"])
+            value = value + rent * (100 if value + rent * 100 >= 50_000_000 else 70)
+        cap = None
+        if kind == 1:
+            _, rate, cap = next(r for r in (_SALE if deal == 1 else _LEASE) if r[0] is None or value < r[0])
+        else:                                           # 제20조제4항
+            rate = 9 if kind == 3 else 5 if deal == 1 else 4
+        fee = min(x for x in (_half_up(value * rate / 1000), cap) if x is not None)
+        got = {"brokerage_fee": fee, "deal_value": int(value), "fee_with_vat": fee + _half_up(Fraction(fee, 10))}
+        exp = tc["expected"]
+        out.append((tc, got, exp, all(got[k] == v for k, v in exp.items())))
     return out
 
 
-# ── 대출 상환 (원리금균등) ──────────────────────────────────────────────────
+# ── 대출 상환 ───────────────────────────────────────────────────────────────
+def _loan_schedule(inp):
+    """회차마다 이자를 구하고 남은 원금을 줄여 간다. 계산기의 총이자 공식을 쓰지 않는다."""
+    from decimal import localcontext
+    with localcontext() as ctx:
+        ctx.prec = 60
+        principal, r = Decimal(str(inp["principal"])), Decimal(str(inp["annual_rate"])) / 1200
+        n, kind = int(inp["term_years"] * 12) + inp.get("term_months", 0), inp.get("repay_type", 1)
+        wait = 0 if kind == 3 else inp.get("grace_months", 0)
+        k = n - wait
+        level = principal / k if r == 0 else principal * r / (1 - (1 + r) ** -k)
+        left, interest, first, last = principal, Decimal(0), None, None
+        for m in range(1, n + 1):
+            due = left * r
+            if m <= wait:
+                part = Decimal(0)
+            elif kind == 1:
+                part = level - due
+            elif kind == 2:
+                part = principal / k
+            else:
+                part = principal if m == n else Decimal(0)
+            interest += due
+            if m == wait + 1:
+                first = due if kind == 3 else due + part
+            last, left = due + part, left - part
+        return {"monthly_payment": first, "last_payment": last, "total_interest": interest,
+                "total_payment": principal + interest}
+
+
 def verify_loan():
     out = []
     for tc in _load("loan-repayment-calculator"):
-        inp = tc["input"]
-        n = int(inp["term_years"] * 12)
-        indep = calculate_independent_loan(inp["principal"], inp["annual_rate"], n, "0.0000000001")
-        exp = tc["expected"]
-        ok = (abs(indep.monthly_payment - exp["monthly_payment"]) < 1e-3
-              and abs(indep.total_payment - exp["total_payment"]) < 1e-3
-              and abs(indep.total_interest - exp["total_interest"]) < 1e-3)
-        out.append((tc, indep, exp, ok))
+        inp, exp = tc["input"], tc["expected"]
+        got = _loan_schedule(inp)
+        ok = all(abs(float(got[k]) - v) < 1e-3 for k, v in exp.items())
+        if set(inp) == {"principal", "annual_rate", "term_years"}:      # 이전 사례는 기존 독립 계산과도 비교한다
+            indep = calculate_independent_loan(inp["principal"], inp["annual_rate"], int(inp["term_years"] * 12), "0.0000000001")
+            ok = ok and all(abs(getattr(indep, k) - v) < 1e-3 for k, v in exp.items())
+        out.append((tc, got, exp, ok))
     return out
 
 
@@ -516,23 +532,23 @@ def verify_irp_tax_credit():
     return out
 
 
-# ── 전세 vs 월세 (주택임대차보호법 제7조의2·시행령 제9조) ────────────────────
+# ── 전세 vs 월세 (비교 방법은 docs/calculator_factory/AP-9.1_5묶음_개선안.md 2-2) ──
 def verify_jeonse():
     out = []
     for tc in _load("jeonse-vs-monthly"):
         inp = tc["input"]
-        jd = float(inp["jeonse_deposit"])
-        wd = float(inp["wolse_deposit"])
-        wa = float(inp["wolse_amount"])
-        rate = float(inp["rate"])
-        if rate <= 0:
-            got = None
-        else:
-            got = {
-                "jeonse_opp_cost": (jd - wd) * rate / 100.0 / 12.0,
-                "wolse_to_jeonse_equiv": wd + wa * 1200.0 / rate,
-                "monthly_savings": wa - (jd - wd) * rate / 100.0 / 12.0,
-            }
+        num = lambda k: Fraction(str(inp[k]))  # noqa: E731
+        own = None if inp.get("own_money") is None else num("own_money")
+
+        def interest(deposit):
+            mine = deposit if own is None else min(own, deposit)
+            loan = deposit - mine
+            return (mine * num("savings_rate") + (loan * num("loan_rate") if loan else 0)) / 1200
+
+        lease = _half_up(interest(num("jeonse_deposit")))
+        rent = _half_up(num("wolse_amount") + interest(num("wolse_deposit")))
+        got = {"monthly_gap": rent - lease, "jeonse_monthly": lease, "wolse_monthly": rent,
+               "two_year_gap": (rent - lease) * 24}
         exp = tc["expected"]
         out.append((tc, got, exp, got == exp))
     return out

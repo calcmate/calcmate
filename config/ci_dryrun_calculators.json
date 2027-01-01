@@ -47,19 +47,19 @@
   {
     "slug": "jeonse-vs-monthly",
     "name": "전세 vs 월세 비교 계산기",
-    "formula": "{\"jeonse_opp_cost\": \"(jeonse_deposit - wolse_deposit) * rate / 100 / 12\", \"wolse_to_jeonse_equiv\": \"wolse_deposit + wolse_amount * 1200 / rate\", \"monthly_savings\": \"wolse_amount - (jeonse_deposit - wolse_deposit) * rate / 100 / 12\"}",
-    "input_schema": "{\"jeonse_deposit\": \"number\", \"wolse_deposit\": \"number\", \"wolse_amount\": \"number\", \"rate\": \"number\"}",
-    "output_schema": "{\"jeonse_opp_cost\": \"number\", \"wolse_to_jeonse_equiv\": \"number\", \"monthly_savings\": \"number\"}",
-    "labels": "{\"jeonse_deposit\": \"전세보증금\", \"wolse_deposit\": \"월세보증금\", \"wolse_amount\": \"월세금액\", \"rate\": \"전월세전환율\", \"jeonse_opp_cost\": \"전세 월 기회비용\", \"wolse_to_jeonse_equiv\": \"월세→전세 환산금액\", \"monthly_savings\": \"월 비용 우위\"}",
+    "formula": "",
+    "input_schema": "{\"jeonse_deposit\": \"number\", \"wolse_deposit\": \"number\", \"wolse_amount\": \"number\", \"own_money\": \"number\", \"loan_rate\": \"number\", \"savings_rate\": \"number\"}",
+    "output_schema": "{\"monthly_gap\": \"number\", \"jeonse_monthly\": \"number\", \"wolse_monthly\": \"number\", \"two_year_gap\": \"number\"}",
+    "labels": "",
     "status": "active"
   },
   {
     "slug": "loan-repayment-calculator",
     "name": "대출 상환 계산기",
-    "formula": "{\"monthly_payment\": \"principal * (annual_rate/1200) * (1 + annual_rate/1200)**(term_years*12) / ((1 + annual_rate/1200)**(term_years*12) - 1)\", \"total_payment\": \"monthly_payment * term_years * 12\", \"total_interest\": \"total_payment - principal\"}",
-    "input_schema": "{\"principal\": {\"type\": \"number\", \"label\": \"대출원금\"}, \"annual_rate\": {\"type\": \"number\", \"label\": \"연이율\"}, \"term_years\": {\"type\": \"number\", \"label\": \"대출기간(년)\"}}",
-    "output_schema": "{\"monthly_payment\": {\"type\": \"number\", \"label\": \"월상환액\"}, \"total_payment\": {\"type\": \"number\", \"label\": \"총상환액\"}, \"total_interest\": {\"type\": \"number\", \"label\": \"총이자\"}}",
-    "labels": "{}",
+    "formula": "",
+    "input_schema": "{\"principal\": \"number\", \"annual_rate\": \"number\", \"term_years\": \"number\", \"term_months\": \"number\", \"repay_type\": \"select:1=원리금균등상환,2=원금균등상환,3=만기일시상환\", \"grace_months\": \"number\"}",
+    "output_schema": "{\"monthly_payment\": \"number\", \"last_payment\": \"number\", \"total_interest\": \"number\", \"total_payment\": \"number\"}",
+    "labels": "",
     "status": "active"
   },
   {
@@ -74,10 +74,10 @@
   {
     "slug": "real-estate-brokerage-fee",
     "name": "부동산 중개수수료 계산기",
-    "formula": "{\"brokerage_fee\": \"min(deal_amount * 0.004, 800000)\"}",
-    "input_schema": "{\"deal_type\": \"select:1=매매·교환,2=전세·월세\", \"deal_amount\": \"integer\"}",
-    "output_schema": "{\"brokerage_fee\": \"integer\"}",
-    "labels": "{\"deal_type\": \"거래 유형\", \"deal_amount\": \"거래 금액\", \"brokerage_fee\": \"중개수수료\"}",
+    "formula": "",
+    "input_schema": "{\"property_type\": \"select:1=주택(분양권 포함),2=주거용 오피스텔(85㎡ 이하),3=상가·토지 등\", \"deal_type\": \"select:1=매매·교환,2=전세,3=월세\", \"deal_amount\": \"number\", \"monthly_rent\": \"number\"}",
+    "output_schema": "{\"brokerage_fee\": \"number\", \"deal_value\": \"number\", \"fee_with_vat\": \"number\"}",
+    "labels": "",
     "status": "active"
   },
   {

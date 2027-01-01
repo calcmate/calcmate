@@ -5,7 +5,7 @@
 자유 코드 생성은 하지 않는다. 유형이나 파라미터가 맞지 않으면 예외를 낸다.
 
 초기 유형(AP-3.3에서 바이트 동일성으로 증명한 3개):
-  - loan_amortization: 원리금균등상환 (loan-repayment-calculator)
+  - loan_amortization: 원리금균등·원금균등·만기일시 상환 (loan-repayment-calculator)
   - clamped_rate_contributions: 요율×기준액 클램프 + 항목별 절사 (four-insurances)
   - hours_prorated_allowance: 시간 비례 급여 (weekly-holiday-allowance)
 
@@ -15,6 +15,7 @@ AP-5.3에서 _compute_js 하드코딩 분기를 이 라이브러리로 옮긴다
 from __future__ import annotations
 
 import json
+import re
 from datetime import date as _date
 
 _J_MAX_RATE_PCT = 20
@@ -48,12 +49,18 @@ def _js_init_out() -> str:
 _SCHEMAS = {
     ARCHETYPE_LOAN: {
         "principal_field": "str",
-        "rate_field": "str",
-        "term_field": "str",
+        "annual_rate_field": "str",
+        "term_years_field": "str",
+        "term_months_field": "str",
+        "grace_months_field": "str",
+        "repay_type_field": "str",
         "monthly_payment_field": "str",
-        "total_payment_field": "str",
+        "last_payment_field": "str",
         "total_interest_field": "str",
+        "total_payment_field": "str",
         "legal_max_rate_pct": "int",
+        "screen_max_months": "int",
+        "screen_max_rate_pct": "int",
     },
     ARCHETYPE_CONTRIB: {
         "np_rate": "number",
@@ -120,56 +127,104 @@ def available_archetypes():
 
 
 # ── 빌더 ──────────────────────────────────────────────────────────────────────
+_LOAN_NAMES = ("principal", "annual_rate", "term_years", "term_months", "grace_months", "repay_type",
+               "monthly_payment", "last_payment", "total_interest", "total_payment")
+_LOAN_TEMPLATE = r"""window.computeResult = function(inputs){
+  var principal = inputs["principal"] || 0;
+  var annual_rate = inputs["annual_rate"];
+  var term_years = inputs["term_years"] || 0;
+  var term_months = inputs["term_months"] || 0;
+  var grace_months = inputs["grace_months"] || 0;
+  var repay_type = Number(inputs["repay_type"]) || 1;
+  if (!Number.isFinite(principal) || !Number.isFinite(annual_rate) || !Number.isFinite(term_years)) { return {_error: "invalid_input"}; }
+  if (principal <= 0 || annual_rate < 0 || term_years < 0 || [1, 2, 3].indexOf(repay_type) < 0) { return {_error: "invalid_input"}; }
+  if (!Number.isInteger(term_months) || term_months < 0 || term_months > 11) { return {_error: "invalid_input"}; }
+  if (!Number.isInteger(grace_months) || grace_months < 0) { return {_error: "invalid_input"}; }
+  var n = term_years * 12 + term_months;
+  if (n === 0) { return {_error: "invalid_input"}; }
+  if (!Number.isInteger(n)) { return {_error: "non_integer_term"}; }
+  var out = {};
+  out.notices = [];
+  out["monthly_payment"] = 0;
+  out["last_payment"] = 0;
+  out["total_interest"] = 0;
+  out["total_payment"] = 0;
+  out._payments = n;
+  if (!Number.isInteger(principal)) {
+    out._principal_excluded = 1;
+    out.notices.push("대출 원금은 1원 단위의 정수로 입력해 주세요.");
+    out._formula = "대출 원금이 정수 원이 아니어서 계산하지 않았습니다";
+    return out;
+  }
+  if (repay_type !== 3 && grace_months >= n) {
+    out._grace_excluded = 1;
+    out._formula = "거치기간이 전체 기간보다 짧지 않아 계산하지 않았습니다";
+    return out;
+  }
+  var r = annual_rate / 12 / 100, grace = repay_type === 3 ? 0 : grace_months;
+  function plan(type, wait) {
+    var k = n - wait, first, last, interest;
+    if (type === 1) {
+      if (r === 0) { first = principal / k; interest = 0; }
+      else {
+        var factor = Math.pow(1 + r, k);
+        first = principal * r * factor / (factor - 1);
+        interest = principal * r * wait + (first * k - principal);
+      }
+      last = first;
+    } else if (type === 2) {
+      first = principal / k + principal * r;
+      last = principal / k * (1 + r);
+      interest = principal * r * wait + principal * r * (k + 1) / 2;
+    } else {
+      first = principal * r;
+      last = principal + first;
+      interest = principal * r * n;
+    }
+    return { first: first, last: last, interest: interest };
+  }
+  var now = plan(repay_type, grace), all = [plan(1, grace_months < n ? grace_months : 0), plan(2, grace_months < n ? grace_months : 0), plan(3, 0)];
+  if (!Number.isFinite(now.first) || !Number.isFinite(now.interest) || !Number.isFinite(principal + now.interest)) { return {_error: "overflow"}; }
+  out["monthly_payment"] = now.first;
+  out["last_payment"] = now.last;
+  out["total_interest"] = now.interest;
+  out["total_payment"] = repay_type === 1 && grace === 0 && r > 0 ? now.first * n : principal + now.interest;
+  out._month_rate = r;
+  out._pay_name = repay_type === 1 ? "매달 낼 돈" : repay_type === 2 ? "첫 달에 낼 돈" : "매달 낼 이자";
+  out._pay_text = repay_type === 3 ? "이자만" : (grace > 0 ? "거치가 끝난 뒤" : "") + (repay_type === 2 ? (grace > 0 ? " 첫 달" : "첫 달") : grace > 0 ? "" : "끝까지 같음");
+  out._has_interest = r > 0 ? 1 : 0;
+  out._even_type = repay_type === 1 ? 1 : 0;
+  out._principal_type = repay_type === 2 ? 1 : 0;
+  out._bullet_type = repay_type === 3 ? 1 : 0;
+  out._repay_months = n - grace;
+  out._month_principal = repay_type === 2 ? principal / (n - grace) : 0;
+  out._first_interest = principal * r;
+  out._grace_payment = grace > 0 ? principal * r : 0;
+  out._grace_case = grace > 0 ? 1 : 0;
+  out._grace_ignored = repay_type === 3 && grace_months > 0 ? 1 : 0;
+  out._over_case = annual_rate > @LEGAL_MAX@ ? 1 : 0;
+  out._term_excluded = n > @MAX_TERM@ ? 1 : 0;              // 화면은 50년, 연 100%까지만 보여 준다
+  out._rate_excluded = annual_rate > @MAX_RATE@ ? 1 : 0;
+  out._interest_even = all[0].interest;
+  out._interest_principal = all[1].interest;
+  out._interest_bullet = all[2].interest;
+  if (out._over_case) {
+    out.notices.push("경고: 입력한 연이율 " + annual_rate.toFixed(2) + "%는 법정 최고이자율(연 @LEGAL_MAX@%)을 넘습니다. 개인 사이의 대출은 이자제한법 제2조제1항과 대통령령 제31593호에 따라 넘는 부분의 이자 약정이 무효입니다. 원금이 10만원 미만이면 적용되지 않고, 금융회사와 대부업체에는 다른 법령이 적용됩니다.");
+  }
+  out._disclaimer = "고정금리이고 매달 같은 날 갚는 것으로 계산했습니다. 중도상환수수료, 연체이자, 보증료, 세금은 반영하지 않았습니다. 총이자와 총상환액은 반올림하기 전 금액으로 구해 은행의 회차별 상환표와 조금 다를 수 있습니다.";
+  out._formula = ["원리금균등상환", "원금균등상환", "만기일시상환"][repay_type - 1] + ": 월이율 " + (r * 100).toFixed(4) + "%, 상환횟수 " + n + "회 → "
+    + out._pay_name + " " + Math.round(now.first).toLocaleString() + "원, 총상환액 " + Math.round(out["total_payment"]).toLocaleString() + "원, 총이자 " + Math.round(now.interest).toLocaleString() + "원";
+  return out;
+};
+"""
+
+
 def _build_loan_amortization(p):
-    principal = p["principal_field"]
-    rate = p["rate_field"]
-    term = p["term_field"]
-    monthly = p["monthly_payment_field"]
-    total = p["total_payment_field"]
-    interest = p["total_interest_field"]
-    max_rate = p["legal_max_rate_pct"]
-    return (
-        _js_open()
-        + _js_read(principal)
-        + f'  var {rate} = inputs["{rate}"];\n'
-        + _js_read(term)
-        + f'  if (!Number.isFinite({principal}) || !Number.isFinite({rate}) || !Number.isFinite({term})) {{ return {{_error: "invalid_input"}}; }}\n'
-        + f'  if ({principal} <= 0 || {rate} < 0 || {term} <= 0) {{ return {{_error: "invalid_input"}}; }}\n'
-        + '  var rate_warning = "";\n'
-        + f'  if ({rate} > {max_rate}) {{ rate_warning = "경고: 입력하신 연이율(" + {rate}.toFixed(2) + "%)이 법정 최고이자율(연 {max_rate}%)을 초과합니다. 「이자제한법」 제2조제1항과 「이자제한법 제2조제1항의 최고이자율에 관한 규정」(대통령령 제31593호, 2021. 7. 7. 시행)은 금전소비대차 계약의 최고이자율을 연 20%로 정하고 초과 부분의 이자 약정은 무효로 합니다. 다만 금융회사 대출 등 일부 계약에는 다른 법령이 적용될 수 있고, 원금 10만 원 미만 개인 간 대차 등은 적용 제외입니다. 실제 대출 계약 시 관련 법령을 확인하시기 바랍니다. 이 경고는 법률 자문이 아닙니다.\\n\\n"; }}\n'
-        + _js_init_out()
-        + (
-            f'  if (!Number.isInteger({principal})) {{\n'
-            f'    out["{monthly}"] = 0;\n'
-            f'    out["{total}"] = 0;\n'
-            f'    out["{interest}"] = 0;\n'
-            '    out.notices.push("대출 원금은 1원 단위의 정수로 입력해 주세요.");\n'
-            '    out._formula = "대출 원금이 정수 원이 아니어서 계산하지 않았습니다";\n'
-            '    return out;\n'
-            '  }\n'
-            f'  var r = {rate} / 12 / 100;\n'
-            f'  var n = {term} * 12;\n'
-            '  if (!Number.isFinite(n) || n <= 0 || !Number.isInteger(n)) { return {_error: "non_integer_term"}; }\n'
-            '  var monthly_payment, total_payment, total_interest;\n'
-            '  if (r === 0) {\n'
-            f'    monthly_payment = {principal} / n;\n'
-            '    total_payment = principal;\n'
-            '    total_interest = 0;\n'
-            '  } else {\n'
-            '    var factor = Math.pow(1 + r, n);\n'
-            f'    monthly_payment = {principal} * r * factor / (factor - 1);\n'
-            '    total_payment = monthly_payment * n;\n'
-            '    total_interest = total_payment - principal;\n'
-            '  }\n'
-            '  if (!Number.isFinite(monthly_payment) || !Number.isFinite(total_payment) || !Number.isFinite(total_interest)) { return {_error: "overflow"}; }\n'
-            f'  out["{monthly}"] = monthly_payment;\n'
-            f'  out["{total}"] = total_payment;\n'
-            f'  out["{interest}"] = total_interest;\n'
-            '  out._disclaimer = rate_warning + "※ 이 계산기는 연이율을 명목 연이율로 보고 월복리(월이율 = 연이율 ÷ 12)로 계산하는 고정금리·원리금균등상환(매월 동일 금액 상환) 기준입니다. 거치기간·원금상환유예·중도상환수수료·연체이자·세금은 반영하지 않았습니다. 총상환액은 내부 정밀도 월상환액 × 납부횟수(n)로 산출하며(총이자 = 총상환액 − 원금), 표시용 반올림된 월상환액을 다시 곱해 산출하지 않습니다. 총상환액과 총이자는 추정값이며, 실제 금융기관의 상환 스케줄(회차별 원금·이자·잔액)과 차이가 발생할 수 있습니다. 실제 대출 조건은 금융기관별 상품 약관 및 관련 법령에 따라 달라질 수 있습니다.";\n'
-            '  out._formula = "원리금균등상환: 월이율 " + (r * 100).toFixed(4) + "%, 상환횟수 " + n + "회 → 월상환액 " + Math.round(monthly_payment).toLocaleString() + "원, 총상환액 " + Math.round(total_payment).toLocaleString() + "원, 총이자 " + Math.round(total_interest).toLocaleString() + "원";\n'
-            '  return out;\n};\n'
-        )
-    )
+    """템플릿의 입력·결과 이름과 한도를 파라미터로 바꾼다. 이름은 낱말 전체가 같을 때만 바꾼다."""
+    names = {k: p[f"{k}_field"] for k in _LOAN_NAMES}
+    js = re.sub(r"\b(" + "|".join(names) + r")\b", lambda m: names[m.group(1)], _LOAN_TEMPLATE)
+    return (js.replace("@LEGAL_MAX@", str(p["legal_max_rate_pct"])).replace("@MAX_TERM@", str(p["screen_max_months"]))
+            .replace("@MAX_RATE@", str(p["screen_max_rate_pct"])))
 
 
 def _ppm(rate: float) -> int:
@@ -405,13 +460,10 @@ def params_for_slug(slug):
 
     if archetype == ARCHETYPE_LOAN:
         return archetype, {
-            "principal_field": "principal",
-            "rate_field": "annual_rate",
-            "term_field": "term_years",
-            "monthly_payment_field": "monthly_payment",
-            "total_payment_field": "total_payment",
-            "total_interest_field": "total_interest",
+            **{f"{k}_field": k for k in _LOAN_NAMES},
             "legal_max_rate_pct": _J_MAX_RATE_PCT,
+            "screen_max_months": 600,
+            "screen_max_rate_pct": 100,
         }
 
     if archetype == ARCHETYPE_CONTRIB:

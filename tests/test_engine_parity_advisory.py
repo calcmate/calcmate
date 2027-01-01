@@ -81,7 +81,7 @@ BMI_LINE = 'out["bmi"] = (pyRound(weight_kg / ((height_cm / 100) ** 2), 2));'
 
 # ── 1. positive control ────────────────────────────────────────────────────────────────────────
 @needs_node
-@pytest.mark.parametrize("slug,n_fields", [(BMI, 60), (RE, 38), (FI, 110), (SEV, 130), (LOAN, 15), (ALA, 82), (ALR, 286), (UB, 105), (WHA, 100), (YR, 300), (FT, 100), (CH, 160),
+@pytest.mark.parametrize("slug,n_fields", [(BMI, 60), (RE, 146), ("jeonse-vs-monthly", 96), (FI, 110), (SEV, 130), (ALA, 82), (ALR, 286), (UB, 105), (WHA, 100), (YR, 300), (FT, 100), (CH, 160),
     # 자동차: 2026년에만 적용하는 사례 1건을 뺀 60건×4칸이 적용 대상이다.
     (CAR, 240)])
 def test_positive_control_registered_gt_matches_deployed_js(slug, n_fields):
@@ -96,6 +96,17 @@ def test_positive_control_registered_gt_matches_deployed_js(slug, n_fields):
     assert r["tolerance"]["value"] == 0.0 and r["tolerance"]["provisional"] is True
     assert r["js_source"]["sha256"] == hashlib.sha256(js.encode("utf-8")).hexdigest()
     assert "증명이 아니다" in r["disclaimer"]
+
+
+@needs_node
+def test_loan_answers_match_within_a_hundredth_of_a_won():
+    """AP-9.1: 대출은 반올림 전 소수를 내보낸다. 계산 순서에 따른 차이만 허용하고, 그보다 크면 불일치다."""
+    js = _site_js(LOAN)
+    r = EP.evaluate_engine_parity(LOAN, js)
+    assert r["status"] == EP.MATCH and r["counts"]["match"] == 135, r
+    assert r["tolerance"]["value"] == 0.01 and max(c["difference"] for c in r["cases"]) < 0.0001
+    worse = _mutate(js, 'out["total_interest"] = now.interest;', 'out["total_interest"] = now.interest + 0.02;')
+    assert EP.evaluate_engine_parity(LOAN, worse)["status"] == EP.MISMATCH
 
 
 # ── AP-7.2: 케이스별 적용 기간 ─────────────────────────────────────────────────────────────────
@@ -150,10 +161,10 @@ def test_cases_effective_on_bounds_are_inclusive_and_keep_case_numbers():
 
 
 @needs_node
-def test_real_estate_uncovered_output_is_reported_not_compared():
+def test_real_estate_answers_are_all_compared():
     r = EP.evaluate_engine_parity(RE, _site_js(RE))
     assert r["status"] == EP.MATCH
-    assert r["uncovered_fields"] == ["applied_rate_pct"]       # JS 출력 키가 아니라 비교하지 않는다
+    assert r["uncovered_fields"] == []       # AP-9.1: 정답에 있는 값을 모두 비교한다
 
 
 # ── 2. GT 결함 주입 ────────────────────────────────────────────────────────────────────────────
@@ -175,8 +186,8 @@ def test_gt_defect_injection_bmi_22_49_to_22_50_is_mismatch():
 @pytest.mark.parametrize("slug,old,new,bad_case", [
     (BMI, BMI_LINE, BMI_LINE.replace("** 2), 2)", "** 2), 1)"), None),       # 반올림 자릿수 결함 (여러 케이스 영향)
     (BMI, BMI_LINE, BMI_LINE.replace("** 2)", "** 3)"), None),                # 산식 결함 (전 케이스 영향)
-    (RE, "rate = 0.006; cap = 250000;", "rate = 0.007; cap = 250000;", (1, 16)),    # 매매 5천만 미만 요율 결함(한도액 미만인 정답 전부)
-    (RE, "rate = 0.003; cap = null;", "rate = 0.004; cap = null;", (5, 23, 24, 38)),       # 임대차 1억~6억 요율 결함(그 구간의 정답 전부)
+    (RE, "[50000000, 6, 250000]", "[50000000, 7, 250000]", (1, 16, 40)),    # 매매 5천만 미만 요율 결함(한도액 미만인 정답 전부)
+    (RE, "[600000000, 3, null]", "[600000000, 4, null]", (5, 23, 24, 38, 55, 56, 64)),       # 임대차 1억~6억 요율 결함(그 구간의 정답 전부)
 ])
 def test_js_formula_defect_is_mismatch(slug, old, new, bad_case):
     js = _mutate(_site_js(slug), old, new)
@@ -185,7 +196,7 @@ def test_js_formula_defect_is_mismatch(slug, old, new, bad_case):
     mism = [c for c in r["cases"] if c["status"] == EP.MISMATCH]
     assert mism and r["counts"]["undetermined"] == 0
     if bad_case is not None:
-        assert [c["case_id"] for c in mism] == [f"{slug}#{n}" for n in bad_case]
+        assert list(dict.fromkeys(c["case_id"] for c in mism)) == [f"{slug}#{n}" for n in bad_case]   # 한 사례에서 여러 값이 틀릴 수 있다
 
 
 # ── 4. UNDETERMINED — 절대 MATCH가 되지 않는다 ────────────────────────────────────────────────

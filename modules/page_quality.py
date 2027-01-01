@@ -38,7 +38,7 @@ ITEMS = {
 NA_RULES = {"Q2-3": "no_limits", "Q3-3": "always_calculable", "Q4-1": "no_changeable_condition",
             "Q4-2": "no_procedure"}
 
-OFFICIAL_HOSTS = re.compile(r"^https://(?:[\w-]+\.)*(?:go\.kr|nhis\.or\.kr|nps\.or\.kr|comwel\.or\.kr)(?:/|$)")
+OFFICIAL_HOSTS = re.compile(r"^https://(?:[\w-]+\.)*(?:go\.kr|nhis\.or\.kr|nps\.or\.kr|comwel\.or\.kr|bok\.or\.kr)(?:/|$)")
 # 엔진이 "일반적인 경우와 다르게 계산했다"고 알리는 값의 이름
 _FLAG = re.compile(r"^_\w*(?:_case|limit|excluded|ignored)$")
 _EMPTY_HELP = re.compile(r"(?:값|숫자|금액|나이|날짜|기간)?[을를]?\s*(?:정확(?:히|하게)\s*)?(?:입력|선택)(?:해\s*주세요|하세요|합니다)\.?$")
@@ -49,6 +49,8 @@ _PLANNED = re.compile(r"예정|예고|앞두고")
 _UNCERTAIN = re.compile(r"공포 전|입법예고|개정안|추진 중")
 _DATE = re.compile(r"(20\d\d)년(?:\s*(\d{1,2})월)?(?:\s*(\d{1,2})일)?")
 _PERCENT = re.compile(r"\d+(?:\.\d+)?%")
+# 입력한 값으로 나눗셈해 얻은 비율. 정해진 요율이 아니므로 '계산 기준'에 없어도 된다
+_COMPUTED = re.compile(r"(?<=원)\s*→\s*\d+(?:\.\d+)?%$")
 _BLOCKS = {"p", "li", "div", "br", "td", "th", "tr", "h1", "h2", "h3", "h4", "section", "button", "summary", "dd",
            "dt", "ol", "ul", "table", "header", "footer", "label", "a", "details"}
 
@@ -224,7 +226,8 @@ def wrong_equations(text) -> list:
             want = num(*m.groups()[-2:])
         except ValueError:
             continue
-        if not abs(value - want) < (1 if m.groups()[-3] == "=" else 10):
+        # 결과가 비율이면 소수 둘째 자리까지 맞아야 한다
+        if not abs(value - want) < (0.0001 if m.groups()[-1] == "%" else 1 if m.groups()[-3] == "=" else 10):
             bad.append(m.group(0))
     return bad
 
@@ -510,7 +513,8 @@ class _Run:
         if not (crit.get("items") or []):
             self.bad("Q5-7", "계산에 쓴 값을 보여 주는 표(criteria.items)가 없음")
         rates = {p for _, v in self.rows if not self.blocked(v)
-                 for x in self.texts(v, "steps") + self.texts(v, "status") for p in _PERCENT.findall(x)}
+                 for x in self.texts(v, "steps") + self.texts(v, "status")
+                 for p in _PERCENT.findall(_COMPUTED.sub("", x))}
         for p in sorted(rates - set(_PERCENT.findall(near))):
             self.bad("Q5-7", f"계산 과정의 {p}를 '계산 기준'에서 확인할 수 없음")
         if re.search(r"(?:검토|확인)일\s*[:：]?\s*20\d\d", self.page.text):

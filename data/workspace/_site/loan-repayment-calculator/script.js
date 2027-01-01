@@ -961,44 +961,486 @@
   else init();
 })(window, document);
 
+/* page_v3.js — AP-8.7 새 페이지 구조(calculator_v3)의 화면 동작. 표시 정의(SM_PAGE)가 있는 계산기에만 붙는다.
+   계산은 하지 않는다. components.js의 calculate()가 부른 엔진의 결과를 받아 보여 주기만 하고,
+   비교도 조건만 바꿔 같은 엔진을 다시 부른다. */
+(function (w, d) {
+  "use strict";
+  var CFG = w.SM_CONFIG || {};
+  var baseCalculate = w.calculate;
+  var shown = null;          // 지금 화면에 보이는 결과 {inputs, outputs, notices, view, date, snap}
+
+  function page() { return w.SM_PAGE || { inputs: {}, result: {} }; }
+  function $(id) { return d.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+  function find(list, key, name) {
+    return (list || []).filter(function (x) { return x[key] === name; })[0] || null;
+  }
+
+  // ── 값 → 글자 ──────────────────────────────────────────────
+  function digits(v, max) {
+    return (w.pyRound(v, max) + 0).toLocaleString("ko-KR", { maximumFractionDigits: max });
+  }
+  function dateText(s) {
+    var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s);
+    return m ? (+m[1]) + "년 " + (+m[2]) + "월 " + (+m[3]) + "일" : s;
+  }
+  // {number, unit}. 결과 값은 지금 화면과 같은 자릿수(기본 정수), 입력 값은 넣은 그대로 보여 준다.
+  function parts(name, format, ctx) {
+    var isOut = ctx.outputs[name] != null, v = isOut ? ctx.outputs[name] : ctx.inputs[name];
+    var input = isOut ? null : find(CFG.inputs, "name", name), output = isOut ? find(CFG.outputs, "key", name) : null;
+    var el = input && $("in_" + name);
+    if (el && el.tagName === "SELECT") {
+      var o = Array.prototype.filter.call(el.options, function (x) { return String(Number(x.value)) === String(Number(v)); })[0];
+      return { number: o ? o.textContent : String(v), unit: "" };
+    }
+    if (input && input.type === "boolean") return { number: v ? "예" : "아니요", unit: "" };
+    if (typeof v !== "number") return { number: v == null || v === "" ? "-" : dateText(String(v)), unit: "" };
+    if (format === "percent") return { number: digits(v * 100, 4), unit: "%" };
+    if (format === "abs") v = Math.abs(v);
+    var own = (page().result.decimals || {})[name];
+    var max = own != null ? own : input ? 4 : output ? (output.decimals || 0) : 4;
+    return { number: digits(v, max), unit: format === "won" ? "원" : format === "number" ? "" : ((input || output || {}).unit || "") };
+  }
+  function show(name, format, ctx) { var p = parts(name, format, ctx); return p.number + p.unit; }
+  function fill(text, ctx) {
+    return String(text).replace(/\{(\w+)(?:\|(\w+))?\}/g, function (_, name, format) { return show(name, format, ctx); });
+  }
+  function holds(when, ctx) {
+    return (Array.isArray(when) ? when : [when]).every(function (r) {
+      var v = ctx.outputs[r.field] != null ? ctx.outputs[r.field] : ctx.inputs[r.field];
+      if ("eq" in r) return v === r.eq;
+      if ("ne" in r) return v !== r.ne;
+      if (typeof v !== "number") return false;
+      return "lt" in r ? v < r.lt : "lte" in r ? v <= r.lte : "gt" in r ? v > r.gt : v >= r.gte;
+    });
+  }
+  function pick(list, ctx) {
+    return (list || []).filter(function (x) { return !x.when || holds(x.when, ctx); });
+  }
+
+  // ── 결과 하나를 화면·복사·저장이 함께 쓰는 내용으로 만든다 ──
+  function headline(ctx) {
+    var h = page().result.headline, v = ctx.outputs[h.value];
+    var note = [h.conditional ? "요건을 모두 충족할 때의 예상 금액입니다" : "", h.note ? fill(h.note, ctx) : ""]
+      .filter(Boolean).join(" · ");
+    if (h.kind === "compare") {
+      return { label: fill(h.label, ctx), main: fill(v > 0 ? h.positive : v < 0 ? h.negative : h.zero, ctx), unit: "", text: true, note: note };
+    }
+    var p = parts(h.value, h.kind === "direction" ? "abs" : null, ctx);
+    var label = h.kind === "direction" ? (v > 0 ? h.positive : v < 0 ? h.negative : h.zero) : h.label;
+    return { label: fill(label, ctx) + (h.period ? " (" + h.period + ")" : ""),
+             main: (h.kind === "limit" ? "최대 " : "") + p.number, unit: p.unit, text: false, note: note };
+  }
+  function makeView(ctx) {
+    var r = page().result, blocked = pick(r.unavailable, ctx)[0];
+    if (blocked) return { blocked: fill(blocked.text, ctx) };
+    var steps = r.steps === "engine"
+      ? (ctx.outputs._detail || []).map(function (x) { return { label: x.label, text: x.value }; })
+      : pick(r.steps, ctx).map(function (x) { return { label: x.label, text: fill(x.text, ctx) }; });
+    return {
+      head: headline(ctx),
+      status: pick(r.status, ctx).map(function (x) { return fill(x.text, ctx); }),
+      rows: ((r.breakdown || {}).items || []).map(function (x) {
+        return { key: x.value, label: x.label, value: show(x.value, x.format, ctx) };
+      }),
+      steps: steps,
+      premises: (r.premises || []).map(function (t) { return fill(t, ctx); }).concat(["적용 기준: " + page().basis]),
+      caution: r.caution
+    };
+  }
+  function mainHtml(h) {
+    return esc(h.main) + (h.unit ? '<span class="pg-unit">' + esc(h.unit) + "</span>" : "");
+  }
+  function list(items) { return items.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join(""); }
+
+  // ── 그리기 ────────────────────────────────────────────────
+  function setHtml(id, html) { var el = $(id); if (el) { el.innerHTML = html; el.hidden = !html; } }
+  function draw(ctx) {
+    var v = ctx.view, ok = !v.blocked;
+    $("pg-ok").hidden = !ok;
+    $("pg-blocked").hidden = ok;
+    $("result-actions").classList.toggle("show", ok);
+    if (ok) {
+      $("pg-label").textContent = v.head.label;
+      $("pg-main").className = "pg-main" + (v.head.text ? " is-text" : "");
+      $("pg-main").innerHTML = mainHtml(v.head);
+      setHtml("pg-note", esc(v.head.note));
+      setHtml("pg-status", list(v.status));
+      v.rows.forEach(function (r) {
+        var el = d.querySelector('.pg-rows [data-out="' + r.key + '"]');
+        if (el) el.textContent = r.value;
+      });
+      setHtml("pg-steps-list", v.steps.map(function (s) {
+        return "<li><b>" + esc(s.label) + "</b>" + esc(s.text) + "</li>";
+      }).join(""));
+      $("pg-steps").hidden = !v.steps.length;
+      $("pg-steps").open = false;
+      setHtml("pg-premises-list", list(v.premises));
+    } else {
+      $("pg-blocked-text").textContent = v.blocked;
+    }
+    $("result-live").textContent = ok
+      ? v.head.label + " " + v.head.main + v.head.unit : "계산할 수 없습니다. " + v.blocked;
+    $("page-notices").hidden = !ctx.notices.length;
+    $("page-notices").open = false;
+    $("page-notices-count").textContent = ctx.notices.length + "개";
+    $("page-notices-list").innerHTML = list(ctx.notices);
+    $("result-after").hidden = false;
+    toast("");
+    drawCompare(ctx);
+  }
+  function drawCompare(ctx) {
+    var box = $("compare-card"), c = page().compare;
+    if (!box) return;
+    var h = page().result.headline, rows = [];
+    if (!ctx.view.blocked) c.cases.forEach(function (one) {
+      var inputs = {}, k, changed = false, o;
+      for (k in ctx.inputs) inputs[k] = ctx.inputs[k];
+      for (k in one.set || {}) inputs[k] = one.set[k];
+      for (k in one.add || {}) inputs[k] = Number(inputs[k]) + one.add[k];
+      for (k in inputs) if (inputs[k] !== ctx.inputs[k]) changed = true;
+      if (!changed) return;
+      try { o = w.computeResult(inputs); } catch (e) { return; }
+      if (!o || o._error || !isFinite(o[h.value])) return;
+      var other = { inputs: inputs, outputs: o }, view = makeView(other), gap = "";
+      if (view.blocked) { rows.push([one.label, "계산할 수 없음", view.blocked]); return; }
+      if (h.kind === "amount" || h.kind === "limit" || h.kind === "plain") {
+        var diff = o[h.value] - ctx.outputs[h.value], t = parts(h.value, "abs", { inputs: {}, outputs: (function (x) { x[h.value] = diff; return x; })({}) });
+        var unit = parts(h.value, null, other).unit;
+        gap = diff === 0 ? "지금과 같음" : "지금보다 " + t.number + unit + (diff > 0 ? " 많음" : " 적음");
+      }
+      rows.push([one.label, (h.kind === "direction" ? view.head.label + " " : "") + view.head.main + view.head.unit, gap]);
+    });
+    box.hidden = !rows.length;
+    if (!rows.length) return;
+    var now = ctx.view.head;
+    $("compare-rows").innerHTML = '<tr class="is-now"><th scope="row">지금 조건</th><td>'
+      + esc((h.kind === "direction" ? now.label + " " : "") + now.main + now.unit) + "</td></tr>"
+      + rows.map(function (r) {
+        return '<tr><th scope="row">' + esc(r[0]) + "</th><td>" + esc(r[1])
+          + (r[2] ? "<small>" + esc(r[2]) + "</small>" : "") + "</td></tr>";
+      }).join("");
+  }
+  function hideResult() {
+    shown = null;
+    ["result-card", "result-actions"].forEach(function (id) { $(id).classList.remove("show"); });
+    $("result-after").hidden = true;
+    $("result-live").textContent = "";
+    if ($("compare-card")) $("compare-card").hidden = true;
+    markStale();
+  }
+
+  // ── 입력칸 ────────────────────────────────────────────────
+  function fields() {
+    return (CFG.inputs || []).map(function (f) { return { f: f, el: $("in_" + f.name), p: page().inputs[f.name] || {} }; })
+      .filter(function (x) { return x.el; });
+  }
+  function snapshot() {
+    return JSON.stringify(fields().map(function (x) { return x.f.type === "boolean" ? x.el.checked : x.el.value; }));
+  }
+  function setField(x, v) {
+    if (x.f.type === "boolean") x.el.checked = !!Number(v);
+    else if (x.el.tagName === "SELECT") { if (v == null) x.el.selectedIndex = 0; else x.el.value = String(v); }
+    else x.el.value = v == null ? "" : String(v);
+    x.el.dispatchEvent(new w.Event("input", { bubbles: true }));
+  }
+  function clearErrors() {
+    $("calc-error").textContent = "";
+    fields().forEach(function (x) {
+      var msg = $("err_" + x.f.name);
+      if (msg) msg.parentNode.removeChild(msg);
+      x.el.removeAttribute("aria-invalid");
+      describe(x);
+    });
+  }
+  // 도움말은 늘 읽히게 하고, 오류가 있으면 오류를 먼저 읽힌다(components.js는 오류만 연결한다).
+  function describe(x) {
+    var ids = [$("err_" + x.f.name) ? "err_" + x.f.name : "", $("help_" + x.f.name) ? "help_" + x.f.name : ""].filter(Boolean);
+    if (ids.length) x.el.setAttribute("aria-describedby", ids.join(" "));
+  }
+  function summary() {
+    var el = $("more-now");
+    if (!el) return;
+    el.textContent = fields().filter(function (x) { return x.p.advanced; }).map(function (x) {
+      var raw = x.f.type === "boolean" ? (x.el.checked ? "예" : "아니요")
+        : x.el.tagName === "SELECT" ? (x.el.options[x.el.selectedIndex] || {}).textContent : x.el.value;
+      if (raw === "" && x.p["default"] != null) raw = String(x.p["default"]);
+      var plain = x.f.type === "boolean" || x.el.tagName === "SELECT";
+      return x.f.label.split(" — ")[0] + ": "
+        + (raw === "" ? (x.p.empty_text || "입력 안 함") : x.f.type === "date" ? dateText(raw) : raw + (plain ? "" : x.f.unit || ""));
+    }).join(" · ");
+  }
+  function markStale() {
+    var stale = !!shown && shown.snap !== snapshot();
+    $("result-stale").hidden = !stale;
+    $("result-card").classList.toggle("is-stale", stale);
+    $("mobile-cta-btn").textContent = shown ? "다시 계산" : "지금 계산하기";
+  }
+
+  // ── 이동 ──────────────────────────────────────────────────
+  function goTo(el) {
+    if (!el || !w.scrollTo) return;
+    var still = w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var top = 0, x = el;   // 등장 효과로 옮겨진 위치가 아니라 원래 자리로 간다
+    while (x) { top += x.offsetTop; x = x.offsetParent; }
+    w.scrollTo({ top: Math.max(0, top - 12), behavior: still ? "auto" : "smooth" });
+  }
+
+  // ── 이용 측정: 횟수만 센다. 입력, 결과, 오류가 난 칸은 보내지 않는다(품질 기준 C4-1) ──
+  var COUNTED = ["calculation_error", "example_load", "result_copy"];
+  function count(name) {
+    if (COUNTED.indexOf(name) >= 0 && typeof w.gtag === "function") {
+      w.gtag("event", name, { calc_name: CFG.name || "", calc_slug: CFG.slug || "" });
+    }
+  }
+
+  // ── 계산: components.js의 calculate()를 그대로 부르고 엔진이 돌려준 값만 받아 온다 ──
+  function runCalculate() {
+    var engine = w.computeResult, last = null;
+    fields().forEach(function (x) {
+      if (x.p["default"] != null && x.f.type !== "boolean" && String(x.el.value).trim() === "") setField(x, x.p["default"]);
+    });
+    w.computeResult = function (inputs) {
+      var o = engine(inputs);
+      last = { inputs: inputs, outputs: o, notices: ((o && o.notices) || []).concat(o && o._disclaimer ? [o._disclaimer] : []) };
+      return o;
+    };
+    try { baseCalculate(); } finally { w.computeResult = engine; }
+    fields().forEach(describe);
+    if (!last || !last.outputs || !$("result-card").classList.contains("show")) {
+      hideResult();
+      var bad = d.querySelector('[aria-invalid="true"]'), more = bad && bad.closest("details");
+      if (more && !more.open) { more.open = true; bad.focus(); }
+      if (!bad) goTo($("input-card"));
+      count("calculation_error");
+      return;
+    }
+    last.view = makeView(last);
+    last.date = new Date();
+    last.snap = snapshot();
+    shown = last;
+    draw(last);
+    markStale();
+    goTo($("result-card"));
+  }
+  w.calculate = runCalculate;
+  w.smPrimaryAction = function () {
+    if (shown && shown.snap === snapshot()) goTo($("input-card"));
+    else w.calculate();
+  };
+  w.smLoadExample = function () {
+    clearErrors();
+    fields().forEach(function (x) { setField(x, x.p.example != null ? x.p.example : x.p["default"]); });
+    count("example_load");
+  };
+  w.smResetForm = function () {
+    clearErrors();
+    fields().forEach(function (x) { setField(x, x.p["default"]); });
+    d.querySelectorAll("[data-ph-default]").forEach(function (el) { el.textContent = el.getAttribute("data-ph-default"); });
+    if ($("more-fields")) $("more-fields").open = false;
+    hideResult();
+    goTo($("input-card"));
+  };
+
+  // ── 복사·공유·저장: 결론, 내역, 전제를 함께 담는다 ─────────
+  function address() { return w.location.origin + w.location.pathname; }
+  function plainText(withRows) {
+    var v = shown.view, out = [(CFG.name || "계산 결과"), v.head.label + ": " + v.head.main + v.head.unit];
+    if (v.head.note) out.push("(" + v.head.note + ")");
+    out = out.concat(v.status);
+    if (withRows) v.rows.forEach(function (r) { out.push("- " + r.label + ": " + r.value); });
+    return out.concat(v.premises.map(function (t) { return "· " + t; }), [v.caution]).join("\n");
+  }
+  function toast(t) { $("result-toast").textContent = t; }
+  function ready() { return !!(shown && !shown.view.blocked); }
+  function copy(text) {
+    function old() {
+      var t = d.createElement("textarea");
+      t.value = text; t.style.cssText = "position:fixed;left:-10000px;top:0";
+      d.body.appendChild(t); t.select();
+      var ok = false;
+      try { ok = d.execCommand("copy"); } catch (e) { ok = false; }
+      d.body.removeChild(t);
+      return ok;
+    }
+    var nav = w.navigator;
+    var done = nav.clipboard && nav.clipboard.writeText
+      ? nav.clipboard.writeText(text).then(function () { return true; }, old) : Promise.resolve(old());
+    return done.then(function (ok) { toast(ok ? "결과를 복사했습니다." : "복사하지 못했습니다. 결과를 직접 선택해 복사해 주세요."); });
+  }
+  w.smCopyResult = function () {
+    if (!ready()) return;
+    count("result_copy");
+    return copy(plainText(true) + "\n" + address());
+  };
+  w.kakaoShare = function () {
+    if (!ready()) return;
+    var text = plainText(false), url = address(), K = w.Kakao;
+    try {
+      if (CFG.kakao_js_key && K && K.Share && K.isInitialized && K.isInitialized()) {
+        K.Share.sendDefault({ objectType: "text", text: text, link: { mobileWebUrl: url, webUrl: url } });
+        return;
+      }
+    } catch (e) { console.error(e); }
+    if (w.navigator.share) {
+      w.navigator.share({ title: CFG.name || "계산 결과", text: text, url: url }).catch(function () {});
+      return;
+    }
+    copy(text + "\n" + url);
+  };
+  function two(n) { return (n < 10 ? "0" : "") + n; }
+  function saveCard() {
+    var v = shown.view, t = shown.date, el = d.createElement("div");
+    el.className = "pg-save";
+    el.innerHTML = "<h3>" + esc(CFG.name) + "</h3>"
+      + '<p class="pg-label">' + esc(v.head.label) + "</p>"
+      + '<p class="pg-main' + (v.head.text ? " is-text" : "") + '">' + mainHtml(v.head) + "</p>"
+      + (v.head.note ? '<p class="pg-note">' + esc(v.head.note) + "</p>" : "")
+      + (v.status.length ? '<ul class="pg-status">' + list(v.status) + "</ul>" : "")
+      + (v.rows.length ? '<dl class="pg-rows">' + v.rows.map(function (r) {
+        return "<div><dt>" + esc(r.label) + "</dt><dd>" + esc(r.value) + "</dd></div>";
+      }).join("") + "</dl>" : "")
+      + '<div class="pg-premises"><ul>' + list(v.premises) + "</ul></div>"
+      + '<p class="pg-foot">' + esc(v.caution) + "<br>"
+      + esc(t.getFullYear() + "년 " + (t.getMonth() + 1) + "월 " + t.getDate() + "일 계산 · " + decodeURI(address())) + "</p>";
+    return el;
+  }
+  function loadCanvas() {
+    return new Promise(function (ok, fail) {
+      if (w.html2canvas) return ok(w.html2canvas);
+      var s = d.createElement("script");
+      s.src = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+      s.onload = function () { ok(w.html2canvas); }; s.onerror = fail;
+      d.head.appendChild(s);
+    });
+  }
+  w.saveResultPng = function () {
+    if (!ready()) return;
+    var card = saveCard(), t = shown.date;
+    d.body.appendChild(card);
+    toast("이미지를 만드는 중입니다.");
+    return loadCanvas().then(function (h2c) {
+      return h2c(card, { backgroundColor: "#ffffff", scale: 2 });
+    }).then(function (canvas) {
+      var a = d.createElement("a");
+      a.href = canvas.toDataURL("image/png");
+      a.download = (CFG.name || "calculator").replace(/\s+/g, "") + "_" + t.getFullYear() + two(t.getMonth() + 1)
+        + two(t.getDate()) + "_" + two(t.getHours()) + two(t.getMinutes()) + ".png";
+      a.click();
+      toast("이미지로 저장했습니다.");
+    }).catch(function (e) { console.error(e); toast("이미지를 저장하지 못했습니다."); })
+      .then(function () { if (card.parentNode) card.parentNode.removeChild(card); });
+  };
+
+  function init() {
+    fields().forEach(function (x) {
+      ["input", "change"].forEach(function (ev) {
+        x.el.addEventListener(ev, function () { summary(); markStale(); });
+      });
+    });
+    summary();
+    if (w.IntersectionObserver && $("calc-btn")) {
+      new w.IntersectionObserver(function (e) {
+        $("mobile-cta").classList.toggle("is-hidden", e[e.length - 1].isIntersecting);
+      }).observe($("calc-btn"));
+    }
+  }
+  if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", init);
+  else w.setTimeout(init, 0);   // SM_PAGE는 이 파일 뒤에서 정해진다
+})(window, document);
+
 
 window.computeResult = function(inputs){
   var principal = inputs["principal"] || 0;
   var annual_rate = inputs["annual_rate"];
   var term_years = inputs["term_years"] || 0;
+  var term_months = inputs["term_months"] || 0;
+  var grace_months = inputs["grace_months"] || 0;
+  var repay_type = Number(inputs["repay_type"]) || 1;
   if (!Number.isFinite(principal) || !Number.isFinite(annual_rate) || !Number.isFinite(term_years)) { return {_error: "invalid_input"}; }
-  if (principal <= 0 || annual_rate < 0 || term_years <= 0) { return {_error: "invalid_input"}; }
-  var rate_warning = "";
-  if (annual_rate > 20) { rate_warning = "경고: 입력하신 연이율(" + annual_rate.toFixed(2) + "%)이 법정 최고이자율(연 20%)을 초과합니다. 「이자제한법」 제2조제1항과 「이자제한법 제2조제1항의 최고이자율에 관한 규정」(대통령령 제31593호, 2021. 7. 7. 시행)은 금전소비대차 계약의 최고이자율을 연 20%로 정하고 초과 부분의 이자 약정은 무효로 합니다. 다만 금융회사 대출 등 일부 계약에는 다른 법령이 적용될 수 있고, 원금 10만 원 미만 개인 간 대차 등은 적용 제외입니다. 실제 대출 계약 시 관련 법령을 확인하시기 바랍니다. 이 경고는 법률 자문이 아닙니다.\n\n"; }
+  if (principal <= 0 || annual_rate < 0 || term_years < 0 || [1, 2, 3].indexOf(repay_type) < 0) { return {_error: "invalid_input"}; }
+  if (!Number.isInteger(term_months) || term_months < 0 || term_months > 11) { return {_error: "invalid_input"}; }
+  if (!Number.isInteger(grace_months) || grace_months < 0) { return {_error: "invalid_input"}; }
+  var n = term_years * 12 + term_months;
+  if (n === 0) { return {_error: "invalid_input"}; }
+  if (!Number.isInteger(n)) { return {_error: "non_integer_term"}; }
   var out = {};
   out.notices = [];
+  out["monthly_payment"] = 0;
+  out["last_payment"] = 0;
+  out["total_interest"] = 0;
+  out["total_payment"] = 0;
+  out._payments = n;
   if (!Number.isInteger(principal)) {
-    out["monthly_payment"] = 0;
-    out["total_payment"] = 0;
-    out["total_interest"] = 0;
+    out._principal_excluded = 1;
     out.notices.push("대출 원금은 1원 단위의 정수로 입력해 주세요.");
     out._formula = "대출 원금이 정수 원이 아니어서 계산하지 않았습니다";
     return out;
   }
-  var r = annual_rate / 12 / 100;
-  var n = term_years * 12;
-  if (!Number.isFinite(n) || n <= 0 || !Number.isInteger(n)) { return {_error: "non_integer_term"}; }
-  var monthly_payment, total_payment, total_interest;
-  if (r === 0) {
-    monthly_payment = principal / n;
-    total_payment = principal;
-    total_interest = 0;
-  } else {
-    var factor = Math.pow(1 + r, n);
-    monthly_payment = principal * r * factor / (factor - 1);
-    total_payment = monthly_payment * n;
-    total_interest = total_payment - principal;
+  if (repay_type !== 3 && grace_months >= n) {
+    out._grace_excluded = 1;
+    out._formula = "거치기간이 전체 기간보다 짧지 않아 계산하지 않았습니다";
+    return out;
   }
-  if (!Number.isFinite(monthly_payment) || !Number.isFinite(total_payment) || !Number.isFinite(total_interest)) { return {_error: "overflow"}; }
-  out["monthly_payment"] = monthly_payment;
-  out["total_payment"] = total_payment;
-  out["total_interest"] = total_interest;
-  out._disclaimer = rate_warning + "※ 이 계산기는 연이율을 명목 연이율로 보고 월복리(월이율 = 연이율 ÷ 12)로 계산하는 고정금리·원리금균등상환(매월 동일 금액 상환) 기준입니다. 거치기간·원금상환유예·중도상환수수료·연체이자·세금은 반영하지 않았습니다. 총상환액은 내부 정밀도 월상환액 × 납부횟수(n)로 산출하며(총이자 = 총상환액 − 원금), 표시용 반올림된 월상환액을 다시 곱해 산출하지 않습니다. 총상환액과 총이자는 추정값이며, 실제 금융기관의 상환 스케줄(회차별 원금·이자·잔액)과 차이가 발생할 수 있습니다. 실제 대출 조건은 금융기관별 상품 약관 및 관련 법령에 따라 달라질 수 있습니다.";
-  out._formula = "원리금균등상환: 월이율 " + (r * 100).toFixed(4) + "%, 상환횟수 " + n + "회 → 월상환액 " + Math.round(monthly_payment).toLocaleString() + "원, 총상환액 " + Math.round(total_payment).toLocaleString() + "원, 총이자 " + Math.round(total_interest).toLocaleString() + "원";
+  var r = annual_rate / 12 / 100, grace = repay_type === 3 ? 0 : grace_months;
+  function plan(type, wait) {
+    var k = n - wait, first, last, interest;
+    if (type === 1) {
+      if (r === 0) { first = principal / k; interest = 0; }
+      else {
+        var factor = Math.pow(1 + r, k);
+        first = principal * r * factor / (factor - 1);
+        interest = principal * r * wait + (first * k - principal);
+      }
+      last = first;
+    } else if (type === 2) {
+      first = principal / k + principal * r;
+      last = principal / k * (1 + r);
+      interest = principal * r * wait + principal * r * (k + 1) / 2;
+    } else {
+      first = principal * r;
+      last = principal + first;
+      interest = principal * r * n;
+    }
+    return { first: first, last: last, interest: interest };
+  }
+  var now = plan(repay_type, grace), all = [plan(1, grace_months < n ? grace_months : 0), plan(2, grace_months < n ? grace_months : 0), plan(3, 0)];
+  if (!Number.isFinite(now.first) || !Number.isFinite(now.interest) || !Number.isFinite(principal + now.interest)) { return {_error: "overflow"}; }
+  out["monthly_payment"] = now.first;
+  out["last_payment"] = now.last;
+  out["total_interest"] = now.interest;
+  out["total_payment"] = repay_type === 1 && grace === 0 && r > 0 ? now.first * n : principal + now.interest;
+  out._month_rate = r;
+  out._pay_name = repay_type === 1 ? "매달 낼 돈" : repay_type === 2 ? "첫 달에 낼 돈" : "매달 낼 이자";
+  out._pay_text = repay_type === 3 ? "이자만" : (grace > 0 ? "거치가 끝난 뒤" : "") + (repay_type === 2 ? (grace > 0 ? " 첫 달" : "첫 달") : grace > 0 ? "" : "끝까지 같음");
+  out._has_interest = r > 0 ? 1 : 0;
+  out._even_type = repay_type === 1 ? 1 : 0;
+  out._principal_type = repay_type === 2 ? 1 : 0;
+  out._bullet_type = repay_type === 3 ? 1 : 0;
+  out._repay_months = n - grace;
+  out._month_principal = repay_type === 2 ? principal / (n - grace) : 0;
+  out._first_interest = principal * r;
+  out._grace_payment = grace > 0 ? principal * r : 0;
+  out._grace_case = grace > 0 ? 1 : 0;
+  out._grace_ignored = repay_type === 3 && grace_months > 0 ? 1 : 0;
+  out._over_case = annual_rate > 20 ? 1 : 0;
+  out._term_excluded = n > 600 ? 1 : 0;              // 화면은 50년, 연 100%까지만 보여 준다
+  out._rate_excluded = annual_rate > 100 ? 1 : 0;
+  out._interest_even = all[0].interest;
+  out._interest_principal = all[1].interest;
+  out._interest_bullet = all[2].interest;
+  if (out._over_case) {
+    out.notices.push("경고: 입력한 연이율 " + annual_rate.toFixed(2) + "%는 법정 최고이자율(연 20%)을 넘습니다. 개인 사이의 대출은 이자제한법 제2조제1항과 대통령령 제31593호에 따라 넘는 부분의 이자 약정이 무효입니다. 원금이 10만원 미만이면 적용되지 않고, 금융회사와 대부업체에는 다른 법령이 적용됩니다.");
+  }
+  out._disclaimer = "고정금리이고 매달 같은 날 갚는 것으로 계산했습니다. 중도상환수수료, 연체이자, 보증료, 세금은 반영하지 않았습니다. 총이자와 총상환액은 반올림하기 전 금액으로 구해 은행의 회차별 상환표와 조금 다를 수 있습니다.";
+  out._formula = ["원리금균등상환", "원금균등상환", "만기일시상환"][repay_type - 1] + ": 월이율 " + (r * 100).toFixed(4) + "%, 상환횟수 " + n + "회 → "
+    + out._pay_name + " " + Math.round(now.first).toLocaleString() + "원, 총상환액 " + Math.round(out["total_payment"]).toLocaleString() + "원, 총이자 " + Math.round(now.interest).toLocaleString() + "원";
   return out;
 };
+
+window.SM_PAGE = {"version": 3, "basis": "2021년 7월 7일부터 · 법정 최고이자율", "inputs": {"principal": {"example": 300000000}, "annual_rate": {"example": 4}, "term_years": {"example": 30}, "term_months": {"default": 0}, "repay_type": {"default": 1}, "grace_months": {"default": 0, "advanced": true}}, "result": {"headline": {"value": "monthly_payment", "kind": "plain", "label": "매달 내는 금액 ({_pay_text})", "note": "중도상환수수료, 보증료, 연체이자는 들어 있지 않습니다"}, "unavailable": [{"when": {"field": "_principal_excluded", "eq": 1}, "text": "대출 원금은 소수점 없이 넣어 주세요."}, {"when": {"field": "_grace_excluded", "eq": 1}, "text": "거치기간이 전체 상환 기간과 같거나 더 깁니다. 거치기간을 줄여 주세요."}, {"when": {"field": "_term_excluded", "eq": 1}, "text": "상환 기간은 50년까지만 계산합니다."}, {"when": {"field": "_rate_excluded", "eq": 1}, "text": "연이율이 너무 높습니다. 백분율로 넣었는지 확인해 주세요."}], "status": [{"when": {"field": "_over_case", "eq": 1}, "text": "입력한 금리가 법정 최고이자율보다 높습니다. 대출을 받기 전에 아래 안내를 확인하세요."}, {"when": {"field": "_grace_case", "eq": 1}, "text": "처음 {grace_months} 동안은 이자만 한 달에 {_grace_payment|won}씩 냅니다."}, {"when": {"field": "_grace_ignored", "eq": 1}, "text": "만기일시는 처음부터 이자만 내므로 거치기간은 계산에 쓰지 않았습니다."}, {"when": {"field": "_has_interest", "eq": 1}, "text": "총이자를 방식별로 보면 원리금균등 {_interest_even|won}, 원금균등 {_interest_principal|won}, 만기일시 {_interest_bullet|won}입니다."}, {"when": {"field": "_has_interest", "eq": 0}, "text": "금리가 0이라 빌린 돈만 나누어 갚습니다."}], "breakdown": {"sum": false, "items": [{"value": "last_payment", "label": "마지막 달에 내는 금액"}, {"value": "total_interest", "label": "총이자"}, {"value": "total_payment", "label": "총상환액 (원금 + 총이자)"}]}, "steps": [{"label": "갚는 횟수", "text": "{term_years|number}년 {term_months|number}개월 → {_payments|number}회. 이 가운데 원금을 갚는 횟수는 {_repay_months|number}회"}, {"label": "첫 달 이자", "text": "{principal} × {annual_rate|number} ÷ 1200 → {_first_interest|won}"}, {"when": {"field": "_even_type", "eq": 1}, "label": "매달 내는 금액", "text": "원금과 이자를 더한 금액이 {_repay_months|number}회 내내 같도록 나눔 → {monthly_payment}"}, {"when": {"field": "_principal_type", "eq": 1}, "label": "매달 내는 금액", "text": "매달 원금 {_month_principal|won}에 남은 원금의 이자를 더함 → 첫 달 {monthly_payment}, 마지막 달 {last_payment}"}, {"when": {"field": "_bullet_type", "eq": 1}, "label": "매달 내는 금액", "text": "매달 이자 {monthly_payment}만 내고, 마지막 달에 원금을 더함 → {last_payment}"}, {"label": "총이자", "text": "{_payments|number}회 동안 내는 이자를 모두 더함 → {total_interest}"}, {"label": "총상환액", "text": "{principal} + {total_interest} → {total_payment}"}], "premises": ["원금 {principal}, 연 {annual_rate}, {repay_type}", "기간 {term_years|number}년 {term_months|number}개월, 거치 {grace_months}", "끝날 때까지 금리가 바뀌지 않는 고정금리", "한 달 이자는 연이율을 12로 나누어 계산", "중간에 미리 갚지 않는 경우"], "caution": "예상 금액입니다. 은행은 날짜 수로 이자를 계산하거나 원 단위를 다르게 처리해 상환표와 조금 다를 수 있습니다.", "decimals": {"_first_interest": 0, "_grace_payment": 0, "_month_principal": 0, "_interest_even": 0, "_interest_principal": 0, "_interest_bullet": 0}}, "compare": {"title": "상환 방식이나 기간을 바꾸면", "note": "매달 내는 금액이 적을수록 보통 총이자는 늘어납니다. 원금균등은 첫 달, 만기일시는 매달 내는 이자입니다.", "cases": [{"label": "원리금균등으로 갚으면", "set": {"repay_type": 1}}, {"label": "원금균등으로 갚으면", "set": {"repay_type": 2}}, {"label": "만기일시로 갚으면", "set": {"repay_type": 3}}, {"label": "금리가 1%포인트 오르면", "add": {"annual_rate": 1}}, {"label": "기간이 5년 길어지면", "add": {"term_years": 5}}]}};

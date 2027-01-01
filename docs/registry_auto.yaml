@@ -15,17 +15,25 @@ jeonse-vs-monthly:
   date_fields: []
   validation_mode: formula
   field_labels:
-    jeonse_deposit: 전세보증금
-    wolse_deposit: 월세보증금
-    wolse_amount: 월세금액
-    rate: 전월세전환율
-    jeonse_opp_cost: 전세 월 기회비용
-    wolse_to_jeonse_equiv: 월세→전세 환산금액
-    monthly_savings: 월 비용 우위
+    jeonse_deposit: 전세보증금(원)
+    wolse_deposit: 월세보증금(원)
+    wolse_amount: 월세(원)
+    own_money: 보증금으로 쓸 수 있는 내 돈 — 선택(원)
+    loan_rate: 대출금리 — 선택(%)
+    savings_rate: 예금금리(%)
+    monthly_gap: 한 달 비용의 차이(원)
+    jeonse_monthly: 전세의 한 달 비용(원)
+    wolse_monthly: 월세의 한 달 비용(원)
+    two_year_gap: 2년 동안의 차이(원)
+  rent_conversion_rules:      # AP-9.1: 주택임대차보호법 제7조의2, 시행령 제9조. 기준금리는 한국은행이 결정할 때마다 고친다
+    base_rate: 0.0325
+    base_rate_from: '2026-11-26'
+    add_rate: 0.02
+    max_rate: 0.1
   difficulty: multi_output
   difficulty_status: provisional
   needs_human_legal: true
-  law: null
+  law: 주택임대차보호법 제7조의2; 주택임대차보호법 시행령 제9조
   article: null
   authority: null
   related_articles: []
@@ -41,9 +49,11 @@ jeonse-vs-monthly:
     update_cycle: null
   related_slugs:
   - real-estate-brokerage-fee
+  - loan-repayment-calculator
   compute_rules:
     positive_inputs:
-    - rate
+    - jeonse_deposit
+    - wolse_amount
 annual-leave-remaining:
   slug: annual-leave-remaining
   name: 연차 잔여일 계산기
@@ -132,13 +142,38 @@ real-estate-brokerage-fee:
   date_fields: []
   validation_mode: formula
   field_labels:
+    property_type: 부동산 종류
     deal_type: 거래 유형
-    deal_amount: 거래 금액
-    brokerage_fee: 중개수수료
+    deal_amount: 매매가 또는 보증금(원)
+    monthly_rent: 월세(원)
+    brokerage_fee: 중개수수료 상한(원)
+    deal_value: 거래금액(원)
+    fee_with_vat: 부가세를 더한 금액(원)
+  brokerage_rules:      # AP-9.1: 공인중개사법 시행규칙 제20조, 별표 1·2 (2026-08-28 시행본)
+    house_sale:
+    - {below: 50000000, rate: 0.006, cap: 250000}
+    - {below: 200000000, rate: 0.005, cap: 800000}
+    - {below: 900000000, rate: 0.004}
+    - {below: 1200000000, rate: 0.005}
+    - {below: 1500000000, rate: 0.006}
+    - {rate: 0.007}
+    house_lease:
+    - {below: 50000000, rate: 0.005, cap: 200000}
+    - {below: 100000000, rate: 0.004, cap: 300000}
+    - {below: 600000000, rate: 0.003}
+    - {below: 1200000000, rate: 0.004}
+    - {below: 1500000000, rate: 0.005}
+    - {rate: 0.006}
+    officetel: {sale: 0.005, lease: 0.004}
+    other: 0.009
+    rent_multiple: 100
+    small_rent_multiple: 70
+    small_below: 50000000
+    vat_rate: 0.1
   difficulty: multi_output
   difficulty_status: provisional
   needs_human_legal: true
-  law: null
+  law: 공인중개사법 제32조; 공인중개사법 시행규칙 제20조; 공인중개사법 시행령 제27조의2
   article: null
   authority: null
   related_articles: []
@@ -259,9 +294,13 @@ loan-repayment-calculator:
     principal: 대출 원금 (원)
     annual_rate: 연이율 (%)
     term_years: 상환 기간 (년)
-    monthly_payment: 월 상환액 (원)
-    total_payment: 총 상환액 (원)
-    total_interest: 총 이자 (원)
+    term_months: 상환 기간의 남는 개월 — 선택 (개월)
+    repay_type: 상환 방식
+    grace_months: 거치기간 — 선택 (개월)
+    monthly_payment: 매달 내는 금액 (원)
+    last_payment: 마지막 달에 내는 금액 (원)
+    total_interest: 총이자 (원)
+    total_payment: 총상환액 (원)
   difficulty: multi_output
   difficulty_status: provisional
   needs_human_legal: true

@@ -1,0 +1,36 @@
+# 전세 월세 비교 본문의 계산 예시 (AP-9.1). 형식은 README.md 참고
+slug: jeonse-vs-monthly
+examples:
+  - id: ex1
+    where: "예시 1"
+    inputs: {jeonse_deposit: 300000000, wolse_deposit: 50000000, wolse_amount: 900000, savings_rate: 3}
+    derived: {own: wolse_monthly - wolse_amount}
+    expect: ["monthly_gap == wolse_monthly - jeonse_monthly", "monthly_gap > 0"]
+    lines:
+      - "모두 내 돈, 예금금리 연 {savings_rate|n}%"
+      - "전세 = {jeonse_deposit|n}원 × {savings_rate|n}% ÷ 12 = {jeonse_monthly|n}원"
+      - "월세 = {wolse_amount|n}원 + {wolse_deposit|n}원의 예금 이자 {own|n}원 = {wolse_monthly|n}원"
+      - "전세가 한 달에 {monthly_gap|n}원 적게 듦"
+    explained:
+      - {text: "÷ 12", reason: 한 해 이자를 열두 달로 나눔}
+  - id: ex2
+    where: "예시 2"
+    inputs: {jeonse_deposit: 300000000, wolse_deposit: 50000000, wolse_amount: 900000, own_money: 100000000, loan_rate: 4, savings_rate: 2.5}
+    derived: {loan: jeonse_deposit - own_money}
+    expect: ["monthly_gap == wolse_monthly - jeonse_monthly", "monthly_gap > 0"]
+    lines:
+      - "내 돈 {own_money|n}원, 대출금리 연 {loan_rate|n}%, 예금금리 연 {savings_rate|소수}%"
+      - "전세 = {own_money|n}원의 예금 이자와 {loan|n}원의 대출 이자 = {jeonse_monthly|n}원"
+      - "월세 = {wolse_amount|n}원과 {wolse_deposit|n}원의 예금 이자 = {wolse_monthly|n}원"
+      - "전세가 한 달에 {monthly_gap|n}원 적게 듦"
+  - id: ex3
+    where: "예시 3"
+    inputs: {jeonse_deposit: 300000000, wolse_deposit: 50000000, wolse_amount: 900000, own_money: 100000000, loan_rate: 5.5, savings_rate: 2.5}
+    derived: {less: jeonse_monthly - wolse_monthly}
+    expect: ["monthly_gap < 0", "less == 0 - monthly_gap"]
+    lines:
+      - "예시 2에서 대출금리만 연 {loan_rate|소수}%로 오름"
+      - "전세 = {jeonse_monthly|n}원, 월세 = {wolse_monthly|n}원"
+      - "월세가 한 달에 {less|n}원 적게 듦"
+    explained:
+      - {text: "예시 2에서", reason: 앞 예시의 번호}

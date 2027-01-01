@@ -135,26 +135,21 @@ def test_real_jeonse_context_values_preserved_through_faq_prompt():
     FAQ prompt 문자열까지 그대로(재계산 없이) 보존되는지 확인한다."""
     calc = {
         "slug": "jeonse-vs-monthly", "name": "전세 vs 월세 비교 계산기", "category": "부동산/임대",
-        "formula": (
-            '{"jeonse_opp_cost": "(jeonse_deposit - wolse_deposit) * rate / 100 / 12", '
-            '"wolse_to_jeonse_equiv": "wolse_deposit + wolse_amount * 1200 / rate", '
-            '"monthly_savings": "wolse_amount - (jeonse_deposit - wolse_deposit) * rate / 100 / 12"}'
-        ),
+        "formula": "",
         "input_schema": (
             '{"jeonse_deposit": "number", "wolse_deposit": "number", '
-            '"wolse_amount": "number", "rate": "number"}'
+            '"wolse_amount": "number", "own_money": "number", "loan_rate": "number", "savings_rate": "number"}'
         ),
         "output_schema": (
-            '{"jeonse_opp_cost": "number", "wolse_to_jeonse_equiv": "number", '
-            '"monthly_savings": "number"}'
+            '{"jeonse_monthly": "number", "wolse_monthly": "number", "monthly_gap": "number", "two_year_gap": "number"}'
         ),
     }
     ctx = build_example_context(calc)  # source of truth — 재계산하지 않음
     assert ctx is not None
     result = ctx["verified_examples"][0]["result"]
-    assert result["jeonse_opp_cost"] == pytest.approx(708_333, abs=1)
-    assert result["wolse_to_jeonse_equiv"] == pytest.approx(222_000_000, abs=1)
-    assert result["monthly_savings"] == pytest.approx(91_667, abs=1)
+    # 전세 300,000,000원 × 3% ÷ 12, 월세 900,000원 + 50,000,000원 × 3% ÷ 12
+    assert (result["jeonse_monthly"], result["wolse_monthly"]) == (750_000, 1_025_000)
+    assert (result["monthly_gap"], result["two_year_gap"]) == (275_000, 6_600_000)
 
     system, _ = PM.get_faq_prompt(calc, 6, 8, "", ctx)
     import json
@@ -163,9 +158,8 @@ def test_real_jeonse_context_values_preserved_through_faq_prompt():
     # engine_provenance 등 메타데이터는 프롬프트에 노출되지 않는다(D-5).
     assert "engine_provenance" not in system
     # 직렬화된 블록 안에 실제 숫자가 그대로 문자열로 보존되는지도 확인.
-    assert "708333" in system.replace(".0", "") or "708333.0" in system or str(result["jeonse_opp_cost"]) in system
-    assert str(result["wolse_to_jeonse_equiv"]) in system
-    assert str(result["monthly_savings"]) in system
+    for value in result.values():
+        assert str(value) in system
 
 
 # ── Test E: 기존 caller compatibility(positional/keyword 둘 다) ─────────────

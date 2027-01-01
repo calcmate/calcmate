@@ -54,6 +54,7 @@ CODE_BASED_SLUGS = frozenset({
     "annual-leave-allowance",
     "annual-leave-remaining",
     "freelancer-tax-3p3",
+    "jeonse-vs-monthly",            # AP-9.1: 내 돈과 대출을 나누므로 식 한 줄로 나타낼 수 없다
 })
 
 # STEP 28-208: 위 계산기들의 formula_accuracy/rate_constant display_value.
@@ -196,11 +197,23 @@ CODE_BASED_EVIDENCE = {
         "formula_accuracy": (
             "⚠️ DB formula 없음 — 실제 계산 로직은 modules/app_generator.py의 "
             "slug 조건부 분기(real-estate-brokerage-fee)에 구현됨. 검증 테스트: "
-            "tests/test_t1a_actual_js_qa_five_code_based.py."
+            "tests/test_ap91_batch5.py, tests/test_t1a_actual_js_qa_five_code_based.py."
         ),
         "rate_constant": (
-            "⚠️ 상한요율·한도액은 코드 내 상수(RATE_MAP 구간)로 구현됨(modules/app_generator.py) — "
-            "법정 상한요율(공인중개사법 시행규칙 제20조 별표1)."
+            "⚠️ 상한요율·한도액은 registry real-estate-brokerage-fee.brokerage_rules에서 읽음"
+            "(modules/app_generator.py). 값이 없으면 페이지를 만들지 않음. "
+            "근거: 공인중개사법 시행규칙 제20조, 별표 1·2."
+        ),
+    },
+    "jeonse-vs-monthly": {
+        "formula_accuracy": (
+            "⚠️ DB formula 없음 — 실제 계산 로직은 modules/app_generator.py의 "
+            "slug 조건부 분기(jeonse-vs-monthly)에 구현됨. 검증 테스트: tests/test_ap91_batch5.py."
+        ),
+        "rate_constant": (
+            "⚠️ 기준금리·가산 비율·상한 비율은 registry jeonse-vs-monthly.rent_conversion_rules에서 읽음"
+            "(modules/app_generator.py). 값이 없으면 페이지를 만들지 않음. "
+            "근거: 주택임대차보호법 제7조의2, 시행령 제9조."
         ),
     },
     "annual-leave-allowance": {
@@ -733,14 +746,16 @@ CODE_BASED_SMOKE_INPUTS = {
     "자동차_취등록세_계산기": {"car_price": 30000000, "vat_type": 2, "car_type": 1, "eco_type": 0, "children": 0, "standard_price": 0},
     "육아휴직_급여_계산기": {"monthly_wage": 3000000, "leave_months": 12, "situation": 1, "spouse_months": 0,
                    "child_over": 0, "disabled_child": 0, "short_insured": 0},
-    "loan-repayment-calculator": {"principal": 100000000, "annual_rate": 4.5, "term_years": 30},
+    "loan-repayment-calculator": {"principal": 100000000, "annual_rate": 4.5, "term_years": 30, "term_months": 0, "repay_type": 1, "grace_months": 0},
     "연금저축_irp_세액공제_계산기": {"annual_income": 50000000, "pension_contribution": 4000000,
                                   "irp_contribution": 3000000},
     "irp-tax-credit-v2": {"annual_income": 50000000, "pension_contribution": 4000000,
                           "irp_contribution": 3000000},
     # T1-A Slice 5 (M5): CODE_BASED_SLUGS 5개 중 _PLACEHOLDERS에 없던 3개 대표 입력.
     # 공식·요율이 아닌 일반 예시값이다. Step 6이 SKIP 대신 실제 JS를 검증한다.
-    "real-estate-brokerage-fee": {"deal_type": 1, "deal_amount": 30000000},
+    "real-estate-brokerage-fee": {"property_type": 1, "deal_type": 1, "deal_amount": 30000000, "monthly_rent": 0},
+    "jeonse-vs-monthly": {"jeonse_deposit": 300000000, "wolse_deposit": 50000000, "wolse_amount": 900000,
+                          "own_money": 100000000, "loan_rate": 4, "savings_rate": 2.5},
     "annual-leave-remaining": {"start_date": "2025-01-01", "as_of": "2027-01-01", "used_days": 5},
     "freelancer-tax-3p3": {"gross_income": 1000000},
 }

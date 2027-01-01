@@ -112,6 +112,8 @@ def test_d3_allowlist_contains_only_car_tax_currently():
         # T1-A: custom JS 계산기 5종 추가
         "unemployment-benefit", "real-estate-brokerage-fee", "annual-leave-allowance",
         "annual-leave-remaining", "freelancer-tax-3p3",
+        # AP-9.1: 전세 월세 비교도 전용 계산 코드로 바뀜
+        "jeonse-vs-monthly",
     })
 
 

@@ -344,10 +344,10 @@ def test_loan_operating_js_cq17_p11():
     assert round(r[0]["total_payment"]) == 10789523
     assert round(r[0]["total_interest"]) == 789523
     assert r[0]["notices"] == []
-    assert "명목 연이율" in r[0]["_disclaimer"] and "월복리" in r[0]["_disclaimer"]
+    assert "고정금리" in r[0]["_disclaimer"] and "반올림하기 전" in r[0]["_disclaimer"]
     assert r[1]["monthly_payment"] == 1000000 and r[1]["total_interest"] == 0
-    assert "경고" not in r[2]["_disclaimer"]
-    assert "경고" in r[3]["_disclaimer"] and "대통령령 제31593호" in r[3]["_disclaimer"]
+    assert r[2]["notices"] == [] and r[2]["_over_case"] == 0
+    assert r[3]["_over_case"] == 1 and "경고" in r[3]["notices"][0] and "대통령령 제31593호" in r[3]["notices"][0]
     assert r[4]["_error"] == "invalid_input" and r[5]["_error"] == "non_integer_term"
     assert r[6]["monthly_payment"] == 0
     assert "대출 원금은 1원 단위의 정수로 입력해 주세요." in r[6]["notices"]

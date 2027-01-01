@@ -138,20 +138,18 @@ def _node_results(slug: str, inputs_list: list):
 # ---------------------------------------------------------------------------
 
 def _provide_jeonse_vs_monthly(calc: dict) -> dict:
-    """jeonse-vs-monthly: S6-2 — 운영 JS(script.js computeResult) 결과를 소비한다.
-    Node 실패 시 Python으로 대체하지 않는다."""
-    inputs = {
-        "jeonse_deposit": 200_000_000, "wolse_deposit": 30_000_000,
-        "wolse_amount": 800_000, "rate": 5,
-    }
-    results, _engine_hash = _node_results("jeonse-vs-monthly", [inputs])
-    r = results[0]
-    result = {
-        "jeonse_opp_cost": r["jeonse_opp_cost"],
-        "wolse_to_jeonse_equiv": r["wolse_to_jeonse_equiv"],
-        "monthly_savings": r["monthly_savings"],
-    }
-    return _context([_example(inputs, result, formula=calc.get("formula"))], engine_hash=_engine_hash)
+    """jeonse-vs-monthly: 운영 JS(script.js computeResult) 결과를 소비한다(AP-9.1 입력). Node 실패 시 Python으로 대체하지 않는다."""
+    base = {"jeonse_deposit": 300_000_000, "wolse_deposit": 50_000_000, "wolse_amount": 900_000}
+    cases = [
+        {**base, "own_money": None, "loan_rate": None, "savings_rate": 3},
+        {**base, "own_money": 100_000_000, "loan_rate": 4, "savings_rate": 2.5},
+        {**base, "own_money": 100_000_000, "loan_rate": 5.5, "savings_rate": 2.5},
+    ]
+    results, _engine_hash = _node_results("jeonse-vs-monthly", cases)
+    keys = ("jeonse_monthly", "wolse_monthly", "monthly_gap", "two_year_gap")
+    examples = [_example({k: v for k, v in c.items() if v is not None}, {k: r[k] for k in keys})
+                for c, r in zip(cases, results)]
+    return _context(examples, engine_hash=_engine_hash)
 
 
 def _provide_weekly_holiday_allowance(calc: dict) -> dict:
@@ -356,42 +354,28 @@ def _provide_unemployment_benefit(calc: dict) -> dict:
 
 
 def _provide_real_estate_brokerage_fee(calc: dict) -> dict:
-    """SSOT: app_generator.py:610-645(JS). registry 미사용 — 요율/한도표가 JS 코드에
-    직접 리터럴로 존재하는 케이스(STEP130/131 확인). 예시 결과는 Node 러너
-    (_node_results)로 운영 JS(script.js computeResult)를 실행해 소비한다. Node 실패 시
-    Python으로 대체하지 않는다. facts의 요율표(_BRACKETS)는 JS 리터럴을 provider
-    안에서 전사한 값이므로, JS 리터럴이 바뀌면 함께 갱신해야 한다."""
-    # (deal_type, lo, hi(None=무제한), rate, cap(None=무제한))
-    _BRACKETS = [
-        (1, 0, 50_000_000, 0.006, 250_000),
-        (1, 50_000_000, 200_000_000, 0.005, 800_000),
-        (1, 200_000_000, 900_000_000, 0.004, None),
-        (1, 900_000_000, 1_200_000_000, 0.005, None),
-        (1, 1_200_000_000, 1_500_000_000, 0.006, None),
-        (1, 1_500_000_000, None, 0.007, None),
-        (2, 0, 50_000_000, 0.005, 200_000),
-        (2, 50_000_000, 100_000_000, 0.004, 300_000),
-        (2, 100_000_000, 600_000_000, 0.003, None),
-        (2, 600_000_000, 1_200_000_000, 0.004, None),
-        (2, 1_200_000_000, 1_500_000_000, 0.005, None),
-        (2, 1_500_000_000, None, 0.006, None),
+    """SSOT: app_generator.py _brokerage_js(AP-9.1). 요율과 한도액은 registry의 brokerage_rules에서 읽는다.
+    예시 결과는 Node 러너(_node_results)로 운영 JS(script.js computeResult)를 실행해 소비한다.
+    Node 실패 시 Python으로 대체하지 않는다."""
+    rules = load_registry()["real-estate-brokerage-fee"]["brokerage_rules"]
+    inputs_list = [
+        {"property_type": 1, "deal_type": 1, "deal_amount": 500_000_000, "monthly_rent": 0},   # 매매, 한도액 없는 구간
+        {"property_type": 1, "deal_type": 2, "deal_amount": 300_000_000, "monthly_rent": 0},   # 전세, 한도액 없는 구간
+        {"property_type": 1, "deal_type": 1, "deal_amount": 45_000_000, "monthly_rent": 0},    # 한도액 적용(270,000 > 250,000)
+        {"property_type": 1, "deal_type": 3, "deal_amount": 50_000_000, "monthly_rent": 900_000},
+        {"property_type": 2, "deal_type": 1, "deal_amount": 300_000_000, "monthly_rent": 0},
     ]
-
-    cases = [
-        (1, 500_000_000),   # 매매·교환, cap 없는 구간(uncapped 대표)
-        (2, 300_000_000),   # 임대차, cap 없는 구간(uncapped 대표)
-        (1, 45_000_000),    # cap-binding(raw=270,000 > cap=250,000)
-    ]
-    inputs_list = [{"deal_type": dt, "deal_amount": amt} for dt, amt in cases]
     results, _engine_hash = _node_results("real-estate-brokerage-fee", inputs_list)
-    examples = [
-        _example({"deal_type": dt, "deal_amount": amt}, {"brokerage_fee": r["brokerage_fee"]})
-        for (dt, amt), r in zip(cases, results)
-    ]
-    facts = [
-        {"deal_type": dt, "amount_lo": lo, "amount_hi": hi, "rate": rate, "cap": cap}
-        for dt, lo, hi, rate, cap in _BRACKETS
-    ]
+    examples = [_example(i, {k: r[k] for k in ("deal_value", "brokerage_fee")}) for i, r in zip(inputs_list, results)]
+    facts = []
+    for kind, name in (("house_sale", "주택 매매·교환"), ("house_lease", "주택 전세·월세")):
+        lo = 0
+        for row in rules[kind]:
+            facts.append({"deal": name, "amount_lo": lo, "amount_hi": row.get("below"), "rate": row["rate"], "cap": row.get("cap")})
+            lo = row.get("below")
+    facts += [{"deal": "주거용 오피스텔(85㎡ 이하) 매매", "rate": rules["officetel"]["sale"]},
+              {"deal": "주거용 오피스텔(85㎡ 이하) 전세·월세", "rate": rules["officetel"]["lease"]},
+              {"deal": "상가·토지 등", "rate": rules["other"]}]
     return _context(examples, facts, engine_hash=_engine_hash)
 
 
@@ -512,22 +496,27 @@ def _provide_military_discharge_date(calc: dict) -> dict:
 
 
 def _provide_loan_repayment_calculator(calc: dict) -> dict:
-    """loan-repayment-calculator: 원리금균등상환 0% 금리 단일 예시 (D1-B: Node 러너 경유)."""
+    """loan-repayment-calculator: 상환 방식별 예시 (D1-B: Node 러너 경유)."""
     cases = [
-        (12_000_000, 0, 1),
-        (10_000_000, 5, 3),
+        (12_000_000, 0, 1, 1),
+        (10_000_000, 5, 3, 1),
+        (10_000_000, 5, 3, 2),
+        (10_000_000, 5, 3, 3),
     ]
-    inputs_list = [{"principal": p, "annual_rate": rate, "term_years": term} for p, rate, term in cases]
+    inputs_list = [{"principal": p, "annual_rate": rate, "term_years": term, "term_months": 0, "repay_type": kind,
+                    "grace_months": 0} for p, rate, term, kind in cases]
     results, _engine_hash = _node_results("loan-repayment-calculator", inputs_list)
     examples = []
-    for (p, rate, term), r in zip(cases, results):
+    for inputs, r in zip(inputs_list, results):
+        rate = inputs["annual_rate"]
         result = {
             "monthly_payment": r["monthly_payment"],
+            "last_payment": r["last_payment"],
             "total_payment": r["total_payment"],
             "total_interest": r["total_interest"],
         }
         examples.append(_example(
-            {"principal": p, "annual_rate": rate, "term_years": term},
+            inputs,
             result,
             formula="원리금균등상환: 월상환액 = 원금 ÷ (상환기간 × 12) (0% 금리)" if rate == 0 else None,
         ))

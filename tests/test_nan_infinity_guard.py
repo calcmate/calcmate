@@ -280,11 +280,11 @@ def test_regression_car_tax_normal_and_boundary():
 def test_regression_jeonse_vs_monthly_normal():
     out = _run_compute_result("jeonse-vs-monthly", {
         "jeonse_deposit": 100000000, "wolse_deposit": 10000000,
-        "wolse_amount": 500000, "rate": 5,
+        "wolse_amount": 500000, "own_money": None, "loan_rate": None, "savings_rate": 3,
     })
-    assert out["jeonse_opp_cost"] == 375000
-    assert out["wolse_to_jeonse_equiv"] == 130000000
-    assert out["monthly_savings"] == 125000
+    assert out["jeonse_monthly"] == 250000       # 1억원 × 3% ÷ 12
+    assert out["wolse_monthly"] == 525000        # 50만원 + 1천만원 × 3% ÷ 12
+    assert out["monthly_gap"] == 275000
 
 
 def test_regression_annual_leave_remaining_normal():

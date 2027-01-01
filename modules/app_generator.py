@@ -46,8 +46,10 @@ _PLACEHOLDERS = {
     "height_cm": "170", "weight_kg": "65",
     "gross_income": "3000000",
     "jeonse_deposit": "300000000", "wolse_deposit": "50000000",
-    "wolse_amount": "1000000", "rate": "5",
+    "wolse_amount": "900000", "rate": "5",
+    "own_money": "100000000", "loan_rate": "4", "savings_rate": "2.5",
     "principal": "200000000", "annual_rate": "4", "term_years": "30",
+    "term_months": "6", "grace_months": "12", "monthly_rent": "900000",
     "deal_amount": "500000000", "car_price": "30000000", "standard_price": "7000000",
 }
 
@@ -661,6 +663,256 @@ def _car_tax_js(rules) -> str:
     )
 
 
+def _brokerage_js(rules) -> str:
+    """AP-9.1: 중개보수 상한. 공인중개사법 시행규칙 제20조(별표 1 주택, 별표 2 주거용 오피스텔, 제4항제2호 그 밖의 부동산).
+    월세의 거래금액은 보증금 + 월세×100, 그 금액이 5천만원 미만이면 보증금 + 월세×70(제5항제1호).
+    property_type: 1=주택 2=주거용 오피스텔 3=그 밖. deal_type: 1=매매·교환 2=전세 3=월세. 요율은 Registry의 brokerage_rules에서 읽는다."""
+    def permille(v):
+        n = round(v * 1000)
+        if n <= 0 or abs(n - v * 1000) > 1e-9:
+            raise ValueError(f"요율 {v!r}")
+        return n
+    try:
+        def table(rows):
+            out = [[r.get("below"), permille(r["rate"]), r.get("cap")] for r in rows]
+            limits = [r[0] for r in out]
+            if limits[-1] is not None or None in limits[:-1] or limits[:-1] != sorted(set(limits[:-1])):
+                raise ValueError("구간의 순서가 다름")
+            return out
+        data = {
+            "house": {"1": table(rules["house_sale"]), "2": table(rules["house_lease"])},
+            "officetel": {"1": permille(rules["officetel"]["sale"]), "2": permille(rules["officetel"]["lease"])},
+            "other": permille(rules["other"]),
+            "multiple": rules["rent_multiple"], "small_multiple": rules["small_rent_multiple"],
+            "small_below": rules["small_below"], "vat": round(rules["vat_rate"] * 100),
+        }
+        if any(type(data[k]) is not int or data[k] <= 0 for k in ("multiple", "small_multiple", "small_below", "vat")):
+            raise ValueError("값의 형식이 다름")
+    except (KeyError, IndexError, TypeError, ValueError) as e:
+        raise ValueError(f"중개보수 기준을 Registry에서 읽지 못했습니다: {e}") from e
+    return (
+        _js_open()
+        + _js_read("deal_type")
+        + '  var deal_amount = inputs["deal_amount"];\n'
+        + _js_read("monthly_rent")
+        + '  var property_type = Number(inputs["property_type"]) || 1;\n'
+        + f'  var RULES = {json.dumps(data)};\n'
+        + r"""  if ([1, 2, 3].indexOf(deal_type) < 0 || [1, 2, 3].indexOf(property_type) < 0) { return null; }
+  if (!Number.isFinite(deal_amount) || !Number.isFinite(monthly_rent) || deal_amount < 0 || monthly_rent < 0) { return null; }
+  var rent = deal_type === 3, value = deal_amount, small = false;
+  if (rent) {
+    if (monthly_rent <= 0) { return null; }
+    value = deal_amount + monthly_rent * RULES.multiple;
+    if (value < RULES.small_below) { small = true; value = deal_amount + monthly_rent * RULES.small_multiple; }
+  }
+  if (value <= 0) { return null; }
+  var out = {};
+  out.notices = [];
+  var kind = deal_type === 1 ? "1" : "2", rate, cap = null;
+  if (property_type === 1) {
+    var row = RULES.house[kind].filter(function (r) { return r[0] === null || value < r[0]; })[0];
+    rate = row[1];
+    cap = row[2];
+  } else { rate = property_type === 2 ? RULES.officetel[kind] : RULES.other; }
+  var plain = Math.round(value * rate / 1000), fee = cap === null ? plain : Math.min(plain, cap);
+  out["brokerage_fee"] = fee;
+  out["deal_value"] = value;
+  out["fee_with_vat"] = fee + Math.round(fee * RULES.vat / 100);
+  out._rate = rate / 1000;
+  out._plain = plain;
+  out._cap = cap || 0;
+  out._has_cap = cap === null ? 0 : 1;
+  out._cap_limit = cap !== null && plain > cap ? 1 : 0;
+  out._cap_inside = cap !== null && plain <= cap ? 1 : 0;
+  out._vat_rate = RULES.vat / 100;
+  out._is_rent = rent ? 1 : 0;
+  out._small_case = small ? 1 : 0;
+  out._small_below = RULES.small_below;
+  out._multiple = small ? RULES.small_multiple : RULES.multiple;
+  out._rent_ignored = !rent && monthly_rent > 0 ? 1 : 0;
+  out._other_case = property_type === 3 ? 1 : 0;
+  out._officetel_case = property_type === 2 ? 1 : 0;
+  out._formula = "거래금액 " + value.toLocaleString("ko-KR") + "원 × 상한요율 " + rate / 10 + "%"
+    + (cap === null ? "" : ", 한도액 " + cap.toLocaleString("ko-KR") + "원") + " → " + fee.toLocaleString("ko-KR") + "원";
+  return out;
+"""
+        + _js_close()
+    )
+
+
+def _rent_compare_js(rules) -> str:
+    """AP-9.1: 전세와 월세의 한 달 비용 비교. 법정 방법이 아니라 이 계산기가 정한 방법이다.
+    보증금은 내 돈을 먼저 쓰고 모자란 만큼 대출한다. 내 돈에는 예금금리, 대출에는 대출금리를 매긴다.
+    보증금을 월세로 바꿀 때의 상한은 주택임대차보호법 제7조의2, 시행령 제9조. 기준금리는 Registry의 rent_conversion_rules에서 읽는다.
+    금리는 소수 넷째 자리까지 정수로 바꿔 더한다(소수 오차 방지)."""
+    try:
+        base, add, top = (round(rules[k] * 1000000) for k in ("base_rate", "add_rate", "max_rate"))
+        if min(base, add, top) < 0 or not add or not top or not str(rules["base_rate_from"]):
+            raise ValueError("값의 형식이 다름")
+    except (KeyError, TypeError, ValueError) as e:
+        raise ValueError(f"전월세 전환율 기준을 Registry에서 읽지 못했습니다: {e}") from e
+    return (
+        _js_open()
+        + _js_read("jeonse_deposit")
+        + _js_read("wolse_deposit")
+        + _js_read("wolse_amount")
+        + '  var own_money = inputs["own_money"];\n'
+        + '  var loan_rate = inputs["loan_rate"];\n'
+        + '  var savings_rate = inputs["savings_rate"];\n'
+        + f'  var LEGAL = {min(top, base + add)};       // 백만분율\n'
+        + r"""  function number(v) { return typeof v === "number" && Number.isFinite(v); }
+  function rateOk(v) { return number(v) && v >= 0 && v <= 20; }
+  if (!number(jeonse_deposit) || !number(wolse_deposit) || !number(wolse_amount)) { return null; }
+  if (jeonse_deposit <= 0 || wolse_amount <= 0 || wolse_deposit < 0 || !rateOk(savings_rate)) { return null; }
+  function blank(v) { return v === null || v === undefined || v === ""; }
+  // 내 돈을 비우면 모두 내 돈으로 본다. 0은 모두 대출이라는 뜻이다.
+  var allOwn = blank(own_money), noRate = blank(loan_rate);
+  if (!allOwn && (!number(own_money) || own_money < 0)) { return null; }
+  if (!noRate && !rateOk(loan_rate)) { return null; }
+  var most = Math.max(jeonse_deposit, wolse_deposit), own = allOwn ? most : own_money;
+  var jeonseLoan = Math.max(jeonse_deposit - own, 0), wolseLoan = Math.max(wolse_deposit - own, 0);
+  if (most > own && noRate) { return null; }
+  var S = Math.round(savings_rate * 10000), L = noRate ? 0 : Math.round(loan_rate * 10000), UNIT = 12000000;
+  function cost(deposit) { return Math.min(own, deposit) * S + Math.max(deposit - own, 0) * L; }   // 1/12,000,000원 단위
+  var rentCost = wolse_amount * UNIT + cost(wolse_deposit);
+  var out = {};
+  out.notices = [];
+  out["monthly_gap"] = 0;
+  out["jeonse_monthly"] = Math.round(cost(jeonse_deposit) / UNIT);
+  out["wolse_monthly"] = Math.round(rentCost / UNIT);
+  out["monthly_gap"] = out["wolse_monthly"] - out["jeonse_monthly"];
+  out["two_year_gap"] = out["monthly_gap"] * 24;
+  out._jeonse_loan = jeonseLoan;
+  out._wolse_loan = wolseLoan;
+  out._jeonse_own = jeonse_deposit - jeonseLoan;
+  out._wolse_own = wolse_deposit - wolseLoan;
+  out._jeonse_interest = Math.round(jeonseLoan * L / UNIT);
+  out._wolse_interest = Math.round(wolseLoan * L / UNIT);
+  out._jeonse_saving = Math.round(out._jeonse_own * S / UNIT);
+  out._wolse_saving = Math.round(out._wolse_own * S / UNIT);
+  out._with_loan = most > own ? 1 : 0;
+  out._all_own = allOwn ? 1 : 0;
+  out._own_money_text = allOwn ? "보증금 전부" : own_money.toLocaleString("ko-KR") + "원";
+  out._loan_rate_text = noRate ? "넣지 않음" : "연 " + loan_rate + "%";
+  out._loan_ignored = most <= own && loan_rate > 0 ? 1 : 0;
+  // 두 비용이 같아지는 전세보증금
+  var even = null;
+  if (allOwn || rentCost <= own * S) { even = S > 0 ? rentCost / S : null; }
+  else if (L > 0) { even = own + (rentCost - own * S) / L; }
+  out._even_case = even === null ? 0 : 1;
+  out._break_even = even === null ? 0 : Math.round(even);
+  // 보증금 차이를 월세로 바꾼 비율과 법정 상한
+  var gap = jeonse_deposit - wolse_deposit;
+  out._has_gap = gap > 0 ? 1 : 0;
+  out._deposit_gap = Math.max(gap, 0);
+  out._conversion_rate = gap > 0 ? Math.round(wolse_amount * 120000 / gap) / 10000 : 0;
+  out._conversion_text = gap > 0 ? Math.round(wolse_amount * 120000 / gap) / 100 + "%" : "보증금 차이가 없어 구하지 않음";
+  out._legal_rent = gap > 0 ? Math.floor(gap * LEGAL / UNIT) : 0;
+  out._over_case = gap > 0 && wolse_amount > out._legal_rent ? 1 : 0;
+  out._formula = "전세 한 달 " + out["jeonse_monthly"].toLocaleString("ko-KR") + "원, 월세 한 달 " + out["wolse_monthly"].toLocaleString("ko-KR") + "원";
+  return out;
+"""
+        + _js_close()
+    )
+
+
+def _loan_js() -> str:
+    """AP-9.1: 대출 상환. repay_type 1=원리금균등 2=원금균등 3=만기일시. 거치기간은 전체 기간에 들어간다.
+    확정 정책을 그대로 따른다: 월이율 = 연이율÷12(CQ-12), 총이자는 반올림 전 값으로 구하고 표시할 때만 반올림(DEC-CQ13-01),
+    원금은 정수 원(CQ-12), 납부 횟수는 정수(DEC-CQ13-06), 연 20% 초과는 막지 않고 알림(DEC-CQ13-04).
+    CQ24-D1: 연이율 0%는 유효값이라 빈칸(null)과 구별한다."""
+    return (
+        _js_open()
+        + _js_read("principal")
+        + '  var annual_rate = inputs["annual_rate"];\n'
+        + _js_read("term_years")
+        + _js_read("term_months")
+        + _js_read("grace_months")
+        + '  var repay_type = Number(inputs["repay_type"]) || 1;\n'
+        + r"""  if (!Number.isFinite(principal) || !Number.isFinite(annual_rate) || !Number.isFinite(term_years)) { return {_error: "invalid_input"}; }
+  if (principal <= 0 || annual_rate < 0 || term_years < 0 || [1, 2, 3].indexOf(repay_type) < 0) { return {_error: "invalid_input"}; }
+  if (!Number.isInteger(term_months) || term_months < 0 || term_months > 11) { return {_error: "invalid_input"}; }
+  if (!Number.isInteger(grace_months) || grace_months < 0) { return {_error: "invalid_input"}; }
+  var n = term_years * 12 + term_months;
+  if (n === 0) { return {_error: "invalid_input"}; }
+  if (!Number.isInteger(n)) { return {_error: "non_integer_term"}; }
+  var out = {};
+  out.notices = [];
+  out["monthly_payment"] = 0;
+  out["last_payment"] = 0;
+  out["total_interest"] = 0;
+  out["total_payment"] = 0;
+  out._payments = n;
+  if (!Number.isInteger(principal)) {
+    out._principal_excluded = 1;
+    out.notices.push("대출 원금은 1원 단위의 정수로 입력해 주세요.");
+    out._formula = "대출 원금이 정수 원이 아니어서 계산하지 않았습니다";
+    return out;
+  }
+  if (repay_type !== 3 && grace_months >= n) {
+    out._grace_excluded = 1;
+    out._formula = "거치기간이 전체 기간보다 짧지 않아 계산하지 않았습니다";
+    return out;
+  }
+  var r = annual_rate / 12 / 100, grace = repay_type === 3 ? 0 : grace_months;
+  function plan(type, wait) {
+    var k = n - wait, first, last, interest;
+    if (type === 1) {
+      if (r === 0) { first = principal / k; interest = 0; }
+      else {
+        var factor = Math.pow(1 + r, k);
+        first = principal * r * factor / (factor - 1);
+        interest = principal * r * wait + (first * k - principal);
+      }
+      last = first;
+    } else if (type === 2) {
+      first = principal / k + principal * r;
+      last = principal / k * (1 + r);
+      interest = principal * r * wait + principal * r * (k + 1) / 2;
+    } else {
+      first = principal * r;
+      last = principal + first;
+      interest = principal * r * n;
+    }
+    return { first: first, last: last, interest: interest };
+  }
+  var now = plan(repay_type, grace), all = [plan(1, grace_months < n ? grace_months : 0), plan(2, grace_months < n ? grace_months : 0), plan(3, 0)];
+  if (!Number.isFinite(now.first) || !Number.isFinite(now.interest) || !Number.isFinite(principal + now.interest)) { return {_error: "overflow"}; }
+  out["monthly_payment"] = now.first;
+  out["last_payment"] = now.last;
+  out["total_interest"] = now.interest;
+  out["total_payment"] = repay_type === 1 && grace === 0 && r > 0 ? now.first * n : principal + now.interest;
+  out._month_rate = r;
+  out._pay_name = repay_type === 1 ? "매달 낼 돈" : repay_type === 2 ? "첫 달에 낼 돈" : "매달 낼 이자";
+  out._pay_text = repay_type === 3 ? "이자만" : (grace > 0 ? "거치가 끝난 뒤" : "") + (repay_type === 2 ? (grace > 0 ? " 첫 달" : "첫 달") : grace > 0 ? "" : "끝까지 같음");
+  out._has_interest = r > 0 ? 1 : 0;
+  out._even_type = repay_type === 1 ? 1 : 0;
+  out._principal_type = repay_type === 2 ? 1 : 0;
+  out._bullet_type = repay_type === 3 ? 1 : 0;
+  out._repay_months = n - grace;
+  out._month_principal = repay_type === 2 ? principal / (n - grace) : 0;
+  out._first_interest = principal * r;
+  out._grace_payment = grace > 0 ? principal * r : 0;
+  out._grace_case = grace > 0 ? 1 : 0;
+  out._grace_ignored = repay_type === 3 && grace_months > 0 ? 1 : 0;
+  out._over_case = annual_rate > 20 ? 1 : 0;
+  out._term_excluded = n > 600 ? 1 : 0;              // 화면은 50년, 연 100%까지만 보여 준다
+  out._rate_excluded = annual_rate > 100 ? 1 : 0;
+  out._interest_even = all[0].interest;
+  out._interest_principal = all[1].interest;
+  out._interest_bullet = all[2].interest;
+  if (out._over_case) {
+    out.notices.push("경고: 입력한 연이율 " + annual_rate.toFixed(2) + "%는 법정 최고이자율(연 20%)을 넘습니다. 개인 사이의 대출은 이자제한법 제2조제1항과 대통령령 제31593호에 따라 넘는 부분의 이자 약정이 무효입니다. 원금이 10만원 미만이면 적용되지 않고, 금융회사와 대부업체에는 다른 법령이 적용됩니다.");
+  }
+  out._disclaimer = "고정금리이고 매달 같은 날 갚는 것으로 계산했습니다. 중도상환수수료, 연체이자, 보증료, 세금은 반영하지 않았습니다. 총이자와 총상환액은 반올림하기 전 금액으로 구해 은행의 회차별 상환표와 조금 다를 수 있습니다.";
+  out._formula = ["원리금균등상환", "원금균등상환", "만기일시상환"][repay_type - 1] + ": 월이율 " + (r * 100).toFixed(4) + "%, 상환횟수 " + n + "회 → "
+    + out._pay_name + " " + Math.round(now.first).toLocaleString() + "원, 총상환액 " + Math.round(out["total_payment"]).toLocaleString() + "원, 총이자 " + Math.round(now.interest).toLocaleString() + "원";
+  return out;
+"""
+        + _js_close()
+    )
+
+
 def _yearend_js() -> str:
     """AP-9.1: 연말정산. 보험료 공제(+특별세액공제)와 표준세액공제(소득세법 제59조의4제9항)를 모두 계산해
     결정세액이 적은 쪽을 쓴다. 과세표준·산출세액·세액공제의 1원 미만을 버리므로 소수 오차가 생기지 않게
@@ -1114,9 +1366,15 @@ def _sm_config(calc, cfg) -> dict:
     # CQ24-D1: 대출 계산기는 빈 입력칸이 0으로 바뀌면 안 된다(연이율 빈칸 → 0% 무이자 결과).
     # required 플래그가 있는 필드만 collectInputs()가 빈칸을 null로 넘긴다 — BMI decimals와
     # 같은 slug 한정 주입이며, 플래그가 없는 다른 계산기는 기존과 동일하게 동작한다.
-    if str(calc.get("slug", "")) == "loan-repayment-calculator":
+    # AP-9.1: 전세 월세 비교의 금리와 내 돈도 0과 빈칸의 뜻이 다르다.
+    _required = {"loan-repayment-calculator": None,
+                 "jeonse-vs-monthly": ("own_money", "loan_rate", "savings_rate"),
+                 "real-estate-brokerage-fee": ("deal_amount",)}    # 월세의 보증금 빈칸을 0원으로 보지 않는다
+    if str(calc.get("slug", "")) in _required:
+        _names = _required[str(calc.get("slug", ""))]
         for _i in inputs:
-            _i["required"] = True
+            if _names is None or _i["name"] in _names:
+                _i["required"] = True
     primary =list(outs.keys())[0] if outs else "result"
     c = cfg if isinstance(cfg, dict) else {}
     flags = _show_flags(cfg)
@@ -1325,60 +1583,7 @@ def _compute_js(calc) -> str:
             )
         )
     if str(calc.get("slug", "")) == "loan-repayment-calculator":
-        # Loan Repayment Calculator: 원리금균등상환
-        # 입력: principal(대출원금), annual_rate(연이율), term_years(대출기간)
-        # 출력: monthly_payment(월상환액), total_payment(총상환액), total_interest(총이자)
-        return (
-            _js_open()
-            + _js_read("principal")
-            # CQ24-D1: 연이율은 0%가 유효값이므로 `|| 0` 기본값을 쓰지 않는다 — 빈칸(null)·
-            # 누락(undefined)은 아래 Number.isFinite 검사에서 null로 거절되고, 명시적 0만 0%로 계산된다.
-            + '  var annual_rate = inputs["annual_rate"];\n'
-            + _js_read("term_years")
-            + '  if (!Number.isFinite(principal) || !Number.isFinite(annual_rate) || !Number.isFinite(term_years)) { return {_error: "invalid_input"}; }\n'
-            + '  if (principal <= 0 || annual_rate < 0 || term_years <= 0) { return {_error: "invalid_input"}; }\n'
-            # DEC-CQ13-04: 연 20% 초과 금리 경고 표시 (계산은 허용)
-            + '  var rate_warning = "";\n'
-            + '  if (annual_rate > 20) { rate_warning = "경고: 입력하신 연이율(" + annual_rate.toFixed(2) + "%)이 법정 최고이자율(연 20%)을 초과합니다. 「이자제한법」 제2조제1항과 「이자제한법 제2조제1항의 최고이자율에 관한 규정」(대통령령 제31593호, 2021. 7. 7. 시행)은 금전소비대차 계약의 최고이자율을 연 20%로 정하고 초과 부분의 이자 약정은 무효로 합니다. 다만 금융회사 대출 등 일부 계약에는 다른 법령이 적용될 수 있고, 원금 10만 원 미만 개인 간 대차 등은 적용 제외입니다. 실제 대출 계약 시 관련 법령을 확인하시기 바랍니다. 이 경고는 법률 자문이 아닙니다.\\n\\n"; }\n'
-            + _js_init_out()
-            + (
-            # CQ-12 원금 입력 계약: 정수 원만 허용. 소수 원금은 계산하지 않고 0원 + notice로 안내한다
-            # (기존 수급 불가 안내 패턴과 같은 구조).
-            '  if (!Number.isInteger(principal)) {\n'
-            '    out["monthly_payment"] = 0;\n'
-            '    out["total_payment"] = 0;\n'
-            '    out["total_interest"] = 0;\n'
-            '    out.notices.push("대출 원금은 1원 단위의 정수로 입력해 주세요.");\n'
-            '    out._formula = "대출 원금이 정수 원이 아니어서 계산하지 않았습니다";\n'
-            '    return out;\n'
-            '  }\n'
-            '  var r = annual_rate / 12 / 100;\n'
-            '  var n = term_years * 12;\n'
-            # DEC-CQ13-06: 납부 횟수 n이 양의 정수여야 함 (정수로 정확히 변환되는 입력만 허용)
-            + '  if (!Number.isFinite(n) || n <= 0 || !Number.isInteger(n)) { return {_error: "non_integer_term"}; }\n'
-            '  var monthly_payment, total_payment, total_interest;\n'
-            '  if (r === 0) {\n'
-            '    monthly_payment = principal / n;\n'
-            '    total_payment = principal;\n'
-            '    total_interest = 0;\n'
-            '  } else {\n'
-            '    var factor = Math.pow(1 + r, n);\n'
-            '    monthly_payment = principal * r * factor / (factor - 1);\n'
-            '    total_payment = monthly_payment * n;\n'
-            '    total_interest = total_payment - principal;\n'
-            '  }\n'
-            # DEC-CQ13-05: NaN/Infinity/비정상 값 정상 결과로 노출 방지
-            + '  if (!Number.isFinite(monthly_payment) || !Number.isFinite(total_payment) || !Number.isFinite(total_interest)) { return {_error: "overflow"}; }\n'
-            + '  out["monthly_payment"] = monthly_payment;\n'
-            + '  out["total_payment"] = total_payment;\n'
-            + '  out["total_interest"] = total_interest;\n'
-            # DEC-CQ13-01: 총상환액/총이자 안내 문구 (내부 정밀도 월상환액 × n, 총이자 = 총액 - 원금)
-            # DEC-CQ13-08: 거치·유예 기간 미지원 안내
-            + '  out._disclaimer = rate_warning + "※ 이 계산기는 연이율을 명목 연이율로 보고 월복리(월이율 = 연이율 ÷ 12)로 계산하는 고정금리·원리금균등상환(매월 동일 금액 상환) 기준입니다. 거치기간·원금상환유예·중도상환수수료·연체이자·세금은 반영하지 않았습니다. 총상환액은 내부 정밀도 월상환액 × 납부횟수(n)로 산출하며(총이자 = 총상환액 − 원금), 표시용 반올림된 월상환액을 다시 곱해 산출하지 않습니다. 총상환액과 총이자는 추정값이며, 실제 금융기관의 상환 스케줄(회차별 원금·이자·잔액)과 차이가 발생할 수 있습니다. 실제 대출 조건은 금융기관별 상품 약관 및 관련 법령에 따라 달라질 수 있습니다.";\n'
-            + '  out._formula = "원리금균등상환: 월이율 " + (r * 100).toFixed(4) + "%, 상환횟수 " + n + "회 → 월상환액 " + Math.round(monthly_payment).toLocaleString() + "원, 총상환액 " + Math.round(total_payment).toLocaleString() + "원, 총이자 " + Math.round(total_interest).toLocaleString() + "원";\n'
-            '  return out;\n};\n'
-            )
-        )
+        return _loan_js()
     if str(calc.get("slug", "")) == "four-insurances":
         from datetime import date as _date
         fi_reg = (_registry().get("four-insurances") or {})
@@ -1523,41 +1728,9 @@ def _compute_js(calc) -> str:
             '  return out;\n};\n'
         )
     if str(calc.get("slug", "")) == "real-estate-brokerage-fee":
-        # STEP 16(신규 계산기 생성 라인 검증, 수동): 공인중개사법 시행규칙 제20조 별표1.
-        # deal_type: 1=매매·교환, 2=임대차(전세·월세는 환산보증금을 미리 계산해 입력).
-        # 거래금액 구간별 상한요율 + 하위 2개 구간은 정액 한도액과 비교해 더 낮은 금액 적용.
-        return (
-            _js_open()
-            + _js_read("deal_type")
-            + _js_read("deal_amount")
-            + '  if (deal_amount <= 0 || (deal_type !== 1 && deal_type !== 2)) { return null; }\n'
-            + _js_init_out()
-            + '  var rate, cap;\n'
-            + '  if (deal_type === 1) {\n'
-            + '    if (deal_amount < 50000000) { rate = 0.006; cap = 250000; }\n'
-            + '    else if (deal_amount < 200000000) { rate = 0.005; cap = 800000; }\n'
-            + '    else if (deal_amount < 900000000) { rate = 0.004; cap = null; }\n'
-            + '    else if (deal_amount < 1200000000) { rate = 0.005; cap = null; }\n'
-            + '    else if (deal_amount < 1500000000) { rate = 0.006; cap = null; }\n'
-            + '    else { rate = 0.007; cap = null; }\n'
-            + '  } else {\n'
-            + '    if (deal_amount < 50000000) { rate = 0.005; cap = 200000; }\n'
-            + '    else if (deal_amount < 100000000) { rate = 0.004; cap = 300000; }\n'
-            + '    else if (deal_amount < 600000000) { rate = 0.003; cap = null; }\n'
-            + '    else if (deal_amount < 1200000000) { rate = 0.004; cap = null; }\n'
-            + '    else if (deal_amount < 1500000000) { rate = 0.005; cap = null; }\n'
-            + '    else { rate = 0.006; cap = null; }\n'
-            + '  }\n'
-            + '  var raw_fee = deal_amount * rate;\n'
-            + '  var fee = (cap !== null) ? Math.min(raw_fee, cap) : raw_fee;\n'
-            + '  out["brokerage_fee"] = Math.round(fee);\n'
-            + '  var appliedRatePct = Math.round(rate * 1000) / 10;\n'
-            + '  var typeLabel = (deal_type === 1) ? "매매·교환" : "임대차(전세·월세)";\n'
-            + '  var capNote = (cap !== null) ? (", 한도액 " + cap.toLocaleString() + "원 적용") : "";\n'
-            + '  out._formula = typeLabel + " 거래금액 " + deal_amount.toLocaleString() + "원 \\u2014 상한요율 " + appliedRatePct + "%(공인중개사법 시행규칙 제20조 별표1)" + capNote + " = " + Math.round(fee).toLocaleString() + "원";\n'
-            + '  return out;\n'
-            + _js_close()
-        )
+        return _brokerage_js((_registry().get("real-estate-brokerage-fee") or {}).get("brokerage_rules"))
+    if str(calc.get("slug", "")) == "jeonse-vs-monthly":
+        return _rent_compare_js((_registry().get("jeonse-vs-monthly") or {}).get("rent_conversion_rules"))
     if str(calc.get("slug", "")) == "annual-leave-allowance":
         return _leave_allowance_js()
     if str(calc.get("slug", "")) == "annual-leave-remaining":

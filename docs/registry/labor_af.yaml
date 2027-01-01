@@ -372,19 +372,27 @@ loan-repayment-calculator:
     principal: 대출 원금 (원)
     annual_rate: 연이율 (%)
     term_years: 상환 기간 (년)
-    monthly_payment: 월 상환액 (원)
-    total_payment: 총 상환액 (원)
-    total_interest: 총 이자 (원)
+    term_months: 상환 기간의 남는 개월 — 선택 (개월)
+    repay_type: 상환 방식
+    grace_months: 거치기간 — 선택 (개월)
+    monthly_payment: 매달 내는 금액 (원)
+    last_payment: 마지막 달에 내는 금액 (원)
+    total_interest: 총이자 (원)
+    total_payment: 총상환액 (원)
   input_labels:
-    - principal
-    - annual_rate
-    - term_years
+  - principal
+  - annual_rate
+  - term_years
+  - term_months
+  - repay_type
+  - grace_months
   output_labels:
-    - monthly_payment
-    - total_payment
-    - total_interest
+  - monthly_payment
+  - last_payment
+  - total_interest
+  - total_payment
   display_order: 16
-  card_desc: 원리금균등상환 방식 대출 계산기
+  card_desc: 상환 방식별로 매달 갚을 돈과 총이자를 비교해보세요
   difficulty: multi_output
   difficulty_status: provisional
   status: READY

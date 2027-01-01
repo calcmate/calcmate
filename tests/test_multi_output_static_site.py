@@ -28,53 +28,19 @@ def _get(slug):
     return c
 
 
-# ─── jeonse-vs-monthly: computeResult 3출력 ───────────────────────────────────
-def test_jeonse_compute_js_all_three_outputs():
-    """_compute_js()가 validation branch에서 3개 출력 모두 생성해야 함."""
+# ─── jeonse-vs-monthly: 결과 4개 (AP-9.1) ─────────────────────────────────────
+def test_jeonse_compute_js_gives_every_output():
     js = _compute_js(_get("jeonse-vs-monthly"))
-    assert 'out["jeonse_opp_cost"]' in js, "jeonse_opp_cost 누락"
-    assert 'out["wolse_to_jeonse_equiv"]' in js, "wolse_to_jeonse_equiv 누락"
-    assert 'out["monthly_savings"]' in js, "monthly_savings 누락"
+    for name in ("jeonse_monthly", "wolse_monthly", "monthly_gap", "two_year_gap"):
+        assert f'out["{name}"]' in js, f"{name} 누락"
 
 
-def test_jeonse_compute_js_rate_guard():
-    """rate <= 0 가드가 유지되어야 함."""
-    js = _compute_js(_get("jeonse-vs-monthly"))
-    assert "if (rate <= 0) { return null; }" in js
-
-
-def test_jeonse_compute_js_output_order():
-    """출력 순서: jeonse_opp_cost → wolse_to_jeonse_equiv → monthly_savings."""
-    js = _compute_js(_get("jeonse-vs-monthly"))
-    i1 = js.index('out["jeonse_opp_cost"]')
-    i2 = js.index('out["wolse_to_jeonse_equiv"]')
-    i3 = js.index('out["monthly_savings"]')
-    assert i1 < i2 < i3, "출력 순서 불일치"
-
-
-# ─── jeonse-vs-monthly: index.html 3개 id="out_*" 요소 ────────────────────────
-def test_jeonse_html_primary_output_id():
-    """index.html에 id='out_jeonse_opp_cost'가 있어야 함."""
+def test_jeonse_html_has_a_place_for_every_output():
+    """월 차이는 결론 문장, 나머지는 내역 줄에 하나씩 있어야 한다."""
     html = generate_html(_get("jeonse-vs-monthly"), _cfg)
-    assert 'id="out_jeonse_opp_cost"' in html
-
-
-def test_jeonse_html_extra_output_ids():
-    """index.html에 secondary 출력 id='out_wolse_to_jeonse_equiv', 'out_monthly_savings' 있어야 함."""
-    html = generate_html(_get("jeonse-vs-monthly"), _cfg)
-    assert 'id="out_wolse_to_jeonse_equiv"' in html, "wolse_to_jeonse_equiv HTML 요소 누락"
-    assert 'id="out_monthly_savings"' in html, "monthly_savings HTML 요소 누락"
-
-
-def test_jeonse_html_extra_result_container():
-    """sm-result-extra 컨테이너가 result-card 안에 있어야 함."""
-    html = generate_html(_get("jeonse-vs-monthly"), _cfg)
-    rc_start = html.index('id="result-card"')
-    extra_pos = html.find("sm-result-extra", rc_start)
-    # sm-result-sub(id="result-formula") 위치보다 앞에 있어야 함
-    sub_pos = html.find('id="result-formula"', rc_start)
-    assert extra_pos != -1, "sm-result-extra 없음"
-    assert extra_pos < sub_pos, "sm-result-extra가 result-formula 뒤에 있음"
+    assert html.count('id="pg-main"') == 1
+    for name in ("jeonse_monthly", "wolse_monthly", "two_year_gap"):
+        assert html.count(f'data-out="{name}"') == 1, f"{name} HTML 요소 누락"
 
 
 # ─── freelancer-tax-3p3: 4개 출력 ─────────────────────────────────────────────
