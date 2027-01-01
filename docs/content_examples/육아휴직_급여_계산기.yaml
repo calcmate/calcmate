@@ -1,0 +1,42 @@
+# 육아휴직 급여 본문의 계산 예시 (AP-9.1). 형식은 README.md 참고
+slug: 육아휴직_급여_계산기
+examples:
+  - id: ex1
+    where: "예시 1"
+    inputs: {monthly_wage: 3000000, leave_months: 12, situation: 1}
+    expect: ["total_benefit == early_benefit + middle_benefit + late_benefit"]
+    lines:
+      - "월 통상임금 {monthly_wage|n}원, 나만 {leave_months|n}개월 휴직"
+      - "1~3개월째 = 2,500,000원 × 3개월 = {early_benefit|n}원"
+      - "4~6개월째 = 2,000,000원 × 3개월 = {middle_benefit|n}원"
+      - "7~12개월째 = 1,600,000원 × 6개월 = {late_benefit|n}원"
+      - "합계 = {early_benefit|n}원 + {middle_benefit|n}원 + {late_benefit|n}원 = {total_benefit|n}원"
+    explained:
+      - {text: "1~3개월째", reason: 시행령 제95조제1항제1호의 기간}
+      - {text: "4~6개월째", reason: 시행령 제95조제1항제2호의 기간}
+      - {text: "7~12개월째", reason: 시행령 제95조제1항제3호의 기간}
+      - {text: "2,500,000원 × 3개월", reason: 1~3개월째 월 상한과 달의 수}
+      - {text: "2,000,000원 × 3개월", reason: 4~6개월째 월 상한과 달의 수}
+      - {text: "1,600,000원 × 6개월", reason: 7개월째부터의 월 상한과 달의 수}
+  - id: ex2
+    where: "예시 2"
+    inputs: {monthly_wage: 5000000, leave_months: 6, situation: 2, spouse_months: 3}
+    expect: ["late_benefit == 0", "total_benefit == early_benefit + middle_benefit"]
+    lines:
+      - "월 통상임금 {monthly_wage|n}원, 나는 {leave_months|n}개월, 배우자는 {spouse_months|n}개월 휴직"
+      - "1~3개월째 = 2,500,000원 + 2,500,000원 + 3,000,000원 = {early_benefit|n}원"
+      - "4~6개월째 = 2,000,000원 × 3개월 = {middle_benefit|n}원"
+      - "합계 = {early_benefit|n}원 + {middle_benefit|n}원 = {total_benefit|n}원"
+    explained:
+      - {text: "1~3개월째", reason: 부모가 공통으로 쓴 3개월}
+      - {text: "4~6개월째", reason: 시행령 제95조제1항제2호의 기간}
+      - {text: "2,500,000원 + 2,500,000원 + 3,000,000원", reason: 시행령 제95조의3제1항의 1·2·3개월째 상한}
+      - {text: "2,000,000원 × 3개월", reason: 4~6개월째 월 상한과 달의 수}
+  - id: ex3
+    where: "예시 3"
+    inputs: {monthly_wage: 2800000, leave_months: 3, situation: 3}
+    expect: ["total_benefit == monthly_wage * 3"]
+    lines:
+      - "한부모, 월 통상임금 {monthly_wage|n}원, {leave_months|n}개월 휴직"
+      - "상한보다 적으므로 통상임금 전액"
+      - "합계 = {monthly_wage|n}원 × {leave_months|n}개월 = {total_benefit|n}원"

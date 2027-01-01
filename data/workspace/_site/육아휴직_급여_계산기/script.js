@@ -961,85 +961,492 @@
   else init();
 })(window, document);
 
+/* page_v3.js — AP-8.7 새 페이지 구조(calculator_v3)의 화면 동작. 표시 정의(SM_PAGE)가 있는 계산기에만 붙는다.
+   계산은 하지 않는다. components.js의 calculate()가 부른 엔진의 결과를 받아 보여 주기만 하고,
+   비교도 조건만 바꿔 같은 엔진을 다시 부른다. */
+(function (w, d) {
+  "use strict";
+  var CFG = w.SM_CONFIG || {};
+  var baseCalculate = w.calculate;
+  var shown = null;          // 지금 화면에 보이는 결과 {inputs, outputs, notices, view, date, snap}
+
+  function page() { return w.SM_PAGE || { inputs: {}, result: {} }; }
+  function $(id) { return d.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+  function find(list, key, name) {
+    return (list || []).filter(function (x) { return x[key] === name; })[0] || null;
+  }
+
+  // ── 값 → 글자 ──────────────────────────────────────────────
+  function digits(v, max) {
+    return (w.pyRound(v, max) + 0).toLocaleString("ko-KR", { maximumFractionDigits: max });
+  }
+  function dateText(s) {
+    var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s);
+    return m ? (+m[1]) + "년 " + (+m[2]) + "월 " + (+m[3]) + "일" : s;
+  }
+  // {number, unit}. 결과 값은 지금 화면과 같은 자릿수(기본 정수), 입력 값은 넣은 그대로 보여 준다.
+  function parts(name, format, ctx) {
+    var isOut = ctx.outputs[name] != null, v = isOut ? ctx.outputs[name] : ctx.inputs[name];
+    var input = isOut ? null : find(CFG.inputs, "name", name), output = isOut ? find(CFG.outputs, "key", name) : null;
+    var el = input && $("in_" + name);
+    if (el && el.tagName === "SELECT") {
+      var o = Array.prototype.filter.call(el.options, function (x) { return String(Number(x.value)) === String(Number(v)); })[0];
+      return { number: o ? o.textContent : String(v), unit: "" };
+    }
+    if (input && input.type === "boolean") return { number: v ? "예" : "아니요", unit: "" };
+    if (typeof v !== "number") return { number: v == null || v === "" ? "-" : dateText(String(v)), unit: "" };
+    if (format === "percent") return { number: digits(v * 100, 4), unit: "%" };
+    if (format === "abs") v = Math.abs(v);
+    var own = (page().result.decimals || {})[name];
+    var max = own != null ? own : input ? 4 : output ? (output.decimals || 0) : 4;
+    return { number: digits(v, max), unit: format === "won" ? "원" : format === "number" ? "" : ((input || output || {}).unit || "") };
+  }
+  function show(name, format, ctx) { var p = parts(name, format, ctx); return p.number + p.unit; }
+  function fill(text, ctx) {
+    return String(text).replace(/\{(\w+)(?:\|(\w+))?\}/g, function (_, name, format) { return show(name, format, ctx); });
+  }
+  function holds(when, ctx) {
+    return (Array.isArray(when) ? when : [when]).every(function (r) {
+      var v = ctx.outputs[r.field] != null ? ctx.outputs[r.field] : ctx.inputs[r.field];
+      if ("eq" in r) return v === r.eq;
+      if ("ne" in r) return v !== r.ne;
+      if (typeof v !== "number") return false;
+      return "lt" in r ? v < r.lt : "lte" in r ? v <= r.lte : "gt" in r ? v > r.gt : v >= r.gte;
+    });
+  }
+  function pick(list, ctx) {
+    return (list || []).filter(function (x) { return !x.when || holds(x.when, ctx); });
+  }
+
+  // ── 결과 하나를 화면·복사·저장이 함께 쓰는 내용으로 만든다 ──
+  function headline(ctx) {
+    var h = page().result.headline, v = ctx.outputs[h.value];
+    var note = [h.conditional ? "요건을 모두 충족할 때의 예상 금액입니다" : "", h.note ? fill(h.note, ctx) : ""]
+      .filter(Boolean).join(" · ");
+    if (h.kind === "compare") {
+      return { label: fill(h.label, ctx), main: fill(v > 0 ? h.positive : v < 0 ? h.negative : h.zero, ctx), unit: "", text: true, note: note };
+    }
+    var p = parts(h.value, h.kind === "direction" ? "abs" : null, ctx);
+    var label = h.kind === "direction" ? (v > 0 ? h.positive : v < 0 ? h.negative : h.zero) : h.label;
+    return { label: fill(label, ctx) + (h.period ? " (" + h.period + ")" : ""),
+             main: (h.kind === "limit" ? "최대 " : "") + p.number, unit: p.unit, text: false, note: note };
+  }
+  function makeView(ctx) {
+    var r = page().result, blocked = pick(r.unavailable, ctx)[0];
+    if (blocked) return { blocked: fill(blocked.text, ctx) };
+    var steps = r.steps === "engine"
+      ? (ctx.outputs._detail || []).map(function (x) { return { label: x.label, text: x.value }; })
+      : pick(r.steps, ctx).map(function (x) { return { label: x.label, text: fill(x.text, ctx) }; });
+    return {
+      head: headline(ctx),
+      status: pick(r.status, ctx).map(function (x) { return fill(x.text, ctx); }),
+      rows: ((r.breakdown || {}).items || []).map(function (x) {
+        return { key: x.value, label: x.label, value: show(x.value, x.format, ctx) };
+      }),
+      steps: steps,
+      premises: (r.premises || []).map(function (t) { return fill(t, ctx); }).concat(["적용 기준: " + page().basis]),
+      caution: r.caution
+    };
+  }
+  function mainHtml(h) {
+    return esc(h.main) + (h.unit ? '<span class="pg-unit">' + esc(h.unit) + "</span>" : "");
+  }
+  function list(items) { return items.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join(""); }
+
+  // ── 그리기 ────────────────────────────────────────────────
+  function setHtml(id, html) { var el = $(id); if (el) { el.innerHTML = html; el.hidden = !html; } }
+  function draw(ctx) {
+    var v = ctx.view, ok = !v.blocked;
+    $("pg-ok").hidden = !ok;
+    $("pg-blocked").hidden = ok;
+    $("result-actions").classList.toggle("show", ok);
+    if (ok) {
+      $("pg-label").textContent = v.head.label;
+      $("pg-main").className = "pg-main" + (v.head.text ? " is-text" : "");
+      $("pg-main").innerHTML = mainHtml(v.head);
+      setHtml("pg-note", esc(v.head.note));
+      setHtml("pg-status", list(v.status));
+      v.rows.forEach(function (r) {
+        var el = d.querySelector('.pg-rows [data-out="' + r.key + '"]');
+        if (el) el.textContent = r.value;
+      });
+      setHtml("pg-steps-list", v.steps.map(function (s) {
+        return "<li><b>" + esc(s.label) + "</b>" + esc(s.text) + "</li>";
+      }).join(""));
+      $("pg-steps").hidden = !v.steps.length;
+      $("pg-steps").open = false;
+      setHtml("pg-premises-list", list(v.premises));
+    } else {
+      $("pg-blocked-text").textContent = v.blocked;
+    }
+    $("result-live").textContent = ok
+      ? v.head.label + " " + v.head.main + v.head.unit : "계산할 수 없습니다. " + v.blocked;
+    $("page-notices").hidden = !ctx.notices.length;
+    $("page-notices").open = false;
+    $("page-notices-count").textContent = ctx.notices.length + "개";
+    $("page-notices-list").innerHTML = list(ctx.notices);
+    $("result-after").hidden = false;
+    toast("");
+    drawCompare(ctx);
+  }
+  function drawCompare(ctx) {
+    var box = $("compare-card"), c = page().compare;
+    if (!box) return;
+    var h = page().result.headline, rows = [];
+    if (!ctx.view.blocked) c.cases.forEach(function (one) {
+      var inputs = {}, k, changed = false, o;
+      for (k in ctx.inputs) inputs[k] = ctx.inputs[k];
+      for (k in one.set || {}) inputs[k] = one.set[k];
+      for (k in one.add || {}) inputs[k] = Number(inputs[k]) + one.add[k];
+      for (k in inputs) if (inputs[k] !== ctx.inputs[k]) changed = true;
+      if (!changed) return;
+      try { o = w.computeResult(inputs); } catch (e) { return; }
+      if (!o || o._error || !isFinite(o[h.value])) return;
+      var other = { inputs: inputs, outputs: o }, view = makeView(other), gap = "";
+      if (view.blocked) { rows.push([one.label, "계산할 수 없음", view.blocked]); return; }
+      if (h.kind === "amount" || h.kind === "limit" || h.kind === "plain") {
+        var diff = o[h.value] - ctx.outputs[h.value], t = parts(h.value, "abs", { inputs: {}, outputs: (function (x) { x[h.value] = diff; return x; })({}) });
+        var unit = parts(h.value, null, other).unit;
+        gap = diff === 0 ? "지금과 같음" : "지금보다 " + t.number + unit + (diff > 0 ? " 많음" : " 적음");
+      }
+      rows.push([one.label, (h.kind === "direction" ? view.head.label + " " : "") + view.head.main + view.head.unit, gap]);
+    });
+    box.hidden = !rows.length;
+    if (!rows.length) return;
+    var now = ctx.view.head;
+    $("compare-rows").innerHTML = '<tr class="is-now"><th scope="row">지금 조건</th><td>'
+      + esc((h.kind === "direction" ? now.label + " " : "") + now.main + now.unit) + "</td></tr>"
+      + rows.map(function (r) {
+        return '<tr><th scope="row">' + esc(r[0]) + "</th><td>" + esc(r[1])
+          + (r[2] ? "<small>" + esc(r[2]) + "</small>" : "") + "</td></tr>";
+      }).join("");
+  }
+  function hideResult() {
+    shown = null;
+    ["result-card", "result-actions"].forEach(function (id) { $(id).classList.remove("show"); });
+    $("result-after").hidden = true;
+    $("result-live").textContent = "";
+    if ($("compare-card")) $("compare-card").hidden = true;
+    markStale();
+  }
+
+  // ── 입력칸 ────────────────────────────────────────────────
+  function fields() {
+    return (CFG.inputs || []).map(function (f) { return { f: f, el: $("in_" + f.name), p: page().inputs[f.name] || {} }; })
+      .filter(function (x) { return x.el; });
+  }
+  function snapshot() {
+    return JSON.stringify(fields().map(function (x) { return x.f.type === "boolean" ? x.el.checked : x.el.value; }));
+  }
+  function setField(x, v) {
+    if (x.f.type === "boolean") x.el.checked = !!Number(v);
+    else if (x.el.tagName === "SELECT") { if (v == null) x.el.selectedIndex = 0; else x.el.value = String(v); }
+    else x.el.value = v == null ? "" : String(v);
+    x.el.dispatchEvent(new w.Event("input", { bubbles: true }));
+  }
+  function clearErrors() {
+    $("calc-error").textContent = "";
+    fields().forEach(function (x) {
+      var msg = $("err_" + x.f.name);
+      if (msg) msg.parentNode.removeChild(msg);
+      x.el.removeAttribute("aria-invalid");
+      describe(x);
+    });
+  }
+  // 도움말은 늘 읽히게 하고, 오류가 있으면 오류를 먼저 읽힌다(components.js는 오류만 연결한다).
+  function describe(x) {
+    var ids = [$("err_" + x.f.name) ? "err_" + x.f.name : "", $("help_" + x.f.name) ? "help_" + x.f.name : ""].filter(Boolean);
+    if (ids.length) x.el.setAttribute("aria-describedby", ids.join(" "));
+  }
+  function summary() {
+    var el = $("more-now");
+    if (!el) return;
+    el.textContent = fields().filter(function (x) { return x.p.advanced; }).map(function (x) {
+      var raw = x.f.type === "boolean" ? (x.el.checked ? "예" : "아니요")
+        : x.el.tagName === "SELECT" ? (x.el.options[x.el.selectedIndex] || {}).textContent : x.el.value;
+      if (raw === "" && x.p["default"] != null) raw = String(x.p["default"]);
+      var plain = x.f.type === "boolean" || x.el.tagName === "SELECT";
+      return x.f.label.split(" — ")[0] + ": "
+        + (raw === "" ? (x.p.empty_text || "입력 안 함") : x.f.type === "date" ? dateText(raw) : raw + (plain ? "" : x.f.unit || ""));
+    }).join(" · ");
+  }
+  function markStale() {
+    var stale = !!shown && shown.snap !== snapshot();
+    $("result-stale").hidden = !stale;
+    $("result-card").classList.toggle("is-stale", stale);
+    $("mobile-cta-btn").textContent = shown ? "다시 계산" : "지금 계산하기";
+  }
+
+  // ── 이동 ──────────────────────────────────────────────────
+  function goTo(el) {
+    if (!el || !w.scrollTo) return;
+    var still = w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var top = 0, x = el;   // 등장 효과로 옮겨진 위치가 아니라 원래 자리로 간다
+    while (x) { top += x.offsetTop; x = x.offsetParent; }
+    w.scrollTo({ top: Math.max(0, top - 12), behavior: still ? "auto" : "smooth" });
+  }
+
+  // ── 이용 측정: 횟수만 센다. 입력, 결과, 오류가 난 칸은 보내지 않는다(품질 기준 C4-1) ──
+  var COUNTED = ["calculation_error", "example_load", "result_copy"];
+  function count(name) {
+    if (COUNTED.indexOf(name) >= 0 && typeof w.gtag === "function") {
+      w.gtag("event", name, { calc_name: CFG.name || "", calc_slug: CFG.slug || "" });
+    }
+  }
+
+  // ── 계산: components.js의 calculate()를 그대로 부르고 엔진이 돌려준 값만 받아 온다 ──
+  function runCalculate() {
+    var engine = w.computeResult, last = null;
+    fields().forEach(function (x) {
+      if (x.p["default"] != null && x.f.type !== "boolean" && String(x.el.value).trim() === "") setField(x, x.p["default"]);
+    });
+    w.computeResult = function (inputs) {
+      var o = engine(inputs);
+      last = { inputs: inputs, outputs: o, notices: ((o && o.notices) || []).concat(o && o._disclaimer ? [o._disclaimer] : []) };
+      return o;
+    };
+    try { baseCalculate(); } finally { w.computeResult = engine; }
+    fields().forEach(describe);
+    if (!last || !last.outputs || !$("result-card").classList.contains("show")) {
+      hideResult();
+      var bad = d.querySelector('[aria-invalid="true"]'), more = bad && bad.closest("details");
+      if (more && !more.open) { more.open = true; bad.focus(); }
+      if (!bad) goTo($("input-card"));
+      count("calculation_error");
+      return;
+    }
+    last.view = makeView(last);
+    last.date = new Date();
+    last.snap = snapshot();
+    shown = last;
+    draw(last);
+    markStale();
+    goTo($("result-card"));
+  }
+  w.calculate = runCalculate;
+  w.smPrimaryAction = function () {
+    if (shown && shown.snap === snapshot()) goTo($("input-card"));
+    else w.calculate();
+  };
+  w.smLoadExample = function () {
+    clearErrors();
+    fields().forEach(function (x) { setField(x, x.p.example != null ? x.p.example : x.p["default"]); });
+    count("example_load");
+  };
+  w.smResetForm = function () {
+    clearErrors();
+    fields().forEach(function (x) { setField(x, x.p["default"]); });
+    d.querySelectorAll("[data-ph-default]").forEach(function (el) { el.textContent = el.getAttribute("data-ph-default"); });
+    if ($("more-fields")) $("more-fields").open = false;
+    hideResult();
+    goTo($("input-card"));
+  };
+
+  // ── 복사·공유·저장: 결론, 내역, 전제를 함께 담는다 ─────────
+  function address() { return w.location.origin + w.location.pathname; }
+  function plainText(withRows) {
+    var v = shown.view, out = [(CFG.name || "계산 결과"), v.head.label + ": " + v.head.main + v.head.unit];
+    if (v.head.note) out.push("(" + v.head.note + ")");
+    out = out.concat(v.status);
+    if (withRows) v.rows.forEach(function (r) { out.push("- " + r.label + ": " + r.value); });
+    return out.concat(v.premises.map(function (t) { return "· " + t; }), [v.caution]).join("\n");
+  }
+  function toast(t) { $("result-toast").textContent = t; }
+  function ready() { return !!(shown && !shown.view.blocked); }
+  function copy(text) {
+    function old() {
+      var t = d.createElement("textarea");
+      t.value = text; t.style.cssText = "position:fixed;left:-10000px;top:0";
+      d.body.appendChild(t); t.select();
+      var ok = false;
+      try { ok = d.execCommand("copy"); } catch (e) { ok = false; }
+      d.body.removeChild(t);
+      return ok;
+    }
+    var nav = w.navigator;
+    var done = nav.clipboard && nav.clipboard.writeText
+      ? nav.clipboard.writeText(text).then(function () { return true; }, old) : Promise.resolve(old());
+    return done.then(function (ok) { toast(ok ? "결과를 복사했습니다." : "복사하지 못했습니다. 결과를 직접 선택해 복사해 주세요."); });
+  }
+  w.smCopyResult = function () {
+    if (!ready()) return;
+    count("result_copy");
+    return copy(plainText(true) + "\n" + address());
+  };
+  w.kakaoShare = function () {
+    if (!ready()) return;
+    var text = plainText(false), url = address(), K = w.Kakao;
+    try {
+      if (CFG.kakao_js_key && K && K.Share && K.isInitialized && K.isInitialized()) {
+        K.Share.sendDefault({ objectType: "text", text: text, link: { mobileWebUrl: url, webUrl: url } });
+        return;
+      }
+    } catch (e) { console.error(e); }
+    if (w.navigator.share) {
+      w.navigator.share({ title: CFG.name || "계산 결과", text: text, url: url }).catch(function () {});
+      return;
+    }
+    copy(text + "\n" + url);
+  };
+  function two(n) { return (n < 10 ? "0" : "") + n; }
+  function saveCard() {
+    var v = shown.view, t = shown.date, el = d.createElement("div");
+    el.className = "pg-save";
+    el.innerHTML = "<h3>" + esc(CFG.name) + "</h3>"
+      + '<p class="pg-label">' + esc(v.head.label) + "</p>"
+      + '<p class="pg-main' + (v.head.text ? " is-text" : "") + '">' + mainHtml(v.head) + "</p>"
+      + (v.head.note ? '<p class="pg-note">' + esc(v.head.note) + "</p>" : "")
+      + (v.status.length ? '<ul class="pg-status">' + list(v.status) + "</ul>" : "")
+      + (v.rows.length ? '<dl class="pg-rows">' + v.rows.map(function (r) {
+        return "<div><dt>" + esc(r.label) + "</dt><dd>" + esc(r.value) + "</dd></div>";
+      }).join("") + "</dl>" : "")
+      + '<div class="pg-premises"><ul>' + list(v.premises) + "</ul></div>"
+      + '<p class="pg-foot">' + esc(v.caution) + "<br>"
+      + esc(t.getFullYear() + "년 " + (t.getMonth() + 1) + "월 " + t.getDate() + "일 계산 · " + decodeURI(address())) + "</p>";
+    return el;
+  }
+  function loadCanvas() {
+    return new Promise(function (ok, fail) {
+      if (w.html2canvas) return ok(w.html2canvas);
+      var s = d.createElement("script");
+      s.src = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+      s.onload = function () { ok(w.html2canvas); }; s.onerror = fail;
+      d.head.appendChild(s);
+    });
+  }
+  w.saveResultPng = function () {
+    if (!ready()) return;
+    var card = saveCard(), t = shown.date;
+    d.body.appendChild(card);
+    toast("이미지를 만드는 중입니다.");
+    return loadCanvas().then(function (h2c) {
+      return h2c(card, { backgroundColor: "#ffffff", scale: 2 });
+    }).then(function (canvas) {
+      var a = d.createElement("a");
+      a.href = canvas.toDataURL("image/png");
+      a.download = (CFG.name || "calculator").replace(/\s+/g, "") + "_" + t.getFullYear() + two(t.getMonth() + 1)
+        + two(t.getDate()) + "_" + two(t.getHours()) + two(t.getMinutes()) + ".png";
+      a.click();
+      toast("이미지로 저장했습니다.");
+    }).catch(function (e) { console.error(e); toast("이미지를 저장하지 못했습니다."); })
+      .then(function () { if (card.parentNode) card.parentNode.removeChild(card); });
+  };
+
+  function init() {
+    fields().forEach(function (x) {
+      ["input", "change"].forEach(function (ev) {
+        x.el.addEventListener(ev, function () { summary(); markStale(); });
+      });
+    });
+    summary();
+    if (w.IntersectionObserver && $("calc-btn")) {
+      new w.IntersectionObserver(function (e) {
+        $("mobile-cta").classList.toggle("is-hidden", e[e.length - 1].isIntersecting);
+      }).observe($("calc-btn"));
+    }
+  }
+  if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", init);
+  else w.setTimeout(init, 0);   // SM_PAGE는 이 파일 뒤에서 정해진다
+})(window, document);
+
 
 window.computeResult = function(inputs){
   var monthly_wage = inputs["monthly_wage"] || 0;
-  var insured_days = inputs["insured_days"] || 0;
-  var use_6plus6   = inputs["use_6plus6"]   || 0;
-  var leave_month = inputs["leave_month"] || 0;
-  var child_age_months = inputs["child_age_months"] || 0;
-  var both_parents_used = inputs["both_parents_used"] || 0;
-  if (monthly_wage <= 0 || insured_days <= 0 || leave_month <= 0) { return null; }
+  var leave_months = inputs["leave_months"] || 0;
+  var spouse_months = inputs["spouse_months"] || 0;
+  var situation = Number(inputs["situation"]) || 1;
+  var child_over = Number(inputs["child_over"]) ? 1 : 0;
+  var disabled_child = Number(inputs["disabled_child"]) ? 1 : 0;
+  var short_insured = Number(inputs["short_insured"]) ? 1 : 0;
+  var RULES = {"tiers": [[3, 100, 2500000], [6, 100, 2000000], [null, 80, 1600000]], "floor": 700000, "both": [2500000, 2500000, 3000000, 3500000, 4000000, 4500000], "both_rate": 100, "single": 3000000, "base_months": 12, "max_months": 18, "extra_each": 3, "insured": 180, "age": 18};
+  function whole(v, max) { return v >= 0 && v <= max && v === Math.floor(v); }
+  if (!(monthly_wage > 0) || !(leave_months > 0) || !whole(leave_months, RULES.max_months) || !whole(spouse_months, RULES.max_months)) { return null; }
+  if (situation !== 1 && situation !== 2 && situation !== 3) { return null; }
   var out = {};
   out.notices = [];
-  var MIN_INSURED = 180;
-  if (insured_days < MIN_INSURED) {
-    out["monthly_allowance"] = 0;
-    out.notices.push("피보험단위기간이 " + insured_days + "일로 180일 미만이면 육아휴직급여를 받을 수 없습니다(고용보험법 제70조 제1항).");
-    out._formula = "피보험단위기간 " + insured_days + "일 — 180일 미만으로 수급 불가";
+  out["total_benefit"] = 0;
+  out["early_benefit"] = 0;
+  out["middle_benefit"] = 0;
+  out["late_benefit"] = 0;
+  out._base_months = RULES.base_months;
+  out._insured_days = RULES.insured;
+  out._age_months = RULES.age;
+  out._extra_each = RULES.extra_each;
+  var more_ok = situation === 3 || disabled_child || (situation === 2 && spouse_months >= RULES.extra_each);
+  if (short_insured) { out._insured_excluded = 1; }
+  else if (leave_months > RULES.base_months && !more_ok) { out._months_excluded = 1; }
+  if (out._insured_excluded || out._months_excluded) {
+    out._formula = "입력한 조건으로는 계산하지 않음";
     return out;
   }
-  var GEN_FLOOR = 700000;
-  var GEN_TIERS = [{"max_month": 3, "rate": 1.0, "ceiling": 2500000}, {"max_month": 6, "rate": 1.0, "ceiling": 2000000}, {"max_month": null, "rate": 0.8, "ceiling": 1600000}];
-  var SP_RATE   = 1.0;
-  var SP_MAX_MO = 6;
-  var SP_CEILS  = [2500000,2500000,3000000,3500000,4000000,4500000];
-  var CHILD_AGE_LIMIT = 96;
-  var SPECIAL_AGE_LIMIT = 18;
-  var GEN_ARTICLE = "고용보험법 시행령 제95조";
-  var SP_ARTICLE = "고용보험법 시행령 제95조의3";
-  var ELIGIBILITY_ARTICLE = "고용보험법 제70조";
-  function determine_leave_mode(use_sp, mo) {
-    if (use_sp >= 1 && mo >= 1 && mo <= SP_MAX_MO) { return "SPECIAL_6_PLUS_6"; }
-    return "GENERAL";
+  // 부모 특례는 두 사람이 공통으로 쓴 개월 수까지다
+  var both = situation === 2 && !child_over;
+  var common = both ? Math.min(RULES.both.length, leave_months, spouse_months) : 0;
+  function month(n, limit, single) {
+    var tier = n <= RULES.tiers[0][0] ? RULES.tiers[0] : n <= RULES.tiers[1][0] ? RULES.tiers[1] : RULES.tiers[2];
+    var rate = tier[1], cap = tier[2];
+    if (n <= limit) { rate = RULES.both_rate; cap = RULES.both[n - 1]; }
+    else if (single && tier === RULES.tiers[0]) { cap = RULES.single; }
+    var raw = Math.floor(monthly_wage * rate / 100);
+    return { pay: Math.min(Math.max(raw, RULES.floor), cap), capped: raw > cap, floored: raw < RULES.floor };
   }
-  function calculate_general(wage, mo) {
-    var tier = GEN_TIERS[GEN_TIERS.length - 1];
-    for (var i = 0; i < GEN_TIERS.length; i++) {
-      if (GEN_TIERS[i].max_month === null || mo <= GEN_TIERS[i].max_month) { tier = GEN_TIERS[i]; break; }
-    }
-    var raw = wage * tier.rate;
-    var applied = Math.min(Math.max(raw, GEN_FLOOR), tier.ceiling);
-    return { raw: raw, applied: applied, ceiling: tier.ceiling, floor: GEN_FLOOR, rate_pct: (tier.rate * 100) + "%" };
+  var total = 0, plain = 0, capped = 0, floored = 0, pays = [], sums = [0, 0, 0], words = ["", "", ""];
+  for (var n = 1; n <= leave_months; n++) {
+    var m = month(n, common, situation === 3), part = n <= RULES.tiers[0][0] ? 0 : n <= RULES.tiers[1][0] ? 1 : 2;
+    total += m.pay;
+    plain += month(n, 0, false).pay;
+    sums[part] += m.pay;
+    pays.push(m.pay);
+    if (m.capped) { capped += 1; }
+    if (m.floored) { floored += 1; }
   }
-  function calculate_6plus6(wage, mo) {
-    var raw = wage * SP_RATE;
-    var ceiling = SP_CEILS[mo - 1];
-    var applied = Math.min(Math.max(raw, GEN_FLOOR), ceiling);
-    return { raw: raw, applied: applied, ceiling: ceiling, floor: GEN_FLOOR, rate_pct: (SP_RATE * 100) + "%" };
+  // 같은 금액이 이어지는 달은 묶어 "1~3개월째 매달 2,500,000원"으로 적는다
+  for (var a = 0; a < pays.length;) {
+    var p = a < RULES.tiers[0][0] ? 0 : a < RULES.tiers[1][0] ? 1 : 2, end = p < 2 ? RULES.tiers[p][0] : pays.length, b = a;
+    while (b + 1 < Math.min(end, pays.length) && pays[b + 1] === pays[a]) { b += 1; }
+    words[p] += (words[p] ? ", " : "") + (a === b ? (a + 1) + "개월째 " : (a + 1) + "~" + (b + 1) + "개월째 매달 ") + pays[a].toLocaleString("ko-KR") + "원";
+    a = b + 1;
   }
-  var mode = determine_leave_mode(use_6plus6, leave_month);
-  if (use_6plus6 >= 1 && leave_month > SP_MAX_MO) {
-    out.notices.push("6+6 특례는 1～" + SP_MAX_MO + "개월에만 적용됩니다. " + leave_month + "개월째는 일반 육아휴직급여(통상임금 80%)가 적용됩니다(" + SP_ARTICLE + ").");
+  out["total_benefit"] = total;
+  out["early_benefit"] = sums[0];
+  out["middle_benefit"] = sums[1];
+  out["late_benefit"] = sums[2];
+  out._monthly = pays;
+  out._early_text = words[0];
+  out._middle_text = words[1];
+  out._late_text = words[2];
+  out._months_text = words.filter(function (x) { return x; }).join(", ");
+  out._early_rate = RULES.tiers[0][1] / 100;
+  out._middle_rate = RULES.tiers[1][1] / 100;
+  out._late_rate = RULES.tiers[2][1] / 100;
+  out._common = common;
+  out._extra = total - plain;
+  out._both_case = common > 0 ? 1 : 0;
+  out._both_more = common > 0 && total > plain ? 1 : 0;
+  out._both_same = common > 0 && total === plain ? 1 : 0;
+  out._both_part = common > 0 && common < Math.min(leave_months, RULES.both.length) ? 1 : 0;
+  out._single_case = situation === 3 ? 1 : 0;
+  out._age_case = situation === 2 && child_over ? 1 : 0;
+  out._spouse_case = both && spouse_months === 0 ? 1 : 0;
+  out._spouse_ignored = situation !== 2 && spouse_months > 0 ? 1 : 0;
+  out._age_ignored = situation !== 2 && child_over ? 1 : 0;
+  out._cap_limit = capped > 0 ? 1 : 0;
+  out._cap_months = capped;
+  out._floor_limit = floored > 0 ? 1 : 0;
+  out._floor_months = floored;
+  out._floor = RULES.floor;
+  if (common > 0) {
+    out.notices.push("먼저 휴직한 사람은 일반 급여를 받고, 배우자가 휴직한 개월 수가 확인되면 높은 상한과의 차액을 나중에 받습니다.");
   }
-  if (child_age_months > CHILD_AGE_LIMIT) {
-    out.notices.push("자녀 생후 개월 수(" + child_age_months + "개월)가 만 8세(" + CHILD_AGE_LIMIT + "개월)를 초과하여 육아휴직 급여 대상이 아닐 수 있습니다. 계산 결과는 참고용입니다(" + ELIGIBILITY_ARTICLE + ").");
-  }
-  if (mode === "SPECIAL_6_PLUS_6") {
-    if (child_age_months > SPECIAL_AGE_LIMIT) {
-      out.notices.push("자녀 생후 개월 수(" + child_age_months + "개월)가 " + SPECIAL_AGE_LIMIT + "개월을 초과하여 6+6 특례의 자녀 연령 요건에 해당하지 않습니다. 실제로는 일반 육아휴직급여가 적용될 수 있습니다(" + SP_ARTICLE + ").");
-    }
-    if (both_parents_used < 1) {
-      out.notices.push("6+6 특례는 자녀 생후 " + SPECIAL_AGE_LIMIT + "개월 이내이고 부모 모두 육아휴직을 사용한 경우에만 적용됩니다. 부모 모두 사용 요건이 확인되지 않아 실제로는 일반 육아휴직급여가 적용될 수 있습니다(" + SP_ARTICLE + ").");
-    }
-  }
-  var cr = (mode === "SPECIAL_6_PLUS_6") ? calculate_6plus6(monthly_wage, leave_month) : calculate_general(monthly_wage, leave_month);
-  out["monthly_allowance"] = cr.applied;
-  var _mn = [];
-  var _lawArticle = (mode === "SPECIAL_6_PLUS_6") ? SP_ARTICLE : GEN_ARTICLE;
-  if (cr.raw > cr.ceiling) {
-    _mn.push("통상임금 기준 급여(" + Math.round(cr.raw).toLocaleString() + "원)가 상한액(" + cr.ceiling.toLocaleString() + "원)을 초과하여 상한액이 적용됩니다(" + _lawArticle + ").");
-  } else if (cr.raw < cr.floor) {
-    _mn.push("통상임금 기준 급여(" + Math.round(cr.raw).toLocaleString() + "원)가 하한액(" + cr.floor.toLocaleString() + "원)보다 낮아 하한액이 적용됩니다(" + _lawArticle + ").");
-  }
-  out.notices = [].concat(out.notices, _mn);
-  var ml = (mode === "SPECIAL_6_PLUS_6") ? ("6+6 특례 " + leave_month + "개월차") : ("일반 " + leave_month + "개월차");
-  var fs = ml + " — 통상임금 " + monthly_wage.toLocaleString() + "원 × " + cr.rate_pct + " = " + Math.round(cr.raw).toLocaleString() + "원";
-  if (cr.raw > cr.ceiling) { fs += " → 상한 적용(" + cr.ceiling.toLocaleString() + "원) → " + Math.round(cr.applied).toLocaleString() + "원"; }
-  else if (cr.raw < cr.floor) { fs += " → 하한 적용(" + cr.floor.toLocaleString() + "원) → " + Math.round(cr.applied).toLocaleString() + "원"; }
-  out._formula = fs;
+  out.notices.push("한 달을 채우지 못한 기간은 휴직한 날수에 비례해 줄어듭니다. 이 계산기는 꽉 찬 달만 계산합니다(고용보험법 시행령 제95조).");
+  out.notices.push("휴직 중에 회사에서 돈을 받거나 다른 일을 하면 급여가 줄거나 나오지 않을 수 있습니다(고용보험법 제73조).");
+  out._formula = leave_months + "개월 육아휴직 급여 합계 " + total.toLocaleString("ko-KR") + "원";
   return out;
 };
 
-window.SM_CTA_RULES = {"default": {"text": "육아휴직 관련 정보", "links": [{"label": "육아휴직 급여 조건 보기", "href": "/blog/육아휴직_급여_계산기/"}, {"label": "전체 계산기", "href": "/"}], "analytics": "cta_pl_default"}, "rules": [{"condition": "outputs.monthly_allowance > 0", "text": "육아휴직 급여를 받을 수 있습니다", "links": [{"label": "육아휴직 급여 조건 보기", "href": "/blog/육아휴직_급여_계산기/"}, {"label": "전체 계산기", "href": "/"}], "analytics": "cta_pl_eligible"}, {"condition": "outputs.monthly_allowance === 0", "text": "피보험단위기간 180일 이상이어야 합니다", "links": [{"label": "수급 조건 자세히 보기", "href": "/blog/육아휴직_급여_계산기/"}, {"label": "전체 계산기", "href": "/"}], "analytics": "cta_pl_ineligible"}]};
-window.SM_DYNAMIC_FAQ = [{"priority": 1, "condition": "outputs.monthly_allowance === 0 && (outputs.notices||[]).length > 0", "q": "피보험단위기간 180일 미만이라 육아휴직 급여를 받을 수 없나요?", "a": "고용보험법 제70조 제1항에 따라 육아휴직 개시일 이전 피보험단위기간이 합산 180일 이상이어야 합니다. 복수 사업장 근무 기간을 합산할 수 있습니다."}, {"priority": 2, "condition": "(outputs.notices||[]).some(function(n){return n.indexOf('상한')>=0;})", "q": "통상임금이 높은데 상한액이 적용된 이유는?", "a": "일반 육아휴직급여의 월 상한은 1~3개월 250만원, 4~6개월 200만원, 7개월부터 160만원입니다(고용보험법 시행령 제95조). 6+6 특례의 월 상한은 개월 차에 따라 250만~450만원입니다(고용보험법 시행령 제95조의3)."}, {"priority": 3, "condition": "outputs.monthly_allowance > 0", "q": "6+6 부모 육아휴직 특례란 무엇인가요?", "a": "자녀가 생후 18개월 이내일 때 부모가 모두 육아휴직을 쓰면 첫 6개월의 급여 상한을 높여 주는 제도입니다. 부모가 동시에 쓰거나 차례로 써도 됩니다(고용보험법 시행령 제95조의3)."}];
+window.SM_PAGE = {"version": 3, "basis": "2027년 1월 1일부터", "inputs": {"monthly_wage": {"example": 5000000}, "leave_months": {"example": 6}, "situation": {"example": 2, "default": 1}, "spouse_months": {"example": 3, "empty_text": "없음"}, "child_over": {"default": 0}, "disabled_child": {"default": 0, "advanced": true}, "short_insured": {"default": 0, "advanced": true}}, "result": {"headline": {"value": "total_benefit", "kind": "amount", "label": "육아휴직 동안 받는 급여", "period": "총액", "note": "{leave_months} 동안 매달 받는 급여를 더한 금액입니다"}, "status": [{"when": {"field": "total_benefit", "gt": 0}, "text": "{_months_text}"}, {"when": {"field": "_both_more", "eq": 1}, "text": "두 사람이 공통으로 쉬는 {_common|number}개월까지 높은 상한을 적용해 {_extra|won} 늘었습니다."}, {"when": {"field": "_both_same", "eq": 1}, "text": "두 사람이 공통으로 쉬는 {_common|number}개월까지 높은 상한을 적용했지만, 이 조건에서는 혼자 쉴 때와 금액이 같습니다."}, {"when": {"field": "_both_part", "eq": 1}, "text": "배우자가 더 오래 쉬면 높은 상한을 적용하는 달도 늘어납니다."}, {"when": {"field": "_single_case", "eq": 1}, "text": "한부모에게 적용하는 첫 3개월의 높은 상한으로 계산했습니다."}, {"when": {"field": "_age_case", "eq": 1}, "text": "휴직을 시작할 때 자녀가 생후 {_age_months|number}개월을 넘어 일반 급여로 계산했습니다."}, {"when": {"field": "_spouse_case", "eq": 1}, "text": "배우자가 휴직하는 개월 수가 없어 일반 급여로 계산했습니다."}, {"when": {"field": "_spouse_ignored", "eq": 1}, "text": "'부모가 모두 휴직'을 고르지 않아 배우자의 개월 수는 쓰지 않았습니다."}, {"when": {"field": "_age_ignored", "eq": 1}, "text": "'부모가 모두 휴직'을 고르지 않아 자녀의 개월 수는 쓰지 않았습니다."}, {"when": {"field": "_cap_limit", "eq": 1}, "text": "통상임금이 월 상한보다 높아 상한액을 적용한 달이 {_cap_months|number}개월입니다."}, {"when": {"field": "_floor_limit", "eq": 1}, "text": "계산한 금액이 적어 하한액 {_floor|won}을 적용한 달이 {_floor_months|number}개월입니다."}], "breakdown": {"sum": true, "items": [{"value": "early_benefit", "label": "1~3개월째에 받는 급여"}, {"value": "middle_benefit", "label": "4~6개월째에 받는 급여"}, {"value": "late_benefit", "label": "7개월째부터 받는 급여"}]}, "steps": [{"when": {"field": "_both_case", "eq": 1}, "label": "높은 상한을 쓰는 달", "text": "내가 쉬는 {leave_months}과 배우자가 쉬는 {spouse_months} 가운데 짧은 쪽, 6개월까지 → {_common|number}개월"}, {"label": "1~3개월째", "text": "{monthly_wage} × {_early_rate|percent}를 월 상한과 하한에 맞춤 → {_early_text}"}, {"when": {"field": "middle_benefit", "gt": 0}, "label": "4~6개월째", "text": "{monthly_wage} × {_middle_rate|percent}를 월 상한과 하한에 맞춤 → {_middle_text}"}, {"when": {"field": "late_benefit", "gt": 0}, "label": "7개월째부터", "text": "{monthly_wage} × {_late_rate|percent}를 월 상한과 하한에 맞춤 → {_late_text}"}, {"label": "모두 더하기", "text": "{early_benefit} + {middle_benefit} + {late_benefit} = {total_benefit}"}], "unavailable": [{"when": {"field": "_insured_excluded", "eq": 1}, "text": "휴직을 시작하기 전 고용보험 가입 기간(피보험 단위기간)이 {_insured_days|number}일보다 짧으면 육아휴직 급여를 받을 수 없습니다. 이전 회사의 가입 기간을 더할 수 있으니 고용센터에 확인하세요."}, {"when": {"field": "_months_excluded", "eq": 1}, "text": "육아휴직은 {_base_months|number}개월까지입니다. 더 쓰려면 부모가 각각 {_extra_each|number}개월 이상 쉬거나, 한부모이거나, 장애아동의 부모여야 합니다."}], "premises": ["월 통상임금 {monthly_wage}, 휴직 {leave_months}, {situation}", "배우자 휴직 {spouse_months}, 시작할 때 생후 18개월을 넘음: {child_over}", "장애아동의 부모: {disabled_child}, 고용보험 가입 기간 부족: {short_insured}", "꽉 찬 달만 계산", "휴직 중에 회사에서 돈을 받지 않는 경우"], "caution": "예상 금액입니다. 실제 급여는 고용센터가 통상임금과 휴직 기간을 확인해 정합니다."}, "compare": {"title": "휴직 기간과 배우자의 휴직이 달라지면", "note": "나머지 조건은 그대로 두고 계산한 합계입니다.", "cases": [{"label": "배우자도 6개월을 쉬면", "set": {"situation": 2, "spouse_months": 6}}, {"label": "나만 휴직하면", "set": {"situation": 1, "spouse_months": 0}}, {"label": "내가 한 달 더 쉬면", "add": {"leave_months": 1}}]}};

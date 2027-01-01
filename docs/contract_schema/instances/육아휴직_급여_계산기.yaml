@@ -1,169 +1,528 @@
 slug: 육아휴직_급여_계산기
-provenance: >
-  Python recomputation (고용보험법 시행령 제95조/제95조의3: 일반 1-3월 100%/2.5M, 4-6월 100%/2.0M, 7월+
-  80%/1.6M; 6+6 특례). Verified against official rules. Result: identical. 0 mismatch.
+provenance: 'AP-9.1: 고용보험법 제70조, 시행령 제95조·제95조의3, 남녀고용평등법 제19조제2항. 부모 특례는 두 사람이 공통으로 쓴 개월 수까지(고용노동부 1350 답변). 별도
+  에이전트가 계산기를 보지 않고 법령만으로 계산한 답과 모두 같다(2027-01-02).'
 source_urls: docs/engine_parity_sources.md
 output_fields:
-  - monthly_allowance
-test_cases:
-  - input: { monthly_wage: 3000000, insured_days: 365, use_6plus6: 0, leave_month: 1, child_age_months: 6, both_parents_used: 0 }
-    expected: { monthly_allowance: 2500000 }
-  - input: { monthly_wage: 4000000, insured_days: 365, use_6plus6: 1, leave_month: 3, child_age_months: 4, both_parents_used: 1 }
-    expected: { monthly_allowance: 3000000 }
-  - input: { monthly_wage: 2000000, insured_days: 100, use_6plus6: 0, leave_month: 2, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 0 }
-  - input: { monthly_wage: 5000000, insured_days: 365, use_6plus6: 0, leave_month: 5, child_age_months: 12, both_parents_used: 0 }
-    expected: { monthly_allowance: 2000000 }
-  - input: { monthly_wage: 3500000, insured_days: 365, use_6plus6: 1, leave_month: 6, child_age_months: 3, both_parents_used: 1 }
-    expected: { monthly_allowance: 3500000 }
-  # CQ-19 (2026-12-23): 계산기 코드를 보지 않은 별도 에이전트가 법령만 보고 계산한 72건
-  - input: { monthly_wage: 600000, insured_days: 365, use_6plus6: 0, leave_month: 1, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 700000 }
-  - input: { monthly_wage: 700000, insured_days: 365, use_6plus6: 0, leave_month: 1, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 700000 }
-  - input: { monthly_wage: 1900000, insured_days: 365, use_6plus6: 0, leave_month: 1, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 1900000 }
-  - input: { monthly_wage: 2100000, insured_days: 365, use_6plus6: 0, leave_month: 1, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 2100000 }
-  - input: { monthly_wage: 3000000, insured_days: 365, use_6plus6: 0, leave_month: 1, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 2500000 }
-  - input: { monthly_wage: 600000, insured_days: 365, use_6plus6: 0, leave_month: 3, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 700000 }
-  - input: { monthly_wage: 700000, insured_days: 365, use_6plus6: 0, leave_month: 3, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 700000 }
-  - input: { monthly_wage: 1900000, insured_days: 365, use_6plus6: 0, leave_month: 3, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 1900000 }
-  - input: { monthly_wage: 2100000, insured_days: 365, use_6plus6: 0, leave_month: 3, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 2100000 }
-  - input: { monthly_wage: 3000000, insured_days: 365, use_6plus6: 0, leave_month: 3, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 2500000 }
-  - input: { monthly_wage: 600000, insured_days: 365, use_6plus6: 0, leave_month: 4, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 700000 }
-  - input: { monthly_wage: 700000, insured_days: 365, use_6plus6: 0, leave_month: 4, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 700000 }
-  - input: { monthly_wage: 1900000, insured_days: 365, use_6plus6: 0, leave_month: 4, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 1900000 }
-  - input: { monthly_wage: 2100000, insured_days: 365, use_6plus6: 0, leave_month: 4, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 2000000 }
-  - input: { monthly_wage: 3000000, insured_days: 365, use_6plus6: 0, leave_month: 4, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 2000000 }
-  - input: { monthly_wage: 600000, insured_days: 365, use_6plus6: 0, leave_month: 6, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 700000 }
-  - input: { monthly_wage: 700000, insured_days: 365, use_6plus6: 0, leave_month: 6, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 700000 }
-  - input: { monthly_wage: 1900000, insured_days: 365, use_6plus6: 0, leave_month: 6, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 1900000 }
-  - input: { monthly_wage: 2100000, insured_days: 365, use_6plus6: 0, leave_month: 6, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 2000000 }
-  - input: { monthly_wage: 3000000, insured_days: 365, use_6plus6: 0, leave_month: 6, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 2000000 }
-  - input: { monthly_wage: 600000, insured_days: 365, use_6plus6: 0, leave_month: 7, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 700000 }
-  - input: { monthly_wage: 700000, insured_days: 365, use_6plus6: 0, leave_month: 7, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 700000 }
-  - input: { monthly_wage: 1900000, insured_days: 365, use_6plus6: 0, leave_month: 7, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 1520000 }
-  - input: { monthly_wage: 2100000, insured_days: 365, use_6plus6: 0, leave_month: 7, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 1600000 }
-  - input: { monthly_wage: 3000000, insured_days: 365, use_6plus6: 0, leave_month: 7, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 1600000 }
-  - input: { monthly_wage: 600000, insured_days: 365, use_6plus6: 0, leave_month: 12, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 700000 }
-  - input: { monthly_wage: 700000, insured_days: 365, use_6plus6: 0, leave_month: 12, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 700000 }
-  - input: { monthly_wage: 1900000, insured_days: 365, use_6plus6: 0, leave_month: 12, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 1520000 }
-  - input: { monthly_wage: 2100000, insured_days: 365, use_6plus6: 0, leave_month: 12, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 1600000 }
-  - input: { monthly_wage: 3000000, insured_days: 365, use_6plus6: 0, leave_month: 12, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 1600000 }
-  - input: { monthly_wage: 870000, insured_days: 365, use_6plus6: 0, leave_month: 7, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 700000 }
-  - input: { monthly_wage: 880000, insured_days: 365, use_6plus6: 0, leave_month: 7, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 704000 }
-  - input: { monthly_wage: 1990000, insured_days: 365, use_6plus6: 0, leave_month: 7, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 1592000 }
-  - input: { monthly_wage: 2010000, insured_days: 365, use_6plus6: 0, leave_month: 7, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 1600000 }
-  - input: { monthly_wage: 2490000, insured_days: 365, use_6plus6: 0, leave_month: 1, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 2490000 }
-  - input: { monthly_wage: 2510000, insured_days: 365, use_6plus6: 0, leave_month: 1, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 2500000 }
-  - input: { monthly_wage: 600000, insured_days: 365, use_6plus6: 1, leave_month: 1, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 700000 }
-  - input: { monthly_wage: 2400000, insured_days: 365, use_6plus6: 1, leave_month: 1, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 2400000 }
-  - input: { monthly_wage: 2600000, insured_days: 365, use_6plus6: 1, leave_month: 1, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 2500000 }
-  - input: { monthly_wage: 5000000, insured_days: 365, use_6plus6: 1, leave_month: 1, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 2500000 }
-  - input: { monthly_wage: 600000, insured_days: 365, use_6plus6: 1, leave_month: 2, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 700000 }
-  - input: { monthly_wage: 2400000, insured_days: 365, use_6plus6: 1, leave_month: 2, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 2400000 }
-  - input: { monthly_wage: 2600000, insured_days: 365, use_6plus6: 1, leave_month: 2, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 2500000 }
-  - input: { monthly_wage: 5000000, insured_days: 365, use_6plus6: 1, leave_month: 2, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 2500000 }
-  - input: { monthly_wage: 600000, insured_days: 365, use_6plus6: 1, leave_month: 3, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 700000 }
-  - input: { monthly_wage: 2400000, insured_days: 365, use_6plus6: 1, leave_month: 3, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 2400000 }
-  - input: { monthly_wage: 2600000, insured_days: 365, use_6plus6: 1, leave_month: 3, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 2600000 }
-  - input: { monthly_wage: 5000000, insured_days: 365, use_6plus6: 1, leave_month: 3, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 3000000 }
-  - input: { monthly_wage: 600000, insured_days: 365, use_6plus6: 1, leave_month: 4, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 700000 }
-  - input: { monthly_wage: 2400000, insured_days: 365, use_6plus6: 1, leave_month: 4, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 2400000 }
-  - input: { monthly_wage: 2600000, insured_days: 365, use_6plus6: 1, leave_month: 4, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 2600000 }
-  - input: { monthly_wage: 5000000, insured_days: 365, use_6plus6: 1, leave_month: 4, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 3500000 }
-  - input: { monthly_wage: 600000, insured_days: 365, use_6plus6: 1, leave_month: 5, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 700000 }
-  - input: { monthly_wage: 2400000, insured_days: 365, use_6plus6: 1, leave_month: 5, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 2400000 }
-  - input: { monthly_wage: 2600000, insured_days: 365, use_6plus6: 1, leave_month: 5, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 2600000 }
-  - input: { monthly_wage: 5000000, insured_days: 365, use_6plus6: 1, leave_month: 5, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 4000000 }
-  - input: { monthly_wage: 600000, insured_days: 365, use_6plus6: 1, leave_month: 6, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 700000 }
-  - input: { monthly_wage: 2400000, insured_days: 365, use_6plus6: 1, leave_month: 6, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 2400000 }
-  - input: { monthly_wage: 2600000, insured_days: 365, use_6plus6: 1, leave_month: 6, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 2600000 }
-  - input: { monthly_wage: 5000000, insured_days: 365, use_6plus6: 1, leave_month: 6, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 4500000 }
-  - input: { monthly_wage: 2990000, insured_days: 365, use_6plus6: 1, leave_month: 3, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 2990000 }
-  - input: { monthly_wage: 3010000, insured_days: 365, use_6plus6: 1, leave_month: 3, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 3000000 }
-  - input: { monthly_wage: 3490000, insured_days: 365, use_6plus6: 1, leave_month: 4, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 3490000 }
-  - input: { monthly_wage: 3510000, insured_days: 365, use_6plus6: 1, leave_month: 4, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 3500000 }
-  - input: { monthly_wage: 3990000, insured_days: 365, use_6plus6: 1, leave_month: 5, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 3990000 }
-  - input: { monthly_wage: 4010000, insured_days: 365, use_6plus6: 1, leave_month: 5, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 4000000 }
-  - input: { monthly_wage: 4490000, insured_days: 365, use_6plus6: 1, leave_month: 6, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 4490000 }
-  - input: { monthly_wage: 4510000, insured_days: 365, use_6plus6: 1, leave_month: 6, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 4500000 }
-  - input: { monthly_wage: 3000000, insured_days: 365, use_6plus6: 1, leave_month: 7, child_age_months: 10, both_parents_used: 1 }
-    expected: { monthly_allowance: 1600000 }
-  - input: { monthly_wage: 2000000, insured_days: 179, use_6plus6: 0, leave_month: 1, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 0 }
-  - input: { monthly_wage: 2000000, insured_days: 180, use_6plus6: 0, leave_month: 1, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 2000000 }
-  - input: { monthly_wage: 2000000, insured_days: 181, use_6plus6: 0, leave_month: 1, child_age_months: 10, both_parents_used: 0 }
-    expected: { monthly_allowance: 2000000 }
-
+- total_benefit
+- early_benefit
+- middle_benefit
+- late_benefit
 tolerance: 0.0
-tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
+tolerance_source: Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)
 gt_independence: VERIFIED
-expected_case_count: 77
-gt_source: "docs/contract_schema/instances/육아휴직_급여_계산기.yaml test_cases 77건 — 5건 재산출(Python) + 72건 독립 계산(고용보험법 제70조, 같은 법 시행령 제95조·제95조의3, 2026-12-23 조회)"
+expected_case_count: 40
+gt_source: docs/contract_schema/instances/육아휴직_급여_계산기.yaml test_cases 40건 — 독립 계산 32건 + 요건·입력 조합 8건(조문의 요건을 그대로
+  적용, 2027-01-02)
+test_cases:
+- input:
+    monthly_wage: 3000000
+    leave_months: 12
+    situation: 1
+    spouse_months: 0
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 23100000
+    early_benefit: 7500000
+    middle_benefit: 6000000
+    late_benefit: 9600000
+- input:
+    monthly_wage: 5000000
+    leave_months: 12
+    situation: 1
+    spouse_months: 0
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 23100000
+    early_benefit: 7500000
+    middle_benefit: 6000000
+    late_benefit: 9600000
+- input:
+    monthly_wage: 5000000
+    leave_months: 18
+    situation: 2
+    spouse_months: 6
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 39200000
+    early_benefit: 8000000
+    middle_benefit: 12000000
+    late_benefit: 19200000
+- input:
+    monthly_wage: 5000000
+    leave_months: 6
+    situation: 2
+    spouse_months: 6
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 20000000
+    early_benefit: 8000000
+    middle_benefit: 12000000
+    late_benefit: 0
+- input:
+    monthly_wage: 5000000
+    leave_months: 6
+    situation: 2
+    spouse_months: 3
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 14000000
+    early_benefit: 8000000
+    middle_benefit: 6000000
+    late_benefit: 0
+- input:
+    monthly_wage: 5000000
+    leave_months: 6
+    situation: 2
+    spouse_months: 1
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 13500000
+    early_benefit: 7500000
+    middle_benefit: 6000000
+    late_benefit: 0
+- input:
+    monthly_wage: 5000000
+    leave_months: 3
+    situation: 2
+    spouse_months: 6
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 8000000
+    early_benefit: 8000000
+    middle_benefit: 0
+    late_benefit: 0
+- input:
+    monthly_wage: 5000000
+    leave_months: 12
+    situation: 2
+    spouse_months: 12
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 29600000
+    early_benefit: 8000000
+    middle_benefit: 12000000
+    late_benefit: 9600000
+- input:
+    monthly_wage: 5000000
+    leave_months: 6
+    situation: 2
+    spouse_months: 0
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 13500000
+    early_benefit: 7500000
+    middle_benefit: 6000000
+    late_benefit: 0
+- input:
+    monthly_wage: 4000000
+    leave_months: 12
+    situation: 3
+    spouse_months: 0
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 24600000
+    early_benefit: 9000000
+    middle_benefit: 6000000
+    late_benefit: 9600000
+- input:
+    monthly_wage: 2800000
+    leave_months: 3
+    situation: 3
+    spouse_months: 0
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 8400000
+    early_benefit: 8400000
+    middle_benefit: 0
+    late_benefit: 0
+- input:
+    monthly_wage: 2600000
+    leave_months: 6
+    situation: 3
+    spouse_months: 0
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 13800000
+    early_benefit: 7800000
+    middle_benefit: 6000000
+    late_benefit: 0
+- input:
+    monthly_wage: 5000000
+    leave_months: 18
+    situation: 3
+    spouse_months: 0
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 34200000
+    early_benefit: 9000000
+    middle_benefit: 6000000
+    late_benefit: 19200000
+- input:
+    monthly_wage: 600000
+    leave_months: 12
+    situation: 1
+    spouse_months: 0
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 8400000
+    early_benefit: 2100000
+    middle_benefit: 2100000
+    late_benefit: 4200000
+- input:
+    monthly_wage: 700000
+    leave_months: 7
+    situation: 1
+    spouse_months: 0
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 4900000
+    early_benefit: 2100000
+    middle_benefit: 2100000
+    late_benefit: 700000
+- input:
+    monthly_wage: 870000
+    leave_months: 8
+    situation: 1
+    spouse_months: 0
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 6620000
+    early_benefit: 2610000
+    middle_benefit: 2610000
+    late_benefit: 1400000
+- input:
+    monthly_wage: 900000
+    leave_months: 8
+    situation: 1
+    spouse_months: 0
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 6840000
+    early_benefit: 2700000
+    middle_benefit: 2700000
+    late_benefit: 1440000
+- input:
+    monthly_wage: 2000000
+    leave_months: 7
+    situation: 1
+    spouse_months: 0
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 13600000
+    early_benefit: 6000000
+    middle_benefit: 6000000
+    late_benefit: 1600000
+- input:
+    monthly_wage: 2000000
+    leave_months: 6
+    situation: 1
+    spouse_months: 0
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 12000000
+    early_benefit: 6000000
+    middle_benefit: 6000000
+    late_benefit: 0
+- input:
+    monthly_wage: 2100000
+    leave_months: 4
+    situation: 1
+    spouse_months: 0
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 8300000
+    early_benefit: 6300000
+    middle_benefit: 2000000
+    late_benefit: 0
+- input:
+    monthly_wage: 2500000
+    leave_months: 3
+    situation: 1
+    spouse_months: 0
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 7500000
+    early_benefit: 7500000
+    middle_benefit: 0
+    late_benefit: 0
+- input:
+    monthly_wage: 2500001
+    leave_months: 3
+    situation: 1
+    spouse_months: 0
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 7500000
+    early_benefit: 7500000
+    middle_benefit: 0
+    late_benefit: 0
+- input:
+    monthly_wage: 2345678
+    leave_months: 9
+    situation: 1
+    spouse_months: 0
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 17837034
+    early_benefit: 7037034
+    middle_benefit: 6000000
+    late_benefit: 4800000
+- input:
+    monthly_wage: 1999999
+    leave_months: 7
+    situation: 1
+    spouse_months: 0
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 13599993
+    early_benefit: 5999997
+    middle_benefit: 5999997
+    late_benefit: 1599999
+- input:
+    monthly_wage: 3200000
+    leave_months: 6
+    situation: 2
+    spouse_months: 6
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 17600000
+    early_benefit: 8000000
+    middle_benefit: 9600000
+    late_benefit: 0
+- input:
+    monthly_wage: 3200000
+    leave_months: 6
+    situation: 2
+    spouse_months: 4
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 15200000
+    early_benefit: 8000000
+    middle_benefit: 7200000
+    late_benefit: 0
+- input:
+    monthly_wage: 4500000
+    leave_months: 6
+    situation: 2
+    spouse_months: 6
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 20000000
+    early_benefit: 8000000
+    middle_benefit: 12000000
+    late_benefit: 0
+- input:
+    monthly_wage: 4499999
+    leave_months: 6
+    situation: 2
+    spouse_months: 5
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 17500000
+    early_benefit: 8000000
+    middle_benefit: 9500000
+    late_benefit: 0
+- input:
+    monthly_wage: 600000
+    leave_months: 7
+    situation: 2
+    spouse_months: 7
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 4900000
+    early_benefit: 2100000
+    middle_benefit: 2100000
+    late_benefit: 700000
+- input:
+    monthly_wage: 3000000
+    leave_months: 1
+    situation: 1
+    spouse_months: 0
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 2500000
+    early_benefit: 2500000
+    middle_benefit: 0
+    late_benefit: 0
+- input:
+    monthly_wage: 3000000
+    leave_months: 1
+    situation: 2
+    spouse_months: 1
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 2500000
+    early_benefit: 2500000
+    middle_benefit: 0
+    late_benefit: 0
+- input:
+    monthly_wage: 3500000
+    leave_months: 8
+    situation: 2
+    spouse_months: 2
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 16700000
+    early_benefit: 7500000
+    middle_benefit: 6000000
+    late_benefit: 3200000
+- input:
+    monthly_wage: 3000000
+    leave_months: 12
+    situation: 1
+    spouse_months: 0
+    child_over: 0
+    disabled_child: 0
+    short_insured: 1
+  expected: &id001
+    total_benefit: 0
+    early_benefit: 0
+    middle_benefit: 0
+    late_benefit: 0
+- input:
+    monthly_wage: 3000000
+    leave_months: 13
+    situation: 1
+    spouse_months: 0
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected: *id001
+- input:
+    monthly_wage: 3000000
+    leave_months: 13
+    situation: 2
+    spouse_months: 2
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected: *id001
+- input:
+    monthly_wage: 3000000
+    leave_months: 13
+    situation: 2
+    spouse_months: 3
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 25200000
+    early_benefit: 8000000
+    middle_benefit: 6000000
+    late_benefit: 11200000
+- input:
+    monthly_wage: 3000000
+    leave_months: 18
+    situation: 1
+    spouse_months: 0
+    child_over: 0
+    disabled_child: 1
+    short_insured: 0
+  expected:
+    total_benefit: 32700000
+    early_benefit: 7500000
+    middle_benefit: 6000000
+    late_benefit: 19200000
+- input:
+    monthly_wage: 3000000
+    leave_months: 6
+    situation: 2
+    spouse_months: 6
+    child_over: 1
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 13500000
+    early_benefit: 7500000
+    middle_benefit: 6000000
+    late_benefit: 0
+- input:
+    monthly_wage: 3000000
+    leave_months: 12
+    situation: 1
+    spouse_months: 6
+    child_over: 0
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 23100000
+    early_benefit: 7500000
+    middle_benefit: 6000000
+    late_benefit: 9600000
+- input:
+    monthly_wage: 3000000
+    leave_months: 12
+    situation: 1
+    spouse_months: 0
+    child_over: 1
+    disabled_child: 0
+    short_insured: 0
+  expected:
+    total_benefit: 23100000
+    early_benefit: 7500000
+    middle_benefit: 6000000
+    late_benefit: 9600000

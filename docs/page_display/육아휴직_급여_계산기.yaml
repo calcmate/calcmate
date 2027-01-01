@@ -1,0 +1,80 @@
+# 육아휴직 급여 계산기 표시 정의 (AP-9.1). 쓰는 법은 README.md 참고
+version: 3
+intro: 휴직하는 개월 수와 내 상황을 넣으면 육아휴직 동안 받는 급여를 달마다 계산해 모두 더합니다.
+basis: {from: 2027-01-01}
+inputs:
+  monthly_wage: {help: "휴직을 시작하는 날의 한 달 통상임금(세전)입니다. 기본급과 매달 정해진 수당을 더하고 성과급이나 실제로 더 일해 받은 수당은 뺍니다.", example: 5000000}
+  leave_months: {help: "내가 쉬는 달의 수입니다. 나누어 쓰면 모두 더합니다. 열두 달까지 쓸 수 있고 요건에 맞으면 여섯 달을 더 쓸 수 있습니다.", example: 6}
+  situation: {help: "같은 자녀로 부모가 둘 다 휴직하면 시기가 겹치지 않아도 '부모가 모두 휴직'을 고르세요.", default: 1, example: 2}
+  spouse_months: {help: "부모가 모두 휴직할 때만 넣으세요. 배우자가 이 자녀로 이미 쉬었거나 쉴 달의 수를 모두 더합니다.", example: 3, empty_text: 없음}
+  child_over: {help: "부모가 모두 휴직할 때만 봅니다. 나누어 쉬면 쉴 때마다 시작하는 날을 기준으로 합니다. 임신 중에 쉬거나 휴직 도중에 넘는 것은 괜찮습니다.", default: 0}
+  disabled_child: {help: "자녀가 법에서 정한 장애아동이면 선택하세요. 열두 달을 넘겨 쉴 수 있습니다.", default: 0, advanced: true}
+  short_insured: {help: "휴직을 시작하기 전 고용보험에 가입해 보수를 받은 날이 모자라면 선택하세요. 주 5일 근무이면 보통 일주일을 6일로 셉니다.", default: 0, advanced: true}
+result:
+  headline: {value: total_benefit, kind: amount, label: 육아휴직 동안 받는 급여, period: 총액, note: "{leave_months} 동안 매달 받는 급여를 더한 금액입니다"}
+  status:
+    - {when: {field: total_benefit, gt: 0}, text: "{_months_text}"}
+    - {when: {field: _both_more, eq: 1}, text: "두 사람이 공통으로 쉬는 {_common|number}개월까지 높은 상한을 적용해 {_extra|won} 늘었습니다."}
+    - {when: {field: _both_same, eq: 1}, text: "두 사람이 공통으로 쉬는 {_common|number}개월까지 높은 상한을 적용했지만, 이 조건에서는 혼자 쉴 때와 금액이 같습니다."}
+    - {when: {field: _both_part, eq: 1}, text: "배우자가 더 오래 쉬면 높은 상한을 적용하는 달도 늘어납니다."}
+    - {when: {field: _single_case, eq: 1}, text: "한부모에게 적용하는 첫 3개월의 높은 상한으로 계산했습니다."}
+    - {when: {field: _age_case, eq: 1}, text: "휴직을 시작할 때 자녀가 생후 {_age_months|number}개월을 넘어 일반 급여로 계산했습니다."}
+    - {when: {field: _spouse_case, eq: 1}, text: "배우자가 휴직하는 개월 수가 없어 일반 급여로 계산했습니다."}
+    - {when: {field: _spouse_ignored, eq: 1}, text: "'부모가 모두 휴직'을 고르지 않아 배우자의 개월 수는 쓰지 않았습니다."}
+    - {when: {field: _age_ignored, eq: 1}, text: "'부모가 모두 휴직'을 고르지 않아 자녀의 개월 수는 쓰지 않았습니다."}
+    - {when: {field: _cap_limit, eq: 1}, text: "통상임금이 월 상한보다 높아 상한액을 적용한 달이 {_cap_months|number}개월입니다."}
+    - {when: {field: _floor_limit, eq: 1}, text: "계산한 금액이 적어 하한액 {_floor|won}을 적용한 달이 {_floor_months|number}개월입니다."}
+  breakdown:
+    sum: true
+    items:
+      - {value: early_benefit, label: 1~3개월째에 받는 급여}
+      - {value: middle_benefit, label: 4~6개월째에 받는 급여}
+      - {value: late_benefit, label: 7개월째부터 받는 급여}
+  steps:
+    - {when: {field: _both_case, eq: 1}, label: 높은 상한을 쓰는 달, text: "내가 쉬는 {leave_months}과 배우자가 쉬는 {spouse_months} 가운데 짧은 쪽, 6개월까지 → {_common|number}개월"}
+    - {label: 1~3개월째, text: "{monthly_wage} × {_early_rate|percent}를 월 상한과 하한에 맞춤 → {_early_text}"}
+    - {when: {field: middle_benefit, gt: 0}, label: 4~6개월째, text: "{monthly_wage} × {_middle_rate|percent}를 월 상한과 하한에 맞춤 → {_middle_text}"}
+    - {when: {field: late_benefit, gt: 0}, label: 7개월째부터, text: "{monthly_wage} × {_late_rate|percent}를 월 상한과 하한에 맞춤 → {_late_text}"}
+    - {label: 모두 더하기, text: "{early_benefit} + {middle_benefit} + {late_benefit} = {total_benefit}"}
+  unavailable:
+    - when: {field: _insured_excluded, eq: 1}
+      text: "휴직을 시작하기 전 고용보험 가입 기간(피보험 단위기간)이 {_insured_days|number}일보다 짧으면 육아휴직 급여를 받을 수 없습니다. 이전 회사의 가입 기간을 더할 수 있으니 고용센터에 확인하세요."
+    - when: {field: _months_excluded, eq: 1}
+      text: "육아휴직은 {_base_months|number}개월까지입니다. 더 쓰려면 부모가 각각 {_extra_each|number}개월 이상 쉬거나, 한부모이거나, 장애아동의 부모여야 합니다."
+  premises: ["월 통상임금 {monthly_wage}, 휴직 {leave_months}, {situation}", "배우자 휴직 {spouse_months}, 시작할 때 생후 18개월을 넘음: {child_over}", "장애아동의 부모: {disabled_child}, 고용보험 가입 기간 부족: {short_insured}", 꽉 찬 달만 계산, 휴직 중에 회사에서 돈을 받지 않는 경우]
+  caution: 예상 금액입니다. 실제 급여는 고용센터가 통상임금과 휴직 기간을 확인해 정합니다.
+compare:
+  title: 휴직 기간과 배우자의 휴직이 달라지면
+  note: 나머지 조건은 그대로 두고 계산한 합계입니다.
+  cases:
+    - {label: 배우자도 6개월을 쉬면, set: {situation: 2, spouse_months: 6}}
+    - {label: 나만 휴직하면, set: {situation: 1, spouse_months: 0}}
+    - {label: 내가 한 달 더 쉬면, add: {leave_months: 1}}
+next:
+  - {text: "회사에 휴직 신청서를 내고 육아휴직 확인서를 고용센터에 보내 달라고 요청합니다. 신청은 보통 시작하기 30일 전까지 합니다."}
+  - {text: "휴직을 시작하고 1개월이 지나면 고용24나 고용센터에서 급여를 신청합니다. 휴직이 끝난 날부터 12개월 안에 신청해야 합니다.", url: "https://www.work24.go.kr/", link: 고용24 열기}
+  - {text: "배우자가 나중에 휴직하면 내가 이미 받은 달의 차액도 함께 신청합니다."}
+criteria:
+  items:
+    - {label: 1~3개월째 상한 (통상임금 전액), registry: parental_leave_benefit.general.tiers.0.ceiling, format: won}
+    - {label: 4~6개월째 상한 (통상임금 전액), registry: parental_leave_benefit.general.tiers.1.ceiling, format: won}
+    - {label: 7개월째부터의 상한, registry: parental_leave_benefit.general.tiers.2.ceiling, format: won}
+    - {label: 1~6개월째에 곱하는 비율, registry: parental_leave_benefit.general.tiers.0.rate, format: percent}
+    - {label: 7개월째부터 곱하는 비율, registry: parental_leave_benefit.general.tiers.2.rate, format: percent}
+    - {label: 매달 하한, registry: parental_leave_benefit.general.floor, format: won}
+    - {label: 부모가 모두 쉴 때 1~2개월째 상한, registry: parental_leave_benefit.special_6plus6.monthly_ceilings.0, format: won}
+    - {label: 부모가 모두 쉴 때 3개월째 상한, registry: parental_leave_benefit.special_6plus6.monthly_ceilings.2, format: won}
+    - {label: 부모가 모두 쉴 때 4개월째 상한, registry: parental_leave_benefit.special_6plus6.monthly_ceilings.3, format: won}
+    - {label: 부모가 모두 쉴 때 5개월째 상한, registry: parental_leave_benefit.special_6plus6.monthly_ceilings.4, format: won}
+    - {label: 부모가 모두 쉴 때 6개월째 상한, registry: parental_leave_benefit.special_6plus6.monthly_ceilings.5, format: won}
+    - {label: 한부모의 1~3개월째 상한, registry: parental_leave_benefit.single_parent.first_tier_ceiling, format: won}
+  links:
+    - {label: 고용보험법, url: "https://www.law.go.kr/법령/고용보험법"}
+    - {label: 고용보험법 시행령, url: "https://www.law.go.kr/법령/고용보험법시행령"}
+    - {label: 남녀고용평등법, url: "https://www.law.go.kr/법령/남녀고용평등과일ㆍ가정양립지원에관한법률"}
+    - {label: 소득세법, url: "https://www.law.go.kr/법령/소득세법"}
+    - {label: 고용노동부 상담 답변 (부모가 공통으로 쓴 기간), url: "https://1350.moel.go.kr/rtmview.do?id=1000325316"}
+related:
+  - {slug: annual-leave-remaining, reason: 휴직을 마치고 돌아와 남은 연차가 궁금할 때}
+  - {slug: 연말정산_환급액_계산기, reason: 휴직한 해의 연말정산을 미리 볼 때}
+  - {slug: unemployment-benefit, reason: 휴직 뒤 회사를 그만두게 되었을 때}

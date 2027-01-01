@@ -1,0 +1,1360 @@
+{
+ "status": "초안. 법령만 보고 계산함. 별도 에이전트 재계산 전",
+ "basis": "2027-01-01 시행 법령, 2027년 취득",
+ "육아휴직_급여_계산기": [
+  {
+   "id": "PL-01",
+   "inputs": {
+    "monthly_wage": 3000000,
+    "months": 12,
+    "situation": "general",
+    "spouse_months": 0
+   },
+   "expected": {
+    "total": 23100000,
+    "monthly": [
+     2500000,
+     2500000,
+     2500000,
+     2000000,
+     2000000,
+     2000000,
+     1600000,
+     1600000,
+     1600000,
+     1600000,
+     1600000,
+     1600000
+    ]
+   }
+  },
+  {
+   "id": "PL-02",
+   "inputs": {
+    "monthly_wage": 5000000,
+    "months": 12,
+    "situation": "general",
+    "spouse_months": 0
+   },
+   "expected": {
+    "total": 23100000,
+    "monthly": [
+     2500000,
+     2500000,
+     2500000,
+     2000000,
+     2000000,
+     2000000,
+     1600000,
+     1600000,
+     1600000,
+     1600000,
+     1600000,
+     1600000
+    ]
+   }
+  },
+  {
+   "id": "PL-03",
+   "inputs": {
+    "monthly_wage": 5000000,
+    "months": 18,
+    "situation": "both",
+    "spouse_months": 6
+   },
+   "expected": {
+    "total": 39200000,
+    "monthly": [
+     2500000,
+     2500000,
+     3000000,
+     3500000,
+     4000000,
+     4500000,
+     1600000,
+     1600000,
+     1600000,
+     1600000,
+     1600000,
+     1600000,
+     1600000,
+     1600000,
+     1600000,
+     1600000,
+     1600000,
+     1600000
+    ]
+   }
+  },
+  {
+   "id": "PL-04",
+   "inputs": {
+    "monthly_wage": 5000000,
+    "months": 6,
+    "situation": "both",
+    "spouse_months": 6
+   },
+   "expected": {
+    "total": 20000000,
+    "monthly": [
+     2500000,
+     2500000,
+     3000000,
+     3500000,
+     4000000,
+     4500000
+    ]
+   }
+  },
+  {
+   "id": "PL-05",
+   "inputs": {
+    "monthly_wage": 5000000,
+    "months": 6,
+    "situation": "both",
+    "spouse_months": 3
+   },
+   "expected": {
+    "total": 14000000,
+    "monthly": [
+     2500000,
+     2500000,
+     3000000,
+     2000000,
+     2000000,
+     2000000
+    ]
+   }
+  },
+  {
+   "id": "PL-06",
+   "inputs": {
+    "monthly_wage": 5000000,
+    "months": 6,
+    "situation": "both",
+    "spouse_months": 1
+   },
+   "expected": {
+    "total": 13500000,
+    "monthly": [
+     2500000,
+     2500000,
+     2500000,
+     2000000,
+     2000000,
+     2000000
+    ]
+   }
+  },
+  {
+   "id": "PL-07",
+   "inputs": {
+    "monthly_wage": 5000000,
+    "months": 3,
+    "situation": "both",
+    "spouse_months": 6
+   },
+   "expected": {
+    "total": 8000000,
+    "monthly": [
+     2500000,
+     2500000,
+     3000000
+    ]
+   }
+  },
+  {
+   "id": "PL-08",
+   "inputs": {
+    "monthly_wage": 5000000,
+    "months": 12,
+    "situation": "both",
+    "spouse_months": 12
+   },
+   "expected": {
+    "total": 29600000,
+    "monthly": [
+     2500000,
+     2500000,
+     3000000,
+     3500000,
+     4000000,
+     4500000,
+     1600000,
+     1600000,
+     1600000,
+     1600000,
+     1600000,
+     1600000
+    ]
+   }
+  },
+  {
+   "id": "PL-09",
+   "inputs": {
+    "monthly_wage": 5000000,
+    "months": 6,
+    "situation": "both",
+    "spouse_months": 0
+   },
+   "expected": {
+    "total": 13500000,
+    "monthly": [
+     2500000,
+     2500000,
+     2500000,
+     2000000,
+     2000000,
+     2000000
+    ]
+   }
+  },
+  {
+   "id": "PL-10",
+   "inputs": {
+    "monthly_wage": 4000000,
+    "months": 12,
+    "situation": "single",
+    "spouse_months": 0
+   },
+   "expected": {
+    "total": 24600000,
+    "monthly": [
+     3000000,
+     3000000,
+     3000000,
+     2000000,
+     2000000,
+     2000000,
+     1600000,
+     1600000,
+     1600000,
+     1600000,
+     1600000,
+     1600000
+    ]
+   }
+  },
+  {
+   "id": "PL-11",
+   "inputs": {
+    "monthly_wage": 2800000,
+    "months": 3,
+    "situation": "single",
+    "spouse_months": 0
+   },
+   "expected": {
+    "total": 8400000,
+    "monthly": [
+     2800000,
+     2800000,
+     2800000
+    ]
+   }
+  },
+  {
+   "id": "PL-12",
+   "inputs": {
+    "monthly_wage": 2600000,
+    "months": 6,
+    "situation": "single",
+    "spouse_months": 0
+   },
+   "expected": {
+    "total": 13800000,
+    "monthly": [
+     2600000,
+     2600000,
+     2600000,
+     2000000,
+     2000000,
+     2000000
+    ]
+   }
+  },
+  {
+   "id": "PL-13",
+   "inputs": {
+    "monthly_wage": 5000000,
+    "months": 18,
+    "situation": "single",
+    "spouse_months": 0
+   },
+   "expected": {
+    "total": 34200000,
+    "monthly": [
+     3000000,
+     3000000,
+     3000000,
+     2000000,
+     2000000,
+     2000000,
+     1600000,
+     1600000,
+     1600000,
+     1600000,
+     1600000,
+     1600000,
+     1600000,
+     1600000,
+     1600000,
+     1600000,
+     1600000,
+     1600000
+    ]
+   }
+  },
+  {
+   "id": "PL-14",
+   "inputs": {
+    "monthly_wage": 600000,
+    "months": 12,
+    "situation": "general",
+    "spouse_months": 0
+   },
+   "expected": {
+    "total": 8400000,
+    "monthly": [
+     700000,
+     700000,
+     700000,
+     700000,
+     700000,
+     700000,
+     700000,
+     700000,
+     700000,
+     700000,
+     700000,
+     700000
+    ]
+   }
+  },
+  {
+   "id": "PL-15",
+   "inputs": {
+    "monthly_wage": 700000,
+    "months": 7,
+    "situation": "general",
+    "spouse_months": 0
+   },
+   "expected": {
+    "total": 4900000,
+    "monthly": [
+     700000,
+     700000,
+     700000,
+     700000,
+     700000,
+     700000,
+     700000
+    ]
+   }
+  },
+  {
+   "id": "PL-16",
+   "inputs": {
+    "monthly_wage": 870000,
+    "months": 8,
+    "situation": "general",
+    "spouse_months": 0
+   },
+   "expected": {
+    "total": 6620000,
+    "monthly": [
+     870000,
+     870000,
+     870000,
+     870000,
+     870000,
+     870000,
+     700000,
+     700000
+    ]
+   }
+  },
+  {
+   "id": "PL-17",
+   "inputs": {
+    "monthly_wage": 900000,
+    "months": 8,
+    "situation": "general",
+    "spouse_months": 0
+   },
+   "expected": {
+    "total": 6840000,
+    "monthly": [
+     900000,
+     900000,
+     900000,
+     900000,
+     900000,
+     900000,
+     720000,
+     720000
+    ]
+   }
+  },
+  {
+   "id": "PL-18",
+   "inputs": {
+    "monthly_wage": 2000000,
+    "months": 7,
+    "situation": "general",
+    "spouse_months": 0
+   },
+   "expected": {
+    "total": 13600000,
+    "monthly": [
+     2000000,
+     2000000,
+     2000000,
+     2000000,
+     2000000,
+     2000000,
+     1600000
+    ]
+   }
+  },
+  {
+   "id": "PL-19",
+   "inputs": {
+    "monthly_wage": 2000000,
+    "months": 6,
+    "situation": "general",
+    "spouse_months": 0
+   },
+   "expected": {
+    "total": 12000000,
+    "monthly": [
+     2000000,
+     2000000,
+     2000000,
+     2000000,
+     2000000,
+     2000000
+    ]
+   }
+  },
+  {
+   "id": "PL-20",
+   "inputs": {
+    "monthly_wage": 2100000,
+    "months": 4,
+    "situation": "general",
+    "spouse_months": 0
+   },
+   "expected": {
+    "total": 8300000,
+    "monthly": [
+     2100000,
+     2100000,
+     2100000,
+     2000000
+    ]
+   }
+  },
+  {
+   "id": "PL-21",
+   "inputs": {
+    "monthly_wage": 2500000,
+    "months": 3,
+    "situation": "general",
+    "spouse_months": 0
+   },
+   "expected": {
+    "total": 7500000,
+    "monthly": [
+     2500000,
+     2500000,
+     2500000
+    ]
+   }
+  },
+  {
+   "id": "PL-22",
+   "inputs": {
+    "monthly_wage": 2500001,
+    "months": 3,
+    "situation": "general",
+    "spouse_months": 0
+   },
+   "expected": {
+    "total": 7500000,
+    "monthly": [
+     2500000,
+     2500000,
+     2500000
+    ]
+   }
+  },
+  {
+   "id": "PL-23",
+   "inputs": {
+    "monthly_wage": 2345678,
+    "months": 9,
+    "situation": "general",
+    "spouse_months": 0
+   },
+   "expected": {
+    "total": 17837034,
+    "monthly": [
+     2345678,
+     2345678,
+     2345678,
+     2000000,
+     2000000,
+     2000000,
+     1600000,
+     1600000,
+     1600000
+    ]
+   }
+  },
+  {
+   "id": "PL-24",
+   "inputs": {
+    "monthly_wage": 1999999,
+    "months": 7,
+    "situation": "general",
+    "spouse_months": 0
+   },
+   "expected": {
+    "total": 13599993,
+    "monthly": [
+     1999999,
+     1999999,
+     1999999,
+     1999999,
+     1999999,
+     1999999,
+     1599999
+    ]
+   }
+  },
+  {
+   "id": "PL-25",
+   "inputs": {
+    "monthly_wage": 3200000,
+    "months": 6,
+    "situation": "both",
+    "spouse_months": 6
+   },
+   "expected": {
+    "total": 17600000,
+    "monthly": [
+     2500000,
+     2500000,
+     3000000,
+     3200000,
+     3200000,
+     3200000
+    ]
+   }
+  },
+  {
+   "id": "PL-26",
+   "inputs": {
+    "monthly_wage": 3200000,
+    "months": 6,
+    "situation": "both",
+    "spouse_months": 4
+   },
+   "expected": {
+    "total": 15200000,
+    "monthly": [
+     2500000,
+     2500000,
+     3000000,
+     3200000,
+     2000000,
+     2000000
+    ]
+   }
+  },
+  {
+   "id": "PL-27",
+   "inputs": {
+    "monthly_wage": 4500000,
+    "months": 6,
+    "situation": "both",
+    "spouse_months": 6
+   },
+   "expected": {
+    "total": 20000000,
+    "monthly": [
+     2500000,
+     2500000,
+     3000000,
+     3500000,
+     4000000,
+     4500000
+    ]
+   }
+  },
+  {
+   "id": "PL-28",
+   "inputs": {
+    "monthly_wage": 4499999,
+    "months": 6,
+    "situation": "both",
+    "spouse_months": 5
+   },
+   "expected": {
+    "total": 17500000,
+    "monthly": [
+     2500000,
+     2500000,
+     3000000,
+     3500000,
+     4000000,
+     2000000
+    ]
+   }
+  },
+  {
+   "id": "PL-29",
+   "inputs": {
+    "monthly_wage": 600000,
+    "months": 7,
+    "situation": "both",
+    "spouse_months": 7
+   },
+   "expected": {
+    "total": 4900000,
+    "monthly": [
+     700000,
+     700000,
+     700000,
+     700000,
+     700000,
+     700000,
+     700000
+    ]
+   }
+  },
+  {
+   "id": "PL-30",
+   "inputs": {
+    "monthly_wage": 3000000,
+    "months": 1,
+    "situation": "general",
+    "spouse_months": 0
+   },
+   "expected": {
+    "total": 2500000,
+    "monthly": [
+     2500000
+    ]
+   }
+  },
+  {
+   "id": "PL-31",
+   "inputs": {
+    "monthly_wage": 3000000,
+    "months": 1,
+    "situation": "both",
+    "spouse_months": 1
+   },
+   "expected": {
+    "total": 2500000,
+    "monthly": [
+     2500000
+    ]
+   }
+  },
+  {
+   "id": "PL-32",
+   "inputs": {
+    "monthly_wage": 3500000,
+    "months": 8,
+    "situation": "both",
+    "spouse_months": 2
+   },
+   "expected": {
+    "total": 16700000,
+    "monthly": [
+     2500000,
+     2500000,
+     2500000,
+     2000000,
+     2000000,
+     2000000,
+     1600000,
+     1600000
+    ]
+   }
+  }
+ ],
+ "자동차_취등록세_계산기": [
+  {
+   "id": "CT-01",
+   "inputs": {
+    "price": 30000000,
+    "kind": "car"
+   },
+   "expected": {
+    "base": 30000000,
+    "standard": 2100000,
+    "exemption": 0,
+    "tax": 2100000,
+    "rule": "없음"
+   }
+  },
+  {
+   "id": "CT-02",
+   "inputs": {
+    "price": 33000000,
+    "kind": "car",
+    "vat": 1
+   },
+   "expected": {
+    "base": 30000000,
+    "standard": 2100000,
+    "exemption": 0,
+    "tax": 2100000,
+    "rule": "없음"
+   }
+  },
+  {
+   "id": "CT-03",
+   "inputs": {
+    "price": 33000000,
+    "kind": "car"
+   },
+   "expected": {
+    "base": 33000000,
+    "standard": 2310000,
+    "exemption": 0,
+    "tax": 2310000,
+    "rule": "없음"
+   }
+  },
+  {
+   "id": "CT-04",
+   "inputs": {
+    "price": 45000000,
+    "kind": "car",
+    "vat": 1,
+    "eco": "electric"
+   },
+   "expected": {
+    "base": 40909090,
+    "standard": 2863636,
+    "exemption": 900000,
+    "tax": 1963630,
+    "rule": "전기차"
+   }
+  },
+  {
+   "id": "CT-05",
+   "inputs": {
+    "price": 15000000,
+    "kind": "light"
+   },
+   "expected": {
+    "base": 15000000,
+    "standard": 600000,
+    "exemption": 600000,
+    "tax": 0,
+    "rule": "경차"
+   }
+  },
+  {
+   "id": "CT-06",
+   "inputs": {
+    "price": 18750000,
+    "kind": "light"
+   },
+   "expected": {
+    "base": 18750000,
+    "standard": 750000,
+    "exemption": 750000,
+    "tax": 0,
+    "rule": "경차"
+   }
+  },
+  {
+   "id": "CT-07",
+   "inputs": {
+    "price": 20000000,
+    "kind": "light"
+   },
+   "expected": {
+    "base": 20000000,
+    "standard": 800000,
+    "exemption": 750000,
+    "tax": 50000,
+    "rule": "경차"
+   }
+  },
+  {
+   "id": "CT-08",
+   "inputs": {
+    "price": 20000000,
+    "kind": "light",
+    "kids": 3
+   },
+   "expected": {
+    "base": 20000000,
+    "standard": 800000,
+    "exemption": 800000,
+    "tax": 0,
+    "rule": "자녀 3명 이상"
+   }
+  },
+  {
+   "id": "CT-09",
+   "inputs": {
+    "price": 20000000,
+    "kind": "light",
+    "kids": 2
+   },
+   "expected": {
+    "base": 20000000,
+    "standard": 800000,
+    "exemption": 750000,
+    "tax": 50000,
+    "rule": "경차"
+   }
+  },
+  {
+   "id": "CT-10",
+   "inputs": {
+    "price": 40000000,
+    "kind": "light",
+    "kids": 3
+   },
+   "expected": {
+    "base": 40000000,
+    "standard": 1600000,
+    "exemption": 1400000,
+    "tax": 200000,
+    "rule": "자녀 3명 이상"
+   }
+  },
+  {
+   "id": "CT-11",
+   "inputs": {
+    "price": 15000000,
+    "kind": "car",
+    "kids": 2
+   },
+   "expected": {
+    "base": 15000000,
+    "standard": 1050000,
+    "exemption": 525000,
+    "tax": 525000,
+    "rule": "자녀 2명"
+   }
+  },
+  {
+   "id": "CT-12",
+   "inputs": {
+    "price": 20000000,
+    "kind": "car",
+    "kids": 2
+   },
+   "expected": {
+    "base": 20000000,
+    "standard": 1400000,
+    "exemption": 700000,
+    "tax": 700000,
+    "rule": "자녀 2명"
+   }
+  },
+  {
+   "id": "CT-13",
+   "inputs": {
+    "price": 40000000,
+    "kind": "car",
+    "kids": 2
+   },
+   "expected": {
+    "base": 40000000,
+    "standard": 2800000,
+    "exemption": 700000,
+    "tax": 2100000,
+    "rule": "자녀 2명"
+   }
+  },
+  {
+   "id": "CT-14",
+   "inputs": {
+    "price": 40000000,
+    "kind": "car",
+    "kids": 2,
+    "seats7": 1
+   },
+   "expected": {
+    "base": 40000000,
+    "standard": 2800000,
+    "exemption": 1400000,
+    "tax": 1400000,
+    "rule": "자녀 2명"
+   }
+  },
+  {
+   "id": "CT-15",
+   "inputs": {
+    "price": 20000000,
+    "kind": "car",
+    "kids": 3
+   },
+   "expected": {
+    "base": 20000000,
+    "standard": 1400000,
+    "exemption": 1400000,
+    "tax": 0,
+    "rule": "자녀 3명 이상"
+   }
+  },
+  {
+   "id": "CT-16",
+   "inputs": {
+    "price": 40000000,
+    "kind": "car",
+    "kids": 3
+   },
+   "expected": {
+    "base": 40000000,
+    "standard": 2800000,
+    "exemption": 1400000,
+    "tax": 1400000,
+    "rule": "자녀 3명 이상"
+   }
+  },
+  {
+   "id": "CT-17",
+   "inputs": {
+    "price": 28000000,
+    "kind": "car",
+    "kids": 3,
+    "seats7": 1
+   },
+   "expected": {
+    "base": 28000000,
+    "standard": 1960000,
+    "exemption": 1960000,
+    "tax": 0,
+    "rule": "자녀 3명 이상"
+   }
+  },
+  {
+   "id": "CT-18",
+   "inputs": {
+    "price": 45000000,
+    "kind": "car",
+    "kids": 3,
+    "seats7": 1
+   },
+   "expected": {
+    "base": 45000000,
+    "standard": 3150000,
+    "exemption": 2677500,
+    "tax": 472500,
+    "rule": "자녀 3명 이상"
+   }
+  },
+  {
+   "id": "CT-19",
+   "inputs": {
+    "price": 40000000,
+    "kind": "car",
+    "kids": 2,
+    "eco": "electric"
+   },
+   "expected": {
+    "base": 40000000,
+    "standard": 2800000,
+    "exemption": 900000,
+    "tax": 1900000,
+    "rule": "전기차"
+   }
+  },
+  {
+   "id": "CT-20",
+   "inputs": {
+    "price": 40000000,
+    "kind": "car",
+    "kids": 3,
+    "eco": "electric"
+   },
+   "expected": {
+    "base": 40000000,
+    "standard": 2800000,
+    "exemption": 1400000,
+    "tax": 1400000,
+    "rule": "자녀 3명 이상"
+   }
+  },
+  {
+   "id": "CT-21",
+   "inputs": {
+    "price": 40000000,
+    "kind": "car",
+    "kids": 2,
+    "seats7": 1,
+    "eco": "electric"
+   },
+   "expected": {
+    "base": 40000000,
+    "standard": 2800000,
+    "exemption": 1400000,
+    "tax": 1400000,
+    "rule": "자녀 2명"
+   }
+  },
+  {
+   "id": "CT-22",
+   "inputs": {
+    "price": 60000000,
+    "kind": "car",
+    "eco": "hydrogen"
+   },
+   "expected": {
+    "base": 60000000,
+    "standard": 4200000,
+    "exemption": 1400000,
+    "tax": 2800000,
+    "rule": "수소차"
+   }
+  },
+  {
+   "id": "CT-23",
+   "inputs": {
+    "price": 60000000,
+    "kind": "car",
+    "eco": "hydrogen",
+    "kids": 3
+   },
+   "expected": {
+    "base": 60000000,
+    "standard": 4200000,
+    "exemption": 1400000,
+    "tax": 2800000,
+    "rule": "수소차"
+   }
+  },
+  {
+   "id": "CT-24",
+   "inputs": {
+    "price": 30000000,
+    "kind": "van",
+    "kids": 3
+   },
+   "expected": {
+    "base": 30000000,
+    "standard": 1500000,
+    "exemption": 1500000,
+    "tax": 0,
+    "rule": "자녀 3명 이상"
+   }
+  },
+  {
+   "id": "CT-25",
+   "inputs": {
+    "price": 50000000,
+    "kind": "van",
+    "kids": 3
+   },
+   "expected": {
+    "base": 50000000,
+    "standard": 2500000,
+    "exemption": 2125000,
+    "tax": 375000,
+    "rule": "자녀 3명 이상"
+   }
+  },
+  {
+   "id": "CT-26",
+   "inputs": {
+    "price": 20000000,
+    "kind": "truck"
+   },
+   "expected": {
+    "base": 20000000,
+    "standard": 1000000,
+    "exemption": 0,
+    "tax": 1000000,
+    "rule": "없음"
+   }
+  },
+  {
+   "id": "CT-27",
+   "inputs": {
+    "price": 20000000,
+    "kind": "truck",
+    "kids": 2
+   },
+   "expected": {
+    "base": 20000000,
+    "standard": 1000000,
+    "exemption": 500000,
+    "tax": 500000,
+    "rule": "자녀 2명"
+   }
+  },
+  {
+   "id": "CT-28",
+   "inputs": {
+    "price": 100000000,
+    "kind": "truck",
+    "eco": "hydrogen"
+   },
+   "expected": {
+    "base": 100000000,
+    "standard": 5000000,
+    "exemption": 2500000,
+    "tax": 2500000,
+    "rule": "수소 화물·특수"
+   }
+  },
+  {
+   "id": "CT-29",
+   "inputs": {
+    "price": 100000000,
+    "kind": "biz_truck",
+    "eco": "hydrogen"
+   },
+   "expected": {
+    "base": 100000000,
+    "standard": 4000000,
+    "exemption": 2000000,
+    "tax": 2000000,
+    "rule": "수소 화물·특수"
+   }
+  },
+  {
+   "id": "CT-30",
+   "inputs": {
+    "price": 12000000,
+    "kind": "light_cargo"
+   },
+   "expected": {
+    "base": 12000000,
+    "standard": 480000,
+    "exemption": 480000,
+    "tax": 0,
+    "rule": "경형 승합·화물"
+   }
+  },
+  {
+   "id": "CT-31",
+   "inputs": {
+    "price": 60000000,
+    "kind": "light_cargo"
+   },
+   "expected": {
+    "base": 60000000,
+    "standard": 2400000,
+    "exemption": 2040000,
+    "tax": 360000,
+    "rule": "경형 승합·화물"
+   }
+  },
+  {
+   "id": "CT-32",
+   "inputs": {
+    "price": 3000000,
+    "kind": "moto_small"
+   },
+   "expected": {
+    "base": 3000000,
+    "standard": 60000,
+    "exemption": 0,
+    "tax": 60000,
+    "rule": "없음"
+   }
+  },
+  {
+   "id": "CT-33",
+   "inputs": {
+    "price": 15000000,
+    "kind": "moto_big"
+   },
+   "expected": {
+    "base": 15000000,
+    "standard": 750000,
+    "exemption": 0,
+    "tax": 750000,
+    "rule": "없음"
+   }
+  },
+  {
+   "id": "CT-34",
+   "inputs": {
+    "price": 8000000,
+    "kind": "moto_big",
+    "kids": 2
+   },
+   "expected": {
+    "base": 8000000,
+    "standard": 400000,
+    "exemption": 200000,
+    "tax": 200000,
+    "rule": "자녀 2명"
+   }
+  },
+  {
+   "id": "CT-35",
+   "inputs": {
+    "price": 30000000,
+    "kind": "biz"
+   },
+   "expected": {
+    "base": 30000000,
+    "standard": 1200000,
+    "exemption": 0,
+    "tax": 1200000,
+    "rule": "없음"
+   }
+  },
+  {
+   "id": "CT-36",
+   "inputs": {
+    "price": 30000000,
+    "kind": "biz",
+    "eco": "electric"
+   },
+   "expected": {
+    "base": 30000000,
+    "standard": 1200000,
+    "exemption": 900000,
+    "tax": 300000,
+    "rule": "전기차"
+   }
+  },
+  {
+   "id": "CT-37",
+   "inputs": {
+    "price": 500000,
+    "kind": "car"
+   },
+   "expected": {
+    "base": 500000,
+    "standard": 0,
+    "exemption": 0,
+    "tax": 0,
+    "rule": "면세점"
+   }
+  },
+  {
+   "id": "CT-38",
+   "inputs": {
+    "price": 500001,
+    "kind": "car"
+   },
+   "expected": {
+    "base": 500001,
+    "standard": 35000,
+    "exemption": 0,
+    "tax": 35000,
+    "rule": "없음"
+   }
+  },
+  {
+   "id": "CT-39",
+   "inputs": {
+    "price": 550000,
+    "kind": "car",
+    "vat": 1
+   },
+   "expected": {
+    "base": 500000,
+    "standard": 0,
+    "exemption": 0,
+    "tax": 0,
+    "rule": "면세점"
+   }
+  },
+  {
+   "id": "CT-40",
+   "inputs": {
+    "price": 12345678,
+    "kind": "car"
+   },
+   "expected": {
+    "base": 12345678,
+    "standard": 864197,
+    "exemption": 0,
+    "tax": 864190,
+    "rule": "없음"
+   }
+  },
+  {
+   "id": "CT-41",
+   "inputs": {
+    "price": 50000000,
+    "kind": "special"
+   },
+   "expected": {
+    "base": 50000000,
+    "standard": 2500000,
+    "exemption": 0,
+    "tax": 2500000,
+    "rule": "없음"
+   }
+  },
+  {
+   "id": "CT-42",
+   "inputs": {
+    "price": 40000000,
+    "kind": "truck",
+    "eco": "electric"
+   },
+   "expected": {
+    "base": 40000000,
+    "standard": 2000000,
+    "exemption": 900000,
+    "tax": 1100000,
+    "rule": "전기차"
+   }
+  },
+  {
+   "id": "CT-43",
+   "inputs": {
+    "price": 5000000,
+    "kind": "car",
+    "std": 7000000
+   },
+   "expected": {
+    "base": 7000000,
+    "standard": 490000,
+    "exemption": 0,
+    "tax": 490000,
+    "rule": "없음"
+   }
+  },
+  {
+   "id": "CT-44",
+   "inputs": {
+    "price": 7000000,
+    "kind": "car",
+    "std": 5000000
+   },
+   "expected": {
+    "base": 7000000,
+    "standard": 490000,
+    "exemption": 0,
+    "tax": 490000,
+    "rule": "없음"
+   }
+  },
+  {
+   "id": "CT-45",
+   "inputs": {
+    "price": 300000,
+    "kind": "car",
+    "std": 800000
+   },
+   "expected": {
+    "base": 800000,
+    "standard": 56000,
+    "exemption": 0,
+    "tax": 56000,
+    "rule": "없음"
+   }
+  }
+ ]
+}

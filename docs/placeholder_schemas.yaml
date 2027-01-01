@@ -144,11 +144,11 @@ four-insurances:
     expose: true
     formatter: currency
     fallback: "통상임금"
-  leave_month:
+  leave_months:
     expose: true
     formatter: number
-    fallback: "육아휴직 개월차"
-  monthly_allowance:
+    fallback: "휴직 개월 수"
+  total_benefit:
     expose: true
     formatter: currency
-    fallback: "예상 육아휴직 급여"
+    fallback: "육아휴직 급여 합계"

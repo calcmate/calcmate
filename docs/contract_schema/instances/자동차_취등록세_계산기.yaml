@@ -1,71 +1,859 @@
 slug: 자동차_취등록세_계산기
-provenance: >
-  Python recomputation (지방세법 제12조: 승용 7%, 경형 4%, 화물/승합 5%, 영업용 4%, 이륜/기타 2%; 감면).
-  Verified against official rules. Result: identical. 0 mismatch.
+provenance: 'AP-9.1: 지방세법 제10조의5·제12조·제17조, 시행령 제18조·제23조, 지방세특례제한법 제22조의2·제66조·제67조·제177조의2·제180조. 별도 에이전트가 계산기를
+  보지 않고 법령만으로 계산한 답과 모두 같다(2027-01-02).'
 source_urls: docs/engine_parity_sources.md
 output_fields:
-  - standard_acquisition_tax
-  - exemption_amount
-  - acquisition_tax
-# AP-7.2: effective_to = 기대값이 유효한 마지막 빌드 기준일(그날 포함). 전기차 감면 한도는 취득 연도마다 다르다
-#   (지방세특례제한법 제66조제4항, 법률 제22178호: 2027년 90만원, 2028~2029년 70만원). 2027년 케이스 10건의 정답은 제작자가 아닌 에이전트(GPT)가
-#   2026-12-22 공식 조문만 보고 계산했고, 원문(법률 제21738호)과 대조했다. 화물 전기차는 경형 화물차(제67조제2항 면제)가
-#   아니라는 전제다. 경형·수소차 감면 기한에 맞춰 2027-12-31까지만 쓴다. 전기차 5건은 연장법 조문으로 다시 받았다.
-test_cases:
-  - input: { car_price: 30000000, car_type: 1, eco_type: 0 }
-    expected: { standard_acquisition_tax: 2100000, exemption_amount: 0, acquisition_tax: 2100000 }
-  - input: { car_price: 15000000, car_type: 2, eco_type: 0 }
-    expected: { standard_acquisition_tax: 600000, exemption_amount: 600000, acquisition_tax: 0 }
-  - input: { car_price: 50000000, car_type: 4, eco_type: 1 }
-    expected: { standard_acquisition_tax: 2500000, exemption_amount: 1400000, acquisition_tax: 1100000 }
-    effective_to: "2026-12-31"
-  - input: { car_price: 100000, car_type: 3, eco_type: 0 }
-    expected: { standard_acquisition_tax: 0, exemption_amount: 0, acquisition_tax: 0 }
-  - input: { car_price: 40000000, car_type: 5, eco_type: 2 }
-    expected: { standard_acquisition_tax: 800000, exemption_amount: 800000, acquisition_tax: 0 }
-  - input: { car_price: 20000000, car_type: 1, eco_type: 1 }
-    expected: { standard_acquisition_tax: 1400000, exemption_amount: 900000, acquisition_tax: 500000 }
-    effective_from: "2027-01-01"
-    effective_to: "2027-12-31"
-  - input: { car_price: 50000000, car_type: 1, eco_type: 1 }
-    expected: { standard_acquisition_tax: 3500000, exemption_amount: 900000, acquisition_tax: 2600000 }
-    effective_from: "2027-01-01"
-    effective_to: "2027-12-31"
-  - input: { car_price: 50000000, car_type: 4, eco_type: 1 }
-    expected: { standard_acquisition_tax: 2500000, exemption_amount: 900000, acquisition_tax: 1600000 }
-    effective_from: "2027-01-01"
-    effective_to: "2027-12-31"
-  - input: { car_price: 40000000, car_type: 2, eco_type: 1 }
-    expected: { standard_acquisition_tax: 1600000, exemption_amount: 900000, acquisition_tax: 700000 }
-    effective_from: "2027-01-01"
-    effective_to: "2027-12-31"
-  - input: { car_price: 50000000, car_type: 1, eco_type: 2 }
-    expected: { standard_acquisition_tax: 3500000, exemption_amount: 1400000, acquisition_tax: 2100000 }
-    effective_from: "2027-01-01"
-    effective_to: "2027-12-31"
-  - input: { car_price: 15000000, car_type: 8, eco_type: 0 }
-    expected: { standard_acquisition_tax: 600000, exemption_amount: 600000, acquisition_tax: 0 }
-    effective_from: "2027-01-01"
-    effective_to: "2027-12-31"
-  - input: { car_price: 60000000, car_type: 8, eco_type: 1 }
-    expected: { standard_acquisition_tax: 2400000, exemption_amount: 2040000, acquisition_tax: 360000 }
-    effective_from: "2027-01-01"
-    effective_to: "2027-12-31"
-  - input: { car_price: 500000000, car_type: 6, eco_type: 2 }
-    expected: { standard_acquisition_tax: 25000000, exemption_amount: 12500000, acquisition_tax: 12500000 }
-    effective_from: "2027-01-01"
-    effective_to: "2027-12-31"
-  - input: { car_price: 500000000, car_type: 7, eco_type: 2 }
-    expected: { standard_acquisition_tax: 20000000, exemption_amount: 10000000, acquisition_tax: 10000000 }
-    effective_from: "2027-01-01"
-    effective_to: "2027-12-31"
-  - input: { car_price: 500000000, car_type: 4, eco_type: 2 }
-    expected: { standard_acquisition_tax: 25000000, exemption_amount: 1400000, acquisition_tax: 23600000 }
-    effective_from: "2027-01-01"
-    effective_to: "2027-12-31"
-
+- acquisition_tax
+- tax_base
+- standard_acquisition_tax
+- exemption_amount
 tolerance: 0.0
-tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
+tolerance_source: Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)
 gt_independence: VERIFIED
-expected_case_count: 15
-gt_source: "docs/contract_schema/instances/자동차_취등록세_계산기.yaml test_cases 15건 — 2026년까지 5건 재산출(Python; 지방세법 제12조), 2027년 10건 별도 에이전트 계산(공식 조문)"
+expected_case_count: 61
+gt_source: docs/contract_schema/instances/자동차_취등록세_계산기.yaml test_cases 61건 — 독립 계산 45건 + 이전 사례 12건(기대값 그대로) + 면제
+  기준 경계 1건 + 감면하지 않는 조합 3건(2027-01-02)
+test_cases:
+- input:
+    car_price: 30000000
+    vat_type: 2
+    car_type: 1
+    eco_type: 0
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 2100000
+    tax_base: 30000000
+    standard_acquisition_tax: 2100000
+    exemption_amount: 0
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 33000000
+    vat_type: 1
+    car_type: 1
+    eco_type: 0
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 2100000
+    tax_base: 30000000
+    standard_acquisition_tax: 2100000
+    exemption_amount: 0
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 33000000
+    vat_type: 2
+    car_type: 1
+    eco_type: 0
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 2310000
+    tax_base: 33000000
+    standard_acquisition_tax: 2310000
+    exemption_amount: 0
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 45000000
+    vat_type: 1
+    car_type: 1
+    eco_type: 1
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 1963630
+    tax_base: 40909090
+    standard_acquisition_tax: 2863636
+    exemption_amount: 900000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 15000000
+    vat_type: 2
+    car_type: 2
+    eco_type: 0
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 0
+    tax_base: 15000000
+    standard_acquisition_tax: 600000
+    exemption_amount: 600000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 18750000
+    vat_type: 2
+    car_type: 2
+    eco_type: 0
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 0
+    tax_base: 18750000
+    standard_acquisition_tax: 750000
+    exemption_amount: 750000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 20000000
+    vat_type: 2
+    car_type: 2
+    eco_type: 0
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 50000
+    tax_base: 20000000
+    standard_acquisition_tax: 800000
+    exemption_amount: 750000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 20000000
+    vat_type: 2
+    car_type: 2
+    eco_type: 0
+    children: 3
+    standard_price: 0
+  expected:
+    acquisition_tax: 0
+    tax_base: 20000000
+    standard_acquisition_tax: 800000
+    exemption_amount: 800000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 20000000
+    vat_type: 2
+    car_type: 2
+    eco_type: 0
+    children: 2
+    standard_price: 0
+  expected:
+    acquisition_tax: 50000
+    tax_base: 20000000
+    standard_acquisition_tax: 800000
+    exemption_amount: 750000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 40000000
+    vat_type: 2
+    car_type: 2
+    eco_type: 0
+    children: 3
+    standard_price: 0
+  expected:
+    acquisition_tax: 200000
+    tax_base: 40000000
+    standard_acquisition_tax: 1600000
+    exemption_amount: 1400000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 15000000
+    vat_type: 2
+    car_type: 1
+    eco_type: 0
+    children: 2
+    standard_price: 0
+  expected:
+    acquisition_tax: 525000
+    tax_base: 15000000
+    standard_acquisition_tax: 1050000
+    exemption_amount: 525000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 20000000
+    vat_type: 2
+    car_type: 1
+    eco_type: 0
+    children: 2
+    standard_price: 0
+  expected:
+    acquisition_tax: 700000
+    tax_base: 20000000
+    standard_acquisition_tax: 1400000
+    exemption_amount: 700000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 40000000
+    vat_type: 2
+    car_type: 1
+    eco_type: 0
+    children: 2
+    standard_price: 0
+  expected:
+    acquisition_tax: 2100000
+    tax_base: 40000000
+    standard_acquisition_tax: 2800000
+    exemption_amount: 700000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 40000000
+    vat_type: 2
+    car_type: 10
+    eco_type: 0
+    children: 2
+    standard_price: 0
+  expected:
+    acquisition_tax: 1400000
+    tax_base: 40000000
+    standard_acquisition_tax: 2800000
+    exemption_amount: 1400000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 20000000
+    vat_type: 2
+    car_type: 1
+    eco_type: 0
+    children: 3
+    standard_price: 0
+  expected:
+    acquisition_tax: 0
+    tax_base: 20000000
+    standard_acquisition_tax: 1400000
+    exemption_amount: 1400000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 40000000
+    vat_type: 2
+    car_type: 1
+    eco_type: 0
+    children: 3
+    standard_price: 0
+  expected:
+    acquisition_tax: 1400000
+    tax_base: 40000000
+    standard_acquisition_tax: 2800000
+    exemption_amount: 1400000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 28000000
+    vat_type: 2
+    car_type: 10
+    eco_type: 0
+    children: 3
+    standard_price: 0
+  expected:
+    acquisition_tax: 0
+    tax_base: 28000000
+    standard_acquisition_tax: 1960000
+    exemption_amount: 1960000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 45000000
+    vat_type: 2
+    car_type: 10
+    eco_type: 0
+    children: 3
+    standard_price: 0
+  expected:
+    acquisition_tax: 472500
+    tax_base: 45000000
+    standard_acquisition_tax: 3150000
+    exemption_amount: 2677500
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 40000000
+    vat_type: 2
+    car_type: 1
+    eco_type: 1
+    children: 2
+    standard_price: 0
+  expected:
+    acquisition_tax: 1900000
+    tax_base: 40000000
+    standard_acquisition_tax: 2800000
+    exemption_amount: 900000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 40000000
+    vat_type: 2
+    car_type: 1
+    eco_type: 1
+    children: 3
+    standard_price: 0
+  expected:
+    acquisition_tax: 1400000
+    tax_base: 40000000
+    standard_acquisition_tax: 2800000
+    exemption_amount: 1400000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 40000000
+    vat_type: 2
+    car_type: 10
+    eco_type: 1
+    children: 2
+    standard_price: 0
+  expected:
+    acquisition_tax: 1400000
+    tax_base: 40000000
+    standard_acquisition_tax: 2800000
+    exemption_amount: 1400000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 60000000
+    vat_type: 2
+    car_type: 1
+    eco_type: 2
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 2800000
+    tax_base: 60000000
+    standard_acquisition_tax: 4200000
+    exemption_amount: 1400000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 60000000
+    vat_type: 2
+    car_type: 1
+    eco_type: 2
+    children: 3
+    standard_price: 0
+  expected:
+    acquisition_tax: 2800000
+    tax_base: 60000000
+    standard_acquisition_tax: 4200000
+    exemption_amount: 1400000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 30000000
+    vat_type: 2
+    car_type: 4
+    eco_type: 0
+    children: 3
+    standard_price: 0
+  expected:
+    acquisition_tax: 0
+    tax_base: 30000000
+    standard_acquisition_tax: 1500000
+    exemption_amount: 1500000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 50000000
+    vat_type: 2
+    car_type: 4
+    eco_type: 0
+    children: 3
+    standard_price: 0
+  expected:
+    acquisition_tax: 375000
+    tax_base: 50000000
+    standard_acquisition_tax: 2500000
+    exemption_amount: 2125000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 20000000
+    vat_type: 2
+    car_type: 6
+    eco_type: 0
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 1000000
+    tax_base: 20000000
+    standard_acquisition_tax: 1000000
+    exemption_amount: 0
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 20000000
+    vat_type: 2
+    car_type: 6
+    eco_type: 0
+    children: 2
+    standard_price: 0
+  expected:
+    acquisition_tax: 500000
+    tax_base: 20000000
+    standard_acquisition_tax: 1000000
+    exemption_amount: 500000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 100000000
+    vat_type: 2
+    car_type: 6
+    eco_type: 2
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 2500000
+    tax_base: 100000000
+    standard_acquisition_tax: 5000000
+    exemption_amount: 2500000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 100000000
+    vat_type: 2
+    car_type: 7
+    eco_type: 2
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 2000000
+    tax_base: 100000000
+    standard_acquisition_tax: 4000000
+    exemption_amount: 2000000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 12000000
+    vat_type: 2
+    car_type: 8
+    eco_type: 0
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 0
+    tax_base: 12000000
+    standard_acquisition_tax: 480000
+    exemption_amount: 480000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 60000000
+    vat_type: 2
+    car_type: 8
+    eco_type: 0
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 360000
+    tax_base: 60000000
+    standard_acquisition_tax: 2400000
+    exemption_amount: 2040000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 3000000
+    vat_type: 2
+    car_type: 5
+    eco_type: 0
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 60000
+    tax_base: 3000000
+    standard_acquisition_tax: 60000
+    exemption_amount: 0
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 15000000
+    vat_type: 2
+    car_type: 9
+    eco_type: 0
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 750000
+    tax_base: 15000000
+    standard_acquisition_tax: 750000
+    exemption_amount: 0
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 8000000
+    vat_type: 2
+    car_type: 9
+    eco_type: 0
+    children: 2
+    standard_price: 0
+  expected:
+    acquisition_tax: 200000
+    tax_base: 8000000
+    standard_acquisition_tax: 400000
+    exemption_amount: 200000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 30000000
+    vat_type: 2
+    car_type: 3
+    eco_type: 0
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 1200000
+    tax_base: 30000000
+    standard_acquisition_tax: 1200000
+    exemption_amount: 0
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 30000000
+    vat_type: 2
+    car_type: 3
+    eco_type: 1
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 300000
+    tax_base: 30000000
+    standard_acquisition_tax: 1200000
+    exemption_amount: 900000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 500000
+    vat_type: 2
+    car_type: 1
+    eco_type: 0
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 0
+    tax_base: 500000
+    standard_acquisition_tax: 0
+    exemption_amount: 0
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 500001
+    vat_type: 2
+    car_type: 1
+    eco_type: 0
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 35000
+    tax_base: 500001
+    standard_acquisition_tax: 35000
+    exemption_amount: 0
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 550000
+    vat_type: 1
+    car_type: 1
+    eco_type: 0
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 0
+    tax_base: 500000
+    standard_acquisition_tax: 0
+    exemption_amount: 0
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 12345678
+    vat_type: 2
+    car_type: 1
+    eco_type: 0
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 864190
+    tax_base: 12345678
+    standard_acquisition_tax: 864197
+    exemption_amount: 0
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 50000000
+    vat_type: 2
+    car_type: 6
+    eco_type: 0
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 2500000
+    tax_base: 50000000
+    standard_acquisition_tax: 2500000
+    exemption_amount: 0
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 40000000
+    vat_type: 2
+    car_type: 6
+    eco_type: 1
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 1100000
+    tax_base: 40000000
+    standard_acquisition_tax: 2000000
+    exemption_amount: 900000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 5000000
+    vat_type: 2
+    car_type: 1
+    eco_type: 0
+    children: 0
+    standard_price: 7000000
+  expected:
+    acquisition_tax: 490000
+    tax_base: 7000000
+    standard_acquisition_tax: 490000
+    exemption_amount: 0
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 7000000
+    vat_type: 2
+    car_type: 1
+    eco_type: 0
+    children: 0
+    standard_price: 5000000
+  expected:
+    acquisition_tax: 490000
+    tax_base: 7000000
+    standard_acquisition_tax: 490000
+    exemption_amount: 0
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 300000
+    vat_type: 2
+    car_type: 1
+    eco_type: 0
+    children: 0
+    standard_price: 800000
+  expected:
+    acquisition_tax: 56000
+    tax_base: 800000
+    standard_acquisition_tax: 56000
+    exemption_amount: 0
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 50000000
+    vat_type: 2
+    car_type: 4
+    eco_type: 1
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 1100000
+    tax_base: 50000000
+    standard_acquisition_tax: 2500000
+    exemption_amount: 1400000
+  effective_to: '2026-12-31'
+- input:
+    car_price: 100000
+    vat_type: 2
+    car_type: 3
+    eco_type: 0
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 0
+    tax_base: 100000
+    standard_acquisition_tax: 0
+    exemption_amount: 0
+- input:
+    car_price: 20000000
+    vat_type: 2
+    car_type: 1
+    eco_type: 1
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 500000
+    tax_base: 20000000
+    standard_acquisition_tax: 1400000
+    exemption_amount: 900000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 50000000
+    vat_type: 2
+    car_type: 1
+    eco_type: 1
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 2600000
+    tax_base: 50000000
+    standard_acquisition_tax: 3500000
+    exemption_amount: 900000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 50000000
+    vat_type: 2
+    car_type: 4
+    eco_type: 1
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 1600000
+    tax_base: 50000000
+    standard_acquisition_tax: 2500000
+    exemption_amount: 900000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 40000000
+    vat_type: 2
+    car_type: 2
+    eco_type: 1
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 700000
+    tax_base: 40000000
+    standard_acquisition_tax: 1600000
+    exemption_amount: 900000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 50000000
+    vat_type: 2
+    car_type: 1
+    eco_type: 2
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 2100000
+    tax_base: 50000000
+    standard_acquisition_tax: 3500000
+    exemption_amount: 1400000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 15000000
+    vat_type: 2
+    car_type: 8
+    eco_type: 0
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 0
+    tax_base: 15000000
+    standard_acquisition_tax: 600000
+    exemption_amount: 600000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 60000000
+    vat_type: 2
+    car_type: 8
+    eco_type: 1
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 360000
+    tax_base: 60000000
+    standard_acquisition_tax: 2400000
+    exemption_amount: 2040000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 500000000
+    vat_type: 2
+    car_type: 6
+    eco_type: 2
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 12500000
+    tax_base: 500000000
+    standard_acquisition_tax: 25000000
+    exemption_amount: 12500000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 500000000
+    vat_type: 2
+    car_type: 7
+    eco_type: 2
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 10000000
+    tax_base: 500000000
+    standard_acquisition_tax: 20000000
+    exemption_amount: 10000000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 500000000
+    vat_type: 2
+    car_type: 4
+    eco_type: 2
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 23600000
+    tax_base: 500000000
+    standard_acquisition_tax: 25000000
+    exemption_amount: 1400000
+  effective_from: '2027-01-01'
+  effective_to: '2027-12-31'
+- input:
+    car_price: 42000000
+    vat_type: 2
+    car_type: 4
+    eco_type: 0
+    children: 3
+    standard_price: 0
+  expected:
+    acquisition_tax: 315000
+    tax_base: 42000000
+    standard_acquisition_tax: 2100000
+    exemption_amount: 1785000
+- input:
+    car_price: 4000000
+    vat_type: 2
+    car_type: 5
+    eco_type: 1
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 80000
+    tax_base: 4000000
+    standard_acquisition_tax: 80000
+    exemption_amount: 0
+- input:
+    car_price: 40000000
+    vat_type: 2
+    car_type: 5
+    eco_type: 2
+    children: 0
+    standard_price: 0
+  expected:
+    acquisition_tax: 800000
+    tax_base: 40000000
+    standard_acquisition_tax: 800000
+    exemption_amount: 0
+- input:
+    car_price: 30000000
+    vat_type: 2
+    car_type: 3
+    eco_type: 0
+    children: 3
+    standard_price: 0
+  expected:
+    acquisition_tax: 1200000
+    tax_base: 30000000
+    standard_acquisition_tax: 1200000
+    exemption_amount: 0

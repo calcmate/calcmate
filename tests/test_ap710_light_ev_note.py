@@ -28,9 +28,9 @@ def test_page_explains_single_larger_exemption():
 def test_operating_js_applies_only_the_larger_exemption():
     from modules.js_node_runner import run_calculator
     script = (PAGE / "script.js").read_text(encoding="utf-8")
-    rules = json.loads(re.search(r"EXEMPTION_RULES = (\{.*?\}\});", script).group(1))
+    rules = json.loads(re.search(r'var RULES = (\{"free_price".*\});', script).group(1))
     assert rules["hydrogen"]["cap"] == 1_400_000 > rules["electric"]["cap"] == 900_000 > rules["light"]["cap"]   # 2027년 배포본
-    results, meta = run_calculator(F.CAR, [{"car_price": 40_000_000, "car_type": 2, "eco_type": e} for e in (1, 2)])
+    results, meta = run_calculator(F.CAR, [{"car_price": 40_000_000, "car_type": 2, "eco_type": e, "vat_type": 2} for e in (1, 2)])
     assert meta["ok"], meta
     for key, out in zip(("electric", "hydrogen"), results):
         caps = [rules[k]["cap"] for k in ("light", key) if rules[k]["active"]]

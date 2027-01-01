@@ -419,33 +419,31 @@ _PL_CEILINGS = [2_500_000, 2_500_000, 3_000_000, 3_500_000, 4_000_000, 4_500_000
 
 
 def verify_parental_leave():
+    """AP-9.1: 휴직 전체 기간. 부모 특례(제95조의3제1항)는 두 사람이 공통으로 쓴 개월 수까지, 한부모(제3항)는 1~3개월 300만원."""
     out = []
     for tc in _load("육아휴직_급여_계산기"):
-        inp = tc["input"]
-        if inp["insured_days"] < 180:
-            got = 0
-        else:
-            wage = Decimal(str(inp["monthly_wage"]))
-            month = inp["leave_month"]
-            if inp["use_6plus6"] >= 1 and 1 <= month <= 6:
-                raw = wage
-                ceiling = Decimal(_PL_CEILINGS[month - 1])
-            else:
-                if month <= 3:
-                    rate, ceiling = Decimal("1.0"), Decimal(2_500_000)
-                elif month <= 6:
-                    rate, ceiling = Decimal("1.0"), Decimal(2_000_000)
-                else:
-                    rate, ceiling = Decimal("0.8"), Decimal(1_600_000)
-                raw = wage * rate
-            got = int(min(max(raw, Decimal(700_000)), ceiling))
-        exp = tc["expected"]["monthly_allowance"]
+        inp, exp = tc["input"], tc["expected"]
+        months, spouse, kind = inp["leave_months"], inp.get("spouse_months", 0), inp["situation"]
+        longer = kind == 3 or inp.get("disabled_child") or (kind == 2 and spouse >= 3)   # 남녀고용평등법 제19조제2항
+        pays = []
+        if not inp.get("short_insured") and (months <= 12 or longer):                    # 고용보험법 제70조제1항
+            common = min(6, months, spouse) if kind == 2 and not inp.get("child_over") else 0
+            for n in range(1, months + 1):
+                rate, cap = (100, 2_500_000) if n <= 3 else (100, 2_000_000) if n <= 6 else (80, 1_600_000)
+                if kind == 3 and n <= 3:
+                    cap = 3_000_000
+                if n <= common:
+                    rate, cap = 100, _PL_CEILINGS[n - 1]
+                pays.append(min(max(inp["monthly_wage"] * rate // 100, 700_000), cap))
+        got = {"total_benefit": sum(pays), "early_benefit": sum(pays[:3]),
+               "middle_benefit": sum(pays[3:6]), "late_benefit": sum(pays[6:])}
         out.append((tc, got, exp, got == exp))
     return out
 
 
-# ── 자동차 취등록세 (지방세법 제12조·제17조, 지방세특례제한법 제66조의4·67·180) ──
-_CAR_RATES = {1: "0.07", 2: "0.04", 3: "0.04", 4: "0.05", 5: "0.02", 6: "0.05", 7: "0.04", 8: "0.04"}
+# ── 자동차 취득세 (지방세법 제10조의5·제12조·제17조, 지방세특례제한법 제22조의2·제66조·제67조·제180조) ──
+_CAR_RATES = {1: "0.07", 2: "0.04", 3: "0.04", 4: "0.05", 5: "0.02", 6: "0.05", 7: "0.04", 8: "0.04",
+              9: "0.05", 10: "0.07"}
 # 감면 한도와 마지막 취득일: 경형 제67조①, 수소 제66조⑤ (법률 제21738호, 2026-12-22 확인)
 # 전기 제66조④: 2026년까지 140만원, 2027년 90만원, 2028~2029년 70만원(법률 제22178호)
 _EV_CAPS = [("2026-12-31", 1_400_000), ("2027-12-31", 900_000), ("2029-12-31", 700_000)]
@@ -469,30 +467,36 @@ def _car_cap(tc, kind):
 
 
 def verify_car_tax():
+    """AP-9.1: 과세표준 = 부가세를 뺀 가격과 시가표준액 중 큰 쪽. 세액은 마지막에 10원 미만을 버린다."""
     out = []
     for tc in _load("자동차_취등록세_계산기"):
-        inp = tc["input"]
-        price = Decimal(str(inp["car_price"]))
-        if price <= 500_000:
-            got = {"standard_acquisition_tax": 0, "exemption_amount": 0, "acquisition_tax": 0}
-        else:
-            standard = int(_r(price * Decimal(_CAR_RATES[inp["car_type"]]), "1"))
-            caps = []
-            if inp["car_type"] == 2:
-                caps.append(_car_cap(tc, "light"))
-            if inp["eco_type"] == 1:
-                caps.append(_car_cap(tc, "electric"))
-            elif inp["eco_type"] == 2:
-                is_truck = inp["car_type"] in (6, 7)
-                rate = _car_cap(tc, "hydrogen_truck") if is_truck else None
-                caps.append(int(_r(standard * rate, "1")) if rate else None if is_truck else _car_cap(tc, "hydrogen"))
-            if inp["car_type"] == 8 and _car_cap(tc, "light_commercial"):
-                caps.append(standard if standard <= 2_000_000 else int(_r(standard * Decimal("0.85"), "1")))
-            caps = [c for c in caps if c is not None]
-            exemption = min(standard, max(caps)) if caps else 0
-            got = {"standard_acquisition_tax": standard, "exemption_amount": exemption,
-                   "acquisition_tax": max(0, standard - exemption)}
-        exp = tc["expected"]
+        inp, exp = tc["input"], tc["expected"]
+        kind, eco, kids = inp["car_type"], inp["eco_type"], inp.get("children", 0)
+        price = math.floor(Fraction(inp["car_price"]) / (Fraction(11, 10) if inp.get("vat_type", 1) == 1 else 1))
+        base = max(price, inp.get("standard_price", 0))
+        got = {"tax_base": base, "standard_acquisition_tax": 0, "exemption_amount": 0, "acquisition_tax": 0}
+        if base > 500_000:                                              # 지방세법 제17조제1항
+            tax = base * Fraction(_CAR_RATES[kind])
+            full = tax if tax <= 2_000_000 else tax * Fraction(85, 100)  # 지특법 제177조의2제1항
+            cuts = [Fraction(0)]
+            if kind == 2:
+                cuts.append(min(tax, Fraction(_car_cap(tc, "light") or 0)))
+            if kind == 8 and _car_cap(tc, "light_commercial"):
+                cuts.append(full)
+            if kind not in (5, 9):                                      # 친환경차 고시에 이륜차 요건이 없음
+                if eco == 1:
+                    cuts.append(min(tax, Fraction(_car_cap(tc, "electric") or 0)))
+                elif eco == 2 and kind in (6, 7):
+                    cuts.append(tax * Fraction(_car_cap(tc, "hydrogen_truck") or 0))
+                elif eco == 2:
+                    cuts.append(min(tax, Fraction(_car_cap(tc, "hydrogen") or 0)))
+            if kids and kind not in (3, 7):                             # 지특법 제22조의2제1항·제2항
+                sedan = kind in (1, 2)
+                cuts.append((min(tax, Fraction(1_400_000)) if sedan else full) if kids >= 3
+                            else min(tax / 2, Fraction(700_000)) if sedan else tax / 2)
+            cut = max(cuts)                                             # 지특법 제180조
+            got.update(standard_acquisition_tax=math.floor(tax), exemption_amount=math.floor(cut),
+                       acquisition_tax=math.floor((tax - cut) / 10) * 10)
         out.append((tc, got, exp, got == exp))
     return out
 

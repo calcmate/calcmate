@@ -62,9 +62,7 @@ def test_b2_rate_constant_display_value_references_rate_map_and_legal_master():
     app = _make_app(slug="자동차_취등록세_계산기", formula="{}", category="세금")
     items = extract_checklist(app, tier="Tier2-A", category="세금")
     rc = next(i for i in items if i["id"] == "rate_constant")
-    assert "RATE_MAP" in rc["display_value"]
-    assert "750,000" in rc["display_value"]
-    assert "1,400,000" in rc["display_value"]
+    assert "acquisition_tax_rules" in rc["display_value"]      # AP-9.1: 세율과 한도를 기준 데이터로 옮겼다
     assert "local_tax_act_12" in rc["display_value"]
     assert "local_tax_special_act_67" in rc["display_value"]
     assert "local_tax_special_act_66_4" in rc["display_value"]

@@ -8,6 +8,7 @@
   - pre_build_qa(): 6단계 QA (결함 있는 계산기로 실패 감지)
   - promote_to_ready() 체크리스트 검증 (미완료 시 차단)
 """
+import json
 import sys
 from pathlib import Path
 
@@ -363,6 +364,18 @@ def test_pre_build_qa_date_based_runs_steps_345():
 # 무관했다. IRP-27에서 is_date_based와 동일한 방식으로 skip 처리했다.
 # ─────────────────────────────────────────────────────────────
 
+@pytest.mark.parametrize("slug", ["육아휴직_급여_계산기", "자동차_취등록세_계산기"])
+def test_ap91_batch4_step6_runs_the_real_js(slug):
+    """새 입력칸이 대표 입력에 빠지면 이 점검이 조용히 건너뛰어진다."""
+    from modules.config_loader import load_config
+    from modules.review_center import pre_build_qa
+    draft = json.loads((Path(__file__).resolve().parent.parent / "docs" / "calculator_factory" / "AP-9.1_본문_FAQ_교체안"
+                        / f"{slug}.json").read_text(encoding="utf-8"))
+    calc = {"slug": slug, "formula": "{}", "input_schema": json.loads(draft["input_schema"]), "output_schema": json.loads(draft["output_schema"])}
+    step6 = next(r for r in pre_build_qa(calc, load_config()) if r["step"] == 6)
+    assert step6["passed"] is True and step6["skipped"] is False, step6
+
+
 def test_a_code_based_slug_step6_skipped_not_executed():
     """Test A — CODE_BASED_SLUGS 대상(자동차_취등록세_계산기, 실제 DB formula={})은
     Step 6이 execute_formula()를 호출하지 않고 skip되어야 하며, 이 때문에
@@ -375,12 +388,12 @@ def test_a_code_based_slug_step6_skipped_not_executed():
     car_calc = {
         "slug": "자동차_취등록세_계산기",
         "input_schema": {
-            "car_price": "number",
-            "car_type": "select:1=비영업승용,2=경차,3=영업용,4=승합·화물·특수,5=이륜차",
-            "eco_type": "select:0=일반,1=전기,2=수소",
+            "car_price": "number", "vat_type": "select:1=포함된 가격,2=뺀 가격",
+            "car_type": "select:1=승용차(6인승 이하),2=경차(승용)", "eco_type": "select:0=해당 없음,1=전기차,2=수소차",
+            "children": "select:0=1명 이하,2=2명,3=3명 이상", "standard_price": "number",
         },
         "output_schema": {
-            "acquisition_tax": "number", "standard_acquisition_tax": "number",
+            "acquisition_tax": "number", "tax_base": "number", "standard_acquisition_tax": "number",
             "exemption_amount": "number",
         },
         "formula": "{}",   # 실제 DB 상태와 동일(코드 분기가 계산 권위, formula는 비어있음)

@@ -23,7 +23,8 @@ def test_only_the_two_calculators_separate_from_2027():
                          ids=lambda v: v["id"] if isinstance(v, dict) else "")
 def test_page_has_new_copy_and_not_old(slug, edit):
     page = _page(slug)
-    assert edit["after"] in page
+    if slug != F.PARENTAL:      # 육아휴직 본문은 AP-9.1에서 새로 썼다. 옛 설명이 남지 않았는지만 본다
+        assert edit["after"] in page
     assert edit["before"] not in page
 
 

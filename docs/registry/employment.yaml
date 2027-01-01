@@ -66,23 +66,31 @@ unemployment-benefit:
   validation_mode: formula
   field_labels:
     monthly_wage: "월 통상임금(원)"
-    insured_days: "피보험단위기간(일)"
-    use_6plus6: "6+6 특례 적용"
-    leave_month: "육아휴직 개월 차"
-    child_age_months: "자녀 생후 개월 수(개월)"
-    both_parents_used: "부모 모두 육아휴직 사용"
-    monthly_allowance: "예상 월 지급액(원)"
+    leave_months: "휴직하는 개월 수(개월)"
+    situation: "내 상황"
+    spouse_months: "배우자가 휴직하는 개월 수 — 선택(개월)"
+    child_over: "휴직을 시작할 때 자녀가 생후 18개월을 넘어요"
+    disabled_child: "장애아동의 부모예요"
+    short_insured: "고용보험 가입 기간이 180일보다 짧아요"
+    total_benefit: "육아휴직 급여 합계(원)"
+    early_benefit: "1~3개월째 급여(원)"
+    middle_benefit: "4~6개월째 급여(원)"
+    late_benefit: "7개월째부터의 급여(원)"
   input_labels:
     - monthly_wage
-    - insured_days
-    - use_6plus6
-    - leave_month
-    - child_age_months
-    - both_parents_used
+    - leave_months
+    - situation
+    - spouse_months
+    - child_over
+    - disabled_child
+    - short_insured
   output_labels:
-    - monthly_allowance
+    - total_benefit
+    - early_benefit
+    - middle_benefit
+    - late_benefit
   display_order: 7
-  card_desc: "육아휴직 기간별 예상 급여를 확인해보세요"
+  card_desc: "휴직 기간에 받을 급여를 모두 더해 확인해보세요"
   difficulty: simple
   difficulty_status: provisional
   content:
@@ -98,7 +106,7 @@ unemployment-benefit:
   - employment_insurance_act_70
   writer_context:
     emphasize:
-    - 6+6 특례 요건(부모 모두 사용)
+    - 6+6 특례 요건(부모 모두 사용, 두 사람이 공통으로 쓴 개월 수까지)
     - 상·하한액 매년 변경
     - 피보험단위기간 180일 이상
     example_patterns:

@@ -67,49 +67,23 @@ def test_weekly_operating_js_p0():
 
 
 def test_parental_leave_operating_js_p0():
-    def c(w, ins=365, sp=0, mo=1):
-        return {"monthly_wage": w, "insured_days": ins, "use_6plus6": sp, "leave_month": mo,
-                "child_age_months": 12, "both_parents_used": 1}
-    cases = [
-        c(3000000, mo=1), c(1000000, mo=1), c(3000000, mo=4), c(3000000, mo=7),
-        c(3000000, sp=1, mo=1), c(3000000, sp=1, mo=2), c(3000000, sp=1, mo=3),
-        c(5000000, sp=1, mo=6), c(3000000, sp=1, mo=7),
-        c(3000000, ins=179), c(3000000, ins=180), c(600000, mo=1),
-    ]
-    r = _run_operating("육아휴직_급여_계산기", cases)
-    expected = [2500000, 1000000, 2000000, 1600000, 2500000, 2500000, 3000000, 4500000, 1600000, 0, 2500000, 700000]
-    assert [x["monthly_allowance"] for x in r] == expected
-    assert not any("해당하지 않습니다" in n or "확인되지 않아" in n for n in r[4]["notices"])
-    assert any("제95조의3" in n for n in r[8]["notices"])
-
-
-def test_parental_leave_requirement_inputs_operating_js():
-    def c(w, sp, mo, age, both):
-        return {"monthly_wage": w, "insured_days": 365, "use_6plus6": sp,
-                "leave_month": mo, "child_age_months": age, "both_parents_used": both}
-    cases = [
-        c(3000000, 1, 1, 19, 1),  # 6+6 자녀 연령 초과 → 금액 유지 + 안내
-        c(3000000, 1, 1, 12, 0),  # 부모 모두 사용 아님 → 금액 유지 + 안내
-        c(3000000, 0, 1, 97, 0),  # 만 8세 초과 → 일반 금액 유지 + 안내
-        c(3000000, 1, 1, 12, 1),  # 요건 충족 → 미충족 안내 없음
-    ]
-    r = _run_operating("육아휴직_급여_계산기", cases)
-    assert [x["monthly_allowance"] for x in r] == [2500000, 2500000, 2500000, 2500000]
-    assert any("18개월" in n and "초과" in n for n in r[0]["notices"])
-    assert any("부모 모두" in n and "확인되지 않아" in n for n in r[1]["notices"])
-    assert any("만 8세" in n and "96개월" in n for n in r[2]["notices"])
-    assert not any("해당하지 않습니다" in n or "확인되지 않아" in n for n in r[3]["notices"])
+    def c(w, months=1, kind=1, spouse=0, **more):
+        return {"monthly_wage": w, "leave_months": months, "situation": kind, "spouse_months": spouse, **more}
+    r = _run_operating("육아휴직_급여_계산기", [
+        c(3000000, 12), c(1000000), c(600000), c(5000000, 6, 2, 6), c(5000000, 6, 2, 3), c(4000000, 3, 3), c(3000000, short_insured=1)])
+    assert [x["total_benefit"] for x in r] == [23100000, 1000000, 700000, 20000000, 14000000, 9000000, 0]
+    assert any("차액" in n for n in r[3]["notices"]) and r[6]["_insured_excluded"] == 1
 
 
 def test_car_tax_operating_js_p0():
     cases = [
-        {"car_price": 500000, "car_type": 1, "eco_type": 0},
-        {"car_price": 500001, "car_type": 1, "eco_type": 0},
-        {"car_price": 30000000, "car_type": 1, "eco_type": 0},
-        {"car_price": 10000000, "car_type": 2, "eco_type": 0},
-        {"car_price": 20000000, "car_type": 1, "eco_type": 1},
-        {"car_price": 20000000, "car_type": 1, "eco_type": 2},
-        {"car_price": 10000000, "car_type": 2, "eco_type": 1},
+        {"car_price": 500000, "car_type": 1, "eco_type": 0, "vat_type": 2},
+        {"car_price": 500001, "car_type": 1, "eco_type": 0, "vat_type": 2},
+        {"car_price": 30000000, "car_type": 1, "eco_type": 0, "vat_type": 2},
+        {"car_price": 10000000, "car_type": 2, "eco_type": 0, "vat_type": 2},
+        {"car_price": 20000000, "car_type": 1, "eco_type": 1, "vat_type": 2},
+        {"car_price": 20000000, "car_type": 1, "eco_type": 2, "vat_type": 2},
+        {"car_price": 10000000, "car_type": 2, "eco_type": 1, "vat_type": 2},
     ]
     r = _run_operating("자동차_취등록세_계산기", cases)
     assert r[0]["acquisition_tax"] == 0
@@ -121,7 +95,7 @@ def test_car_tax_operating_js_p0():
     assert r[5]["acquisition_tax"] == 0
     assert r[6]["acquisition_tax"] == 0
     assert r[6]["exemption_amount"] == 400_000
-    assert any("제180조" in n for n in r[6]["notices"])
+    assert r[6]["_overlap_case"] == 1
 
 
 def test_car_tax_sunset_by_build_date(monkeypatch):
@@ -129,16 +103,16 @@ def test_car_tax_sunset_by_build_date(monkeypatch):
     from modules.registry_loader import load_registry, invalidate
     from modules.app_generator import generate_js
     cases = [
-        ({"car_price": 20000000, "car_type": 1, "eco_type": 1}, "2026-12-31", 0),
-        ({"car_price": 20000000, "car_type": 1, "eco_type": 1}, "2027-01-01", 500000),      # 법률 제22178호
-        ({"car_price": 20000000, "car_type": 1, "eco_type": 2}, "2027-12-31", 0),
-        ({"car_price": 20000000, "car_type": 1, "eco_type": 2}, "2028-01-01", 1400000),
-        ({"car_price": 20000000, "car_type": 2, "eco_type": 0}, "2027-12-31", 50000),
-        ({"car_price": 20000000, "car_type": 2, "eco_type": 0}, "2028-01-01", 800000),
+        ({"car_price": 20000000, "car_type": 1, "eco_type": 1, "vat_type": 2}, "2026-12-31", 0),
+        ({"car_price": 20000000, "car_type": 1, "eco_type": 1, "vat_type": 2}, "2027-01-01", 500000),      # 법률 제22178호
+        ({"car_price": 20000000, "car_type": 1, "eco_type": 2, "vat_type": 2}, "2027-12-31", 0),
+        ({"car_price": 20000000, "car_type": 1, "eco_type": 2, "vat_type": 2}, "2028-01-01", 1400000),
+        ({"car_price": 20000000, "car_type": 2, "eco_type": 0, "vat_type": 2}, "2027-12-31", 50000),
+        ({"car_price": 20000000, "car_type": 2, "eco_type": 0, "vat_type": 2}, "2028-01-01", 800000),
         # 경차+친환경 중복: 활성 감면 중 큰 하나만 적용
-        ({"car_price": 50000000, "car_type": 2, "eco_type": 1}, "2026-12-31", 600000),
-        ({"car_price": 50000000, "car_type": 2, "eco_type": 1}, "2027-01-01", 1100000),
-        ({"car_price": 50000000, "car_type": 2, "eco_type": 2}, "2028-01-01", 2000000),
+        ({"car_price": 50000000, "car_type": 2, "eco_type": 1, "vat_type": 2}, "2026-12-31", 600000),
+        ({"car_price": 50000000, "car_type": 2, "eco_type": 1, "vat_type": 2}, "2027-01-01", 1100000),
+        ({"car_price": 50000000, "car_type": 2, "eco_type": 2, "vat_type": 2}, "2028-01-01", 2000000),
     ]
     for inputs, asof, expected in cases:
         monkeypatch.setenv("CALCMATE_RATE_AS_OF", asof)

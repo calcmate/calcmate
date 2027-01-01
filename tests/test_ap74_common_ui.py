@@ -30,8 +30,7 @@ VALID = {
     "unemployment-benefit": {"avg_daily_wage": "150000", "age": "35", "employment_months": "24"},
     "weekly-holiday-allowance": {"weekly_hours": "40", "hourly_wage": "12000"},
     "연말정산_환급액_계산기": {"total_salary": "40000000", "family_count": "1", "paid_tax": "1000000"},
-    "육아휴직_급여_계산기": {"monthly_wage": "3000000", "insured_days": "365", "leave_month": "1",
-                       "child_age_months": "12"},
+    "육아휴직_급여_계산기": {"monthly_wage": "3000000", "leave_months": "6"},
     "자동차_취등록세_계산기": {"car_price": "30000000"},
 }
 # (slug, 바꿀 입력, 표시돼야 하는 칸, 문구 일부)
@@ -61,7 +60,7 @@ BAD = [
     ("weekly-holiday-allowance", {"hourly_wage": "0"}, ["hourly_wage"], "0보다 큰"),
     ("연말정산_환급액_계산기", {"total_salary": ""}, ["total_salary"], "입력해 주세요"),
     ("연말정산_환급액_계산기", {"family_count": ""}, ["family_count"], "입력해 주세요"),   # 1명으로 짐작하지 않는다
-    ("육아휴직_급여_계산기", {"leave_month": ""}, ["leave_month"], "입력해 주세요"),
+    ("육아휴직_급여_계산기", {"leave_months": ""}, ["leave_months"], "입력해 주세요"),
     ("자동차_취등록세_계산기", {"car_price": "0"}, ["car_price"], "0보다 큰"),
 ]
 
@@ -157,7 +156,7 @@ def test_yearend_additional_tax_is_not_shown_as_negative_refund(tmp_path):
 
 def test_car_tax_rate_is_rounded(tmp_path):
     s = _run(tmp_path, [("자동차_취등록세_계산기", [VALID["자동차_취등록세_계산기"]])])[0][0]
-    assert "× 7% =" in s["formula"], s["formula"]
+    assert "× 7% →" in s["formula"], s["formula"]
 
 
 def test_no_zero_example_in_pages():
@@ -170,7 +169,7 @@ def test_result_links_point_to_existing_pages():
     posts = set()
     for p in SITE.glob("*/index.html"):
         posts |= set(re.findall(r'href="(?:\.\.|https://calcmate\.kr)(/blog/[^"]+)"', p.read_text(encoding="utf-8")))
-    assert posts
+    # AP-9.1: 새 화면에는 블로그 글 링크가 없다. 목록이 비면 글로 가는 링크는 모두 잘못된 것으로 본다
     rules = yaml.safe_load(CTA.read_text(encoding="utf-8"))
     bad = []
     for slug, r in rules.items():

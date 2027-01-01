@@ -38,8 +38,8 @@ _PLACEHOLDERS = {
     "monthly_salary": "3000000", "monthly_wage": "3000000", "monthly_ordinary": "3000000",
     "age": "35", "employment_months": "24",
     "total_salary": "40000000", "family_count": "1", "paid_tax": "1000000",
-    "insured_days": "365", "leave_month": "1", "use_6plus6": "0",
-    "child_age_months": "12", "both_parents_used": "0",
+    "insured_days": "365",
+    "leave_months": "12", "spouse_months": "6",
     "four_week_hours": "160",
     # AP-7.4 C-8: 예시가 없어 "예) 0"으로 나오던 칸
     "used_days": "3", "missed_months": "1", "used_hours": "4", "unused_hours": "4",
@@ -48,7 +48,7 @@ _PLACEHOLDERS = {
     "jeonse_deposit": "300000000", "wolse_deposit": "50000000",
     "wolse_amount": "1000000", "rate": "5",
     "principal": "200000000", "annual_rate": "4", "term_years": "30",
-    "deal_amount": "500000000", "car_price": "30000000",
+    "deal_amount": "500000000", "car_price": "30000000", "standard_price": "7000000",
 }
 
 # STEP 28-20: placeholder 값 자체가 법정수치인 (slug, field) 쌍만 SSOT를 우선 조회한다.
@@ -422,6 +422,239 @@ def _leave_remaining_js() -> str:
   out._part_time = part ? 1 : 0;
   out.notices.push("입사일을 기준으로 계산했습니다. 회사가 1월 1일 같은 날을 기준으로 연차를 주면 생기는 날과 일수가 다를 수 있습니다.");
   out._formula = out._service_text + " 근속 — 생긴 연차 " + out._total_text + ", 사용 " + out._used_text;
+  return out;
+"""
+        + _js_close()
+    )
+
+
+def _parental_js(plb) -> str:
+    """AP-9.1: 육아휴직 급여 전체 기간. 고용보험법 시행령 제95조(일반), 제95조의3제1항(부모가 공통으로 쓴 개월 수까지 높은 상한),
+    제3항(한부모 1~3개월 상한). 12개월을 넘으면 남녀고용평등법 제19조제2항의 추가 요건이 있어야 한다.
+    금액은 기준 데이터(parental_leave_benefit)에서 읽는다. 빠진 값이 있으면 만들지 않는다."""
+    try:
+        gen, sp = plb["general"], plb["special_6plus6"]
+        rules = {
+            "tiers": [[t["max_month"], round(t["rate"] * 100), t["ceiling"]] for t in gen["tiers"]],
+            "floor": gen["floor"], "both": sp["monthly_ceilings"], "both_rate": round(sp["rate"] * 100),
+            "single": plb["single_parent"]["first_tier_ceiling"],
+            "base_months": plb["base_months"], "max_months": plb["max_months"],
+            "extra_each": plb["extra_each_parent_months"], "insured": plb["min_insured_days"],
+            "age": plb["special_child_age_limit_months"],
+        }
+        flat = [v for k, v in rules.items() if k not in ("tiers", "both")] + rules["both"] + [t[2] for t in rules["tiers"]]
+        if len(rules["tiers"]) != 3 or any(type(v) is not int or v <= 0 for v in flat):
+            raise ValueError("값의 형식이 다름")
+    except (KeyError, TypeError, ValueError) as e:
+        raise ValueError(f"육아휴직 급여 기준을 기준 데이터에서 읽지 못했습니다: {e}") from e
+    return (
+        _js_open()
+        + _js_read("monthly_wage")
+        + _js_read("leave_months")
+        + _js_read("spouse_months")
+        + '  var situation = Number(inputs["situation"]) || 1;\n'
+        + '  var child_over = Number(inputs["child_over"]) ? 1 : 0;\n'
+        + '  var disabled_child = Number(inputs["disabled_child"]) ? 1 : 0;\n'
+        + '  var short_insured = Number(inputs["short_insured"]) ? 1 : 0;\n'
+        + f'  var RULES = {json.dumps(rules)};\n'
+        + r"""  function whole(v, max) { return v >= 0 && v <= max && v === Math.floor(v); }
+  if (!(monthly_wage > 0) || !(leave_months > 0) || !whole(leave_months, RULES.max_months) || !whole(spouse_months, RULES.max_months)) { return null; }
+  if (situation !== 1 && situation !== 2 && situation !== 3) { return null; }
+  var out = {};
+  out.notices = [];
+  out["total_benefit"] = 0;
+  out["early_benefit"] = 0;
+  out["middle_benefit"] = 0;
+  out["late_benefit"] = 0;
+  out._base_months = RULES.base_months;
+  out._insured_days = RULES.insured;
+  out._age_months = RULES.age;
+  out._extra_each = RULES.extra_each;
+  var more_ok = situation === 3 || disabled_child || (situation === 2 && spouse_months >= RULES.extra_each);
+  if (short_insured) { out._insured_excluded = 1; }
+  else if (leave_months > RULES.base_months && !more_ok) { out._months_excluded = 1; }
+  if (out._insured_excluded || out._months_excluded) {
+    out._formula = "입력한 조건으로는 계산하지 않음";
+    return out;
+  }
+  // 부모 특례는 두 사람이 공통으로 쓴 개월 수까지다
+  var both = situation === 2 && !child_over;
+  var common = both ? Math.min(RULES.both.length, leave_months, spouse_months) : 0;
+  function month(n, limit, single) {
+    var tier = n <= RULES.tiers[0][0] ? RULES.tiers[0] : n <= RULES.tiers[1][0] ? RULES.tiers[1] : RULES.tiers[2];
+    var rate = tier[1], cap = tier[2];
+    if (n <= limit) { rate = RULES.both_rate; cap = RULES.both[n - 1]; }
+    else if (single && tier === RULES.tiers[0]) { cap = RULES.single; }
+    var raw = Math.floor(monthly_wage * rate / 100);
+    return { pay: Math.min(Math.max(raw, RULES.floor), cap), capped: raw > cap, floored: raw < RULES.floor };
+  }
+  var total = 0, plain = 0, capped = 0, floored = 0, pays = [], sums = [0, 0, 0], words = ["", "", ""];
+  for (var n = 1; n <= leave_months; n++) {
+    var m = month(n, common, situation === 3), part = n <= RULES.tiers[0][0] ? 0 : n <= RULES.tiers[1][0] ? 1 : 2;
+    total += m.pay;
+    plain += month(n, 0, false).pay;
+    sums[part] += m.pay;
+    pays.push(m.pay);
+    if (m.capped) { capped += 1; }
+    if (m.floored) { floored += 1; }
+  }
+  // 같은 금액이 이어지는 달은 묶어 "1~3개월째 매달 2,500,000원"으로 적는다
+  for (var a = 0; a < pays.length;) {
+    var p = a < RULES.tiers[0][0] ? 0 : a < RULES.tiers[1][0] ? 1 : 2, end = p < 2 ? RULES.tiers[p][0] : pays.length, b = a;
+    while (b + 1 < Math.min(end, pays.length) && pays[b + 1] === pays[a]) { b += 1; }
+    words[p] += (words[p] ? ", " : "") + (a === b ? (a + 1) + "개월째 " : (a + 1) + "~" + (b + 1) + "개월째 매달 ") + pays[a].toLocaleString("ko-KR") + "원";
+    a = b + 1;
+  }
+  out["total_benefit"] = total;
+  out["early_benefit"] = sums[0];
+  out["middle_benefit"] = sums[1];
+  out["late_benefit"] = sums[2];
+  out._monthly = pays;
+  out._early_text = words[0];
+  out._middle_text = words[1];
+  out._late_text = words[2];
+  out._months_text = words.filter(function (x) { return x; }).join(", ");
+  out._early_rate = RULES.tiers[0][1] / 100;
+  out._middle_rate = RULES.tiers[1][1] / 100;
+  out._late_rate = RULES.tiers[2][1] / 100;
+  out._common = common;
+  out._extra = total - plain;
+  out._both_case = common > 0 ? 1 : 0;
+  out._both_more = common > 0 && total > plain ? 1 : 0;
+  out._both_same = common > 0 && total === plain ? 1 : 0;
+  out._both_part = common > 0 && common < Math.min(leave_months, RULES.both.length) ? 1 : 0;
+  out._single_case = situation === 3 ? 1 : 0;
+  out._age_case = situation === 2 && child_over ? 1 : 0;
+  out._spouse_case = both && spouse_months === 0 ? 1 : 0;
+  out._spouse_ignored = situation !== 2 && spouse_months > 0 ? 1 : 0;
+  out._age_ignored = situation !== 2 && child_over ? 1 : 0;
+  out._cap_limit = capped > 0 ? 1 : 0;
+  out._cap_months = capped;
+  out._floor_limit = floored > 0 ? 1 : 0;
+  out._floor_months = floored;
+  out._floor = RULES.floor;
+  if (common > 0) {
+    out.notices.push("먼저 휴직한 사람은 일반 급여를 받고, 배우자가 휴직한 개월 수가 확인되면 높은 상한과의 차액을 나중에 받습니다.");
+  }
+  out.notices.push("한 달을 채우지 못한 기간은 휴직한 날수에 비례해 줄어듭니다. 이 계산기는 꽉 찬 달만 계산합니다(고용보험법 시행령 제95조).");
+  out.notices.push("휴직 중에 회사에서 돈을 받거나 다른 일을 하면 급여가 줄거나 나오지 않을 수 있습니다(고용보험법 제73조).");
+  out._formula = leave_months + "개월 육아휴직 급여 합계 " + total.toLocaleString("ko-KR") + "원";
+  return out;
+"""
+        + _js_close()
+    )
+
+
+def _car_tax_js(rules) -> str:
+    """AP-9.1: 자동차 취득세. 지방세법 제10조의5·제12조·제17조, 지방세특례제한법 제22조의2(다자녀)·제66조(전기·수소)·제67조(경차)·
+    제177조의2(면제라도 200만원을 넘으면 85%)·제180조(여러 감면은 큰 것 하나). 등록세는 2011년에 취득세로 합쳐졌다.
+    car_type: 1=승용(6인승 이하) 2=경차 3=영업용 4=승합 5=이륜(125cc 이하 또는 12kW 이하) 6=화물·특수 7=영업용 화물·특수
+    8=경형 승합·화물 9=이륜(더 큰 것) 10=승용(7~10인승). 세율과 한도는 Registry의 acquisition_tax_rules에서 읽는다.
+    소수 오차가 없도록 세액은 1/20,000원 단위의 정수로 센다."""
+    from .registry_loader import rate_as_of
+    asof = rate_as_of().isoformat()
+    try:
+        electric = next((x for x in rules["electric"] if asof <= str(x["until"])), None)
+        last = rules["electric"][-1]
+        data = {
+            "free_price": rules["free_price"], "full_limit": rules["full_limit"],
+            "full_percent": round(rules["full_rate"] * 100),
+            "rates": {str(k): round(v * 100) for k, v in rules["rates"].items()},
+            "electric": {"active": electric is not None, "cap": (electric or last)["cap"],
+                         "ends": str(last["until"]), "label": "전기차"},
+            "children_half": round(rules["children"]["two_rate"] * 100),
+        }
+        for key, label in (("light", "경차"), ("light_commercial", "경형 승합·화물차"), ("hydrogen", "수소차"),
+                           ("hydrogen_truck", "수소 화물·특수차"), ("children", "다자녀")):
+            r = rules[key]
+            data[key] = {"active": asof <= str(r["until"]), "ends": str(r["until"]), "label": label,
+                         "cap": r.get("cap"), "percent": round(r["rate"] * 100) if r.get("rate") else None}
+        data["children"]["cap2"] = rules["children"]["two_cap"]
+        if set(data["rates"]) != {str(n) for n in range(1, 11)}:
+            raise ValueError("차종 세율이 빠짐")
+    except (KeyError, IndexError, TypeError, ValueError) as e:
+        raise ValueError(f"자동차 취득세 기준을 Registry에서 읽지 못했습니다: {e}") from e
+    year = asof[:4]
+    return (
+        _js_open()
+        + _js_read("car_price")
+        + _js_read("standard_price")
+        + '  var car_type = Number(inputs["car_type"]) || 0;\n'
+        + '  var eco_type = Number(inputs["eco_type"]) || 0;\n'
+        + '  var vat_type = Number(inputs["vat_type"]) || 1;\n'
+        + '  var children = Number(inputs["children"]) || 0;\n'
+        + f'  var RULES = {json.dumps(data, ensure_ascii=False)};\n'
+        + f'  var YEAR = "{year}";\n'
+        + r"""  if (!Number.isFinite(car_price) || car_price <= 0 || !Number.isFinite(standard_price) || standard_price < 0) { return null; }
+  if (!RULES.rates.hasOwnProperty(car_type) || [0, 1, 2].indexOf(eco_type) < 0 || [1, 2].indexOf(vat_type) < 0 || [0, 2, 3].indexOf(children) < 0) { return null; }
+  var price = vat_type === 1 ? Math.floor(Math.round(car_price * 100) / 110) : Math.floor(car_price);
+  var base = Math.max(price, Math.floor(standard_price));
+  var rate = RULES.rates[car_type];
+  var out = {};
+  out.notices = [];
+  out["acquisition_tax"] = 0;
+  out["tax_base"] = base;
+  out["standard_acquisition_tax"] = 0;
+  out["exemption_amount"] = 0;
+  out._price = price;
+  out._year = YEAR;
+  out._vat_case = vat_type === 1 && base === price ? 1 : 0;
+  out._standard_case = standard_price > price ? 1 : 0;
+  out._free_price = RULES.free_price;
+  out._cut = 10;
+  if (base <= RULES.free_price) {
+    out._free_case = 1;
+    out._formula = base.toLocaleString("ko-KR") + "원 — 취득세를 내지 않는 금액";
+    return out;
+  }
+  out._rate = rate / 100;
+  var UNIT = 20000, tax = base * rate * 200;          // 1/20,000원 단위
+  function full() { return tax <= RULES.full_limit * UNIT ? tax : tax / 100 * RULES.full_percent; }
+  function upTo(cap) { return Math.min(tax, cap * UNIT); }
+  var moto = car_type === 5 || car_type === 9, business = car_type === 3 || car_type === 7;
+  var found = [];
+  function add(rule, amount, text) {
+    if (rule.active) { found.push({ amount: amount, text: text || rule.label }); }
+    else { out.notices.push(rule.label + " 취득세 감면은 " + rule.ends + "에 끝났습니다."); }
+  }
+  if (car_type === 2) { add(RULES.light, upTo(RULES.light.cap)); }
+  if (car_type === 8) { add(RULES.light_commercial, full()); }
+  if (eco_type > 0 && moto) { out._eco_ignored = 1; }
+  else if (eco_type === 1) { add(RULES.electric, upTo(RULES.electric.cap)); }
+  else if (eco_type === 2 && (car_type === 6 || car_type === 7)) { add(RULES.hydrogen_truck, tax / 100 * RULES.hydrogen_truck.percent); }
+  else if (eco_type === 2) { add(RULES.hydrogen, upTo(RULES.hydrogen.cap)); }
+  if (children > 0 && business) { out._children_ignored = 1; }
+  else if (children > 0) {
+    var capped = car_type === 1 || car_type === 2, half = tax / 100 * RULES.children_half;
+    add(RULES.children, children === 3 ? (capped ? upTo(RULES.children.cap) : full())
+      : capped ? Math.min(half, RULES.children.cap2 * UNIT) : half, children === 3 ? "자녀 3명 이상" : "자녀 2명");
+  }
+  var best = null;
+  found.forEach(function (x) { if (!best || x.amount > best.amount) { best = x; } });
+  var cut = best ? best.amount : 0;
+  out["standard_acquisition_tax"] = Math.floor(tax / UNIT);
+  out["exemption_amount"] = Math.floor(cut / UNIT);
+  out["acquisition_tax"] = Math.floor((tax - cut) / (UNIT * 10)) * 10;
+  out._exempt_text = best ? best.text : "";
+  out._exempt_case = best ? 1 : 0;
+  out._none_case = best ? 0 : 1;
+  out._overlap_case = found.length > 1 ? 1 : 0;
+  out._part_limit = best && (car_type === 8 || children === 3) && cut === tax / 100 * RULES.full_percent ? 1 : 0;
+  out._full_base = RULES.full_limit;
+  out._full_rate = RULES.full_percent / 100;
+  out._keep_car = best && best.text.indexOf("자녀") === 0 ? 1 : 0;
+  if (eco_type === 1 && !moto && RULES.electric.active) {
+    out.notices.push("전기차 감면 한도는 취득일이 2027년이면 90만원, 2028~2029년이면 70만원입니다(지방세특례제한법 제66조제4항). 이 결과는 " + YEAR + "년 취득 기준입니다.");
+  }
+  if (eco_type > 0 && !moto) {
+    out.notices.push("친환경차 감면은 산업통상부장관이 고시한 차에만 적용됩니다. 계약 전에 판매사나 지방자치단체에 대상인지 확인하세요.");
+  }
+  if (out._keep_car) {
+    out.notices.push("다자녀 감면을 받은 차를 등록한 날부터 1년 안에 팔면 감면받은 세금을 다시 낼 수 있습니다(지방세특례제한법 제22조의2).");
+  }
+  out.notices.push("장애인과 국가유공자도 요건에 맞는 차는 취득세를 감면받을 수 있습니다. 등급과 차의 크기에 따라 달라 계산에 넣지 않았습니다(지방세특례제한법 제17조·제29조).");
+  out._formula = base.toLocaleString("ko-KR") + "원 × " + rate + "% = " + out["standard_acquisition_tax"].toLocaleString("ko-KR") + "원"
+    + (best ? ", 감면 " + out["exemption_amount"].toLocaleString("ko-KR") + "원" : "") + " → " + out["acquisition_tax"].toLocaleString("ko-KR") + "원";
   return out;
 """
         + _js_close()
@@ -1330,127 +1563,7 @@ def _compute_js(calc) -> str:
     if str(calc.get("slug", "")) == "annual-leave-remaining":
         return _leave_remaining_js()
     if str(calc.get("slug", "")) == "육아휴직_급여_계산기":
-        # CQ-17 P0: 2025-01-01 개편 반영 (일반 월차별 지급률·상한, 6+6 월별 상한, 7개월~ 일반 전환)
-        pl_reg  = (_registry().get("육아휴직_급여_계산기") or {})
-        plb     = pl_reg.get("parental_leave_benefit") or {}
-        gen     = plb.get("general")        or {}
-        sp      = plb.get("special_6plus6") or {}
-        MIN_INSURED = int(plb.get("min_insured_days", 180))
-        GEN_FLOOR   = int(gen.get("floor", 700_000))
-        GEN_TIERS   = [
-            {"max_month": t.get("max_month"), "rate": float(t.get("rate", 0.8)),
-             "ceiling": int(t.get("ceiling", 1_600_000))}
-            for t in (gen.get("tiers") or [
-                {"max_month": 3, "rate": 1.00, "ceiling": 2_500_000},
-                {"max_month": 6, "rate": 1.00, "ceiling": 2_000_000},
-                {"max_month": None, "rate": 0.80, "ceiling": 1_600_000},
-            ])
-        ]
-        tiers_js = json.dumps(GEN_TIERS)
-        gen_last_rate_pct = f"{GEN_TIERS[-1]['rate'] * 100:g}%"
-        SP_RATE     = float(sp.get("rate", 1.00))
-        SP_MAX_MO   = int(sp.get("max_months", 6))
-        SP_CEILS    = list(sp.get("monthly_ceilings") or [2_500_000, 2_500_000, 3_000_000, 3_500_000, 4_000_000, 4_500_000])
-        sp_ceils_js = "[" + ",".join(str(int(c)) for c in SP_CEILS) + "]"
-        CHILD_AGE_LIMIT = int(plb.get("child_age_limit_months", 96))
-        SPECIAL_AGE_LIMIT = int(plb.get("special_child_age_limit_months", 18))
-        GEN_ARTICLE = str(plb.get("general_article") or "고용보험법 시행령 제95조")
-        SP_ARTICLE  = str(plb.get("special_article") or "고용보험법 시행령 제95조의3")
-        ELIGIBILITY_ARTICLE = f"{pl_reg.get('law') or '고용보험법'} {pl_reg.get('article') or '제70조'}"
-        return (
-            _js_open()
-            # ① 입력 검증: 통상임금·피보험단위기간·개월차 모두 양수 필수
-            + _js_read("monthly_wage")
-            + _js_read("insured_days")
-            + '  var use_6plus6   = inputs["use_6plus6"]   || 0;\n'
-            + _js_read("leave_month")
-            + _js_read("child_age_months")
-            + _js_read("both_parents_used")
-            + '  if (monthly_wage <= 0 || insured_days <= 0 || leave_month <= 0) { return null; }\n'
-            + _js_init_out()
-            + (
-            # ② 수급자격 확인 (피보험단위기간 180일 — 고용보험법 제70조 제1항)
-            f'  var MIN_INSURED = {MIN_INSURED};\n'
-            '  if (insured_days < MIN_INSURED) {\n'
-            '    out["monthly_allowance"] = 0;\n'
-            '    out.notices.push("피보험단위기간이 " + insured_days + "일로 180일 미만이면 육아휴직급여를 받을 수 없습니다(고용보험법 제70조 제1항).");\n'
-            '    out._formula = "피보험단위기간 " + insured_days + "일 — 180일 미만으로 수급 불가";\n'
-            '    return out;\n'
-            '  }\n'
-            # 상수 (legal_basis.master.yaml parental_leave_benefit 외부화)
-            f'  var GEN_FLOOR = {GEN_FLOOR};\n'
-            f'  var GEN_TIERS = {tiers_js};\n'
-            f'  var SP_RATE   = {SP_RATE};\n'
-            f'  var SP_MAX_MO = {SP_MAX_MO};\n'
-            f'  var SP_CEILS  = {sp_ceils_js};\n'
-            f'  var CHILD_AGE_LIMIT = {CHILD_AGE_LIMIT};\n'
-            f'  var SPECIAL_AGE_LIMIT = {SPECIAL_AGE_LIMIT};\n'
-            f'  var GEN_ARTICLE = {json.dumps(GEN_ARTICLE, ensure_ascii=False)};\n'
-            f'  var SP_ARTICLE = {json.dumps(SP_ARTICLE, ensure_ascii=False)};\n'
-            f'  var ELIGIBILITY_ARTICLE = {json.dumps(ELIGIBILITY_ARTICLE, ensure_ascii=False)};\n'
-            # ③ 판정 함수 — 추가 특례 제도 변경 시 이 함수만 수정
-            '  function determine_leave_mode(use_sp, mo) {\n'
-            '    if (use_sp >= 1 && mo >= 1 && mo <= SP_MAX_MO) { return "SPECIAL_6_PLUS_6"; }\n'
-            '    return "GENERAL";\n'
-            '  }\n'
-            # ④ 계산 함수: 일반 (개월차별 지급률·상한, 하한 클램프)
-            '  function calculate_general(wage, mo) {\n'
-            '    var tier = GEN_TIERS[GEN_TIERS.length - 1];\n'
-            '    for (var i = 0; i < GEN_TIERS.length; i++) {\n'
-            '      if (GEN_TIERS[i].max_month === null || mo <= GEN_TIERS[i].max_month) { tier = GEN_TIERS[i]; break; }\n'
-            '    }\n'
-            '    var raw = wage * tier.rate;\n'
-            '    var applied = Math.min(Math.max(raw, GEN_FLOOR), tier.ceiling);\n'
-            '    return { raw: raw, applied: applied, ceiling: tier.ceiling, floor: GEN_FLOOR, rate_pct: (tier.rate * 100) + "%" };\n'
-            '  }\n'
-            # ④ 계산 함수: 부모함께육아휴직 (통상임금 × 100%, 월별 상한 클램프)
-            '  function calculate_6plus6(wage, mo) {\n'
-            '    var raw = wage * SP_RATE;\n'
-            '    var ceiling = SP_CEILS[mo - 1];\n'
-            '    var applied = Math.min(Math.max(raw, GEN_FLOOR), ceiling);\n'
-            '    return { raw: raw, applied: applied, ceiling: ceiling, floor: GEN_FLOOR, rate_pct: (SP_RATE * 100) + "%" };\n'
-            '  }\n'
-            # ③ 판정 실행
-            '  var mode = determine_leave_mode(use_6plus6, leave_month);\n'
-            # 7개월 이후 자동 일반 전환 notice
-            '  if (use_6plus6 >= 1 && leave_month > SP_MAX_MO) {\n'
-            f'    out.notices.push("6+6 특례는 1～" + SP_MAX_MO + "개월에만 적용됩니다. " + leave_month + "개월째는 일반 육아휴직급여(통상임금 {gen_last_rate_pct})가 적용됩니다(" + SP_ARTICLE + ").");\n'
-            '  }\n'
-            # 자녀 연령·부모 사용 요건은 계산을 차단하지 않고 notice로만 안내
-            '  if (child_age_months > CHILD_AGE_LIMIT) {\n'
-            '    out.notices.push("자녀 생후 개월 수(" + child_age_months + "개월)가 만 8세(" + CHILD_AGE_LIMIT + "개월)를 초과하여 육아휴직 급여 대상이 아닐 수 있습니다. 계산 결과는 참고용입니다(" + ELIGIBILITY_ARTICLE + ").");\n'
-            '  }\n'
-            '  if (mode === "SPECIAL_6_PLUS_6") {\n'
-            '    if (child_age_months > SPECIAL_AGE_LIMIT) {\n'
-            '      out.notices.push("자녀 생후 개월 수(" + child_age_months + "개월)가 " + SPECIAL_AGE_LIMIT + "개월을 초과하여 6+6 특례의 자녀 연령 요건에 해당하지 않습니다. 실제로는 일반 육아휴직급여가 적용될 수 있습니다(" + SP_ARTICLE + ").");\n'
-            '    }\n'
-            '    if (both_parents_used < 1) {\n'
-            '      out.notices.push("6+6 특례는 자녀 생후 " + SPECIAL_AGE_LIMIT + "개월 이내이고 부모 모두 육아휴직을 사용한 경우에만 적용됩니다. 부모 모두 사용 요건이 확인되지 않아 실제로는 일반 육아휴직급여가 적용될 수 있습니다(" + SP_ARTICLE + ").");\n'
-            '    }\n'
-            '  }\n'
-            # ④ 계산 실행 / ⑤ 지급률 적용 / ⑥ 상한·하한 클램프
-            '  var cr = (mode === "SPECIAL_6_PLUS_6") ? calculate_6plus6(monthly_wage, leave_month) : calculate_general(monthly_wage, leave_month);\n'
-            '  out["monthly_allowance"] = cr.applied;\n'
-            # ⑦ notices: 상한·하한 적용 안내
-            '  var _mn = [];\n'
-            '  var _lawArticle = (mode === "SPECIAL_6_PLUS_6") ? SP_ARTICLE : GEN_ARTICLE;\n'
-            '  if (cr.raw > cr.ceiling) {\n'
-            '    _mn.push("통상임금 기준 급여(" + Math.round(cr.raw).toLocaleString() + "원)가 상한액(" + cr.ceiling.toLocaleString() + "원)을 초과하여 상한액이 적용됩니다(" + _lawArticle + ").");\n'
-            '  } else if (cr.raw < cr.floor) {\n'
-            '    _mn.push("통상임금 기준 급여(" + Math.round(cr.raw).toLocaleString() + "원)가 하한액(" + cr.floor.toLocaleString() + "원)보다 낮아 하한액이 적용됩니다(" + _lawArticle + ").");\n'
-            '  }\n'
-            '  out.notices = [].concat(out.notices, _mn);\n'
-            # ⑧ _formula
-            '  var ml = (mode === "SPECIAL_6_PLUS_6") ? ("6+6 특례 " + leave_month + "개월차") : ("일반 " + leave_month + "개월차");\n'
-            '  var fs = ml + " — 통상임금 " + monthly_wage.toLocaleString() + "원 × " + cr.rate_pct + " = " + Math.round(cr.raw).toLocaleString() + "원";\n'
-            '  if (cr.raw > cr.ceiling) { fs += " → 상한 적용(" + cr.ceiling.toLocaleString() + "원) → " + Math.round(cr.applied).toLocaleString() + "원"; }\n'
-            '  else if (cr.raw < cr.floor) { fs += " → 하한 적용(" + cr.floor.toLocaleString() + "원) → " + Math.round(cr.applied).toLocaleString() + "원"; }\n'
-            '  out._formula = fs;\n'
-            # ⑨ 반환
-            '  return out;\n'
-            '};\n'
-            )
-        )
+        return _parental_js((_registry().get("육아휴직_급여_계산기") or {}).get("parental_leave_benefit"))
     if str(calc.get("slug", "")) == "연말정산_환급액_계산기":
         return _yearend_js()
     if str(calc.get("slug", "")) == "weekly-holiday-allowance":
@@ -1666,124 +1779,7 @@ def _compute_js(calc) -> str:
             + '  return out;\n};\n'
         )
     if str(calc.get("slug", "")) == "자동차_취등록세_계산기":
-        # STEP 28-192/193: 2011년 지방세법 개정으로 "등록세"는 취득세에 통합되어
-        # 더 이상 존재하지 않는 세목이다(STEP 28-188/189 확정). car_type/eco_type은
-        # 문자열이 아닌 숫자 코드(select 옵션 value)로 받는다 — collectInputs()가
-        # boolean/date를 제외한 모든 입력을 num()으로 강제 변환하므로(components.js),
-        # 문자열 enum은 이 파이프라인과 호환되지 않는다(real-estate-brokerage-fee의
-        # deal_type=1/2와 동일한 기존 검증된 패턴, STEP 28-192-A/193에서 확정).
-        # car_type: 1=비영업승용 2=경차(승용) 3=영업용(화물·특수 제외) 4=승합 5=이륜차
-        #           6=화물·특수(비영업) 7=화물·특수(영업용) 8=경형 승합·화물
-        #   6~8은 AP-7.2에서 추가했다. 1~5의 세율과 감면은 이전과 같다.
-        #   수소 화물차 50% 경감(제66조제6항)의 "화물자동차"는 화물자동차 운수사업법 제2조제1호 정의라 특수차를 포함한다.
-        #   경형 승합·화물차 면제(제67조제2항)는 산출세액 200만원 초과 시 85%만 감면한다(제177조의2).
-        # eco_type: 0=일반 1=전기 2=수소
-        # 감면 중복(경차+전기/수소)은 지방세특례제한법 제180조에 따라 합산하지 않고
-        # 감면액이 가장 큰 하나만 적용한다. 두 필드의 조합 조건은 compute_rules
-        # 어휘로 표현할 수 없어 slug 조건부 전용 분기로 구현한다(opt-in, 회귀 영향 없음).
-        from .registry_loader import rate_as_of
-        _asof = rate_as_of().isoformat()
-        # 전기차 한도는 취득 연도에 따라 다르다(제66조제4항, 법률 제22178호). 취득일 입력이 없어 빌드 기준일의 연도로 고른다.
-        ev_cap, ev_ends = ((1_400_000, "2026-12-31") if _asof <= "2026-12-31" else
-                           (900_000, "2029-12-31") if _asof <= "2027-12-31" else (700_000, "2029-12-31"))
-        exemption_rules = {
-            "light": {"active": _asof <= "2027-12-31", "cap": 750_000,
-                      "ends": "2027-12-31", "label": "경형자동차"},
-            "electric": {"active": _asof <= ev_ends, "cap": ev_cap,
-                         "ends": ev_ends, "label": "전기자동차"},
-            "hydrogen": {"active": _asof <= "2027-12-31", "cap": 1_400_000,
-                         "ends": "2027-12-31", "label": "수소자동차"},
-            "hydrogen_truck": {"active": _asof <= "2028-12-31", "percent": 50,
-                               "ends": "2028-12-31", "label": "수소 화물·특수차"},
-            "light_commercial": {"active": _asof <= "2027-12-31", "percent": 100,
-                                 "ends": "2027-12-31", "label": "경형 승합·화물차"},
-        }
-        exemption_rules_js = json.dumps(exemption_rules, ensure_ascii=False)
-        # 취득일 입력이 없으므로 어느 해 기준인지와 다른 해의 한도를 알린다.
-        ev_notice_js = (
-            '  if (eco_type === 1 && EXEMPTION_RULES.electric.active) { out.notices.push("전기자동차 취득세 감면 한도는 취득일이 2026년이면 140만원, '
-            '2027년이면 90만원, 2028~2029년이면 70만원입니다(지방세특례제한법 제66조제4항, 법률 제22178호). '
-            f'이 결과는 {_asof[:4]}년 취득 기준입니다. '
-            '다른 해에 취득했다면 위택스나 관할 지방자치단체에서 확인하세요."); }\n'
-        )
-        return (
-            _js_open()
-            + _js_read("car_price")
-            + '  var car_type = inputs["car_type"] || 0;\n'
-            + '  var eco_type = inputs["eco_type"] || 0;\n'
-            + '  if (!Number.isFinite(car_price) || car_price <= 0) { return null; }\n'
-            + '  var RATE_MAP = {1: 0.07, 2: 0.04, 3: 0.04, 4: 0.05, 5: 0.02, 6: 0.05, 7: 0.04, 8: 0.04};\n'
-            + '  if (!RATE_MAP.hasOwnProperty(car_type)) { return null; }\n'
-            + '  if (eco_type !== 0 && eco_type !== 1 && eco_type !== 2) { return null; }\n'
-            + _js_init_out()
-            + (
-            f'  var EXEMPTION_RULES = {exemption_rules_js};\n'
-            '  if (car_price <= 500000) {\n'
-            '    out["standard_acquisition_tax"] = 0;\n'
-            '    out["exemption_amount"] = 0;\n'
-            '    out["acquisition_tax"] = 0;\n'
-            '    out.notices.push("취득가액 50만원 이하 차량은 취득세를 부과하지 않습니다(지방세법 제17조제1항).");\n'
-            '    out._formula = car_price.toLocaleString() + "원 — 취득가액 50만원 이하 취득세 미부과";\n'
-            '    return out;\n'
-            '  }\n'
-            '  var rate = RATE_MAP[car_type];\n'
-            # STEP 28-193: car_price * rate(0.07 등)는 이진 부동소수점 곱셈이라
-            # 1400000.0000000002 같은 오차가 그대로 남는다(테스트에서 실측 확인).
-            # STEP 28-140에서 이미 검증된 pyRound()(문자열 경유 반올림)로 원 단위
-            # 정수화해 오차를 제거한다 — components.js가 generate_js()에서 항상
-            # 이 함수보다 먼저 포함되므로 런타임에 정의되어 있음이 보장된다.
-            '  var standard_acquisition_tax = pyRound(car_price * rate, 0);\n'
-            '  var exemption_keys = [];\n'
-            '  if (car_type === 2) { exemption_keys.push("light"); }\n'
-            '  if (eco_type === 1) { exemption_keys.push("electric"); }\n'
-            '  else if (eco_type === 2) { exemption_keys.push(car_type === 6 || car_type === 7 ? "hydrogen_truck" : "hydrogen"); }\n'
-            '  if (car_type === 8) { exemption_keys.push("light_commercial"); }\n'
-            '  function exemptionOf(rule) {\n'
-            '    if (!rule.percent) { return Math.min(standard_acquisition_tax, rule.cap); }\n'
-            '    var percent = rule.percent === 100 && standard_acquisition_tax > 2000000 ? 85 : rule.percent;\n'
-            '    return pyRound(standard_acquisition_tax * percent / 100, 0);\n'
-            '  }\n'
-            '  var exemption_amount = 0;\n'
-            '  var active_rules = [];\n'
-            '  for (var i = 0; i < exemption_keys.length; i++) {\n'
-            '    var rule = EXEMPTION_RULES[exemption_keys[i]];\n'
-            '    if (rule.active) { active_rules.push(rule); }\n'
-            '    else { out.notices.push(rule.label + " 취득세 감면은 " + rule.ends + "에 종료되었습니다."); }\n'
-            '  }\n'
-            + ev_notice_js +
-            '  var overlap = active_rules.length > 1;\n'
-            '  if (overlap) {\n'
-            '    out.notices.push("경형자동차와 친환경자동차 감면이 중복되는 경우에는 감면액이 큰 하나만 적용합니다(지방세특례제한법 제180조).");\n'
-            '  }\n'
-            '  if (active_rules.length > 0) {\n'
-            '    var chosen = active_rules[0];\n'
-            '    for (var j = 1; j < active_rules.length; j++) {\n'
-            '      if (exemptionOf(active_rules[j]) >= exemptionOf(chosen)) { chosen = active_rules[j]; }\n'
-            '    }\n'
-            '    exemption_amount = exemptionOf(chosen);\n'
-            '    if (chosen === EXEMPTION_RULES.hydrogen_truck) {\n'
-            '      out.notices.push("수소 화물·특수차는 2028년 12월 31일까지 취득세의 50%를 경감합니다(지방세특례제한법 제66조제6항). 캠핑용 자동차 등 일부 차량은 대상이 아닐 수 있습니다.");\n'
-            '    }\n'
-            '    if (chosen === EXEMPTION_RULES.light_commercial) {\n'
-            '      out.notices.push("경형 승합·화물차는 배기량 1,000cc 미만, 길이 3.6m·너비 1.6m·높이 2.0m 이하인 차량이며, 전기차는 크기만 봅니다(지방세특례제한법 제67조제2항, 같은 법 시행령 제31조제1항).");\n'
-            '      if (standard_acquisition_tax > 2000000) {\n'
-            '        out.notices.push("산출된 취득세액이 200만원을 넘어 전액 면제 대신 85%만 감면합니다(지방세특례제한법 제177조의2).");\n'
-            '      }\n'
-            '    }\n'
-            '    if (overlap) {\n'
-            '      out.notices.push(chosen.label + " 감면(" + exemption_amount.toLocaleString() + "원)을 적용합니다.");\n'
-            '    }\n'
-            '  }\n'
-            '  var final_acquisition_tax = Math.max(0, standard_acquisition_tax - exemption_amount);\n'
-            '  out["standard_acquisition_tax"] = standard_acquisition_tax;\n'
-            '  out["exemption_amount"] = exemption_amount;\n'
-            '  out["acquisition_tax"] = final_acquisition_tax;\n'
-            '  out._formula = car_price.toLocaleString() + "원 × " + pyRound(rate * 100, 2) + "% = " + Math.round(standard_acquisition_tax).toLocaleString() + "원"'
-            ' + (exemption_amount > 0 ? (" → 감면 " + Math.round(exemption_amount).toLocaleString() + "원 적용 → " + Math.round(final_acquisition_tax).toLocaleString() + "원") : "");\n'
-            '  return out;\n'
-            )
-            + _js_close()
-        )
+        return _car_tax_js((_registry().get("자동차_취등록세_계산기") or {}).get("acquisition_tax_rules"))
     if str(calc.get("slug", "")) == "연금저축_irp_세액공제_계산기":
         # IRP-04: IRP-01~03에서 확정된 공식(700만원/연소득×12% cap은 실제 법령에
         # 없음 — 소득세법 제59조의3 기준 600만/900만 한도, 총급여 5,500만원 기준
@@ -2199,23 +2195,6 @@ def _comma(n) -> str:
     return f"{int(n):,}"
 
 
-def _parental_ceiling_text(reg: dict) -> str:
-    """육아휴직 급여 상한 설명. 금액은 계산에 쓰는 기준 데이터에서 읽는다(AP-7.13)."""
-    basis = (reg.get("육아휴직_급여_계산기") or {}).get("parental_leave_benefit") or {}
-    parts, start = [], 1
-    for tier in (basis.get("general") or {}).get("tiers") or []:
-        end = tier.get("max_month")
-        label = f"{start}~{end}개월" if end else f"{start}개월부터"
-        parts.append(f"{label} {_comma(tier['ceiling'] // 10000)}만원")
-        start = (end or 0) + 1
-    special = (basis.get("special_6plus6") or {}).get("monthly_ceilings") or []
-    if not parts or not special:
-        raise ValueError("육아휴직 급여 상한을 기준 데이터에서 읽지 못했습니다")
-    return (f"일반 육아휴직급여의 월 상한은 {', '.join(parts)}입니다(고용보험법 시행령 제95조). "
-            f"6+6 특례의 월 상한은 개월 차에 따라 {_comma(min(special) // 10000)}만~{_comma(max(special) // 10000)}만원입니다"
-            "(고용보험법 시행령 제95조의3).")
-
-
 def _dynamic_faq_js(calc: dict) -> str:
     """window.SM_DYNAMIC_FAQ — 계산기별 조건부 FAQ 항목 JS 객체 생성 (D-4).
 
@@ -2311,19 +2290,6 @@ def _dynamic_faq_js(calc: dict) -> str:
              "q": "추가납부액을 줄이려면 어떻게 해야 하나요?",
              "a": "연금저축·IRP·의료비·교육비·기부금 등 세액공제 항목을 최대한 활용하면 결정세액을 낮출 수 있습니다. "
                   "연간 계획적인 공제 항목 관리가 중요합니다."},
-        ],
-        "육아휴직_급여_계산기": [
-            {"priority": 1, "condition": "outputs.monthly_allowance === 0 && (outputs.notices||[]).length > 0",
-             "q": "피보험단위기간 180일 미만이라 육아휴직 급여를 받을 수 없나요?",
-             "a": "고용보험법 제70조 제1항에 따라 육아휴직 개시일 이전 피보험단위기간이 합산 180일 이상이어야 합니다. "
-                  "복수 사업장 근무 기간을 합산할 수 있습니다."},
-            {"priority": 2, "condition": "(outputs.notices||[]).some(function(n){return n.indexOf('상한')>=0;})",
-             "q": "통상임금이 높은데 상한액이 적용된 이유는?",
-             "a": _parental_ceiling_text(reg) if slug == "육아휴직_급여_계산기" else ""},
-            {"priority": 3, "condition": "outputs.monthly_allowance > 0",
-             "q": "6+6 부모 육아휴직 특례란 무엇인가요?",
-             "a": "자녀가 생후 18개월 이내일 때 부모가 모두 육아휴직을 쓰면 첫 6개월의 급여 상한을 높여 주는 제도입니다. "
-                  "부모가 동시에 쓰거나 차례로 써도 됩니다(고용보험법 시행령 제95조의3)."},
         ],
     }
     items = faq_map.get(slug, [])

@@ -290,41 +290,20 @@ def test_brokerage_fee_cap_binding_and_facts(active_calcs):
 
 
 def test_parental_leave_six_examples_and_boundaries(active_calcs):
-    calc = active_calcs["육아휴직_급여_계산기"]
-    ctx = EB.build_example_context(calc)
-    examples = ctx["verified_examples"]
+    examples = EB.build_example_context(active_calcs["육아휴직_급여_계산기"])["verified_examples"]
     assert len(examples) == 6
-
-    plb = (load_registry().get("육아휴직_급여_계산기") or {}).get("parental_leave_benefit") or {}
-    min_insured = int(plb.get("min_insured_days", 180))
-    gen = plb.get("general") or {}
-    tier0 = next((t for t in (gen.get("tiers") or []) if t.get("max_month") is None or 3 <= t["max_month"]), {})
-    gen_ceil = int(tier0.get("ceiling", 2_500_000))
-    gen_floor = int(gen.get("floor", 700_000))
-
-    below_180 = [e for e in examples if e["inputs"]["insured_days"] < min_insured]
-    assert len(below_180) == 1
-    assert below_180[0]["result"] == {"monthly_allowance": 0}
-
-    month7 = [e for e in examples if e["inputs"]["use_6plus6"] == 1 and e["inputs"]["leave_month"] == 7]
-    assert len(month7) == 1, "leave_month=7 전환 경계 예시 없음"
-
-    month_in_6 = [e for e in examples if e["inputs"]["use_6plus6"] == 1 and 1 <= e["inputs"]["leave_month"] <= 6]
-    assert len(month_in_6) == 1, "6+6 특례 대표(1~6개월) 예시 없음"
-
-    general_no_6plus6 = [e for e in examples if e["inputs"]["use_6plus6"] == 0
-                          and e["inputs"]["insured_days"] >= min_insured]
-    assert len(general_no_6plus6) == 3, "general baseline/upper/lower 3건이어야 함"
-    allowances = sorted(e["result"]["monthly_allowance"] for e in general_no_6plus6)
-    assert allowances[0] == pytest.approx(gen_floor), "하한 클램프 케이스가 floor와 정확히 일치해야 함"
-    assert allowances[-1] == pytest.approx(gen_ceil), "상한 클램프 케이스가 ceiling과 정확히 일치해야 함"
-    assert gen_floor < allowances[1] < gen_ceil, "baseline 케이스가 클램프 없이 floor~ceiling 사이여야 함"
-
-    # month7 전환 케이스는 일반 7개월~ 구간(80%·160만 상한) 산식으로 계산된다.
-    tier7 = next((t for t in (gen.get("tiers") or []) if t.get("max_month") is None), {})
-    w7 = month7[0]["inputs"]["monthly_wage"]
-    expected7 = min(max(round(w7 * float(tier7.get("rate", 0.8))), gen_floor), int(tier7.get("ceiling", 1_600_000)))
-    assert month7[0]["result"]["monthly_allowance"] == pytest.approx(expected7)
+    plb = load_registry()["육아휴직_급여_계산기"]["parental_leave_benefit"]
+    tiers, floor = plb["general"]["tiers"], plb["general"]["floor"]
+    for e in examples:
+        assert e["result"]["total_benefit"] == sum(v for k, v in e["result"].items() if k != "total_benefit")
+    middle, upper, lower, both, part, single = [e["result"] for e in examples]
+    assert floor * 3 < middle["early_benefit"] < tiers[0]["ceiling"] * 3
+    assert (upper["early_benefit"], upper["middle_benefit"]) == (tiers[0]["ceiling"] * 3, tiers[1]["ceiling"] * 3)
+    assert upper["late_benefit"] == tiers[2]["ceiling"] * 6
+    assert lower["total_benefit"] == floor * 3
+    assert both["total_benefit"] == sum(plb["special_6plus6"]["monthly_ceilings"])
+    assert part["total_benefit"] == sum(plb["special_6plus6"]["monthly_ceilings"][:3]) + tiers[1]["ceiling"] * 3
+    assert single["early_benefit"] == plb["single_parent"]["first_tier_ceiling"] * 3
 
 
 def test_car_tax_null_constraint_and_rate_map(active_calcs, monkeypatch, tmp_path):
