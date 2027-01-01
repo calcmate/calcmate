@@ -42,7 +42,7 @@ def _node() -> str:
 def _compute_block(src: str) -> str:
     i = src.find("window.computeResult = function")
     assert i >= 0, "computeResult 정의 없음"
-    return src[i:].strip()
+    return src[i:src.index("\n};", i) + 3].strip()       # 새 화면은 뒤에 화면 설정이 이어진다
 
 
 def _run_node(script: str, tmp_path: Path, payload) -> object:
@@ -167,7 +167,7 @@ def test_engine_normal_cases_match_decimal_arithmetic(tmp_path):
         m, t, i = _ref(p, a, y)
         assert _close(o["m"], m) and _close(o["t"], t) and _close(o["i"], i), ((p, a, y), o, (m, t, i))
         assert {k for k in o["keys"] if not k.startswith("_")} == {"notices", *OUTPUTS}
-        assert o["notices"] == []
+        assert bool(o["notices"]) == (a > 20)      # 법정 최고이자율을 넘을 때만 경고한다
         # 계약: total = monthly × 개월수, interest = total − principal (반올림 없는 float)
         assert _close(o["t"], o["m"] * y * 12) or a == 0
         assert _close(o["i"], o["t"] - p)

@@ -80,7 +80,7 @@ def test_ground_truth_v21_8_cases_match_operating_js():
             ("total_interest", "tolerance_interest"),
         ):
             assert abs(got[field] - want[field]) <= case[tol_key], (case["case_id"], field, got[field], want[field])
-        assert got["notices"] == []
+        assert bool(got["notices"]) == (case["inputs"]["annual_rate"] > 20)      # 연 20%를 넘을 때만 경고한다
         # TP-B / I-1: 반올림 전 float 관계 유지
         n = case["inputs"]["term_years"] * 12
         assert got["total_payment"] == got["monthly_payment"] * n
@@ -154,7 +154,7 @@ def test_content_legal_basis_and_faq_fixed():
     html = (SITE / SLUG / "index.html").read_text(encoding="utf-8")
     for good in ("이자제한법 제2조", "금융소비자 보호에 관한 법률 제20조제1항제4호", "https://www.law.go.kr/법령/이자제한법"):
         assert good in html, good
-    assert "{annual_rate} ÷ 1200" in html or "연이율을 12로 나누어" in html      # 한 달 이자를 구하는 방법
+    assert "연이율을 12로 나누어 계산" in (SITE / SLUG / "script.js").read_text(encoding="utf-8")      # 한 달 이자를 구하는 방법
     for bad in ("제405조", "제406조", "누가 대출 상환을 받", "민법 제 3장 제 3절", "금융업 관련 법령"):
         assert bad not in html, bad
     # JSON-LD FAQ와 화면 FAQ 문구 일치

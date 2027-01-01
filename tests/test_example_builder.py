@@ -116,8 +116,8 @@ def test_all_active_calculators_produce_non_empty_verified_examples(active_calcs
 
 @pytest.mark.parametrize("slug, inputs, result_keys", [
     ("jeonse-vs-monthly",
-     {"jeonse_deposit": 200_000_000, "wolse_deposit": 30_000_000,
-      "wolse_amount": 800_000, "own_money": 50_000_000, "loan_rate": 4, "savings_rate": 3},
+     {"jeonse_deposit": 300_000_000, "wolse_deposit": 50_000_000,
+      "wolse_amount": 900_000, "savings_rate": 3},
      {"jeonse_monthly", "wolse_monthly", "monthly_gap", "two_year_gap"}),
     ("weekly-holiday-allowance", {"weekly_hours": 40, "hourly_wage": 10_320},
      {"weekly_holiday_pay"}),

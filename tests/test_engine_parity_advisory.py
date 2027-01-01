@@ -196,7 +196,7 @@ def test_js_formula_defect_is_mismatch(slug, old, new, bad_case):
     mism = [c for c in r["cases"] if c["status"] == EP.MISMATCH]
     assert mism and r["counts"]["undetermined"] == 0
     if bad_case is not None:
-        assert [c["case_id"] for c in mism] == [f"{slug}#{n}" for n in bad_case]
+        assert list(dict.fromkeys(c["case_id"] for c in mism)) == [f"{slug}#{n}" for n in bad_case]   # 한 사례에서 여러 값이 틀릴 수 있다
 
 
 # ── 4. UNDETERMINED — 절대 MATCH가 되지 않는다 ────────────────────────────────────────────────

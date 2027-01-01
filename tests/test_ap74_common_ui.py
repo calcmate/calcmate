@@ -25,7 +25,7 @@ VALID = {
     "jeonse-vs-monthly": {"jeonse_deposit": "300000000", "wolse_deposit": "50000000",
                           "wolse_amount": "900000", "own_money": "100000000", "loan_rate": "4", "savings_rate": "2.5"},
     "loan-repayment-calculator": {"principal": "200000000", "annual_rate": "4", "term_years": "30"},
-    "real-estate-brokerage-fee": {"deal_amount": "500000000"},
+    "real-estate-brokerage-fee": {"deal_type": "1", "deal_amount": "500000000", "monthly_rent": ""},
     "severance-pay": {"wages_3m": "9000000", "start_date": "2023-01-01", "end_date": "2026-01-01"},
     "unemployment-benefit": {"avg_daily_wage": "150000", "age": "35", "employment_months": "24"},
     "weekly-holiday-allowance": {"weekly_hours": "40", "hourly_wage": "12000"},
