@@ -27,7 +27,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 # ── Python 미러 임포트 (각 test_*_compute.py와 동일 로직) ────────────────────
 
 from tests.test_weekly_holiday_compute import compute_weekly_allowance
-from tests.test_severance_compute import compute_severance
+from tests.test_severance_compute import _run as run_severance
 from tests.test_four_insurances_compute import compute_fi
 from tests.test_annual_leave_compute import compute_annual_leave_allowance
 from tests.test_parental_leave_compute import (
@@ -84,8 +84,7 @@ def test_inv2_severance_monotone_increasing(d1, d2):
     """근속 일수가 늘수록 퇴직금도 늘어야 한다 (단조 증가)."""
     s1, e1 = _datestr_pair(d1)
     s2, e2 = _datestr_pair(d2)
-    r1 = compute_severance(3_000_000, s1, e1)
-    r2 = compute_severance(3_000_000, s2, e2)
+    r1, r2 = run_severance([{"start_date": s, "end_date": e, "wages_3m": 9_000_000} for s, e in ((s1, e1), (s2, e2))])
     assert r1 is not None and r2 is not None
     assert r2["severance_pay"] > r1["severance_pay"], (
         f"d1={d1}일 → {r1['severance_pay']:.0f}, d2={d2}일 → {r2['severance_pay']:.0f}"
