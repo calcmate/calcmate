@@ -5,6 +5,9 @@ provenance: >
 source_urls: docs/engine_parity_sources.md
 output_fields:
   - weekly_holiday_pay
+  - holiday_hours
+  - weekly_total
+  - monthly_holiday_pay
 test_cases:
   - input: { weekly_hours: 40, hourly_wage: 10000, four_week_hours: 0 }
     expected: { weekly_holiday_pay: 80000 }
@@ -127,9 +130,30 @@ test_cases:
     expected: { weekly_holiday_pay: 60000 }
   - input: { weekly_hours: 20, hourly_wage: 12000, four_week_hours: 200 }
     expected: { weekly_holiday_pay: 96000 }
+  # AP-9.1 (2027-01-01): 주휴시간, 1주 임금, 한 달 평균까지 별도 에이전트가 계산한 10건
+  - input: { weekly_hours: 15, hourly_wage: 10700, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 32100, holiday_hours: 3, weekly_total: 192600, monthly_holiday_pay: 139482 }
+  - input: { weekly_hours: 14.9, hourly_wage: 10700, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 0, holiday_hours: 0, weekly_total: 159430, monthly_holiday_pay: 0 }
+  - input: { weekly_hours: 20, hourly_wage: 10700, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 42800, holiday_hours: 4, weekly_total: 256800, monthly_holiday_pay: 185976 }
+  - input: { weekly_hours: 25, hourly_wage: 10700, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 53500, holiday_hours: 5, weekly_total: 321000, monthly_holiday_pay: 232470 }
+  - input: { weekly_hours: 40, hourly_wage: 10700, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 85600, holiday_hours: 8, weekly_total: 513600, monthly_holiday_pay: 371952 }
+  - input: { weekly_hours: 48, hourly_wage: 10700, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 85600, holiday_hours: 8, weekly_total: 513600, monthly_holiday_pay: 371952 }
+  - input: { weekly_hours: 33, hourly_wage: 12000, four_week_hours: 0 }
+    expected: { weekly_holiday_pay: 79200, holiday_hours: 6.6, weekly_total: 475200, monthly_holiday_pay: 344143 }
+  - input: { weekly_hours: 0, hourly_wage: 10700, four_week_hours: 60 }
+    expected: { weekly_holiday_pay: 32100, holiday_hours: 3, weekly_total: 192600, monthly_holiday_pay: 139482 }
+  - input: { weekly_hours: 0, hourly_wage: 10700, four_week_hours: 59 }
+    expected: { weekly_holiday_pay: 0, holiday_hours: 0, weekly_total: 157825, monthly_holiday_pay: 0 }
+  - input: { weekly_hours: 0, hourly_wage: 11000, four_week_hours: 90 }
+    expected: { weekly_holiday_pay: 49500, holiday_hours: 4.5, weekly_total: 297000, monthly_holiday_pay: 215089 }
 
 tolerance: 0.0
 tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
 gt_independence: VERIFIED
-expected_case_count: 60
-gt_source: "docs/contract_schema/instances/weekly-holiday-allowance.yaml test_cases 60건 — 55건 독립 계산(근로기준법 제18조·제50조·제55조, 시행령 제30조·별표 2, 2026-12-23 조회) + 5건 재산출(Python; 근로기준법 제55조·시행령 제30조, MOEL)"
+expected_case_count: 70
+gt_source: "docs/contract_schema/instances/weekly-holiday-allowance.yaml test_cases 70건 — 65건 독립 계산(근로기준법 제18조·제50조·제55조, 시행령 제30조·별표 2, 2026-12-23·2027-01-01 조회) + 5건 재산출(Python; 근로기준법 제55조·시행령 제30조, MOEL)"

@@ -183,12 +183,22 @@ def verify_severance():
             one_year = date(s.year + 1, s.month, s.day)
         except ValueError:  # 2/29 입사 → 3/1 만료
             one_year = date(s.year + 1, 3, 1)
-        if e < one_year:
-            got = 0.0
-        else:
-            got = float(Decimal(str(tc["input"]["avg_monthly_wage"])) * Decimal(days) / Decimal(365))
-        exp = float(tc["expected"]["severance_pay"])
-        out.append((tc, got, exp, abs(got - exp) < 1e-6))
+        # AP-9.1: 1일 평균임금(3개월 임금 ÷ 총일수)과 1일 통상임금 중 큰 쪽(근로기준법 제2조). 주 15시간 미만은 제외(퇴직급여법 제4조①)
+        inp = {k: v if "date" in k else Decimal(str(v)) for k, v in tc["input"].items()}
+        got = {"severance_pay": 0, "service_days": days}
+        if e >= one_year and inp["weekly_hours"] >= 15:
+            y, m = (e.year, e.month - 3) if e.month > 3 else (e.year - 1, e.month + 9)
+            last = calendar.monthrange(y, m)[1]
+            first = date(y, m, e.day) if e.day <= last else date(y, 3, 1) if m == 2 else date(y, m, last)
+            basis, jeon = (e - first).days, Decimal("0.01")
+            avg = ((inp["wages_3m"] + (inp["annual_bonus"] + inp["leave_pay"]) / 4) / basis).quantize(jeon, ROUND_CEILING)
+            hours = min(inp["weekly_hours"], Decimal(40))
+            month_hours = (hours * 6 / 5 * 365 / 84).quantize(Decimal(1), ROUND_HALF_UP)
+            ordinary = (inp["monthly_ordinary"] / month_hours * hours / 5).quantize(jeon, ROUND_CEILING)
+            pay = (max(avg, ordinary) * 30 * days / 365).quantize(Decimal(1), ROUND_HALF_UP)
+            got.update(severance_pay=int(pay), average_daily=float(avg), ordinary_daily=float(ordinary), basis_days=basis)
+        exp = tc["expected"]
+        out.append((tc, got, exp, got == exp))
     return out
 
 
@@ -280,11 +290,17 @@ def verify_weekly_holiday():
         inp = tc["input"]
         eff = Decimal(str(inp["four_week_hours"])) / 4 if inp["four_week_hours"] > 0 else Decimal(str(inp["weekly_hours"]))
         if eff < 15:
-            got = 0
+            base, hours = eff, Decimal(0)
         else:
-            applied = min(eff, Decimal(40))
-            got = int(Decimal(str(inp["hourly_wage"])) * (applied / 40) * 8)
-        exp = tc["expected"]["weekly_holiday_pay"]
+            base = min(eff, Decimal(40))
+            hours = base / 5                        # AP-9.1: 주 5일 사업장의 1일 소정근로시간(시행령 별표 2)
+        wage = Decimal(str(inp["hourly_wage"]))
+        pay = wage * hours
+        got = {"weekly_holiday_pay": pay, "holiday_hours": hours,
+               "weekly_total": (wage * base + pay).quantize(Decimal(1), ROUND_HALF_UP),
+               "monthly_holiday_pay": (pay * 365 / 84).quantize(Decimal(1), ROUND_HALF_UP)}
+        exp = tc["expected"]
+        got = {k: float(got[k]) for k in exp}
         out.append((tc, got, exp, got == exp))
     return out
 

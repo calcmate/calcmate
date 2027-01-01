@@ -34,7 +34,7 @@ def compute_weekly_allowance(hourly_wage: float, weekly_hours: float,
 
     if use_four_week:
         out["notices"].append(
-            f"4주 총 근로시간 {four_week_hours:g}시간을 {AVERAGE_WEEKS}주 평균 주 {eff_s}시간으로 환산해 적용했습니다."
+            f"4주 소정근로시간 합계 {four_week_hours:g}시간을 {AVERAGE_WEEKS}주 평균 주 {eff_s}시간으로 환산해 적용했습니다."
         )
 
     if effective_hours < MIN_WEEKLY_HOURS:

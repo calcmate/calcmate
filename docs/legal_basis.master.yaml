@@ -54,7 +54,7 @@ weekly-holiday-allowance:
   # four_week_hours(선택)를 입력하면 4주 평균 주당 시간(시간÷4)을 기준으로 계산한다.
   # compute_rules: _compute_js()가 읽어 JS 검증 코드를 자동 주입한다.
   extra_inputs:
-    four_week_hours: {type: number, label: "4주 총 근로시간 — 선택, 입력 시 4주 평균 적용(시간)"}
+    four_week_hours: {type: number, label: "4주 소정근로시간 합계 — 선택(시간)"}
   compute_rules:
     min_weekly_hours: 15                          # 미만 시 0원 + notices 안내
     min_weekly_hours_law: 근로기준법 제18조제3항   # notice 인용 조항
@@ -121,7 +121,8 @@ severance-pay:
     퇴직금 = 1일 평균임금 × 30일 × (재직일수 ÷ 365) (제8조제1항).
     1일 평균임금은 퇴직 사유 발생일 이전 3개월 임금총액 ÷ 3개월 총일수이며,
     평균임금이 통상임금보다 적으면 통상임금을 적용한다(근로기준법 제2조).
-    이 계산기는 입력한 평균 월임금을 30일분 평균임금으로 보고 계산한다.
+    이 계산기는 퇴직 전 3개월 임금 합계를 그 기간의 총일수로 나누고, 월 통상임금을 입력하면
+    1일 통상임금과 비교해 큰 쪽으로 계산한다.
 
     [지급기한·지연이자]
     퇴직금은 지급사유가 발생한 날부터 14일 이내에 지급해야 한다(제9조제1항).
@@ -139,7 +140,7 @@ severance-pay:
     [평균임금 산정 — 반드시 정확히 서술]
     평균임금 = 퇴직 사유 발생일 이전 3개월 동안 지급된 임금 총액 ÷ 3개월 총일수
     (근로기준법 제2조제1항제6호).
-    포함 항목: 기본급, 연장·야간·휴일근로 가산수당, 통상 지급 상여금(연간총액의 1/12).
+    포함 항목: 기본급, 연장·야간·휴일근로 가산수당, 정기 상여금과 연차수당(연간 금액의 3/12을 3개월 임금에 더함).
     제외 항목: 임시로 지급된 수당, 1회성 급부 (근로기준법 시행령 제2조).
     "초과근무수당이나 상여금은 포함하지 않는다"는 서술은 사실과 정반대이므로 절대 쓰지 않는다.
 
@@ -242,7 +243,7 @@ severance-pay:
     update_cycle: null
     content_caveat: null
   related_slugs: [unemployment-benefit, annual-leave-allowance, weekly-holiday-allowance, annual-leave-remaining, four-insurances]
-  # 코드정합: input(avg_monthly_wage, start_date, end_date) / formula avg_monthly_wage*(total_days/365).
+  # 코드정합(AP-9.1): 1일 금액 = max(평균임금, 통상임금), 퇴직금 = 1일 금액 × 30 × (재직일수 ÷ 365).
 
 annual-leave-allowance:
   name: 연차수당 계산기

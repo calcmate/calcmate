@@ -15,13 +15,14 @@ from __future__ import annotations
 import calendar
 from fractions import Fraction
 from datetime import date
+from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
 
 EFFECTIVE_FROM = "2026-01-01"
 EFFECTIVE_TO = "2026-12-31"
 
 
 # ── 퇴직금 (근로자퇴직급여 보장법 제8조) ────────────────────────────────
-# 퇴직금 = 30일분 평균임금 × (재직일수 / 365). 계산기 입력 '월 평균임금'을 30일분 평균임금으로 본다.
+# 퇴직금 = 1일 평균임금 × 30 × (재직일수 / 365). 1일 평균임금 = 퇴직 전 3개월 임금 ÷ 그 기간의 총일수(AP-9.1).
 # 재직일수 = 퇴직일 - 입사일 (퇴직일은 고용노동부 계산 관행대로 마지막 근무일의 다음 날).
 # 계속근로기간 1년 미만이면 지급 의무 없음 — 1년은 달력상 1년(입사일의 1년 뒤 같은 날)으로 판단.
 
@@ -36,12 +37,27 @@ def _one_year_reached_on(start: date) -> date:
     return date(y, start.month, start.day)
 
 
-def severance_pay(avg_monthly_wage: float, start_date: str, end_date: str) -> dict:
+def _three_months_before(end: date) -> date:
+    """평균임금 산정기간의 첫날(근로기준법 제2조제1항제6호). 대응하는 날이 없으면 고용노동부 퇴직금 계산기를 따른다."""
+    y, m = (end.year, end.month - 3) if end.month > 3 else (end.year - 1, end.month + 9)
+    last = calendar.monthrange(y, m)[1]
+    return date(y, m, end.day) if end.day <= last else date(y, 3, 1) if m == 2 else date(y, m, last)
+
+
+def severance_pay(start_date: str, end_date: str, wages_3m: float, annual_bonus: float = 0, leave_pay: float = 0,
+                  monthly_ordinary: float = 0, weekly_hours: float = 40) -> dict:
+    """1일 금액은 평균임금과 통상임금 중 큰 쪽(근로기준법 제2조제2항). 1일 금액은 전 단위 올림, 퇴직금은 원 단위 반올림."""
     s, e = date.fromisoformat(start_date), date.fromisoformat(end_date)
     days = (e - s).days
-    if e < _one_year_reached_on(s):
+    if e < _one_year_reached_on(s) or weekly_hours < 15:
         return {"severance_pay": 0}
-    return {"severance_pay": avg_monthly_wage * days / 365}
+    jeon = Decimal("0.01")
+    wages = Decimal(str(wages_3m)) + (Decimal(str(annual_bonus)) + Decimal(str(leave_pay))) * 3 / 12
+    daily = (wages / (e - _three_months_before(e)).days).quantize(jeon, ROUND_CEILING)
+    hours = min(Decimal(str(weekly_hours)), Decimal(40))
+    month_hours = (hours * Decimal("1.2") * 365 / 84).quantize(Decimal(1), ROUND_HALF_UP)
+    ordinary = (Decimal(str(monthly_ordinary)) * hours / 5 / month_hours).quantize(jeon, ROUND_CEILING)
+    return {"severance_pay": int((max(daily, ordinary) * 30 * days / 365).quantize(Decimal(1), ROUND_HALF_UP))}
 
 
 # ── 구직급여 (고용보험법 제40·45·46·50조, 별표 1) ──────────────────────

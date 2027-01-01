@@ -1,0 +1,67 @@
+# 퇴직금 계산기 표시 정의 (AP-9.1). 쓰는 법은 README.md 참고
+version: 3
+intro: 입사일과 퇴직일, 퇴직 전 3개월 임금으로 받을 퇴직금을 계산합니다.
+basis: {from: 2027-01-01}
+inputs:
+  start_date: {help: "근로계약에 따라 일을 시작한 날입니다. 계약을 이어서 갱신했다면 처음 입사한 날을 넣으세요.", example: 2024-01-01}
+  end_date: {help: "마지막으로 일한 날이 아니라 그다음 날입니다. 12월 31일까지 일했다면 1월 1일을 넣으세요.", example: 2027-01-01}
+  wages_3m: {help: "퇴직일 바로 앞 3개월 동안의 세전 임금을 모두 더한 금액입니다. 한 달 치가 아닙니다. 연장·야간·휴일 수당은 넣고, 상여금과 연차수당은 아래에 따로 넣으세요.", example: 9000000}
+  monthly_ordinary: {help: "기본급과 매달 고정으로 받는 수당을 더한 한 달 금액입니다. 연장·야간·휴일 수당은 넣지 마세요. 넣으면 평균임금과 비교해 많은 쪽으로 계산합니다. 월급이 대부분 기본급이면 꼭 넣으세요.", example: 3000000, empty_text: 비교하지 않음}
+  annual_bonus: {help: "퇴직 전 12개월 동안 받은 정기 상여금의 합계입니다. 3개월분만 계산에 들어갑니다. 회사가 그때그때 정해 준 격려금은 넣지 마세요.", empty_text: 없음, advanced: true}
+  leave_pay: {help: "퇴직 전 12개월 동안 이미 받은 미사용 휴가 수당입니다. 3개월분만 계산에 들어갑니다. 퇴직하면서 새로 정산받는 수당은 넣지 마세요.", empty_text: 없음, advanced: true}
+  weekly_hours: {help: "근로계약으로 정한 시간이며 연장근로는 넣지 않습니다. 주 5일 근무로 보고 하루 시간을 계산합니다.", default: 40, advanced: true, decimal: true}
+result:
+  headline: {value: severance_pay, kind: amount, label: 예상 퇴직금, period: 총액, note: 퇴직소득세를 빼기 전 금액입니다}
+  status:
+    - {when: {field: _ordinary_case, eq: 1}, text: "1일 평균임금보다 1일 통상임금이 많아 통상임금으로 계산했습니다."}
+    - {when: {field: _ordinary_case, eq: 2}, text: "월 통상임금을 넣지 않아 비교하지 못했습니다. 월급이 대부분 기본급이면 실제 퇴직금이 더 많을 수 있습니다."}
+    - {when: {field: _one_month_case, eq: 1}, text: "3개월 임금 합계가 월 통상임금의 두 배보다 적습니다. 한 달 금액을 넣지 않았는지 확인해 주세요."}
+  breakdown:
+    sum: false
+    items:
+      - {value: average_daily, label: 1일 평균임금}
+      - {value: ordinary_daily, label: 1일 통상임금}
+      - {value: service_days, label: 재직일수}
+      - {value: basis_days, label: 퇴직 전 3개월의 날짜 수}
+  steps:
+    - {label: 평균임금을 계산하는 기간, text: "{_basis_from}부터 {_basis_to}까지 {basis_days}"}
+    - {when: {field: _extra, gt: 0}, label: 상여금과 연차수당, text: "1년 금액의 3개월분 {_extra|won}을 더해 {_wage_total|won}"}
+    - {label: 1일 평균임금, text: "{_wage_total|won} ÷ {basis_days} = {average_daily}"}
+    - {when: {field: monthly_ordinary, gt: 0}, label: 1일 통상임금, text: "{monthly_ordinary} ÷ {_month_hours}시간 × {_day_hours}시간 = {ordinary_daily}"}
+    - {when: {field: _ordinary_case, eq: 2}, label: 1일 통상임금, text: "넣지 않아 비교하지 않음 ({ordinary_daily})"}
+    - {label: 퇴직금, text: "{_daily|won} × 30일 × {service_days} ÷ 365일 = {severance_pay}"}
+    - {label: 끝수, text: "1일 금액은 소수 둘째 자리로 올리고 퇴직금은 원 단위로 반올림합니다. 고용노동부 퇴직금 계산기와 같은 방법입니다."}
+  unavailable:
+    - when: {field: _year_excluded, eq: 1}
+      text: "재직일수가 {service_days}로 1년이 되지 않아 법정 퇴직금이 없습니다. 취업규칙이나 근로계약에 따로 정한 것이 있는지 확인하세요."
+    - when: {field: _hours_excluded, eq: 1}
+      text: "1주 소정근로시간이 {weekly_hours}이면 법정 퇴직금 대상이 아닙니다. 4주를 평균해 15시간 이상이어야 합니다."
+  decimals: {average_daily: 2, ordinary_daily: 2}
+  premises: ["{start_date} 입사, {end_date} 퇴직", "퇴직 전 3개월 임금 {wages_3m}, 1년 상여금 {annual_bonus}, 연차수당 {leave_pay}", "1주 소정근로시간 {weekly_hours}", 퇴직 전 3개월에 휴직이나 수습 기간이 없는 경우]
+  caution: 예상 금액입니다. 어떤 수당이 평균임금과 통상임금에 들어가는지에 따라 실제 금액과 다를 수 있습니다.
+compare:
+  title: 조건이 달라지면
+  note: 나머지 입력은 그대로 두고 한 가지만 바꾼 퇴직금입니다.
+  cases:
+    - {label: 월 통상임금이 20만 원 많을 때, add: {monthly_ordinary: 200000}}
+    - {label: 3개월 임금 합계가 200만 원 많을 때, add: {wages_3m: 2000000}}
+    - {label: 1년 상여금이 1200만 원 많을 때, add: {annual_bonus: 12000000}}
+next:
+  - {text: "퇴직금을 받을 개인형퇴직연금(IRP) 계좌를 만들어 회사에 알려 줍니다. 55세 이후에 퇴직하는 경우 등은 일반 계좌로 받을 수 있습니다."}
+  - {text: "퇴직한 날부터 14일 안에 퇴직금이 들어왔는지 확인합니다. 회사와 합의해 늦췄다면 그 날짜를 봅니다."}
+  - {text: "기한이 지나도 받지 못했다면 고용노동부에 임금체불 진정을 낼 수 있습니다.", url: "https://labor.moel.go.kr/", link: 노동포털 열기}
+criteria:
+  items:
+    - {label: 받을 수 있는 사람, text: "1년 이상 일했고, 4주를 평균해 1주 소정근로시간이 15시간 이상인 근로자"}
+    - {label: 금액, text: 1년에 30일분 이상의 평균임금}
+    - {label: 평균임금과 통상임금, text: 평균임금이 통상임금보다 적으면 통상임금으로 계산}
+    - {label: 월 통상임금을 나누는 시간, text: "주 40시간이면 209시간. 그 밖은 유급휴일을 더한 1주 시간을 한 달 평균으로 바꿔 반올림"}
+  links:
+    - {label: 근로자퇴직급여 보장법, url: "https://www.law.go.kr/법령/근로자퇴직급여보장법"}
+    - {label: 근로기준법, url: "https://www.law.go.kr/법령/근로기준법"}
+    - {label: 근로기준법 시행령, url: "https://www.law.go.kr/법령/근로기준법시행령"}
+    - {label: 고용노동부 퇴직금 계산기, url: "https://www.moel.go.kr/retirementpayCal.do"}
+related:
+  - {slug: unemployment-benefit, reason: 퇴직한 뒤 실업급여도 확인할 때}
+  - {slug: annual-leave-allowance, reason: 쓰지 못한 연차를 돈으로 정산받을 때}
+  - {slug: annual-leave-remaining, reason: 퇴직 전에 남은 연차를 셀 때}

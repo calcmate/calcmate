@@ -1,0 +1,32 @@
+# 주휴수당 본문의 계산 예시 (AP-9.1). 형식은 README.md 참고
+slug: weekly-holiday-allowance
+examples:
+  - id: ex1
+    where: "예시 1"
+    inputs: {weekly_hours: 25, hourly_wage: 10700}
+    rates: {min_wage: compute_rules.min_wage}
+    expect: ["hourly_wage == min_wage"]
+    lines:
+      - "1주 {weekly_hours|n}시간, 시급 {hourly_wage|n}원(2027년 최저임금)"
+      - "유급으로 쉬는 시간 = {weekly_hours|n}시간 ÷ 5일 = {holiday_hours|n}시간"
+      - "주휴수당 = {hourly_wage|n}원 × {holiday_hours|n}시간 = {weekly_holiday_pay|n}원"
+      - "1주 임금 = {hourly_wage|n}원 × {weekly_hours|n}시간 + {weekly_holiday_pay|n}원 = {weekly_total|n}원"
+    explained:
+      - {text: "1주", reason: 용어}
+      - {text: "2027년 최저임금", reason: 최저임금의 적용 연도}
+      - {text: "÷ 5일", reason: 통상 근로자의 1주 소정근로일}
+  - id: ex2
+    where: "예시 2"
+    inputs: {weekly_hours: 20, hourly_wage: 12000, four_week_hours: 72}
+    derived: {avg: four_week_hours / 4}
+    expect: ["avg >= 15"]
+    lines:
+      - "1주 시간이 20, 16, 20, 16시간으로 바뀌는 근무, 시급 {hourly_wage|n}원"
+      - "1주 평균 = {four_week_hours|n}시간 ÷ 4주 = {avg|n}시간"
+      - "유급으로 쉬는 시간 = {avg|n}시간 ÷ 5일 = {holiday_hours|소수}시간"
+      - "주휴수당 = {hourly_wage|n}원 × {holiday_hours|소수}시간 = {weekly_holiday_pay|n}원"
+    explained:
+      - {text: "1주", reason: 용어}
+      - {text: "1주 시간이 20, 16, 20, 16시간", reason: 더하면 입력한 4주 합계}
+      - {text: "÷ 4주", reason: 근로기준법 제18조제3항의 4주 평균}
+      - {text: "÷ 5일", reason: 통상 근로자의 1주 소정근로일}

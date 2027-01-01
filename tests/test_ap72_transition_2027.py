@@ -123,8 +123,8 @@ def test_old_text_is_gone_after_transition(slug):
     merged = json.loads((ROOT / "docs" / "calculator_factory" / "AP-7.5_FAQ_통합_초안_6개.json")
                         .read_text(encoding="utf-8"))["calculators"].get(slug) or {}
     moved = {x["출처"] for x in merged.get("대체되는_교체문구") or []}
-    if (ROOT / "docs" / "calculator_factory" / "AP-8.2_본문_FAQ_교체안" / f"{slug}.json").exists():
-        # AP-8.2에서 본문을 새로 썼다. 새 문구가 그대로 있는지는 볼 수 없고, 옛 문구가 남지 않았는지는 계속 본다.
+    if list((ROOT / "docs" / "calculator_factory").glob(f"AP-*_본문_FAQ_교체안/{slug}.json")):
+        # AP-8.2와 AP-9.1에서 본문을 새로 썼다. 새 문구가 그대로 있는지는 볼 수 없고, 옛 문구가 남지 않았는지는 계속 본다.
         for r in rows:
             after = r["이후"].values() if isinstance(r["이후"], dict) else [r["이후"]]
             if "변경 없음" not in after and not any(r["이전"] in a for a in after):

@@ -39,8 +39,8 @@ FORMULA_CONTRACTS = [
     ),
     (
         "severance-pay",
-        "avg_monthly_wage * (total_days / 365)",
-        {"avg_monthly_wage": "number", "start_date": "date",
+        "wages_3m / 3 * (total_days / 365)",          # 어림식. 실제 계산은 전용 엔진이 한다(AP-9.1)
+        {"wages_3m": "number", "start_date": "date",
          "end_date": "date", "total_days": "number"},
     ),
     (

@@ -28,11 +28,22 @@ def test_page_has_new_text_and_no_old_text(slug):
             assert old not in page, old[:50]
         if slug == "unemployment-benefit" and "하루 근무시간" in page:
             continue    # AP-8.2에서 문장을 다시 썼다. 고친 사실은 아래 test_rewritten_page_keeps_corrected_facts가 확인한다
+        if slug == "weekly-holiday-allowance" and "유급으로 쉬는 시간" in page:
+            continue    # AP-9.1에서 본문을 다시 썼다
         if "68,100원 × 240일" in new and not deployed_in(2026):
             continue    # 2027년에는 AP-7.2 교체안의 예시(68,480원)로 바뀐다
         if not deployed_in(2026):    # FAQ가 본문에서 FAQ 칸으로 옮겨져 <dd> 태그가 없다(AP-7.5)
             new = new.removeprefix("<dd>").removesuffix("</dd>")
         assert new in page, new[:50]
+
+
+def test_rewritten_weekly_holiday_page_keeps_corrected_facts():
+    page = _page("weekly-holiday-allowance")
+    if "유급으로 쉬는 시간" not in page:
+        pytest.skip("AP-9.1 이전 본문")
+    for need in ("4주를 평균한 1주 소정근로시간이 15시간 이상", "근로기준법 제18조제3항", "제55조·제110조",
+                 "3년이 지나면 시효로 사라집니다(근로기준법 제49조)"):
+        assert need in page, need
 
 
 def test_rewritten_page_keeps_corrected_facts():

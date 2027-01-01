@@ -23,7 +23,7 @@ def _status(js):
 
 def test_answers_recompute():
     results = verify_weekly_holiday()
-    assert len(results) == 60
+    assert len(results) == 70
     assert [r for r in results if not r[3]] == []
 
 

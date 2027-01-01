@@ -53,13 +53,13 @@ def test_index_html_official_citations_and_conditions():
     assert "산업재해보상보험법" not in html  # 다른 계산기 오인용 혼입 방지
     assert "근로자퇴직급여 보장법 제9조제1항" in html
     assert "근로자퇴직급여보장법 제4조·제8조" in html
-    assert "근로자퇴직급여 보장법 제4조·제8조" in html
+    assert "근로자퇴직급여 보장법 제4조" in html
     assert "4주간을 평균하여 1주간의 소정근로시간이 15시간 이상" in html
     assert "근로기준법 제2조" in html and "통상임금" in html
     assert "근로기준법 제37조" in html and "연 20%" in html
     assert "1일 평균임금 × 30일 × (재직일수 ÷ 365)" in html
     assert "IRP" in html
-    assert "30일분 평균임금" in html
+    assert "30일분 이상의 평균임금" in html
     assert "2월 29일" in html
     assert "취업규칙" in html
 
@@ -79,7 +79,7 @@ def test_registry_and_legal_master_updated():
     assert "worker_retirement_benefit_act_8:" in master
     assert "last_verified: 2026-12-19" in master
     assert "30일분" in master and "제9조" in master and "15시간" in master
-    assert "avg_monthly_wage × (총근속일수 ÷ 365)" in master
+    assert "1일 평균임금과 1일 통상임금 중 큰 쪽" in master
     reg = (ROOT / "docs" / "registry" / "labor.yaml").read_text(encoding="utf-8")
     assert "지급기한 14일 이내" in reg and "지연이자 연 20%" in reg
     assert "4주 평균 1주 15시간 미만 제외" in reg

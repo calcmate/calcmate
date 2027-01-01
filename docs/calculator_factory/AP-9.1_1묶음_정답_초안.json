@@ -1,0 +1,580 @@
+{
+ "status": "DRAFT",
+ "work_id": "AP-9.1",
+ "note": "새 입력의 정답 초안. 계약에 등록하지 않았다. 별도 에이전트 재계산 전이다.",
+ "severance-pay": [
+  {
+   "name": "고용노동부 계산기 예제",
+   "input": {
+    "start_date": "2014-10-02",
+    "end_date": "2017-09-16",
+    "wages_3m": 7080000,
+    "annual_bonus": 4000000,
+    "leave_pay": 300000,
+    "monthly_ordinary": null,
+    "weekly_hours": 40
+   },
+   "expected": {
+    "severance_pay": 7868434,
+    "average_daily": 88641.31,
+    "ordinary_daily": 0.0,
+    "service_days": 1080,
+    "basis_days": 92
+   }
+  },
+  {
+   "name": "통상임금 빈칸: 평균임금만",
+   "input": {
+    "start_date": "2024-01-01",
+    "end_date": "2027-01-01",
+    "wages_3m": 9000000,
+    "annual_bonus": 0,
+    "leave_pay": 0,
+    "monthly_ordinary": null,
+    "weekly_hours": 40
+   },
+   "expected": {
+    "severance_pay": 8812389,
+    "average_daily": 97826.09,
+    "ordinary_daily": 0.0,
+    "service_days": 1096,
+    "basis_days": 92
+   }
+  },
+  {
+   "name": "통상임금이 더 큼",
+   "input": {
+    "start_date": "2024-01-01",
+    "end_date": "2027-01-01",
+    "wages_3m": 9000000,
+    "annual_bonus": 0,
+    "leave_pay": 0,
+    "monthly_ordinary": 3000000,
+    "weekly_hours": 40
+   },
+   "expected": {
+    "severance_pay": 10344367,
+    "average_daily": 97826.09,
+    "ordinary_daily": 114832.54,
+    "service_days": 1096,
+    "basis_days": 92
+   }
+  },
+  {
+   "name": "평균임금이 더 큼(연장수당 많음)",
+   "input": {
+    "start_date": "2024-01-01",
+    "end_date": "2027-01-01",
+    "wages_3m": 13500000,
+    "annual_bonus": 0,
+    "leave_pay": 0,
+    "monthly_ordinary": 3000000,
+    "weekly_hours": 40
+   },
+   "expected": {
+    "severance_pay": 13218583,
+    "average_daily": 146739.14,
+    "ordinary_daily": 114832.54,
+    "service_days": 1096,
+    "basis_days": 92
+   }
+  },
+  {
+   "name": "상여금 포함",
+   "input": {
+    "start_date": "2022-03-01",
+    "end_date": "2027-03-01",
+    "wages_3m": 10500000,
+    "annual_bonus": 6000000,
+    "leave_pay": 0,
+    "monthly_ordinary": 3000000,
+    "weekly_hours": 40
+   },
+   "expected": {
+    "severance_pay": 20010960,
+    "average_daily": 133333.34,
+    "ordinary_daily": 114832.54,
+    "service_days": 1826,
+    "basis_days": 90
+   }
+  },
+  {
+   "name": "연차수당 포함",
+   "input": {
+    "start_date": "2022-03-01",
+    "end_date": "2027-03-01",
+    "wages_3m": 10500000,
+    "annual_bonus": 0,
+    "leave_pay": 600000,
+    "monthly_ordinary": null,
+    "weekly_hours": 40
+   },
+   "expected": {
+    "severance_pay": 17759727,
+    "average_daily": 118333.34,
+    "ordinary_daily": 0.0,
+    "service_days": 1826,
+    "basis_days": 90
+   }
+  },
+  {
+   "name": "상여금과 연차수당",
+   "input": {
+    "start_date": "2022-03-01",
+    "end_date": "2027-03-01",
+    "wages_3m": 10500000,
+    "annual_bonus": 6000000,
+    "leave_pay": 600000,
+    "monthly_ordinary": 3000000,
+    "weekly_hours": 40
+   },
+   "expected": {
+    "severance_pay": 20261096,
+    "average_daily": 135000.0,
+    "ordinary_daily": 114832.54,
+    "service_days": 1826,
+    "basis_days": 90
+   }
+  },
+  {
+   "name": "정확히 1년",
+   "input": {
+    "start_date": "2026-01-02",
+    "end_date": "2027-01-02",
+    "wages_3m": 9000000,
+    "annual_bonus": 0,
+    "leave_pay": 0,
+    "monthly_ordinary": null,
+    "weekly_hours": 40
+   },
+   "expected": {
+    "severance_pay": 2934783,
+    "average_daily": 97826.09,
+    "ordinary_daily": 0.0,
+    "service_days": 365,
+    "basis_days": 92
+   }
+  },
+  {
+   "name": "1년에서 하루 모자람",
+   "input": {
+    "start_date": "2026-01-02",
+    "end_date": "2027-01-01",
+    "wages_3m": 9000000,
+    "annual_bonus": 0,
+    "leave_pay": 0,
+    "monthly_ordinary": null,
+    "weekly_hours": 40
+   },
+   "expected": {
+    "severance_pay": 0,
+    "service_days": 364
+   }
+  },
+  {
+   "name": "2월 29일 입사, 1년 전날",
+   "input": {
+    "start_date": "2024-02-29",
+    "end_date": "2025-02-28",
+    "wages_3m": 9000000,
+    "annual_bonus": 0,
+    "leave_pay": 0,
+    "monthly_ordinary": null,
+    "weekly_hours": 40
+   },
+   "expected": {
+    "severance_pay": 0,
+    "service_days": 365
+   }
+  },
+  {
+   "name": "2월 29일 입사, 1년",
+   "input": {
+    "start_date": "2024-02-29",
+    "end_date": "2025-03-01",
+    "wages_3m": 9000000,
+    "annual_bonus": 0,
+    "leave_pay": 0,
+    "monthly_ordinary": null,
+    "weekly_hours": 40
+   },
+   "expected": {
+    "severance_pay": 3008219,
+    "average_daily": 100000.0,
+    "ordinary_daily": 0.0,
+    "service_days": 366,
+    "basis_days": 90
+   }
+  },
+  {
+   "name": "3개월이 90일",
+   "input": {
+    "start_date": "2024-03-01",
+    "end_date": "2027-03-01",
+    "wages_3m": 9000000,
+    "annual_bonus": 0,
+    "leave_pay": 0,
+    "monthly_ordinary": null,
+    "weekly_hours": 40
+   },
+   "expected": {
+    "severance_pay": 9000000,
+    "average_daily": 100000.0,
+    "ordinary_daily": 0.0,
+    "service_days": 1095,
+    "basis_days": 90
+   }
+  },
+  {
+   "name": "3개월이 92일",
+   "input": {
+    "start_date": "2024-10-01",
+    "end_date": "2027-10-01",
+    "wages_3m": 9000000,
+    "annual_bonus": 0,
+    "leave_pay": 0,
+    "monthly_ordinary": null,
+    "weekly_hours": 40
+   },
+   "expected": {
+    "severance_pay": 8804348,
+    "average_daily": 97826.09,
+    "ordinary_daily": 0.0,
+    "service_days": 1095,
+    "basis_days": 92
+   }
+  },
+  {
+   "name": "5월 31일 퇴직",
+   "input": {
+    "start_date": "2024-05-31",
+    "end_date": "2027-05-31",
+    "wages_3m": 9000000,
+    "annual_bonus": 0,
+    "leave_pay": 0,
+    "monthly_ordinary": null,
+    "weekly_hours": 40
+   },
+   "expected": {
+    "severance_pay": 8901099,
+    "average_daily": 98901.1,
+    "ordinary_daily": 0.0,
+    "service_days": 1095,
+    "basis_days": 91
+   }
+  },
+  {
+   "name": "5월 30일 퇴직",
+   "input": {
+    "start_date": "2024-05-30",
+    "end_date": "2027-05-30",
+    "wages_3m": 9000000,
+    "annual_bonus": 0,
+    "leave_pay": 0,
+    "monthly_ordinary": null,
+    "weekly_hours": 40
+   },
+   "expected": {
+    "severance_pay": 9000000,
+    "average_daily": 100000.0,
+    "ordinary_daily": 0.0,
+    "service_days": 1095,
+    "basis_days": 90
+   }
+  },
+  {
+   "name": "5월 29일 퇴직(평년, 3개월이 89일)",
+   "input": {
+    "start_date": "2024-05-29",
+    "end_date": "2027-05-29",
+    "wages_3m": 9000000,
+    "annual_bonus": 0,
+    "leave_pay": 0,
+    "monthly_ordinary": null,
+    "weekly_hours": 40
+   },
+   "expected": {
+    "severance_pay": 9101124,
+    "average_daily": 101123.6,
+    "ordinary_daily": 0.0,
+    "service_days": 1095,
+    "basis_days": 89
+   }
+  },
+  {
+   "name": "5월 29일 퇴직(윤년)",
+   "input": {
+    "start_date": "2025-05-29",
+    "end_date": "2028-05-29",
+    "wages_3m": 9000000,
+    "annual_bonus": 0,
+    "leave_pay": 0,
+    "monthly_ordinary": null,
+    "weekly_hours": 40
+   },
+   "expected": {
+    "severance_pay": 9008219,
+    "average_daily": 100000.0,
+    "ordinary_daily": 0.0,
+    "service_days": 1096,
+    "basis_days": 90
+   }
+  },
+  {
+   "name": "12월 31일 퇴직",
+   "input": {
+    "start_date": "2024-12-31",
+    "end_date": "2027-12-31",
+    "wages_3m": 9000000,
+    "annual_bonus": 0,
+    "leave_pay": 0,
+    "monthly_ordinary": null,
+    "weekly_hours": 40
+   },
+   "expected": {
+    "severance_pay": 8804348,
+    "average_daily": 97826.09,
+    "ordinary_daily": 0.0,
+    "service_days": 1095,
+    "basis_days": 92
+   }
+  },
+  {
+   "name": "주 20시간, 통상임금이 더 큼",
+   "input": {
+    "start_date": "2024-01-01",
+    "end_date": "2027-01-01",
+    "wages_3m": 3600000,
+    "annual_bonus": 0,
+    "leave_pay": 0,
+    "monthly_ordinary": 1200000,
+    "weekly_hours": 20
+   },
+   "expected": {
+    "severance_pay": 4157640,
+    "average_daily": 39130.44,
+    "ordinary_daily": 46153.85,
+    "service_days": 1096,
+    "basis_days": 92
+   }
+  },
+  {
+   "name": "주 15시간",
+   "input": {
+    "start_date": "2024-01-01",
+    "end_date": "2027-01-01",
+    "wages_3m": 2700000,
+    "annual_bonus": 0,
+    "leave_pay": 0,
+    "monthly_ordinary": 900000,
+    "weekly_hours": 15
+   },
+   "expected": {
+    "severance_pay": 3118230,
+    "average_daily": 29347.83,
+    "ordinary_daily": 34615.39,
+    "service_days": 1096,
+    "basis_days": 92
+   }
+  },
+  {
+   "name": "주 30시간",
+   "input": {
+    "start_date": "2024-01-01",
+    "end_date": "2027-01-01",
+    "wages_3m": 5400000,
+    "annual_bonus": 0,
+    "leave_pay": 0,
+    "monthly_ordinary": 1800000,
+    "weekly_hours": 30
+   },
+   "expected": {
+    "severance_pay": 6236460,
+    "average_daily": 58695.66,
+    "ordinary_daily": 69230.77,
+    "service_days": 1096,
+    "basis_days": 92
+   }
+  },
+  {
+   "name": "10년 근무",
+   "input": {
+    "start_date": "2017-01-01",
+    "end_date": "2027-01-01",
+    "wages_3m": 12000000,
+    "annual_bonus": 4000000,
+    "leave_pay": 0,
+    "monthly_ordinary": 3500000,
+    "weekly_hours": 40
+   },
+   "expected": {
+    "severance_pay": 42414533,
+    "average_daily": 141304.35,
+    "ordinary_daily": 133971.3,
+    "service_days": 3652,
+    "basis_days": 92
+   }
+  },
+  {
+   "name": "30년 근무",
+   "input": {
+    "start_date": "1997-01-01",
+    "end_date": "2027-01-01",
+    "wages_3m": 15000000,
+    "annual_bonus": 8000000,
+    "leave_pay": 1000000,
+    "monthly_ordinary": 4500000,
+    "weekly_hours": 40
+   },
+   "expected": {
+    "severance_pay": 168857877,
+    "average_daily": 187500.0,
+    "ordinary_daily": 172248.81,
+    "service_days": 10957,
+    "basis_days": 92
+   }
+  }
+ ],
+ "weekly-holiday-allowance": [
+  {
+   "name": "주 15시간",
+   "input": {
+    "weekly_hours": 15,
+    "hourly_wage": 10700,
+    "four_week_hours": null
+   },
+   "expected": {
+    "holiday_hours": 3.0,
+    "weekly_holiday_pay": 32100.0,
+    "weekly_total": 192600,
+    "monthly_holiday_pay": 139482
+   }
+  },
+  {
+   "name": "주 14.9시간",
+   "input": {
+    "weekly_hours": 14.9,
+    "hourly_wage": 10700,
+    "four_week_hours": null
+   },
+   "expected": {
+    "holiday_hours": 0.0,
+    "weekly_holiday_pay": 0.0,
+    "weekly_total": 159430,
+    "monthly_holiday_pay": 0
+   }
+  },
+  {
+   "name": "주 20시간",
+   "input": {
+    "weekly_hours": 20,
+    "hourly_wage": 10700,
+    "four_week_hours": null
+   },
+   "expected": {
+    "holiday_hours": 4.0,
+    "weekly_holiday_pay": 42800.0,
+    "weekly_total": 256800,
+    "monthly_holiday_pay": 185976
+   }
+  },
+  {
+   "name": "주 25시간",
+   "input": {
+    "weekly_hours": 25,
+    "hourly_wage": 10700,
+    "four_week_hours": null
+   },
+   "expected": {
+    "holiday_hours": 5.0,
+    "weekly_holiday_pay": 53500.0,
+    "weekly_total": 321000,
+    "monthly_holiday_pay": 232470
+   }
+  },
+  {
+   "name": "주 40시간",
+   "input": {
+    "weekly_hours": 40,
+    "hourly_wage": 10700,
+    "four_week_hours": null
+   },
+   "expected": {
+    "holiday_hours": 8.0,
+    "weekly_holiday_pay": 85600.0,
+    "weekly_total": 513600,
+    "monthly_holiday_pay": 371952
+   }
+  },
+  {
+   "name": "주 48시간(40시간까지)",
+   "input": {
+    "weekly_hours": 48,
+    "hourly_wage": 10700,
+    "four_week_hours": null
+   },
+   "expected": {
+    "holiday_hours": 8.0,
+    "weekly_holiday_pay": 85600.0,
+    "weekly_total": 513600,
+    "monthly_holiday_pay": 371952
+   }
+  },
+  {
+   "name": "주 33시간",
+   "input": {
+    "weekly_hours": 33,
+    "hourly_wage": 12000,
+    "four_week_hours": null
+   },
+   "expected": {
+    "holiday_hours": 6.6,
+    "weekly_holiday_pay": 79200.0,
+    "weekly_total": 475200,
+    "monthly_holiday_pay": 344143
+   }
+  },
+  {
+   "name": "4주 합계 60시간",
+   "input": {
+    "weekly_hours": null,
+    "hourly_wage": 10700,
+    "four_week_hours": 60
+   },
+   "expected": {
+    "holiday_hours": 3.0,
+    "weekly_holiday_pay": 32100.0,
+    "weekly_total": 192600,
+    "monthly_holiday_pay": 139482
+   }
+  },
+  {
+   "name": "4주 합계 59시간",
+   "input": {
+    "weekly_hours": null,
+    "hourly_wage": 10700,
+    "four_week_hours": 59
+   },
+   "expected": {
+    "holiday_hours": 0.0,
+    "weekly_holiday_pay": 0.0,
+    "weekly_total": 157825,
+    "monthly_holiday_pay": 0
+   }
+  },
+  {
+   "name": "4주 합계 90시간",
+   "input": {
+    "weekly_hours": null,
+    "hourly_wage": 11000,
+    "four_week_hours": 90
+   },
+   "expected": {
+    "holiday_hours": 4.5,
+    "weekly_holiday_pay": 49500.0,
+    "weekly_total": 297000,
+    "monthly_holiday_pay": 215089
+   }
+  }
+ ]
+}

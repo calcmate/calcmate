@@ -83,9 +83,9 @@
   {
     "slug": "severance-pay",
     "name": "퇴직금 계산기",
-    "formula": "avg_monthly_wage * (total_days / 365)",
-    "input_schema": "{\"avg_monthly_wage\": \"number\", \"start_date\": \"date\", \"end_date\": \"date\"}",
-    "output_schema": "{\"severance_pay\": \"number\"}",
+    "formula": "wages_3m / 3 * (total_days / 365)",
+    "input_schema": "{\"start_date\": \"date\", \"end_date\": \"date\", \"wages_3m\": \"number\", \"monthly_ordinary\": \"number\", \"annual_bonus\": \"number\", \"leave_pay\": \"number\", \"weekly_hours\": \"number\"}",
+    "output_schema": "{\"severance_pay\": \"number\", \"average_daily\": \"number\", \"ordinary_daily\": \"number\", \"service_days\": \"number\", \"basis_days\": \"number\"}",
     "labels": "",
     "status": "active"
   },
@@ -103,8 +103,8 @@
     "name": "주휴수당 계산기",
     "formula": "hourly_wage * (weekly_hours / 40) * 8",
     "input_schema": "{\"weekly_hours\": \"number\", \"hourly_wage\": \"number\"}",
-    "output_schema": "{\"weekly_holiday_pay\": \"number\"}",
-    "labels": "{\"hourly_wage\": \"시급\", \"weekly_holiday_pay\": \"주휴수당\"}",
+    "output_schema": "{\"weekly_holiday_pay\": \"number\", \"holiday_hours\": \"number\", \"weekly_total\": \"number\", \"monthly_holiday_pay\": \"number\"}",
+    "labels": "{\"hourly_wage\": \"시급(원)\", \"weekly_holiday_pay\": \"주휴수당(원)\"}",
     "status": "active"
   },
   {

@@ -45,8 +45,9 @@ def test_no_raw_markdown_on_page(page):
 
 def test_severance_notes_are_a_list():
     page = _read("severance-pay")
-    notes = page[page.index("<h2>주의사항</h2>"):]
-    assert len(re.findall(r"<li><strong>[^<]+</strong>: ", notes[:notes.index("</ol>")])) == 5
+    notes = page[page.index("<h2>자주 하는 실수</h2>"):]         # AP-9.1에서 본문을 새로 썼다
+    notes = notes[:notes.index("</ul>")]
+    assert notes.count("<li>") == len(re.findall(r"<li><strong>[^<]+</strong> ", notes)) == 5
 
 
 def _db(path, article, faq):
