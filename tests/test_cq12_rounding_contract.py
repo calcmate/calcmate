@@ -154,7 +154,7 @@ TOLERANCE_TABLE = {
     "severance-pay/v1.json": {("tolerance", 1.0)},
     "unemployment-benefit/v1.json": {("tolerance", 1.0)},
     "four-insurances/v1.json": {("tolerance", 1.0)},  # D78: 실측 최대 차이 3e-11원 → 10/40원에서 축소
-    "연말정산_환급액_계산기/v1.json": {("tolerance", 10.0)},
+    "연말정산_환급액_계산기/v1.json": {("tolerance", 0.0)},
 }
 LOAN_RECALC_TARGET = "loan-repayment-calculator/v2.0.0.json"  # D73: 근거 없는 큰 허용오차 → 재산정 대상
 LOAN_V21_TARGET = "loan-repayment-calculator/v2.1.0.json"  # CQ-10: GT7/GT8 정정본 포함

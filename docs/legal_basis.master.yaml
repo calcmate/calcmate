@@ -634,10 +634,10 @@ four-insurances:
   name: 연말정산 환급액 계산기
   law: 소득세법
   article: 제137조
-  related_articles: [제47조, 제50조, 제51조의3, 제52조, 제55조, 제59조, 제134조, 제140조]
+  related_articles: [제47조, 제50조, 제51조의3, 제52조, 제55조, 제59조, 제59조의2, 제59조의3, 제59조의4, 제61조, 제134조, 제140조]
   authority: 국세청
   confidence: medium
-  last_verified: 2026-12-19
+  last_verified: 2027-01-01
   verification_source: [law.go.kr, nts.go.kr]
   writer_note: >
     소득세법 제137조(근로소득세액의 연말정산)에 따라 원천징수의무자는 다음
@@ -659,13 +659,18 @@ four-insurances:
     [CQ-17-10 검증 메모 (2026-12-19)]
     2026년 귀속(2027년 2월 정산) 기준. 소득세법 [시행 2026. 7. 1.]의 제47조(근로소득공제), 제50조(기본공제 1인당 150만원),
     제55조(세율표), 제59조(근로소득세액공제·한도)는 변동이 없다. 2026-12-02 국회를 통과한 세법 개정은 2027년 소득·지출분부터
-    적용되므로 2026년 귀속 연말정산에는 반영되지 않는다. 계산기는 총급여·인적공제 인원수(본인 포함)·기납부 소득세만 입력받아
-    근로소득공제·기본공제·4대보험료 공제(2026년 요율, 국민연금 7~12월 기준 상·하한)·근로소득세액공제만 계산하는 예상치이며,
-    지방소득세(결정세액의 10%)는 예상 환급액에 포함하지 않는다.
+    적용되므로 2026년 귀속 연말정산에는 반영되지 않는다.
+
+    [AP-9.1 검증 메모 (2027-01-01)]
+    계산기는 건강·장기요양·고용보험료 공제와 의료비 등 세액공제를 받는 방법, 이를 신청하지 않고 표준세액공제 13만원을 받는 방법
+    (제59조의4제9항)을 모두 계산해 세금이 적은 쪽을 쓴다. 자녀세액공제(제59조의2, 2026년 귀속은 2016년 이전 출생 —
+    법률 제21548호 부칙 제2조), 2026년 출산·입양 공제(종전 규정, 법률 제22151호 부칙 제21조), 연금계좌 세액공제(제59조의3)를 반영한다.
+    신용카드 소득공제와 의료비 등 세액공제는 홈택스가 계산한 공제액을 입력받는다. 국민연금은 1~6월과 7~12월의 상·하한을 나누어 적용한다.
+    경로우대·장애인·부녀자·한부모 추가공제, 주택자금, 중소기업 취업자 감면은 계산하지 않는다. 지방소득세는 환급액의 10%로 따로 보여 준다.
   reviewer_expectation:
     - 법령명(소득세법) 및 조항(제137조) 언급
     - 참고용 예상치이며 홈택스/회사 정산결과와 다를 수 있음(면책 문구) 포함
-    - 계산 범위(추가 세액공제·지방소득세 미포함) 안내
+    - 계산 범위(추가공제·주택자금·감면 미포함, 지방소득세는 따로 표시) 안내
   forbidden_articles: [소득세법 제55조, 소득세법 제63조]   # 세율·기부금세액공제 조항과 혼동(B-2 관찰)
   forbidden_phrases:
     # D36 초안(2026-12-13, 법률 검토 필요): 참고용 예상치를 확정치로 단정하는 패턴
@@ -692,9 +697,15 @@ four-insurances:
     update_cycle: yearly
     content_caveat: null      # v1: 누진세율·근로소득공제·세액공제·4대보험 완전 구현 (crude_estimate 해제)
   related_slugs: [four-insurances, freelancer-tax-3p3, severance-pay, weekly-holiday-allowance]
-  # 코드정합: v1 신규 inputs(total_salary, family_count, paid_tax) / output(estimated_refund)
-  #          누진세율·근로소득공제·근로소득세액공제·4대보험자동계산 완전 구현 → face value 기반
-  #          세액공제 → content_caveat null로 격상.
+  # 코드정합(AP-9.1): DB 입력(total_salary, family_count, paid_tax) + 아래 extra_inputs /
+  #   output(estimated_refund, determined_tax, total_with_local)
+  extra_inputs:
+    child_count: {type: number, label: "자녀세액공제 대상 자녀(명)"}
+    birth_order: {type: "select:0=없음,1=첫째,2=둘째,3=셋째 이상", label: "2026년에 낳거나 입양한 자녀"}
+    pension_saving: {type: number, label: "연금저축 납입액(원)"}
+    irp: {type: number, label: "퇴직연금 IRP 납입액(원)"}
+    card_deduction: {type: number, label: "신용카드 등 소득공제액(원)"}
+    other_credit: {type: number, label: "의료비 등 세액공제액(원)"}
   # D64-A(2026-12-14) 2026 귀속 검증: 국가법령정보센터 소득세법 [시행 2026. 7. 1.] [법률 제21221호] 본문 대조.
   #   제55조① 세율표(최종 개정 2022.12.31) · 제47조① 근로소득공제(한도 2천만원, 2019.12.31) ·
   #   제50조① 기본공제 1명당 150만원 · 제59조①② 근로소득세액공제·한도(2022.12.31) — 아래 값과 모두 일치.
@@ -733,6 +744,30 @@ four-insurances:
   personal_deduction:
     reference_law: 소득세법 제50조
     per_person: 1500000
+  # AP-9.1(2027-01-01): 2026년 귀속 값. 2027년 귀속부터 자녀 나이, 부양가족 소득 기준, 출산 공제가 달라진다.
+  np_first_half_limits:      # 2026년 1~6월 기준소득월액 상·하한. 7~12월은 four-insurances의 값을 쓴다
+    min: 400000
+    max: 6370000
+  standard_tax_credit:
+    reference_law: 소득세법 제59조의4제9항제1호
+    amount: 130000
+  child_tax_credit:
+    reference_law: 소득세법 제59조의2제1항
+    one: 250000
+    two: 550000
+    each_more: 400000
+  birth_tax_credit:          # 2026년 출산·입양분까지(법률 제22151호 부칙 제21조)
+    reference_law: 종전 소득세법 제59조의2제3항
+    first: 300000
+    second: 500000
+    third_or_more: 700000
+  pension_tax_credit:
+    reference_law: 소득세법 제59조의3제1항
+    saving_limit: 6000000
+    total_limit: 9000000
+    salary_limit: 55000000   # 이하면 rate_low_salary
+    rate_low_salary: 0.15
+    rate: 0.12
   content_ssot:
     # STEP 28-26: four-insurances와 동일한 국민연금 기준소득월액 하한/상한을
     # 검증 대상으로 등록(연말정산 계산도 동일 4대보험 요율을 내부적으로 사용).
@@ -884,9 +919,10 @@ freelancer-tax-3p3:
     - 소득세법 제129조 제1항 제3호
     - 지방세법 제103조의13
     - 국고금 관리법 제47조
+    - 지방회계법 제55조
   authority: 국세청
   confidence: high
-  last_verified: 2026-12-22
+  last_verified: 2027-01-01
   verification_source: [law.go.kr, nts.go.kr]
   writer_note: >
     소득세법 제127조·제129조 제1항 제3호에 따라 인적용역 사업소득에 대한 원천징수세율은
@@ -895,7 +931,7 @@ freelancer-tax-3p3:
     지방세법 제103조의13에 따라 소득세의 10%인 지방소득세를 함께 원천징수해 실무상 각각 3.3%, 2.2%로 표현한다.
     2027년 이후에도 의료보건 용역, 보험모집인, 방문판매원(후원방문판매원 포함), 음료품 계약배달 판매원은
     3%를 유지하고, 프로스포츠구단과 계약한 외국인 직업운동가는 20%이다. 소득세와 지방소득세는 각각 계산한 뒤 10원 미만을
-    절사해 합산한다(국고금 관리법 제47조). 원천징수액은 최종 세액이 아니며(선납 개념),
+    절사해 합산한다(국고금 관리법 제47조, 지방회계법 제55조). 원천징수액은 최종 세액이 아니며(선납 개념),
     매년 5월 종합소득세 신고를 통해 정산된다는 점을 반드시 언급한다.
     이 계산기는 인적용역 사업소득에만 적용되며 근로소득·기타소득은 해당하지 않는다.
   reviewer_expectation:
@@ -925,7 +961,7 @@ freelancer-tax-3p3:
     update_cycle: null
     content_caveat: null
   related_slugs: [연말정산_환급액_계산기, four-insurances, weekly-holiday-allowance, unemployment-benefit]
-  # 코드정합: input(gross_income) / output(withholding_tax, net_income)
+  # 코드정합: input(gross_income) / output(withholding_tax, net_income, income_tax, local_income_tax)
   # slug 전용 _compute_js 분기 사용 (2-output)
   compute_rules:
     positive_inputs: [gross_income]
@@ -935,11 +971,11 @@ freelancer-tax-3p3:
     income_type:
       type: "select:1=일반 프리랜서·인적용역,2=의료보건 용역,3=보험모집인,4=방문판매원·후원방문판매원,5=음료품 배달 판매원,6=외국인 직업운동가·프로스포츠구단 계약"
       label: 소득 유형
-    payment_date: {type: date, label: "소득 지급일 — 선택, 2026년 이후, 비우면 최신 기준"}
+    payment_date: {type: date, label: "돈을 받는 날 — 선택"}
   withholding_rules:
     scope: 인적용역 사업소득
     local_tax_rate_of_income_tax: 0.10
-    rounding_unit: 10          # 소득세·지방소득세 각각 10원 미만 절사 (국고금 관리법 제47조)
+    rounding_unit: 10          # 소득세·지방소득세 각각 10원 미만 절사 (국고금 관리법 제47조, 지방회계법 제55조)
   withholding_periods:
     # AP-7.2: 소득 지급일(payment_from 이상) 기준 소득세 원천징수세율. 공포된 구간만 적는다.
     #   지급일을 비우면 빌드 기준일(registry_loader.rate_as_of)에 유효한 최신 구간을 쓴다.

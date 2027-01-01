@@ -1,0 +1,15 @@
+# 프리랜서 원천징수 계산기 품질 확인 자료 (AP-9.1). 쓰는 법은 README.md 참고
+slug: freelancer-tax-3p3
+conditions:
+  - {name: 한 번에 받는 금액, input: gross_income}
+  - {name: 소득 유형, input: income_type}
+  - {name: 지급일, input: payment_date}
+  - {name: 기타소득, not_included: 어쩌다 한 번 받은 강연료나 원고료는 기타소득일 수 있습니다}
+  - {name: 부가가치세, not_included: 부가가치세를 뺀 금액}
+  - {name: 종합소득세 정산, not_included: 1년 세금은 다음 해 5월에 신고할 때 정해집니다}
+excludes:
+  - 1년 세금은 다음 해 5월에 신고할 때 정해집니다
+  - 부가가치세를 뺀 금액
+procedure: {where: 홈택스, deadline: 다음 해 5월 1일부터 31일까지}
+not_applicable:
+  - {item: Q3-3, rule: always_calculable, basis: "금액이 0보다 크고 지급일이 2026년 이후면 모든 소득 유형에 세율이 있어 언제나 계산됨", date: 2027-01-01}

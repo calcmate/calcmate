@@ -193,9 +193,9 @@ def test_eligibility_card_and_unsupported_case(pages):
 
 def test_direction_card(pages):
     _, more, less = pages(YT, EXAMPLE + [{"set": {"paid_tax": "2000000"}, "call": "calculate"}])["steps"]
-    assert (more["label"], more["main"]) == ("더 낼 세금", "560,457원")
-    assert (less["label"], less["main"]) == ("돌려받을 세금", "439,543원")
-    assert len(more["steps"]) == 11 and more["compare"][1][1].startswith("더 낼 세금 ")
+    assert (more["label"], more["main"]) == ("더 낼 세금", "560,456원")
+    assert (less["label"], less["main"]) == ("돌려받을 세금", "439,544원")
+    assert len(more["steps"]) == 14 and more["compare"][1][1].startswith("더 낼 세금 ")
 
 
 def test_compare_card(pages):
@@ -322,6 +322,9 @@ def test_registry_values_and_unknown_paths():
     assert PD.registry_text(entry, {"registry": "r.a", "format": "percent"}) == "3.595%"
     assert PD.registry_text(entry, {"registry": "r.b", "format": "won"}) == "6,590,000원"
     assert PD.registry_text(entry, {"registry": "l.0.x"}) == "1"
+    # 프리랜서 세율표처럼 숫자를 이름으로 쓴 표
+    by_type = {"periods": [{"from": "2026-01-01", "rates": {1: 0.03, 2: 0.05}}]}
+    assert PD.registry_text(by_type, {"registry": "periods.0.rates.2", "format": "percent"}) == "5%"
     for bad in ("r.c", "l.5.x", "r"):
         with pytest.raises(PD.PageDisplayError):
             PD.registry_text(entry, {"registry": bad})

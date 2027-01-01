@@ -55,45 +55,43 @@ def test_operating_js_matches_generated():
 
 def test_ground_truth_8_cases_match_operating_js():
     suite = json.loads((ROOT / "ground_truth" / SLUG / "v1.json").read_text(encoding="utf-8"))
-    assert len(suite["cases"]) == 8
+    assert len(suite["cases"]) == 10
     results = _run_operating([c["inputs"] for c in suite["cases"]])
     for case, got in zip(suite["cases"], results):
-        want = case["expected_outputs"]["estimated_refund"]
-        tol = case["tolerance"]
-        assert abs(got["estimated_refund"] - want) <= tol, (case["case_id"], got["estimated_refund"], want)
-        # 공통 notice 8건
-        assert len(got["notices"]) == 8, (case["case_id"], got["notices"])
+        for key, want in case["expected_outputs"].items():
+            assert abs(got[key] - want) <= case["tolerance"], (case["case_id"], key, got[key], want)
         joined = " ".join(got["notices"])
-        assert "2026년 귀속 기준 요율로" in joined
-        assert "소득세법 제137조" in joined and "제47조" in joined and "제50조" in joined and "제59조" in joined
-        assert "제51조의3" in joined and "제52조" in joined
-        assert "410,000원~6,590,000원" in joined and "400,000원~6,370,000원" in joined
-        assert "본인을 포함한 인원수 1명당 연 150만원" in joined
-        assert "지방소득세" in joined and "포함하지 않습니다" in joined
-        assert "기납부 세액에는" in joined and "지방소득세 제외" in joined
-        assert "참고용 예상치" in joined
-        assert "제2025-222호" not in joined
+        assert "2026년 귀속 기준" in joined and "원천징수영수증과 다를 수 있습니다" in joined
         assert "2026년 귀속 기준: 총급여" in got["_formula"]
 
 
-def test_health_premium_caps_and_notices():
+def test_health_premium_caps():
+    """건강보험료 월 상·하한(근로자 10,080원 / 4,591,740원)이 연간 보험료에 반영된다."""
     low, high = _run_operating([
         {"total_salary": 3_000_000, "family_count": 1, "paid_tax": 0},
         {"total_salary": 2_000_000_000, "family_count": 1, "paid_tax": 0},
     ])
-    assert low["estimated_refund"] == 0
-    assert len(low["notices"]) == 9
-    assert "보수월액 기준 건강보험료(8,988원)" in low["notices"][0]
-    assert "월 하한(10,080원)" in low["notices"][0] and "제2025-222호" in low["notices"][0]
-    assert "⑤4대보험공제(연간)" in low["_detail"][4]["label"]
-    assert "-397,554원" in low["_detail"][4]["value"]
+    assert low["estimated_refund"] == 0 and high["estimated_refund"] == -786_369_368
+    assert low["_ins_ded"] == round(10_080 * 12 * 1.1314 + 3_000_000 * 0.009)
+    assert high["_ins_ded"] == round(4_591_740 * 12 * 1.1314 + 2_000_000_000 * 0.009)
 
-    assert high["estimated_refund"] == -786_341_154
-    assert len(high["notices"]) == 9
-    assert "보수월액 기준 건강보험료(5,991,667원)" in high["notices"][0]
-    assert "월 상한(4,591,740원)" in high["notices"][0] and "제2025-222호" in high["notices"][0]
-    assert "-84,097,436원" in high["_detail"][4]["value"]
-    assert "지방소득세(10%, 환급액 미반영)" in high["_detail"][9]["label"]
+
+def test_pension_limits_change_in_july():
+    """국민연금 기준소득월액 상한은 1~6월 637만원, 7~12월 659만원이다."""
+    low, mid, high = _run_operating([{"total_salary": s, "family_count": 1, "paid_tax": 0}
+                                     for s in (60_000_000, 78_000_000, 100_000_000)])
+    assert low["_np_ded"] == round(60_000_000 * 0.0475)
+    assert mid["_np_ded"] == round((6_370_000 + 6_500_000) * 6 * 0.0475)
+    assert high["_np_ded"] == round((6_370_000 + 6_590_000) * 6 * 0.0475)
+
+
+def test_standard_credit_is_used_only_when_it_lowers_the_tax():
+    """소득세법 제59조의4제9항: 보험료 공제와 의료비 등 세액공제를 포기할 때만 13만원."""
+    base = {"family_count": 1, "paid_tax": 0}
+    std, item, other = _run_operating([{**base, "total_salary": 20_000_000}, {**base, "total_salary": 40_000_000},
+                                       {**base, "total_salary": 20_000_000, "other_credit": 300_000}])
+    assert std["_std_case"] == 1 and std["determined_tax"] == 121_100
+    assert item["_std_case"] == 0 and other["_std_case"] == 0 and other["determined_tax"] == 0
 
 
 def test_invalid_inputs_return_null():
@@ -111,11 +109,11 @@ def test_family_count_rounding_and_detail():
         {"total_salary": 40_000_000, "family_count": 1, "paid_tax": 0},
         {"total_salary": 40_000_000, "family_count": 2.5, "paid_tax": 0},
     ])
-    assert a["estimated_refund"] == b["estimated_refund"] == -1_560_457
-    assert "(1명, 본인 포함)" in a["_detail"][3]["value"]
+    assert a is None                                   # AP-9.1: 인원을 1명으로 짐작하지 않는다
+    assert b["estimated_refund"] == -1_560_456
+    assert "(1명, 본인 포함)" in b["_detail"][2]["value"]
     # 2.5 → JS Math.round → 3명
-    assert "(3명, 본인 포함)" in c["_detail"][3]["value"]
-    assert "-4,500,000원" in c["_detail"][3]["value"]
+    assert "(3명, 본인 포함)" in c["_detail"][2]["value"] and "4,500,000원" in c["_detail"][2]["value"]
 
 
 def test_python_mirror_synced():
@@ -143,18 +141,14 @@ def test_index_html_official_basis_and_examples():
     assert "975만~1,500만" not in html
     assert "7,500만 원 이상이면 의무적으로" not in html
     # 공식 기준 반영
-    assert "총급여 구간별 70%~2%, 한도 2,000만 원" in html
-    assert "본인·배우자·부양가족 1인당 150만 원" in html
-    assert "국민연금(제51조의3)·건강보험·장기요양·고용보험(제52조)" in html
-    assert "연금저축 600만 원, 퇴직연금 합산 900만 원 한도" in html
-    assert "12%(총급여 5,500만 원 이하 15%)" in html
-    assert "지방소득세는 환급액에 포함하지 않습니다" in html
-    assert "소득세법 제137조" in html and "소득세법 제73조제1항제1호" in html
-    # 계산 예시 1·2 = 운영 JS 출력
-    assert "1,125만 원" in html and "2,875만 원" in html
-    assert "89,543원" in html
-    assert "1,375만 원" in html and "6,625만 원" in html
-    assert "1,575,249원" in html
+    assert "소득세법 제137조" in html and "소득세법 제59조의4제9항" in html and "소득세법 제50조" in html
+    assert "2016년이나 그 전에 태어난 자녀" in html and "지방소득세까지 더한 금액" in html
+    # 계산 예시 = 운영 JS 출력
+    for inputs in ({"total_salary": 20_000_000, "family_count": 1, "paid_tax": 300_000},
+                   {"total_salary": 40_000_000, "family_count": 3, "paid_tax": 1_200_000, "child_count": 1},
+                   {"total_salary": 60_000_000, "family_count": 1, "paid_tax": 3_000_000, "pension_saving": 6_000_000}):
+        r = _run_operating([inputs])[0]
+        assert f"<strong>{abs(r['estimated_refund']):,}원</strong>" in html
     assert "약 70,000원 환급" not in html and "약 900,000원 환급" not in html
 
 
@@ -169,7 +163,7 @@ def test_registry_and_legal_master_updated():
     assert "제137조" in emph and "지방소득세" in emph and "제50조" in emph
 
     master = yaml.safe_load((ROOT / "docs" / "legal_basis.master.yaml").read_text(encoding="utf-8"))[SLUG]
-    assert str(master["last_verified"]) == "2026-12-19"
+    assert str(master["last_verified"]) == "2027-01-01"
     related = " ".join(master["related_articles"])
     for art in ("제47조", "제50조", "제51조의3", "제52조", "제55조", "제59조"):
         assert art in related, art
@@ -177,11 +171,11 @@ def test_registry_and_legal_master_updated():
 
     legal = yaml.safe_load((ROOT / "docs" / "legal_master" / "tax.yaml").read_text(encoding="utf-8"))
     ent = legal["income_tax_act_137"]
-    assert str(ent["last_verified"]) == "2026-12-19"
-    assert ent["version"] == "1.1.0"
+    assert str(ent["last_verified"]) == "2027-01-01"
+    assert ent["version"] == "1.2.0"
     assert str(ent["effective_from"]) == "2026-07-01"
     rel = " ".join(ent["related_articles"])
-    for art in ("제47조", "제50조", "제51조의3", "제52조", "제55조", "제59조", "제73조"):
+    for art in ("제47조", "제50조", "제51조의3", "제52조", "제55조", "제59조", "제59조의2", "제59조의3", "제59조의4", "제73조"):
         assert art in rel, art
     assert "CQ-17-10" in ent["writer_note"]
     # 콘텐츠 금지 조항 정책은 변경하지 않는다

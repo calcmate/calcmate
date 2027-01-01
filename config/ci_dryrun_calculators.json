@@ -40,7 +40,7 @@
     "name": "프리랜서 원천징수 계산기",
     "formula": "gross_income * 0.033",
     "input_schema": "{\"gross_income\": \"number\"}",
-    "output_schema": "{\"withholding_tax\": \"number\", \"net_income\": \"number\"}",
+    "output_schema": "{\"withholding_tax\": \"number\", \"net_income\": \"number\", \"income_tax\": \"number\", \"local_income_tax\": \"number\"}",
     "labels": "",
     "status": "active"
   },
@@ -112,7 +112,7 @@
     "name": "연말정산 환급액 계산기",
     "formula": "",
     "input_schema": "{\"total_salary\": \"number\", \"family_count\": \"number\", \"paid_tax\": \"number\"}",
-    "output_schema": "{\"estimated_refund\": \"number\"}",
+    "output_schema": "{\"estimated_refund\": \"number\", \"determined_tax\": \"number\", \"total_with_local\": \"number\"}",
     "labels": "",
     "status": "active"
   },

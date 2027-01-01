@@ -1,0 +1,58 @@
+# 프리랜서 원천징수 계산기 표시 정의 (AP-9.1). 쓰는 법은 README.md 참고
+version: 3
+intro: 프리랜서로 받는 돈에서 미리 떼는 세금과 실제로 들어올 금액을 계산합니다.
+basis: {from: 2027-01-01, text: "2026년에 받은 돈은 2026년 기준"}
+inputs:
+  gross_income: {help: "한 번에 받는 금액입니다. 부가가치세는 빼고 넣으세요. 여러 회사에서 받거나 나누어 받으면 받을 때마다 따로 계산합니다.", example: 2000000}
+  income_type: {help: "강의, 디자인, 개발, 원고 작성 등은 대부분 일반 프리랜서입니다. 나머지 유형은 2027년에도 세율이 내려가지 않았습니다.", default: 1}
+  payment_date: {help: "일한 날이 아니라 돈이 들어오는 날입니다. 2026년 1월 1일부터 계산할 수 있습니다.", empty_text: 2027년 기준}
+result:
+  headline: {value: net_income, kind: amount, label: 실제로 받는 금액, period: 1회, note: "소득세와 지방소득세를 뺀 금액입니다"}
+  status:
+    - {when: {field: _old_case, eq: 1}, text: "2026년에 받은 돈이라 내리기 전 세율로 계산했습니다."}
+    - {when: {field: _kept_case, eq: 1}, text: "이 유형은 2027년에도 소득세 {_rate|percent}가 그대로입니다."}
+    - {when: {field: _kept_case, eq: 2}, text: "프로스포츠구단과 계약한 외국인 직업운동가의 소득세 {_rate|percent}를 적용했습니다."}
+    - {when: {field: _zero_case, eq: 1}, text: "소득세가 {_cut|won}이 되지 않아 떼는 세금이 없습니다."}
+  breakdown:
+    sum: false
+    items:
+      - {value: income_tax, label: 소득세}
+      - {value: local_income_tax, label: 지방소득세}
+      - {value: withholding_tax, label: 미리 떼는 세금 합계}
+  steps:
+    - {label: 적용한 세율, text: "{_from} 이후에 받은 돈, {income_type} → 소득세 {_rate|percent}"}
+    - {label: 소득세, text: "{gross_income} × {_rate|percent} → {income_tax}"}
+    - {label: 지방소득세, text: "소득세 {income_tax} × {_local_rate|percent} → {local_income_tax}"}
+    - {label: 미리 떼는 세금 합계, text: "{income_tax} + {local_income_tax} = {withholding_tax}"}
+    - {label: 실제로 받는 금액, text: "{gross_income} − {withholding_tax} = {net_income}"}
+    - {label: 끝수, text: "소득세와 지방소득세는 각각 {_cut|won} 미만을 버립니다."}
+  premises: ["한 번에 {gross_income}, {income_type}", "고용되지 않고 일한 대가(사업소득)인 경우", 부가가치세를 뺀 금액]
+  caution: 예상 금액입니다. 미리 낸 세금일 뿐이며 1년 세금은 다음 해 5월에 신고할 때 정해집니다.
+compare:
+  title: 받는 때와 유형이 다르면
+  note: 금액은 그대로 두고 한 가지만 바꾼 결과입니다.
+  cases:
+    - {label: 2026년 12월에 받았다면, set: {payment_date: "2026-12-31"}}
+    - {label: 2027년 1월에 받는다면, set: {payment_date: "2027-01-01"}}
+    - {label: 보험모집인이라면, set: {income_type: 3}}
+next:
+  - {text: "돈을 준 회사에서 사업소득 원천징수영수증을 받아 떼인 세금을 확인합니다."}
+  - {text: "다음 해 5월 1일부터 31일까지 종합소득세를 신고합니다. 미리 낸 세금이 많으면 돌려받고 모자라면 더 냅니다.", url: "https://www.hometax.go.kr/", link: 홈택스 열기}
+  - {text: "2027년에 받은 돈은 덜 떼는 만큼 5월에 낼 세금이 늘 수 있습니다. 차액을 따로 모아 두면 도움이 됩니다."}
+criteria:
+  items:
+    - {label: "일반 프리랜서 소득세 (2027년부터 받은 돈)", registry: withholding_periods.1.rates.1, format: percent}
+    - {label: "일반 프리랜서 소득세 (2026년에 받은 돈)", registry: withholding_periods.0.rates.1, format: percent}
+    - {label: "세율이 내려가지 않은 유형(보험모집인 등)의 소득세", registry: withholding_periods.1.rates.3, format: percent}
+    - {label: 외국인 직업운동가의 소득세, registry: withholding_periods.1.rates.6, format: percent}
+    - {label: 지방소득세 (소득세에 곱하는 비율), registry: withholding_rules.local_tax_rate_of_income_tax, format: percent}
+  links:
+    - {label: 소득세법, url: "https://www.law.go.kr/법령/소득세법"}
+    - {label: 지방세법, url: "https://www.law.go.kr/법령/지방세법"}
+    - {label: 국고금 관리법, url: "https://www.law.go.kr/법령/국고금관리법"}
+    - {label: 지방회계법, url: "https://www.law.go.kr/법령/지방회계법"}
+  changes:
+    - "2027년 1월 1일부터 지급하는 돈은 일반 프리랜서의 소득세가 3%에서 2%로 내렸습니다(법률 제22151호 부칙 제16조)."
+related:
+  - {slug: 연말정산_환급액_계산기, reason: 회사에 다니며 부업을 할 때 월급 쪽 세금이 궁금하면}
+  - {slug: four-insurances, reason: 프리랜서 대신 직원으로 계약할 때 빠지는 보험료를 볼 때}

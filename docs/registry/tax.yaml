@@ -10,15 +10,25 @@
   validation_mode: formula
   field_labels:
     total_salary: "연간 총급여(원)"
-    family_count: "부양가족 수(인)"
-    paid_tax: "기납부 세액(원)"
+    family_count: "본인을 포함한 기본공제 인원(명)"
+    paid_tax: "이미 낸 소득세(원)"
     estimated_refund: "예상 환급액(원)"
+    determined_tax: "결정세액(원)"
+    total_with_local: "지방소득세까지 더한 금액(원)"
   input_labels:
     - total_salary
     - family_count
     - paid_tax
+    - child_count
+    - birth_order
+    - pension_saving
+    - irp
+    - card_deduction
+    - other_credit
   output_labels:
     - estimated_refund
+    - determined_tax
+    - total_with_local
   display_order: 6
   card_desc: "연간 납부 세금과 공제 항목으로 환급액을 계산해보세요"
   difficulty: simple
@@ -40,6 +50,8 @@
     - "2026년 귀속 기준(소득세법 제137조·제47조·제50조·제59조) — 2026-12-02 세법 개정은 2027년 소득분부터 적용"
     - "예상 환급액 = 기납부 소득세 − 결정세액, 지방소득세는 환급액에 미포함"
     - "인적공제는 본인을 포함한 1명당 150만원(제50조)"
+    - "보험료 공제·특별세액공제를 받는 방법과 표준세액공제 13만원 중 세금이 적은 쪽(제59조의4제9항)"
+    - "자녀세액공제는 2026년 귀속의 경우 2016년 이전에 태어난 기본공제 자녀(제59조의2, 법률 제21548호 부칙 제2조)"
     - 의료비공제
     - 신용카드공제
     - 연금저축공제
@@ -59,11 +71,13 @@ freelancer-tax-3p3:
   date_fields: []
   validation_mode: formula
   field_labels:
-    gross_income: "총 수입(원)"
+    gross_income: "세금을 떼기 전 금액(원)"
     income_type: "소득 유형"
-    payment_date: "소득 지급일 — 선택, 2026년 이후, 비우면 최신 기준"
+    payment_date: "돈을 받는 날 — 선택"
     withholding_tax: "원천징수세액(원)"
-    net_income: "실수령액(원)"
+    net_income: "실제로 받는 금액(원)"
+    income_tax: "소득세(원)"
+    local_income_tax: "지방소득세(원)"
   input_labels:
     - gross_income
     - income_type
@@ -71,6 +85,8 @@ freelancer-tax-3p3:
   output_labels:
     - withholding_tax
     - net_income
+    - income_tax
+    - local_income_tax
   display_order: 8
   card_desc: "프리랜서·강사·작가 수입에서 원천징수 세액(2.2%·3.3%)과 실수령액을 계산해보세요"
   difficulty: simple
@@ -88,14 +104,14 @@ freelancer-tax-3p3:
   - income_tax_act_127
   writer_context:
     emphasize:
-    - "3.3% = 소득세 3% + 지방소득세 0.3% (소득세법 제127조·제129조, 지방세법 제103조의13)"
-    - "소득세와 지방소득세는 각각 계산한 뒤 10원 미만 절사 (국고금 관리법 제47조)"
+    - "2027년 1월 1일 이후 지급분: 일반 인적용역은 2.2%(소득세 2% + 지방소득세 0.2%), 의료보건 용역·보험모집인·방문판매원·음료품 배달 판매원은 3.3% 유지 (소득세법 제129조제1항제3호, 법률 제22151호 부칙 제16조, 지방세법 제103조의13)"
+    - "2026년 12월 31일까지 지급분은 3.3%. 세율은 일한 날이 아니라 지급한 날로 정함"
+    - "지급할 때마다 따로 계산하고, 소득세와 지방소득세는 각각 10원 미만 절사 (국고금 관리법 제47조, 지방회계법 제55조)"
     - "이 금액은 원천징수액이며 최종 세액이 아님 — 매년 5월 종합소득세 신고로 정산"
     - "인적용역 소득(사업소득)에 한정 — 근로소득·기타소득 해당 없음"
-    - "2027년 1월 1일 이후 지급분부터 2.2% 인하 예정(국회 통과, 공포 전) — 계산에는 미반영"
     example_patterns:
     - "월 200만원 수입 프리랜서 강사 케이스"
-    - "투잡 직장인 + 프리랜서 겸업, 연간 수입 합산 케이스"
+    - "투잡 직장인 + 프리랜서 겸업, 5월 종합소득세 신고로 합산하는 케이스"
     - "계약금·잔금 분할 수령 케이스 (건당 원천징수)"
     calculation_story:
-    - "원천징수 3.3% = 소득세 3% + 지방소득세 0.3%. 실수령액은 총 수입의 96.7%"
+    - "지급액에 세율을 곱해 소득세를 구하고, 그 10%를 지방소득세로 더한 뒤 지급액에서 뺀다"

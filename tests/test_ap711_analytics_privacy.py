@@ -35,7 +35,7 @@ OPPOSITE = {
 }
 
 RESULT = {"unemployment-benefit": "total_benefit", "severance-pay": "severance_pay",
-          "weekly-holiday-allowance": "weekly_holiday_pay"}      # 새 화면 계산기의 대표 결과
+          "weekly-holiday-allowance": "weekly_holiday_pay", "연말정산_환급액_계산기": "estimated_refund"}      # 새 화면 계산기의 대표 결과
 
 _RUNNER = r"""
 const fs = require("fs");
@@ -117,7 +117,8 @@ def test_events_do_not_reveal_which_result(tmp_path):
     kinds = lambda r: {json.dumps(e, sort_keys=True, ensure_ascii=False) for e in r["sent"][:r["upto"]] if e[1] != "faq_open"}
     for slug, x, y in zip(slugs, a, b):
         # 새 화면에는 결과별 링크·질문이 없으므로 계산 결과로 확인한다
-        apart = x["out"][RESULT[slug]] > 0 == y["out"][RESULT[slug]] if slug in NEW_PAGE else \
+        # (받을 수 있음 / 없음, 추가 납부 / 환급)
+        apart = (x["out"][RESULT[slug]] > 0) != (y["out"][RESULT[slug]] > 0) if slug in NEW_PAGE else \
             x["cta"] != y["cta"] or x["dyn"] != y["dyn"]
         assert apart, (slug, "입력이 결과를 가르지 않음")
         assert kinds(x) == kinds(y), slug

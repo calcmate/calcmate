@@ -47,9 +47,15 @@ BAD = [
     ("severance-pay", {"start_date": ""}, ["start_date"], "날짜를 입력"),
     ("severance-pay", {"start_date": "2025-05-01", "end_date": "2025-01-01"}, ["end_date"], "뒤의 날짜"),
     ("severance-pay", {"start_date": "2018-05-01", "end_date": "2018-01-01"}, ["end_date"], "뒤의 날짜"),
+    # AP-9.1: 날짜가 맞으면 다른 칸이 비어도 날짜에는 오류를 표시하지 않는다
+    ("severance-pay", {"start_date": "2024-06-01", "end_date": "2027-01-01", "wages_3m": ""}, ["wages_3m"], "입력해 주세요"),
+    ("severance-pay", {"start_date": "2010-01-01", "end_date": "2015-01-01", "wages_3m": ""}, ["wages_3m"], "입력해 주세요"),
+    ("severance-pay", {"start_date": "2026-03-01", "end_date": ""}, ["end_date"], "날짜를 입력"),
+    ("severance-pay", {"start_date": "", "end_date": "2012-03-01"}, ["start_date"], "날짜를 입력"),
     ("unemployment-benefit", {"age": ""}, ["age"], "입력해 주세요"),
     ("weekly-holiday-allowance", {"hourly_wage": "0"}, ["hourly_wage"], "0보다 큰"),
     ("연말정산_환급액_계산기", {"total_salary": ""}, ["total_salary"], "입력해 주세요"),
+    ("연말정산_환급액_계산기", {"family_count": ""}, ["family_count"], "입력해 주세요"),   # 1명으로 짐작하지 않는다
     ("육아휴직_급여_계산기", {"leave_month": ""}, ["leave_month"], "입력해 주세요"),
     ("자동차_취등록세_계산기", {"car_price": "0"}, ["car_price"], "0보다 큰"),
 ]
@@ -139,9 +145,9 @@ def test_error_marks_field_and_hides_previous_result(tmp_path):
 def test_yearend_additional_tax_is_not_shown_as_negative_refund(tmp_path):
     s = "연말정산_환급액_계산기"
     pay, refund = _run(tmp_path, [(s, [dict(VALID[s], paid_tax="0"), dict(VALID[s], paid_tax="5000000")])])[0]
-    assert pay["label"] == "예상 추가납부세액" and not pay["value"].startswith("-") and pay["value"] != "0"
-    assert f'추가납부 {pay["value"]}원' in pay["formula"]
-    assert refund["label"] == "예상 환급액" and f'환급 {refund["value"]}원' in refund["formula"]
+    assert pay["label"] == "더 낼 소득세" and not pay["value"].startswith("-") and pay["value"] != "0"
+    assert pay["value"].removesuffix("원") + "원" in pay["formula"]
+    assert refund["label"] == "돌려받을 소득세" and refund["value"].removesuffix("원") + "원" in refund["formula"]
 
 
 def test_car_tax_rate_is_rounded(tmp_path):

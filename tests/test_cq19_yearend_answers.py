@@ -11,22 +11,24 @@ from scripts.verify_engine_parity_gt import verify_year_end
 
 SLUG = "연말정산_환급액_계산기"
 JS = (EP._ROOT / "data" / "workspace" / "_site" / SLUG / "script.js").read_text(encoding="utf-8")
-# 결과를 정하는 상수와 표의 모든 숫자(0 제외)
+# 계산 함수(computeResult) 안에서 결과를 정하는 상수와 표의 모든 숫자(0 제외). 화면용 공통 코드는 뺀다
+ENGINE = JS.index("window.computeResult = function")
 NUMBERS = [(line.start() + m.start(), m.group(0), line.group(0)[max(0, m.start() - 12):m.end()].strip())
-           for line in re.finditer(r"  var (?:NP|HI|LD|CREDIT|TAX_TBL|TCL)[^\n]*", JS)
-           for m in re.finditer(r"(?<![\w.])\d+(?:\.\d+)?", line.group(0)) if float(m.group(0))]
+           for line in re.finditer(r"  var (?!UNIT)(?:[A-Z][A-Z0-9_]+|C) = [^\n]*", JS) if line.start() > ENGINE
+           for m in re.finditer(r"(?<![\w.])\d+(?:\.\d+)?", line.group(0))
+           if float(m.group(0)) and '"year":' not in line.group(0)[max(0, m.start() - 7):m.start()]]
 # 바뀌어도 답이 같은 숫자: 총급여 약 500만원 이하에만 쓰이고, 그 구간은 기본공제만으로 세금이 0원이다.
-NO_EFFECT = {"var NP_MIN=410000", "var HI_MIN=10080", "D_TBL=[{lim:5000000", "000000,rate:0.7"}
+NO_EFFECT = {"ar NP_MIN = 410000", "NP_MIN_H1 = 400000", "ar HI_MIN = 10080", '2026,"ld":[[5000000', '":[[5000000,70'}
 
 
 def test_answers_recompute():
     results = verify_year_end()
-    assert len(results) == 69
+    assert len(results) == 100
     assert [r for r in results if not r[3]] == []
 
 
 def test_every_number_is_listed():
-    assert len(NUMBERS) == 69
+    assert len(NUMBERS) == 83
     assert NO_EFFECT <= {text for _, _, text in NUMBERS}
 
 

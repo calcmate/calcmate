@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2563EB">
 <meta name="naver-site-verification" content="de4ad3f1575284b5a8ea58baab7bc7a77b7cf07e">
-<meta name="description" content="2027년 지급분부터 일반 프리랜서의 원천징수 세율이 3.3%에서 2.2%로 내렸습니다. 소득 유형과 지급일에 맞는 세액과 실수령액을 계산합니다.">
+<meta name="description" content="받는 금액과 날짜, 소득 유형을 넣으면 2.2% 또는 3.3%로 미리 떼는 세금과 실제로 받는 금액을 계산합니다.">
 <title>2027년 프리랜서 원천징수 계산기 | 2.2%·3.3% 실수령액</title>
 <link rel="canonical" href="https://calcmate.kr/freelancer-tax-3p3/">
 <link rel="stylesheet" href="style.css">
@@ -18,42 +18,34 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "2.2%와 3.3%는 어떻게 다른가요?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "2027년 1월 1일 이후 지급분부터 일반 프리랜서는 소득세 2%와 지방소득세 0.2%를 더한 2.2%입니다. 의료보건 용역, 보험모집인, 방문판매원, 음료품 배달 판매원은 소득세 3%와 지방소득세 0.3%를 더한 3.3%가 유지됩니다(소득세법 제129조제1항제3호). 2026년에 받은 돈은 3.3%입니다."
-      }
-    },
-    {
-      "@type": "Question",
       "name": "원천징수를 하면 세금 신고를 안 해도 되나요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "아닙니다. 원천징수는 선납 개념이며, 이 금액은 최종 세액이 아닙니다. 매년 5월 종합소득세 신고를 통해 정산해야 합니다. 과납이면 환급, 부족이면 추가 납부합니다."
+        "text": "아닙니다. 떼인 세금은 미리 낸 것이고 최종 세액이 아닙니다. 다음 해 5월에 종합소득세를 신고해 1년 세금을 정합니다(소득세법 제70조). 미리 낸 세금이 많으면 차액을 돌려받습니다."
       }
     },
     {
       "@type": "Question",
-      "name": "12만 5천원 이하 용역비는 원천징수가 면제된다는데 사실인가요?",
+      "name": "12만 5천 원 이하는 떼지 않는다는 말이 맞나요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "개인에게 지급하는 인적용역비(사업소득)는 금액과 관계없이 원천징수 대상입니다. 12만 5천원은 필요경비 60%를 인정하는 기타소득의 기준입니다. 필요경비를 뺀 기타소득금액이 건별 5만원 이하이면 과세하지 않지만(소득세법 제84조), 프리랜서 사업소득에는 적용되지 않습니다."
+        "text": "프리랜서의 사업소득에는 맞지 않습니다. 12만 5천 원은 필요경비 60%를 인정하는 기타소득의 기준입니다. 필요경비를 뺀 기타소득금액이 건별 5만 원 이하이면 과세하지 않습니다(소득세법 제84조)."
       }
     },
     {
       "@type": "Question",
-      "name": "부가가치세(VAT)는 이 계산에 포함되나요?",
+      "name": "부가가치세를 받으면 어떻게 넣나요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "포함되지 않습니다. 부가가치세 과세 사업자라면 공급가(본 계산기 입력값)에 VAT 10%를 별도로 청구합니다. 원천징수는 VAT 제외 공급가 기준으로 계산합니다."
+        "text": "부가가치세를 뺀 금액을 넣으세요. 사업자등록을 하고 부가가치세를 따로 받는다면, 원천징수는 부가가치세를 더하기 전 금액으로 계산합니다."
       }
     },
     {
       "@type": "Question",
-      "name": "직장인이 프리랜서 부업을 하면 어떻게 되나요?",
+      "name": "직장인이 부업으로 받은 돈도 신고해야 하나요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "근로소득과 합산하여 다음 해 5월에 종합소득세 신고를 해야 합니다. 부업 수입에서 원천징수된 세금은 이미 낸 세금으로 빼 줍니다."
+        "text": "네. 월급은 회사에서 연말정산을 하고, 부업 소득은 다음 해 5월에 월급과 합쳐 종합소득세로 신고합니다. 부업에서 떼인 세금은 이미 낸 세금으로 빼 줍니다."
       }
     }
   ]
@@ -98,7 +90,7 @@
 <body>
 <div class="sm-wrap">
 
-  <!-- ① Hero -->
+  <!-- 1 소개 -->
   <header class="sm-hero">
         <nav class="sm-hero-nav" aria-label="사이트 내비게이션">
       <a class="sm-hero-nav-link" href="https://calcmate.kr/">홈</a>
@@ -106,102 +98,148 @@
     </nav>
     <div class="sm-hero-badge">🧮 세금/정부혜택</div>
     <h1>프리랜서 원천징수 계산기</h1>
-    <p class="sm-hero-sub">2027년 지급분부터 일반 프리랜서의 원천징수 세율이 3.3%에서 2.2%로 내렸습니다. 소득 유형과 지급일에 맞는 세액과 실수령액을 계산합니다.</p>
+    <p class="sm-hero-sub">프리랜서로 받는 돈에서 미리 떼는 세금과 실제로 들어올 금액을 계산합니다.</p>
+    <p class="pg-basis">적용 기준: 2027년 1월 1일부터 · 2026년에 받은 돈은 2026년 기준</p>
   </header>
 
-  <!-- ② 계산 입력 -->
-  <section class="sm-card" aria-label="계산 입력">
-    <h2 class="sm-card-title">계산 입력</h2>
-    <div class="sm-field"><label class="sm-label" for="in_gross_income">총 수입</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_gross_income" name="in_gross_income" placeholder="예) 3000000"><span class="sm-unit">원</span></div></div>
-<div class="sm-field"><label class="sm-label" for="in_income_type">소득 유형</label><div class="sm-input-wrap"><select class="sm-input" id="in_income_type" name="in_income_type"><option value="1">일반 프리랜서·인적용역</option><option value="2">의료보건 용역</option><option value="3">보험모집인</option><option value="4">방문판매원·후원방문판매원</option><option value="5">음료품 배달 판매원</option><option value="6">외국인 직업운동가·프로스포츠구단 계약</option></select></div></div>
-<div class="sm-field"><label class="sm-label" for="in_payment_date">소득 지급일 — 선택, 2026년 이후, 비우면 최신 기준</label><div class="sm-input-wrap"><input class="sm-input" type="date" id="in_payment_date" name="in_payment_date"></div></div>
-    <button class="sm-btn" type="button" onclick="calculate()">프리랜서 원천징수 계산하기</button>
+  <!-- 2 입력 -->
+  <section class="sm-card" id="input-card" aria-label="계산 입력">
+    <div class="pg-card-head">
+      <h2 class="sm-card-title">계산 입력</h2>
+      <button class="pg-text-btn" type="button" onclick="smLoadExample()">예시 불러오기</button>
+    </div>
+    <div class="sm-field"><label class="sm-label" for="in_gross_income">세금을 떼기 전 금액</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_gross_income" aria-describedby="help_gross_income" name="in_gross_income" placeholder="예) 3000000"><span class="sm-unit">원</span></div><p class="pg-help" id="help_gross_income">한 번에 받는 금액입니다. 부가가치세는 빼고 넣으세요. 여러 회사에서 받거나 나누어 받으면 받을 때마다 따로 계산합니다.</p></div>
+    <div class="sm-field"><label class="sm-label" for="in_income_type">소득 유형</label><div class="sm-input-wrap"><select class="sm-input" id="in_income_type" aria-describedby="help_income_type" name="in_income_type"><option value="1" selected>일반 프리랜서·인적용역</option><option value="2">의료보건 용역</option><option value="3">보험모집인</option><option value="4">방문판매원·후원방문판매원</option><option value="5">음료품 배달 판매원</option><option value="6">외국인 직업운동가·프로스포츠구단 계약</option></select></div><p class="pg-help" id="help_income_type">강의, 디자인, 개발, 원고 작성 등은 대부분 일반 프리랜서입니다. 나머지 유형은 2027년에도 세율이 내려가지 않았습니다.</p></div>
+    <div class="sm-field"><label class="sm-label" for="in_payment_date">돈을 받는 날 — 선택</label><div class="sm-input-wrap"><input class="sm-input" type="date" id="in_payment_date" aria-describedby="help_payment_date" name="in_payment_date"></div><p class="pg-help" id="help_payment_date">일한 날이 아니라 돈이 들어오는 날입니다. 2026년 1월 1일부터 계산할 수 있습니다.</p></div>
+    <button class="sm-btn" id="calc-btn" type="button" onclick="calculate()">프리랜서 원천징수 계산하기</button>
+    <p class="pg-error" id="calc-error" role="alert"></p>
+    <button class="pg-text-btn pg-reset" type="button" onclick="smResetForm()">입력 초기화</button>
   </section>
 
-  <!-- ③ 결과 카드 -->
-  <div class="sm-result-card" id="result-card" role="region" aria-label="계산 결과" aria-live="polite">
-    <div class="sm-result-label">예상 원천징수세액</div>
-    <div>
-      <span class="sm-result-value" id="out_withholding_tax">-</span>
-      <span class="sm-result-unit">원</span>
+  <!-- 3 결과 -->
+  <p class="pg-stale" id="result-stale" role="status" hidden>입력을 바꾸었습니다. 아래는 바꾸기 전 값으로 계산한 결과이니 다시 계산해 주세요.</p>
+  <p class="pg-sr" id="result-live" role="status"></p>
+  <section class="sm-result-card pg-result" id="result-card" aria-label="계산 결과">
+    <div id="pg-ok">
+      <p class="pg-label" id="pg-label"></p>
+      <p class="pg-main" id="pg-main" data-out="net_income">-</p>
+      <p class="pg-note" id="pg-note" hidden></p>
+      <ul class="pg-status" id="pg-status" hidden></ul>
+      <dl class="pg-rows">
+        <div><dt>소득세</dt><dd data-out="income_tax">-</dd></div>
+        <div><dt>지방소득세</dt><dd data-out="local_income_tax">-</dd></div>
+        <div><dt>미리 떼는 세금 합계</dt><dd data-out="withholding_tax">-</dd></div>
+      </dl>
+      <details class="pg-steps" id="pg-steps" hidden>
+        <summary>이렇게 계산했습니다</summary>
+        <ol id="pg-steps-list"></ol>
+      </details>
+      <div class="pg-premises"><ul id="pg-premises-list"></ul></div>
+      <p class="pg-caution">예상 금액입니다. 미리 낸 세금일 뿐이며 1년 세금은 다음 해 5월에 신고할 때 정해집니다.</p>
     </div>
-    <div class="sm-result-extra">
-      <div class="sm-result-extra-row"><span class="sm-result-extra-label">실수령액</span><span><span class="sm-result-extra-value" id="out_net_income">-</span><span class="sm-result-extra-unit">원</span></span></div>
+    <div id="pg-blocked" hidden>
+      <p class="pg-label">계산할 수 없습니다</p>
+      <p class="pg-main is-text" id="pg-blocked-text"></p>
     </div>
-    <div class="sm-result-sub" id="result-formula"></div>
-    <!-- ③-CTA: 결과 하단 CTA (정적, Phase D에서 개인화) -->
-        <div id="sm-result-cta" class="sm-result-cta">
-      <p class="sm-result-cta-text">연말정산도 계산해 보기</p>
-      <div class="sm-result-cta-links"><a class="sm-result-cta-link" href="https://calcmate.kr/연말정산_환급액_계산기/">연말정산도 계산해 보기</a><a class="sm-result-cta-link" href="https://calcmate.kr/">전체 계산기 보기</a></div>
-    </div>
-  </div>
-
-  <!-- ④ 결과 액션 버튼 (계산 후에만 표시) -->
-  <div class="sm-result-actions" id="result-actions">
+  </section>
+  <div class="sm-result-actions pg-actions" id="result-actions">
     <button class="sm-action-btn" type="button" data-action="result_save" onclick="saveResultPng()">
-      <span class="sm-action-icon" aria-hidden="true">📄</span>결과 저장
+      <span class="sm-action-icon" aria-hidden="true">📄</span>이미지 저장
+    </button>
+    <button class="sm-action-btn" type="button" data-action="copy" onclick="smCopyResult()">
+      <span class="sm-action-icon" aria-hidden="true">📋</span>결과 복사
     </button>
     <button class="sm-action-btn" type="button" data-action="share" onclick="kakaoShare()">
-      <span class="sm-action-icon" aria-hidden="true">💬</span>카카오 공유
+      <span class="sm-action-icon" aria-hidden="true">💬</span>공유
     </button>
     <button class="sm-action-btn" type="button" data-action="pwa" id="pwa-btn" onclick="pwaInstall()">
       <span class="sm-action-icon" aria-hidden="true">📱</span>홈 화면 추가
     </button>
   </div>
-
-  <!-- ⑤ Notices: 계산 결과 안내 메시지 (JS가 동적으로 채움) -->
-  <div class="sm-notices" id="notices-container" role="status" aria-label="계산 결과 안내"></div>
-
-  <!-- ⑥ 계산 과정 보기 (Phase C: step accordion, JS가 채움) -->
-  <section class="sm-card" id="steps-card" style="display:none" aria-label="계산 과정">
-    <h2 class="sm-card-title">계산 과정 보기</h2>
-    <div id="steps-list"></div>
-  </section>
-
-  <!-- ⑦ 기존 계산 상세 (steps-card 없는 계산기 폴백) -->
-  <section class="sm-card" id="detail-card" style="display:none" aria-label="계산 상세">
-    <h2 class="sm-card-title">계산 상세</h2>
-    <div id="detail-rows"></div>
-  </section>
-
-  <!-- ⑧ 안내사항 -->
-  <div class="sm-notice" role="note">
-    <span class="sm-notice-icon" aria-hidden="true">⚠️</span>
-    <span>본 계산 결과는 참고용이며, 실제 세액은 소득 규모 및 관련 세법 적용에 따라 달라질 수 있습니다.</span>
+  <div class="pg-after" id="result-after" hidden>
+    <p class="pg-toast" id="result-toast" role="status"></p>
+    <details class="pg-notices" id="page-notices" hidden>
+      <summary>함께 확인할 내용 <span id="page-notices-count"></span></summary>
+      <ul id="page-notices-list"></ul>
+    </details>
+    <p class="pg-report"><a href="https://calcmate.kr/contact/">계산이 이상한가요? 알려 주세요</a></p>
   </div>
 
+  <!-- 4 비교와 다음 할 일 -->
+  <section class="sm-card" id="compare-card" hidden>
+    <h2 class="sm-card-title">받는 때와 유형이 다르면</h2>
+    <table class="pg-table"><tbody id="compare-rows"></tbody></table>
+    <p class="pg-sub">금액은 그대로 두고 한 가지만 바꾼 결과입니다.</p>
+  </section>
 
+  <section class="sm-card" id="next-card">
+    <h2 class="sm-card-title">다음에 할 일</h2>
+    <ol class="pg-next">
+      <li>돈을 준 회사에서 사업소득 원천징수영수증을 받아 떼인 세금을 확인합니다.</li>
+      <li>다음 해 5월 1일부터 31일까지 종합소득세를 신고합니다. 미리 낸 세금이 많으면 돌려받고 모자라면 더 냅니다. <a href="https://www.hometax.go.kr/">홈택스 열기</a></li>
+      <li>2027년에 받은 돈은 덜 떼는 만큼 5월에 낼 세금이 늘 수 있습니다. 차액을 따로 모아 두면 도움이 됩니다.</li>
+    </ol>
+  </section>
+
+
+
+  <!-- 5~7 적용 대상, 계산 기준, 자주 하는 실수 -->
+  <!-- ⑧ 본문 -->
+  <section class="sm-card sm-article">
+    <h2>어떤 돈에 적용하나요</h2>
+<p>회사에 고용되지 않고 강의, 디자인, 개발, 번역처럼 일을 해 주고 받는 돈이 대상입니다. 주는 쪽이 세금을 먼저 떼어 나라에 내고 나머지를 줍니다. 이것을 원천징수라고 합니다(소득세법 제127조).</p>
+<table>
+<thead><tr><th>유형</th><th>2026년에 받은 돈</th><th>2027년부터 받은 돈</th></tr></thead>
+<tbody>
+<tr><td>일반 프리랜서</td><td>3.3%</td><td>2.2%</td></tr>
+<tr><td>의료보건 용역, 보험모집인, 방문판매원, 음료품 배달 판매원</td><td>3.3%</td><td>3.3%</td></tr>
+<tr><td>프로스포츠구단과 계약한 외국인 직업운동가</td><td>22%</td><td>22%</td></tr>
+</tbody>
+</table>
+<p>표의 세율은 소득세(소득세법 제129조제1항제3호)에 그 10%인 지방소득세(지방세법 제103조의13)를 더한 것입니다. <strong>일한 날이 아니라 돈을 받은 날</strong>로 정합니다. 2026년 12월에 일했어도 2027년 1월에 받으면 2027년 세율입니다.</p>
+
+<h2>세율이 내려도 1년 세금은 그대로입니다</h2>
+<p>미리 떼는 비율만 내렸고 1년 세금을 계산하는 방법은 바뀌지 않았습니다. 1,000만 원을 받았다면 2026년에는 33만 원, 2027년에는 22만 원을 미리 냅니다. 당장 들어오는 돈은 늘지만, 5월에 세금을 신고할 때 미리 낸 세금이 적어 돌려받는 금액이 줄거나 더 낼 수 있습니다.</p>
+
+<h2>자주 하는 실수</h2>
+<ul>
+<li><strong>여러 번 받은 돈을 합쳐서 계산합니다.</strong> 세금은 받을 때마다 따로 떼고 끝수도 그때마다 버립니다. 합쳐서 넣으면 실제와 몇십 원 차이 날 수 있습니다.</li>
+<li><strong>한 번 받은 강연료도 같다고 생각합니다.</strong> 어쩌다 한 번 받은 강연료나 원고료는 기타소득일 수 있습니다. 기타소득은 필요경비를 먼저 빼고 세금을 계산합니다.</li>
+<li><strong>적은 금액은 떼지 않는다고 생각합니다.</strong> 계속해서 일하고 받는 사업소득은 세금이 1,000원이 안 되어도 뗍니다(소득세법 제86조제1호).</li>
+<li><strong>출퇴근하며 지시를 받고 일하는데 3.3%를 뗍니다.</strong> 실제로는 근로자일 수 있습니다. 근로자라면 <a href="https://calcmate.kr/four-insurances/" class="sm-internal-link">4대보험 계산기</a>과 <a href="https://calcmate.kr/severance-pay/" class="sm-internal-link">퇴직금 계산기</a> 같은 권리가 생기므로 고용노동부에 확인하세요.</li>
+</ul>
+
+
+  </section>
+
+  <section class="sm-card" id="criteria-card">
+    <h2 class="sm-card-title">계산 기준</h2>
+    <table class="pg-table"><tbody><tr><th scope="row">적용 기간</th><td>2027년 1월 1일부터 · 2026년에 받은 돈은 2026년 기준</td></tr><tr><th scope="row">일반 프리랜서 소득세 (2027년부터 받은 돈)</th><td>2%</td></tr><tr><th scope="row">일반 프리랜서 소득세 (2026년에 받은 돈)</th><td>3%</td></tr><tr><th scope="row">세율이 내려가지 않은 유형(보험모집인 등)의 소득세</th><td>3%</td></tr><tr><th scope="row">외국인 직업운동가의 소득세</th><td>20%</td></tr><tr><th scope="row">지방소득세 (소득세에 곱하는 비율)</th><td>10%</td></tr></tbody></table>
+    <p class="pg-sub">2027년 1월 1일부터 지급하는 돈은 일반 프리랜서의 소득세가 3%에서 2%로 내렸습니다(법률 제22151호 부칙 제16조).</p>
+    <ul class="pg-links"><li><a href="https://www.law.go.kr/법령/소득세법" rel="noopener">소득세법</a></li><li><a href="https://www.law.go.kr/법령/지방세법" rel="noopener">지방세법</a></li><li><a href="https://www.law.go.kr/법령/국고금관리법" rel="noopener">국고금 관리법</a></li><li><a href="https://www.law.go.kr/법령/지방회계법" rel="noopener">지방회계법</a></li></ul>
+  </section>
 
   <!-- ⑧ 본문 -->
   <section class="sm-card sm-article">
-    <h2>계산기 소개</h2>
-<p>프리랜서가 받는 인적용역 소득에서 미리 떼는 세금과 실제로 받는 금액을 계산합니다. 2027년 1월 1일 이후 지급분부터 일반 프리랜서의 원천징수 세율은 3.3%에서 2.2%로 내렸습니다. 의료보건 용역, 보험모집인, 방문판매원, 음료품 배달 판매원은 3.3%, 프로스포츠구단과 계약한 외국인 직업운동가는 22%가 그대로 적용됩니다(소득세법 제129조제1항제3호).</p>
+    
+<h2>계산 예시</h2>
+<h3>예시 1 — 일반 프리랜서가 2027년 1월 15일에 200만 원을 받을 때</h3>
+<p>소득세 = 2,000,000원 × 2.0% = 40,000원<br>
+지방소득세 = 40,000원 × 10.0% = 4,000원<br>
+실제로 받는 금액 = 2,000,000원 − 44,000원 = <strong>1,956,000원</strong></p>
 
-<p>세율은 일한 날이 아니라 <strong>돈을 실제로 받은 날</strong>을 기준으로 정해집니다. 2026년 12월에 일하고 2027년 1월에 받았다면 2027년 세율을 적용합니다. 원천징수 세율이 내려도 1년 치 세금이 그만큼 줄어드는 것은 아닙니다. 최종 세액은 다음 해 5월 종합소득세 신고에서 정해집니다.</p>
-<h2>입력 방법</h2>
-<p>이 계산기를 사용하기 위해서는 몇 가지 기본 정보를 입력해야 합니다. 첫 번째로, 총 수입 금액을 입력합니다. 이 금액은 원천징수를 적용할 소득의 총액을 나타냅니다. 예를 들어, 한 달에 여러 회사에서 프리랜서 용역을 제공하여 벌어들인 총 합산 금액을 입력하시면 됩니다.</p>
-<p>두 번째로, 비과세 금액이나 소득공제를 고려하지 않은 상태로 해당 일자에 발생한 실질적인 수입을 기반으로 입력해야 합니다. 즉 순수 인적용역 소득에 대해서 원천징수가 적용됨을 유의해야 합니다.</p>
-<h2>결과 확인</h2>
-<p>계산 결과는 원천징수 세액과 실수령 금액을 포함합니다. 원천징수 세액은 총 수입에 소득 유형과 지급일에 맞는 세율을 곱한 금액으로, 미리 내는 세금입니다. 실수령 금액은 원천징수 세액을 차감한 후 프리랜서가 실제로 받을 수 있는 금액입니다.</p>
-<p>결과를 통해 자신이 받을 실제 금액을 예상하여 보다 명확한 재정 계획을 세울 수 있습니다. 주의할 점은 이 계산 결과는 기본적인 예측을 제공할 뿐, 추가적인 세금 부담은 추후 종합소득세 신고에서 확정된다는 것입니다.</p>
-<h2>계산 원리</h2>
-<p>2027년 지급분은 소득세 2%와 지방소득세 0.2%를 더해 2.2%를 원천징수합니다. 3.3%가 유지되는 유형은 소득세 3%와 지방소득세 0.3%입니다. 원천징수액은 미리 낸 세금이며, 다음 해 5월 종합소득세를 신고하면서 최종 세액을 정산합니다.</p>
-<p>계산 방법은 매우 간단합니다. 총 수입에 세율을 적용해 소득세와 지방소득세를 각각 구하고 10원 미만은 버립니다. 이후 총 수입에서 이 원천징수 세액을 차감하면 실수령액을 얻습니다.</p>
-<p>예를 들어 일반 프리랜서가 2027년에 200만 원을 받으면 소득세 40,000원과 지방소득세 4,000원을 더한 44,000원을 원천징수하고, 실수령액은 1,956,000원입니다. 보험모집인처럼 3.3%가 유지되는 유형은 66,000원을 원천징수하고 실수령액은 1,934,000원입니다.</p>
-<p>직장인이 부업으로 2027년에 150만 원을 받으면 소득세 30,000원과 지방소득세 3,000원을 더한 33,000원을 원천징수하고, 실수령액은 1,467,000원입니다.</p>
-<h2>주의사항</h2>
-<p>첫째, 원천징수는 최종 세금 납부가 아닙니다. 5월 종합소득세 신고 시 추가로 납부하거나 환급 받을 수 있습니다. 정확한 세액은 이때 결정됩니다.</p>
-<p>둘째, 프리랜서 수입에는 부가가치세(VAT)가 포함되지 않으므로, 사업자가 별도로 부가세를 청구해야 할 수 있습니다. VAT는 이 계산기에 포함되지 않으므로 주의해야 합니다.</p>
-<p>셋째, 사업소득 외의 소득에 대해서는 각각의 세율이 적용됩니다. 이 계산기의 세율은 사업소득으로 받는 인적용역 대가에만 적용됩니다. 기타소득에는 다른 규율이 적용될 수 있습니다.</p>
+<h3>예시 2 — 보험모집인이 2027년 1월 15일에 200만 원을 받을 때</h3>
+<p>세율이 내려가지 않은 유형: 소득세 = 2,000,000원 × 3.0% = 60,000원<br>
+지방소득세 = 60,000원 × 10.0% = 6,000원<br>
+실제로 받는 금액 = 2,000,000원 − 66,000원 = <strong>1,934,000원</strong></p>
+
+<h3>예시 3 — 일반 프리랜서가 2027년 3월 10일에 777,000원을 받을 때</h3>
+<p>소득세 = 777,000원 × 2.0% = 15,540원<br>
+지방소득세 = 15,540원 × 10.0% = 1,554원 → 1,550원 (10원 미만 버림)<br>
+실제로 받는 금액 = 777,000원 − 17,090원 = <strong>759,910원</strong></p>
+
 
   </section>
-
-  <!-- Phase C: 본문 중간 CTA -->
-  <div class="sm-inline-cta">
-    <p class="sm-inline-cta-title">지금 바로 프리랜서 원천징수 계산해 보세요</p>
-    <p class="sm-inline-cta-sub">무료 · 회원가입 불필요 · 결과 즉시 확인</p>
-    <a class="sm-inline-cta-btn" href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">계산 바로 하기 ↑</a>
-  </div>
 
 
 
@@ -209,37 +247,19 @@
   <section class="sm-card" id="faq-card">
     <h2 class="sm-card-title">자주 묻는 질문</h2>
     <div id="sm-dynamic-faq"></div>
-    <div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">2.2%와 3.3%는 어떻게 다른가요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">2027년 1월 1일 이후 지급분부터 일반 프리랜서는 소득세 2%와 지방소득세 0.2%를 더한 2.2%입니다. 의료보건 용역, 보험모집인, 방문판매원, 음료품 배달 판매원은 소득세 3%와 지방소득세 0.3%를 더한 3.3%가 유지됩니다(소득세법 제129조제1항제3호). 2026년에 받은 돈은 3.3%입니다.</div></div>
-<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">원천징수를 하면 세금 신고를 안 해도 되나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">아닙니다. 원천징수는 선납 개념이며, 이 금액은 최종 세액이 아닙니다. 매년 5월 종합소득세 신고를 통해 정산해야 합니다. 과납이면 환급, 부족이면 추가 납부합니다.</div></div>
-<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">12만 5천원 이하 용역비는 원천징수가 면제된다는데 사실인가요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">개인에게 지급하는 인적용역비(사업소득)는 금액과 관계없이 원천징수 대상입니다. 12만 5천원은 필요경비 60%를 인정하는 기타소득의 기준입니다. 필요경비를 뺀 기타소득금액이 건별 5만원 이하이면 과세하지 않지만(소득세법 제84조), 프리랜서 사업소득에는 적용되지 않습니다.</div></div>
-<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">부가가치세(VAT)는 이 계산에 포함되나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">포함되지 않습니다. 부가가치세 과세 사업자라면 공급가(본 계산기 입력값)에 VAT 10%를 별도로 청구합니다. 원천징수는 VAT 제외 공급가 기준으로 계산합니다.</div></div>
-<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">직장인이 프리랜서 부업을 하면 어떻게 되나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">근로소득과 합산하여 다음 해 5월에 종합소득세 신고를 해야 합니다. 부업 수입에서 원천징수된 세금은 이미 낸 세금으로 빼 줍니다.</div></div>
+    <div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">원천징수를 하면 세금 신고를 안 해도 되나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">아닙니다. 떼인 세금은 미리 낸 것이고 최종 세액이 아닙니다. 다음 해 5월에 종합소득세를 신고해 1년 세금을 정합니다(소득세법 제70조). 미리 낸 세금이 많으면 차액을 돌려받습니다.</div></div>
+<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">12만 5천 원 이하는 떼지 않는다는 말이 맞나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">프리랜서의 사업소득에는 맞지 않습니다. 12만 5천 원은 필요경비 60%를 인정하는 기타소득의 기준입니다. 필요경비를 뺀 기타소득금액이 건별 5만 원 이하이면 과세하지 않습니다(소득세법 제84조).</div></div>
+<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">부가가치세를 받으면 어떻게 넣나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">부가가치세를 뺀 금액을 넣으세요. 사업자등록을 하고 부가가치세를 따로 받는다면, 원천징수는 부가가치세를 더하기 전 금액으로 계산합니다.</div></div>
+<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">직장인이 부업으로 받은 돈도 신고해야 하나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">네. 월급은 회사에서 연말정산을 하고, 부업 소득은 다음 해 5월에 월급과 합쳐 종합소득세로 신고합니다. 부업에서 떼인 세금은 이미 낸 세금으로 빼 줍니다.</div></div>
   </section>
 
-  <!-- ⑩ 관련 계산기 -->
+  <!-- 8 관련 계산기 -->
   <section class="sm-card" id="related-card">
     <h2 class="sm-card-title">관련 계산기</h2>
-    <div class="sm-related-grid">
-      <a class="sm-related-item" href="../연말정산_환급액_계산기/" target="_self"><span class="sm-related-emoji">🧾</span><span class="sm-related-name">연말정산 계산기</span></a>
-<a class="sm-related-item" href="../four-insurances/" target="_self"><span class="sm-related-emoji">🏢</span><span class="sm-related-name">4대보험 계산기</span></a>
-<a class="sm-related-item" href="../weekly-holiday-allowance/" target="_self"><span class="sm-related-emoji">💰</span><span class="sm-related-name">주휴수당 계산기</span></a>
-<a class="sm-related-item" href="../unemployment-benefit/" target="_self"><span class="sm-related-emoji">📋</span><span class="sm-related-name">실업급여 계산기</span></a>
-    </div>
+    <div class="sm-related-grid"><a class="sm-related-item" href="../연말정산_환급액_계산기/" target="_self"><span class="sm-related-emoji" aria-hidden="true">🧾</span><span class="sm-related-name">연말정산 계산기</span><span class="pg-reason">회사에 다니며 부업을 할 때 월급 쪽 세금이 궁금하면</span></a><a class="sm-related-item" href="../four-insurances/" target="_self"><span class="sm-related-emoji" aria-hidden="true">🏢</span><span class="sm-related-name">4대보험 계산기</span><span class="pg-reason">프리랜서 대신 직원으로 계약할 때 빠지는 보험료를 볼 때</span></a></div>
   </section>
 
 
-
-
-
-  <!-- Phase C: 페이지 하단 CTA -->
-  <div class="sm-footer-cta">
-    <p class="sm-footer-cta-title">CalcMate — 실생활 계산기 모음</p>
-    <p class="sm-footer-cta-sub">필요한 계산을 쉽고 빠르게, 한곳에서 확인하세요.</p>
-    <div class="sm-footer-cta-links">
-      <a class="sm-footer-cta-link" href="https://calcmate.kr">전체 계산기</a>
-      <a class="sm-footer-cta-link" href="https://calcmate.kr">다른 계산기 보기</a>
-    </div>
-  </div>
 
 
   <!-- ⑫ Footer -->
@@ -252,15 +272,12 @@
 
 </div>
 
-<!-- Mobile Fixed CTA -->
-<div class="sm-mobile-cta">
-  <button class="sm-btn" type="button" onclick="calculate()">
-    지금 계산하기
-  </button>
+<!-- 휴대폰 고정 버튼: 입력란의 계산 버튼이 보이면 숨긴다 -->
+<div class="sm-mobile-cta" id="mobile-cta">
+  <button class="sm-btn" id="mobile-cta-btn" type="button" onclick="smPrimaryAction()">지금 계산하기</button>
 </div>
 
-<!-- 계산기 설정(파라미터) — app_generator가 주입 -->
-<script>window.SM_CONFIG = {"name": "프리랜서 원천징수 계산기", "slug": "freelancer-tax-3p3", "primaryOutput": "withholding_tax", "resultUnit": "원", "inputs": [{"name": "gross_income", "label": "총 수입", "type": "number", "unit": "원"}, {"name": "income_type", "label": "소득 유형", "type": "number", "unit": ""}, {"name": "payment_date", "label": "소득 지급일 — 선택, 2026년 이후, 비우면 최신 기준", "type": "date", "unit": ""}], "outputs": [{"key": "withholding_tax", "label": "원천징수세액", "unit": "원"}, {"key": "net_income", "label": "실수령액", "unit": "원"}], "show_adsense": false, "show_cpa": false, "show_share": true, "show_pwa": false, "show_result_save": true, "show_faq": true, "show_notice": true, "show_related": true, "show_detail": true, "show_article": true, "site_mode": "cpa", "result_export_type": "pdf", "kakao_js_key": "test_key", "calculator_version": "3.0.0", "law_version": "2027-01", "ga4_id": "G-EP2Q8035VF"};</script>
-<script src="script.js?v=e586373aba"></script>
+<script>window.SM_CONFIG = {"name": "프리랜서 원천징수 계산기", "slug": "freelancer-tax-3p3", "primaryOutput": "withholding_tax", "resultUnit": "원", "inputs": [{"name": "gross_income", "label": "세금을 떼기 전 금액", "type": "number", "unit": "원"}, {"name": "income_type", "label": "소득 유형", "type": "number", "unit": ""}, {"name": "payment_date", "label": "돈을 받는 날 — 선택", "type": "date", "unit": ""}], "outputs": [{"key": "withholding_tax", "label": "원천징수세액", "unit": "원"}, {"key": "net_income", "label": "실제로 받는 금액", "unit": "원"}, {"key": "income_tax", "label": "소득세", "unit": "원"}, {"key": "local_income_tax", "label": "지방소득세", "unit": "원"}], "show_adsense": false, "show_cpa": false, "show_share": true, "show_pwa": false, "show_result_save": true, "show_faq": true, "show_notice": true, "show_related": true, "show_detail": true, "show_article": true, "site_mode": "cpa", "result_export_type": "pdf", "kakao_js_key": "test_key", "calculator_version": "3.0.0", "law_version": "2027-01", "ga4_id": "G-EP2Q8035VF"};</script>
+<script src="script.js?v=516beac4a7"></script>
 </body>
 </html>

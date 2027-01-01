@@ -81,7 +81,7 @@ BMI_LINE = 'out["bmi"] = (pyRound(weight_kg / ((height_cm / 100) ** 2), 2));'
 
 # ── 1. positive control ────────────────────────────────────────────────────────────────────────
 @needs_node
-@pytest.mark.parametrize("slug,n_fields", [(BMI, 60), (RE, 38), (FI, 110), (SEV, 130), (LOAN, 15), (ALA, 42), (ALR, 126), (UB, 105), (WHA, 100), (YR, 69), (CH, 77),
+@pytest.mark.parametrize("slug,n_fields", [(BMI, 60), (RE, 38), (FI, 110), (SEV, 130), (LOAN, 15), (ALA, 42), (ALR, 126), (UB, 105), (WHA, 100), (YR, 300), (FT, 100), (CH, 77),
     # 자동차: 기한 있는 사례를 뺀 5건×3칸(2026년), 2027년에는 14건×3칸이 적용 대상이다.
     (CAR, 15 if deployed_in(2026) else 42)])
 def test_positive_control_registered_gt_matches_deployed_js(slug, n_fields):
@@ -98,18 +98,6 @@ def test_positive_control_registered_gt_matches_deployed_js(slug, n_fields):
     assert "증명이 아니다" in r["disclaimer"]
 
 
-@needs_node
-def test_freelancer_deployed_js_matches_gt_without_new_inputs():
-    """배포본(2026년 빌드)에는 소득 유형·지급일 입력이 없다. 새 입력을 쓰지 않는 케이스만 배포본과 비교하고,
-    새 입력까지 포함한 전체 비교는 새로 생성한 JS로 한다(아래 AP-7.2 테스트). 재빌드 후에는 일반 목록으로 옮긴다."""
-    cases = [c for c in _contract_cases(FT) if set(c["input"]) == {"gross_income"}]
-    targets = copy.deepcopy(EP._PARITY_TARGETS)
-    targets[FT]["expected_case_count"] = len(cases)
-    r = EP.evaluate_engine_parity(FT, _site_js(FT), targets=targets, gt_cases=cases)
-    assert r["status"] == EP.MATCH, r
-    assert r["counts"]["match"] == 10
-
-
 # ── AP-7.2: 케이스별 적용 기간 ─────────────────────────────────────────────────────────────────
 def _generated_js(slug, monkeypatch, as_of):
     from modules.registry_loader import invalidate, load_registry
@@ -123,7 +111,7 @@ def _generated_js(slug, monkeypatch, as_of):
     # AP-8.2: 새 입력 정답 추가 — 4대보험 17건(2027년 상반기), 실업급여 26건(이직일로 구간을 고르므로 기한 없음)
     (FI, "2026-12-31", 5), (FI, "2027-01-01", 22), (FI, "2027-06-30", 22),
     (UB, "2026-12-31", 35), (UB, "2027-01-01", 35),
-    (FT, "2026-12-31", 13), (FT, "2027-01-01", 13)])
+    (FT, "2026-12-31", 24), (FT, "2027-01-01", 25)])
 def test_generated_js_matches_cases_effective_on_build_date(slug, as_of, applicable, monkeypatch):
     r = EP.evaluate_engine_parity(slug, _generated_js(slug, monkeypatch, as_of))
     assert r["status"] == EP.MATCH, r

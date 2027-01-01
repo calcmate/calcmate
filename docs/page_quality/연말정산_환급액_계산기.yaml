@@ -1,0 +1,19 @@
+# 연말정산 환급액 계산기 품질 확인 자료 (AP-9.1). 쓰는 법은 README.md 참고
+slug: 연말정산_환급액_계산기
+conditions:
+  - {name: 총급여, input: total_salary}
+  - {name: 기본공제 인원, input: family_count}
+  - {name: 이미 낸 소득세, input: paid_tax}
+  - {name: 자녀세액공제, input: child_count}
+  - {name: 출산과 입양, input: birth_order}
+  - {name: 연금저축, input: pension_saving}
+  - {name: 퇴직연금 계좌, input: irp}
+  - {name: 신용카드 등 소득공제, input: card_deduction}
+  - {name: 특별세액공제와 월세, input: other_credit}
+  - {name: 추가공제와 주택자금과 감면, not_included: "경로우대·장애인·한부모 추가공제, 주택자금 공제, 중소기업 취업자 감면은 넣지 않음"}
+  - {name: 중도 입사와 여러 회사, not_included: 한 회사에서 1년 내내 일한 경우}
+  - {name: 실제 낸 보험료, not_included: 보험료는 월급이 매달 같다고 보고 어림한 금액}
+excludes:
+  - 지방소득세를 더하기 전 금액입니다
+  - "경로우대·장애인·한부모 추가공제, 주택자금 공제, 중소기업 취업자 감면은 넣지 않음"
+procedure: {where: 홈택스, deadline: 회사가 정한 날까지}

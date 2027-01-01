@@ -131,7 +131,7 @@ def _floor10(x: Fraction) -> int:
 
 
 def four_insurances(monthly_salary: float, year: int = 2026, legal_rounding: bool = True) -> dict:
-    """4대보험 근로자 부담분. legal_rounding=False는 끝수 처리 전 금액(연말정산 기준 구현이 사용 — 변경 없음)."""
+    """4대보험 근로자 부담분. legal_rounding=False는 끝수 처리 전 금액."""
     r = FOUR_INS_RATES[year]
     if not legal_rounding:
         np_base = min(max(monthly_salary, r["np_min"]), r["np_max"])
@@ -158,9 +158,10 @@ def four_insurances(monthly_salary: float, year: int = 2026, legal_rounding: boo
 #   근로소득금액 = 총급여 − 근로소득공제(제47조①, 한도 2천만원)
 #   인적공제 = 인원수 × 150만원(제50조①), 근로소득금액을 넘지 않음
 #   보험료 공제 = 4대보험 근로자분 연액(국민연금: 연금보험료공제 제51조의3, 건강·장기요양·고용: 제52조①)
-#     — 월 = 총급여/12, 요율은 귀속연도 값(four_insurances, year)
+#     — 월 = 총급여/12, 요율은 귀속연도 값. 국민연금 상·하한은 상반기와 하반기를 나누어 적용
 #   산출세액 = 제55조① 세율표(누적식 "기본액 + 초과분 × 세율"로 직접 계산)
 #   근로소득세액공제 = 제59조① (130만원 이하 55%, 초과 71만5천원 + 30%), 한도 제59조②
+#   자녀·출산·연금계좌 세액공제와, 표준세액공제 선택은 아래 year_end_tax 참고(AP-9.1)
 #   결정세액 = 산출세액 − 세액공제(0 미만이면 0), 환급액 = 기납부세액 − 결정세액(지방소득세 제외)
 _PIT_TABLE_2026 = [  # (과세표준 하한, 기본액, 세율) — 제55조① 표 그대로
     (0, 0, 0.06),
@@ -181,33 +182,50 @@ _LABOR_DED_2026 = [  # (총급여 하한, 기본액, 초과분 공제율) — �
 ]
 
 
-def _band(table, x):
-    lo, base, rate = [row for row in table if x > row[0] or row[0] == 0][-1]
-    return base + (x - lo) * rate
+def _ratio(x) -> Fraction:
+    return Fraction(str(x))
 
 
-def year_end_tax(total_salary: float, family_count: int, paid_tax: float, year: int = 2026) -> dict:
+def year_end_tax(total_salary: float, family_count: int, paid_tax: float, child_count: int = 0, birth_order: int = 0,
+                 pension_saving: float = 0, irp: float = 0, card_deduction: float = 0, other_credit: float = 0,
+                 year: int = 2026) -> dict:
+    """AP-9.1(2027-01-01): 보험료 공제 + 특별세액공제와 표준세액공제(제59조의4⑨) 중 결정세액이 적은 쪽.
+    자녀·출산(제59조의2), 연금계좌(제59조의3), 과세표준 1원 미만 버림(국고금 관리법 제47조②).
+    산출세액·세액공제의 1원 미만 버림은 공식 근거를 찾지 못한 가정이다."""
     if year != 2026:
         raise ValueError("연말정산 기준값은 2026 귀속만 있다")
-    labor_ded = min(_band(_LABOR_DED_2026, total_salary), 20_000_000, total_salary)
-    labor_income = total_salary - labor_ded
-    personal = min(max(1, round(family_count)) * 1_500_000, labor_income)
-    ins = four_insurances(total_salary / 12, year=year, legal_rounding=False)
-    ins_ded = 12 * (ins["national_pension"] + ins["health_insurance"]
-                    + ins["long_term_care"] + ins["employment_insurance"])
-    taxable = max(0.0, labor_income - personal - ins_ded)
-    tax = _band(_PIT_TABLE_2026, taxable)
-    credit = tax * 0.55 if tax <= 1_300_000 else 715_000 + (tax - 1_300_000) * 0.30
-    if total_salary <= 33_000_000:
-        limit = 740_000
-    elif total_salary <= 70_000_000:
-        limit = max(740_000 - (total_salary - 33_000_000) * 8 / 1000, 660_000)
-    elif total_salary <= 120_000_000:
-        limit = max(660_000 - (total_salary - 70_000_000) / 2, 500_000)
+    s = Fraction(int(total_salary))
+
+    def band(table, x):
+        lo, base, rate = [row for row in table if x > row[0] or row[0] == 0][-1]
+        return base + (x - lo) * _ratio(rate)
+
+    income = s - min(band(_LABOR_DED_2026, s), 20_000_000, s)
+    r, month = FOUR_INS_RATES[year], s / 12
+    pension = 6 * _ratio(r["np"]) * (min(max(month, 400_000), 6_370_000) + min(max(month, r["np_min"]), r["np_max"]))
+    health = min(max(month * _ratio(r["hi"]), HI_PREM_MIN_TOTAL // 2), HI_PREM_MAX_TOTAL // 2)
+    insurance = 12 * (health + health * _ratio(r["ltc"]) + month * _ratio(r["ei"]))
+    left = income - max(1, round(family_count)) * 1_500_000 - pension - int(card_deduction)
+    if s <= 33_000_000:
+        limit = Fraction(740_000)
+    elif s <= 70_000_000:
+        limit = max(740_000 - (s - 33_000_000) * 8 / 1000, 660_000)
+    elif s <= 120_000_000:
+        limit = max(660_000 - (s - 70_000_000) / 2, 500_000)
     else:
-        limit = max(500_000 - (total_salary - 120_000_000) / 2, 200_000)
-    determined = max(0.0, tax - min(credit, limit))
-    return {"estimated_refund": paid_tax - determined}
+        limit = max(500_000 - (s - 120_000_000) / 2, 200_000)
+    family = {0: 0, 1: 250_000, 2: 550_000}.get(child_count, 550_000 + (child_count - 2) * 400_000)
+    family += {0: 0, 1: 300_000, 2: 500_000, 3: 700_000}[birth_order]
+    paid_in = min(min(int(pension_saving), 6_000_000) + int(irp), 9_000_000)
+    family += int(paid_in * Fraction(15 if s <= 55_000_000 else 12, 100))
+
+    def determined(taxable, special):
+        tax = int(band(_PIT_TABLE_2026, int(max(0, taxable))))
+        credit = Fraction(tax) * 55 / 100 if tax <= 1_300_000 else 715_000 + Fraction(tax - 1_300_000) * 30 / 100
+        return max(0, tax - int(min(credit, limit)) - family - special)
+
+    due = min(determined(left - insurance, int(other_credit)), determined(left, 130_000))
+    return {"estimated_refund": int(paid_tax) - due, "determined_tax": due}
 
 
 REFERENCES = {

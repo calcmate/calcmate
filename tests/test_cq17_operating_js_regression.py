@@ -379,26 +379,14 @@ def test_yearend_operating_js_cq17_p10():
         {"total_salary": 40000000, "family_count": 2.5, "paid_tax": 0},
     ]
     r = _run_operating("연말정산_환급액_계산기", cases)
-    assert r[0]["estimated_refund"] == 89543
-    assert r[1]["estimated_refund"] == 1575249
-    assert r[2]["estimated_refund"] == -1848  # GT YT-01
-    assert len(r[0]["notices"]) == 8
-    joined = " ".join(r[0]["notices"])
-    assert "2026년 귀속 기준 요율로" in joined
-    assert "소득세법 제137조" in joined and "제47조" in joined and "제50조" in joined and "제59조" in joined
-    assert "지방소득세" in joined and "포함하지 않습니다" in joined
-    assert "기납부 세액에는" in joined
-    assert "인적공제는 본인을 포함한 인원수" in joined
-    assert r[3]["estimated_refund"] == 0 and len(r[3]["notices"]) == 9
-    assert "월 하한(10,080원)" in r[3]["notices"][0] and "제2025-222호" in r[3]["notices"][0]
-    assert r[4]["estimated_refund"] == -786341154 and len(r[4]["notices"]) == 9
-    assert "월 상한(4,591,740원)" in r[4]["notices"][0] and "제2025-222호" in r[4]["notices"][0]
-    assert r[5] is None and r[6] is None
-    assert r[7]["estimated_refund"] == -1560457
-    assert r[8]["estimated_refund"] == -1110457
-    assert "(1명, 본인 포함)" in r[7]["_detail"][3]["value"]
-    assert "(3명, 본인 포함)" in r[8]["_detail"][3]["value"]
-    assert "지방소득세(10%, 환급액 미반영)" in r[0]["_detail"][9]["label"]
+    # AP-9.1: 별도 에이전트가 계산한 계약 정답. 표준세액공제(세 번째)와 상반기 국민연금 상한을 반영한다
+    assert [x["estimated_refund"] for x in r[:5]] == [89544, 1560202, 17875, 0, -786369368]
+    assert r[2]["_std_case"] == 1 and r[0]["_std_case"] == 0
+    assert "2026년 귀속 기준" in r[0]["notices"][0] and "원천징수영수증" in r[0]["notices"][0]
+    assert "2026년 귀속 기준: 총급여" in r[0]["_formula"]
+    assert r[5] is None and r[6] is None and r[7] is None      # 인원 0은 1명으로 짐작하지 않는다
+    assert r[8]["estimated_refund"] == -1110456
+    assert "(3명, 본인 포함)" in r[8]["_detail"][2]["value"]
 
 
 def test_loan_operating_js_cq17_p11():

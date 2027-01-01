@@ -105,8 +105,8 @@ def test_year_end_tax_uses_tax_year_rates(monkeypatch):
     assert yt["tax_year"] == 2026 and RL.tax_year_rates_as_of(yt) == "2026-12-31"
     from modules.app_generator import _compute_js
     js = _compute_js({"slug": "연말정산_환급액_계산기"})
-    assert "var NP_RATE=0.0475;" in js and "var LTC_RATE=0.1314;" in js
-    assert "2026년 귀속 기준: 총급여" in js and "2026년 귀속 기준 요율로" in js
+    assert "var NP_RATE = 0.0475;" in js and "var LTC_RATE = 0.1314;" in js
+    assert '"year":2026' in js and "년 귀속 기준: 총급여" in js and "년 귀속 기준입니다" in js
     from modules.income_tax_calculator import compute_insurance_deduction
     monkeypatch.setenv(RL.RATE_AS_OF_ENV, "2026-06-01")
     d26 = compute_insurance_deduction(36_000_000)
@@ -432,8 +432,8 @@ def test_ub_cta_faq_consistent(monkeypatch, as_of):
                 assert (cta == "cta_ub_eligible") == (out["total_benefit"] > 0), key
 
 
-@pytest.mark.parametrize("slug", ["annual-leave-allowance",        # 주휴수당과 퇴직금은 AP-9.1에서 동적 FAQ·CTA가 없는 새 구조로 옮겼다
-                                  "연말정산_환급액_계산기", "육아휴직_급여_계산기"])
+@pytest.mark.parametrize("slug", ["annual-leave-allowance",        # 주휴수당·퇴직금·연말정산은 AP-9.1에서 동적 FAQ·CTA가 없는 새 구조로 옮겼다
+                                  "육아휴직_급여_계산기"])
 def test_dynamic_faq_other_calculators_unchanged(slug):
     """다른 계산기 동적 FAQ = 배포 스냅샷(master 빌드)과 동일."""
     import json, re
@@ -445,8 +445,8 @@ def test_dynamic_faq_other_calculators_unchanged(slug):
 
 
 
-@pytest.mark.parametrize("slug", ["annual-leave-allowance",        # 주휴수당과 퇴직금은 AP-9.1에서 동적 FAQ·CTA가 없는 새 구조로 옮겼다
-                                  "연말정산_환급액_계산기", "육아휴직_급여_계산기"])
+@pytest.mark.parametrize("slug", ["annual-leave-allowance",        # 주휴수당·퇴직금·연말정산은 AP-9.1에서 동적 FAQ·CTA가 없는 새 구조로 옮겼다
+                                  "육아휴직_급여_계산기"])
 def test_cta_rules_other_calculators_match_deployed(slug):
     """D169: CI(얕은 체크아웃, origin/master 없음)에서도 돈다 — 다른 계산기 CTA 규칙 = 배포 스냅샷과 동일."""
     import json, re
