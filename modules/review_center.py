@@ -68,7 +68,9 @@ CODE_BASED_EVIDENCE = {
         ),
         "rate_constant": (
             "⚠️ DB formula 없음 — 세율과 감면 한도는 registry 자동차_취등록세_계산기.acquisition_tax_rules에서 읽음"
-            "(modules/app_generator.py). 중복 시 큰 감면 하나만 적용(제180조)"
+            "(modules/app_generator.py). 중복 시 큰 감면 하나만 적용(제180조). "
+            "근거: legal_master local_tax_act_12, local_tax_special_act_67, "
+            "local_tax_special_act_66_4, local_tax_special_act_180."
         ),
     },
     # IRP-10/11: DB calculators.formula는 여전히 옛 공식(min(7000000, ...,
