@@ -9,7 +9,7 @@
   "bmi-calculator/index.html": "a57d3d378e09157de6d985eddf660c7c2d1b56fa",
   "bmi-calculator/script.js": "72886da53941b42001007c85f7942094d6497238",
   "bmi-calculator/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
-  "four-insurances/index.html": "e44255cbbe0ef80a0543f0ae474c03affa3c9c46",
+  "four-insurances/index.html": "7d493fc626d046693525915fee267035f6832e9c",
   "four-insurances/script.js": "22db2b765006e6bace931f72df9da0d23d43a99d",
   "four-insurances/style.css": "692f4cae860a91393eb09f90dc3f8020017f93b8",
   "freelancer-tax-3p3/index.html": "924c30a3e6a0c295a5028c342cecca243ece07a0",
@@ -29,7 +29,7 @@
   "severance-pay/index.html": "b19ae606a5ba068075243f04646113d5674540dc",
   "severance-pay/script.js": "8414d3b64978c0fb1b7a11ef56b9903dbd05ba84",
   "severance-pay/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
-  "unemployment-benefit/index.html": "70de13990e126497fad6567e7b4a24ce555d023a",
+  "unemployment-benefit/index.html": "38ed62ac337862efbb66f89ec6b7bb89fae6179b",
   "unemployment-benefit/script.js": "3b3e2772b93fdf47b45df4806bf1419e9301853d",
   "unemployment-benefit/style.css": "692f4cae860a91393eb09f90dc3f8020017f93b8",
   "weekly-holiday-allowance/index.html": "b2c3f5f67add66e836ec47cd90eec47424aeef89",
@@ -45,6 +45,6 @@
   "자동차_취등록세_계산기/script.js": "b2c515537df800b7ac5a87e1616e09923166dbd2",
   "자동차_취등록세_계산기/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a"
  },
- "commit": "b99348e15adb82b323e27e694adb8c101d980e06",
+ "commit": "ec6769a0a5b37422ac6e61dc353006db30631868",
  "schema": 1
 }
