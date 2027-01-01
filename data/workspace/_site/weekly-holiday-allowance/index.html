@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2563EB">
 <meta name="naver-site-verification" content="de4ad3f1575284b5a8ea58baab7bc7a77b7cf07e">
-<meta name="description" content="시급과 주당 근무 시간을 입력하면 주휴수당을 자동 계산합니다. 주 15시간 미만 여부도 자동 판별.">
+<meta name="description" content="시급과 1주 소정근로시간을 입력하면 주휴수당, 주휴수당을 더한 1주 임금, 한 달 평균 금액을 계산합니다.">
 <title>2027 주휴수당 계산기 | 시급·주간근무시간으로 즉시 계산</title>
 <link rel="canonical" href="https://calcmate.kr/weekly-holiday-allowance/">
 <link rel="stylesheet" href="style.css">
@@ -18,39 +18,23 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "주휴수당은 누가 받을 수 있나요?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "1주 소정근로시간이 15시간 이상이고 그 주의 소정근로일을 개근한 근로자입니다. 아르바이트·계약직·파견직 등 고용 형태와 관계없이 받을 수 있습니다(근로기준법 제55조·제18조 제3항, 시행령 제30조)."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "주휴수당 계산 방식은 무엇인가요?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "통상적으로 「시급 × (주간근무시간 ÷ 40 × 8)」로 계산합니다. 주 40시간 근무자는 시급의 하루분(8시간)을 그대로 받습니다."
-      }
-    },
-    {
-      "@type": "Question",
       "name": "월급에 주휴수당이 포함돼 있나요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "월급제는 통상 월급에 주휴수당이 포함된 것으로 봅니다. 다만 근로계약서에 따로 지급한다는 조항이 있으면 별도로 계산해야 합니다. 이 계산기는 시급제·일급제 근로자가 주로 활용합니다."
+        "text": "근로계약서와 임금명세서를 먼저 확인하세요. 월급을 월 209시간으로 나눈 금액이 시급으로 적혀 있다면 유급휴일 시간까지 넣어 정한 월급입니다. 적혀 있지 않거나 내용이 분명하지 않으면 회사나 고용노동부에 확인하는 것이 좋습니다."
       }
     },
     {
       "@type": "Question",
-      "name": "주 15시간 미만이면 주휴수당이 아예 없나요?",
+      "name": "결근하면 주휴수당이 모두 없어지나요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "네. 4주를 평균해 1주 소정근로시간이 15시간 미만이면 주휴일 규정이 적용되지 않아 주휴수당 지급 의무가 없습니다(근로기준법 제18조 제3항). 근로계약으로 정한 시간을 기준으로 하므로, 어느 한 주에 연장근무로 15시간을 넘겼다고 바로 대상이 되는 것은 아닙니다. 계산기도 15시간 미만을 입력하면 0원으로 안내합니다."
+        "text": "결근한 그 주의 주휴수당만 없습니다. 다른 주에 모두 출근했다면 그 주의 주휴수당은 받습니다. 회사와 미리 정한 휴일이나 연차휴가를 쓴 날은 결근이 아닙니다."
       }
     },
     {
       "@type": "Question",
-      "name": "주휴수당 미지급 시 어떻게 하나요?",
+      "name": "주휴수당을 받지 못하면 어떻게 하나요?",
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "고용노동부에 진정을 넣을 수 있습니다. 주휴수당을 주지 않은 사업주는 형사처벌 대상이 될 수 있습니다. 유급 주휴일을 보장하지 않으면 근로기준법 제55조·제110조가, 임금을 제때 전액 지급하지 않으면 제43조·제107조가 적용될 수 있으며, 적용 조항은 사안에 따라 다릅니다. 임금을 청구할 권리는 3년이 지나면 시효로 사라집니다(근로기준법 제49조)."
@@ -98,7 +82,7 @@
 <body>
 <div class="sm-wrap">
 
-  <!-- ① Hero -->
+  <!-- 1 소개 -->
   <header class="sm-hero">
         <nav class="sm-hero-nav" aria-label="사이트 내비게이션">
       <a class="sm-hero-nav-link" href="https://calcmate.kr/">홈</a>
@@ -106,111 +90,144 @@
     </nav>
     <div class="sm-hero-badge">💰 노무/급여</div>
     <h1>주휴수당 계산기</h1>
-    <p class="sm-hero-sub">시급과 주당 근무 시간을 입력하면 주휴수당을 자동 계산합니다. 주 15시간 미만 여부도 자동 판별.</p>
+    <p class="sm-hero-sub">시급과 1주 소정근로시간으로 주휴수당과 이를 더한 1주 임금을 계산합니다.</p>
+    <p class="pg-basis">적용 기준: 2027년 1월 1일 ~ 2027년 12월 31일</p>
   </header>
 
-  <!-- ② 계산 입력 -->
-  <section class="sm-card" aria-label="계산 입력">
-    <h2 class="sm-card-title">계산 입력</h2>
-    <div class="sm-field"><label class="sm-label" for="in_weekly_hours">주당 근로시간</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_weekly_hours" name="in_weekly_hours" placeholder="예) 40"></div></div>
-<div class="sm-field"><label class="sm-label" for="in_hourly_wage">시급</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_hourly_wage" name="in_hourly_wage" placeholder="예) 10700"></div></div>
-<div class="sm-field"><label class="sm-label" for="in_four_week_hours">4주 총 근로시간 — 선택, 입력 시 4주 평균 적용</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_four_week_hours" name="in_four_week_hours" placeholder="예) 160"><span class="sm-unit">시간</span></div></div>
-    <button class="sm-btn" type="button" onclick="calculate()">주휴수당 계산하기</button>
+  <!-- 2 입력 -->
+  <section class="sm-card" id="input-card" aria-label="계산 입력">
+    <div class="pg-card-head">
+      <h2 class="sm-card-title">계산 입력</h2>
+      <button class="pg-text-btn" type="button" onclick="smLoadExample()">예시 불러오기</button>
+    </div>
+    <div class="sm-field"><label class="sm-label" for="in_weekly_hours">1주 소정근로시간</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="decimal" data-comma id="in_weekly_hours" aria-describedby="help_weekly_hours" name="in_weekly_hours" placeholder="예) 40"><span class="sm-unit">시간</span></div><p class="pg-help" id="help_weekly_hours">근로계약으로 정한 1주 근무시간입니다. 쉬는 시간과 연장근무는 빼세요.</p></div>
+    <div class="sm-field"><label class="sm-label" for="in_hourly_wage">시급</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_hourly_wage" aria-describedby="help_hourly_wage" name="in_hourly_wage" placeholder="예) 10700"><span class="sm-unit">원</span></div><p class="pg-help" id="help_hourly_wage">세금을 떼기 전 한 시간 임금입니다. 주휴수당이 이미 들어 있는 시급이라면 그 금액을 빼고 넣으세요.</p></div>
+    <details class="pg-more" id="more-fields">
+      <summary>상세 조건<span class="pg-more-now" id="more-now"></span></summary>
+    <div class="sm-field"><label class="sm-label" for="in_four_week_hours">4주 소정근로시간 합계 — 선택</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="decimal" data-comma id="in_four_week_hours" aria-describedby="help_four_week_hours" name="in_four_week_hours" placeholder="예) 160"><span class="sm-unit">시간</span></div><p class="pg-help" id="help_four_week_hours">주마다 정한 시간이 다르면 4주 동안 일하기로 정한 시간을 모두 더해 넣으세요. 넣으면 위의 1주 시간 대신 4주 평균으로 계산합니다.</p></div>
+    </details>
+    <button class="sm-btn" id="calc-btn" type="button" onclick="calculate()">주휴수당 계산하기</button>
+    <p class="pg-error" id="calc-error" role="alert"></p>
+    <button class="pg-text-btn pg-reset" type="button" onclick="smResetForm()">입력 초기화</button>
   </section>
 
-  <!-- ③ 결과 카드 -->
-  <div class="sm-result-card" id="result-card" role="region" aria-label="계산 결과" aria-live="polite">
-    <div class="sm-result-label">예상 주휴수당</div>
-    <div>
-      <span class="sm-result-value" id="out_weekly_holiday_pay">-</span>
-      <span class="sm-result-unit">원</span>
+  <!-- 3 결과 -->
+  <p class="pg-stale" id="result-stale" role="status" hidden>입력을 바꾸었습니다. 아래는 바꾸기 전 값으로 계산한 결과이니 다시 계산해 주세요.</p>
+  <p class="pg-sr" id="result-live" role="status"></p>
+  <section class="sm-result-card pg-result" id="result-card" aria-label="계산 결과">
+    <div id="pg-ok">
+      <p class="pg-label" id="pg-label"></p>
+      <p class="pg-main" id="pg-main" data-out="weekly_holiday_pay">-</p>
+      <p class="pg-note" id="pg-note" hidden></p>
+      <ul class="pg-status" id="pg-status" hidden></ul>
+      <dl class="pg-rows">
+        <div><dt>유급으로 쉬는 시간</dt><dd data-out="holiday_hours">-</dd></div>
+        <div><dt>주휴수당을 더한 1주 임금</dt><dd data-out="weekly_total">-</dd></div>
+        <div><dt>주휴수당의 한 달 평균</dt><dd data-out="monthly_holiday_pay">-</dd></div>
+      </dl>
+      <details class="pg-steps" id="pg-steps" hidden>
+        <summary>이렇게 계산했습니다</summary>
+        <ol id="pg-steps-list"></ol>
+      </details>
+      <div class="pg-premises"><ul id="pg-premises-list"></ul></div>
+      <p class="pg-caution">예상 금액입니다. 결근한 주에는 주휴수당이 없고, 사업장의 근무 방식에 따라 다를 수 있습니다.</p>
     </div>
-
-    <div class="sm-result-sub" id="result-formula"></div>
-    <!-- ③-CTA: 결과 하단 CTA (정적, Phase D에서 개인화) -->
-        <div id="sm-result-cta" class="sm-result-cta">
-      <p class="sm-result-cta-text">연차수당도 계산해 보기</p>
-      <div class="sm-result-cta-links"><a class="sm-result-cta-link" href="https://calcmate.kr/annual-leave-allowance/">연차수당도 계산해 보기</a><a class="sm-result-cta-link" href="https://calcmate.kr/">전체 계산기 보기</a></div>
+    <div id="pg-blocked" hidden>
+      <p class="pg-label">계산할 수 없습니다</p>
+      <p class="pg-main is-text" id="pg-blocked-text"></p>
     </div>
-  </div>
-
-  <!-- ④ 결과 액션 버튼 (계산 후에만 표시) -->
-  <div class="sm-result-actions" id="result-actions">
+  </section>
+  <div class="sm-result-actions pg-actions" id="result-actions">
     <button class="sm-action-btn" type="button" data-action="result_save" onclick="saveResultPng()">
-      <span class="sm-action-icon" aria-hidden="true">📄</span>결과 저장
+      <span class="sm-action-icon" aria-hidden="true">📄</span>이미지 저장
+    </button>
+    <button class="sm-action-btn" type="button" data-action="copy" onclick="smCopyResult()">
+      <span class="sm-action-icon" aria-hidden="true">📋</span>결과 복사
     </button>
     <button class="sm-action-btn" type="button" data-action="share" onclick="kakaoShare()">
-      <span class="sm-action-icon" aria-hidden="true">💬</span>카카오 공유
+      <span class="sm-action-icon" aria-hidden="true">💬</span>공유
     </button>
     <button class="sm-action-btn" type="button" data-action="pwa" id="pwa-btn" onclick="pwaInstall()">
       <span class="sm-action-icon" aria-hidden="true">📱</span>홈 화면 추가
     </button>
   </div>
-
-  <!-- ⑤ Notices: 계산 결과 안내 메시지 (JS가 동적으로 채움) -->
-  <div class="sm-notices" id="notices-container" role="status" aria-label="계산 결과 안내"></div>
-
-  <!-- ⑥ 계산 과정 보기 (Phase C: step accordion, JS가 채움) -->
-  <section class="sm-card" id="steps-card" style="display:none" aria-label="계산 과정">
-    <h2 class="sm-card-title">계산 과정 보기</h2>
-    <div id="steps-list"></div>
-  </section>
-
-  <!-- ⑦ 기존 계산 상세 (steps-card 없는 계산기 폴백) -->
-  <section class="sm-card" id="detail-card" style="display:none" aria-label="계산 상세">
-    <h2 class="sm-card-title">계산 상세</h2>
-    <div id="detail-rows"></div>
-  </section>
-
-  <!-- ⑧ 안내사항 -->
-  <div class="sm-notice" role="note">
-    <span class="sm-notice-icon" aria-hidden="true">⚠️</span>
-    <span>본 계산 결과는 참고용이며, 실제 주휴수당은 소정근로시간 및 관련 법령에 따라 달라질 수 있습니다.</span>
+  <div class="pg-after" id="result-after" hidden>
+    <p class="pg-toast" id="result-toast" role="status"></p>
+    <details class="pg-notices" id="page-notices" hidden>
+      <summary>함께 확인할 내용 <span id="page-notices-count"></span></summary>
+      <ul id="page-notices-list"></ul>
+    </details>
+    <p class="pg-report"><a href="https://calcmate.kr/contact/">계산이 이상한가요? 알려 주세요</a></p>
   </div>
 
+  <!-- 4 비교와 다음 할 일 -->
+  <section class="sm-card" id="compare-card" hidden>
+    <h2 class="sm-card-title">근무시간이 달라지면</h2>
+    <table class="pg-table"><tbody id="compare-rows"></tbody></table>
+    <p class="pg-sub">시급은 그대로 두고 1주 소정근로시간만 바꾼 금액입니다.</p>
+  </section>
 
+  <section class="sm-card" id="next-card">
+    <h2 class="sm-card-title">다음에 할 일</h2>
+    <ol class="pg-next">
+      <li>근로계약서에서 1주 소정근로시간과 시급에 주휴수당이 들어 있는지 확인합니다.</li>
+      <li>임금명세서에 주휴수당이 따로 적혀 있는지 봅니다.</li>
+      <li>받지 못했다면 고용노동부에 임금체불 진정을 낼 수 있습니다. 임금을 받을 권리는 3년이 지나면 사라집니다. <a href="https://labor.moel.go.kr/">노동포털에서 진정하기</a></li>
+    </ol>
+  </section>
+
+
+
+  <!-- 5~7 적용 대상, 계산 기준, 자주 하는 실수 -->
+  <!-- ⑧ 본문 -->
+  <section class="sm-card sm-article">
+    <h2>누가 받을 수 있나요</h2>
+<table>
+<thead><tr><th>조건</th><th>내용</th></tr></thead>
+<tbody>
+<tr><td>근무시간</td><td>4주를 평균한 1주 소정근로시간이 15시간 이상이어야 합니다(근로기준법 제18조제3항). 실제로 일한 시간이 아니라 근로계약으로 정한 시간입니다.</td></tr>
+<tr><td>개근</td><td>그 주에 일하기로 한 날을 모두 출근해야 합니다(시행령 제30조제1항). 지각이나 조퇴는 결근으로 보지 않습니다.</td></tr>
+</tbody>
+</table>
+<p>아르바이트, 계약직, 파견직도 조건을 갖추면 똑같이 받습니다. 회사는 일주일에 평균 하루 이상 유급휴일을 주어야 하며(제55조제1항), 그날의 임금이 주휴수당입니다.</p>
+
+<h2>계산하는 방법</h2>
+<p>유급으로 쉬는 시간에 시급을 곱합니다. 1주에 40시간 일하면 8시간분이고, 그보다 적게 일하면 시간에 비례해 줄어듭니다. 정확히는 4주 동안의 소정근로시간을 통상 근로자가 4주 동안 일하기로 정한 날수로 나눕니다(시행령 제9조·별표 2).</p>
+<p>이 계산기는 통상 근로자가 주 5일 일하는 사업장을 기준으로 합니다. 주 6일 일하는 사업장이라면 나누는 날수가 늘어 금액이 줄어듭니다. 예를 들어 1주 33시간을 일할 때 쉬는 시간은 주 5일이면 6.6시간, 주 6일이면 5.5시간입니다.</p>
+
+<h2>자주 하는 실수</h2>
+<ul>
+<li><strong>한 주만 보고 판단합니다.</strong> 연장근무로 어느 한 주에 15시간을 넘겼다고 바로 대상이 되지는 않습니다.</li>
+<li><strong>실제로 일한 시간을 모두 넣습니다.</strong> 연장근무 시간을 더하면 금액이 실제보다 많게 나옵니다.</li>
+<li><strong>한 달을 4주로 계산합니다.</strong> 한 달은 평균 약 4.35주입니다. 4를 곱하면 한 달 금액이 적게 나옵니다.</li>
+<li><strong>시급에 이미 들어 있는지 확인하지 않습니다.</strong> 근로계약서에 시급이 주휴수당을 포함한 금액이라고 적혀 있을 수 있습니다. 포함된 금액을 뺀 시급이 최저임금보다 적지 않은지도 확인하세요.</li>
+</ul>
+
+
+  </section>
+
+  <section class="sm-card" id="criteria-card">
+    <h2 class="sm-card-title">계산 기준</h2>
+    <table class="pg-table"><tbody><tr><th scope="row">적용 기간</th><td>2027년 1월 1일 ~ 2027년 12월 31일</td></tr><tr><th scope="row">2027년 최저임금 (시간당)</th><td>10,700원</td></tr><tr><th scope="row">받을 수 있는 1주 소정근로시간</th><td>4주를 평균해 15시간 이상</td></tr><tr><th scope="row">유급으로 쉬는 시간</th><td>1주 소정근로시간 ÷ 5일, 8시간까지</td></tr></tbody></table>
+    <ul class="pg-links"><li><a href="https://www.law.go.kr/법령/근로기준법" rel="noopener">근로기준법</a></li><li><a href="https://www.law.go.kr/법령/근로기준법시행령" rel="noopener">근로기준법 시행령</a></li><li><a href="https://www.minimumwage.go.kr/" rel="noopener">최저임금위원회</a></li></ul>
+  </section>
 
   <!-- ⑧ 본문 -->
   <section class="sm-card sm-article">
-    <h2>이용 절차</h2>
-<p>주휴수당을 정확하게 계산하려면 다음 순서대로 확인합니다.</p>
-<ol>
-<li><strong>시급 확인</strong> — 근로계약서에 기재된 시급(2027년 최저임금 10,700원 이상)을 확인합니다.</li>
-<li><strong>주 소정근로시간 확인</strong> — 근로계약서상 1주 소정근로시간을 확인합니다. 주 15시간 이상이어야 주휴수당이 발생합니다.</li>
-<li><strong>4주 평균 근무시간 확인</strong> — 지급 여부는 해당 주 근무 시간이 아니라 4주 평균 소정근로시간으로 결정됩니다.</li>
-<li><strong>개근 여부 확인</strong> — 소정근로일 중 하루라도 무단결근하면 그 주는 개근 요건을 충족하지 못해 주휴수당이 없습니다.</li>
-<li><strong>계산 수행</strong> — 주휴수당 = 시급 × (1주 소정근로시간 ÷ 40) × 8시간</li>
-</ol>
-
+    
 <h2>계산 예시</h2>
-<h3>예시 1 — 편의점 주 25시간 아르바이트 (2027년 최저임금 10,700원)</h3>
-<p>주휴수당 = 10,700원 × (25 ÷ 40 × 8) = 10,700원 × 5시간 = <strong>53,500원/주</strong><br>
-월 환산(4.345주 기준): 약 232,457원. 월 급여를 계산할 때 시급 × 근무시간만 합산하면 주휴수당이 통째로 누락됩니다. 1년이면 278만 원 이상 차이가 납니다.</p>
+<h3>예시 1 — 1주 25시간, 시급 10,700원(2027년 최저임금)</h3>
+<p>유급으로 쉬는 시간 = 25시간 ÷ 5일 = 5시간<br>
+주휴수당 = 10,700원 × 5시간 = 53,500원<br>
+1주 임금 = 10,700원 × 25시간 + 53,500원 = <strong>321,000원</strong></p>
 
-<h3>예시 2 — 주 40시간 풀타임, 시급 15,000원</h3>
-<p>주휴수당 = 15,000원 × (40 ÷ 40 × 8) = 15,000원 × 8시간 = <strong>120,000원/주</strong><br>
-월 환산: 약 521,400원. 시급 15,000원짜리 계약서를 쓰더라도 월급에 주휴수당이 포함됐는지 반드시 확인해야 합니다. 주 40시간 근무인데 주휴수당이 빠졌다면 48시간분 중 40시간분만 받는 셈이어서, 받아야 할 월급보다 약 16.7% 적습니다.</p>
+<h3>예시 2 — 1주 시간이 20, 16, 20, 16시간으로 바뀌는 근무, 시급 12,000원</h3>
+<p>1주 평균 = 72시간 ÷ 4주 = 18시간<br>
+유급으로 쉬는 시간 = 18시간 ÷ 5일 = 3.6시간<br>
+주휴수당 = 12,000원 × 3.6시간 = <strong>43,200원</strong></p>
 
-<h3>예시 3 — 주 14시간 단시간 근로 (주휴수당 미발생)</h3>
-<p>4주 평균 주 14시간 근무로, 주 15시간 미만에 해당해 주휴수당 지급 의무가 없습니다. 시급이 높아도 이 기준을 충족하지 못하면 주휴수당은 0원입니다. 기준은 실제로 일한 시간이 아니라 근로계약으로 정한 소정근로시간이며, 4주를 평균해 1주 15시간 이상인지 봅니다(근로기준법 제18조 제3항). 어느 한 주에 연장근무로 15시간을 넘겼다고 바로 대상이 되는 것은 아닙니다.</p>
-
-<h2>주의사항</h2>
-<ul>
-<li><strong>특정 주만 보고 판단합니다.</strong> 지급 여부는 해당 주 근무 시간이 아니라 4주 평균 소정근로시간으로 결정합니다. 한 주만 15시간 이상이어도 평균이 미달이면 주휴수당이 발생하지 않습니다.</li>
-<li><strong>결근한 주에도 청구합니다.</strong> 소정근로일 중 하루라도 무단결근하면 그 주는 개근 요건을 충족하지 못해 주휴수당이 없습니다. 조퇴·지각은 결근으로 보지 않습니다.</li>
-<li><strong>월급제임에도 중복 청구합니다.</strong> 월급제는 통상 월급에 주휴수당이 포함된 것으로 봅니다. 근로계약서에 별도 지급 조항이 없는 한 이미 포함된 것이므로, 근거 없이 추가 청구할 수 없습니다.</li>
-<li><strong>소정근로시간과 실제 근로시간을 혼동합니다.</strong> 연장근무가 많더라도 계산 기준은 근로계약서상 소정근로시간입니다. 실제 총 시간을 넣으면 주휴수당이 과도하게 산정됩니다.</li>
-<li><strong>주휴수당 미지급 시 구제 방법을 모릅니다.</strong> 주휴수당 미지급은 임금 체불로 고용노동부에 진정할 수 있습니다. 임금을 청구할 권리는 3년이 지나면 시효로 사라지므로 미루지 않는 것이 좋습니다(근로기준법 제49조).</li>
-</ul>
 
   </section>
-
-  <!-- Phase C: 본문 중간 CTA -->
-  <div class="sm-inline-cta">
-    <p class="sm-inline-cta-title">지금 바로 주휴수당 계산해 보세요</p>
-    <p class="sm-inline-cta-sub">무료 · 회원가입 불필요 · 결과 즉시 확인</p>
-    <a class="sm-inline-cta-btn" href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">계산 바로 하기 ↑</a>
-  </div>
 
 
 
@@ -218,45 +235,18 @@
   <section class="sm-card" id="faq-card">
     <h2 class="sm-card-title">자주 묻는 질문</h2>
     <div id="sm-dynamic-faq"></div>
-    <div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">주휴수당은 누가 받을 수 있나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">1주 소정근로시간이 15시간 이상이고 그 주의 소정근로일을 개근한 근로자입니다. 아르바이트·계약직·파견직 등 고용 형태와 관계없이 받을 수 있습니다(근로기준법 제55조·제18조 제3항, 시행령 제30조).</div></div>
-<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">주휴수당 계산 방식은 무엇인가요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">통상적으로 「시급 × (주간근무시간 ÷ 40 × 8)」로 계산합니다. 주 40시간 근무자는 시급의 하루분(8시간)을 그대로 받습니다.</div></div>
-<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">월급에 주휴수당이 포함돼 있나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">월급제는 통상 월급에 주휴수당이 포함된 것으로 봅니다. 다만 근로계약서에 따로 지급한다는 조항이 있으면 별도로 계산해야 합니다. 이 계산기는 시급제·일급제 근로자가 주로 활용합니다.</div></div>
-<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">주 15시간 미만이면 주휴수당이 아예 없나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">네. 4주를 평균해 1주 소정근로시간이 15시간 미만이면 주휴일 규정이 적용되지 않아 주휴수당 지급 의무가 없습니다(근로기준법 제18조 제3항). 근로계약으로 정한 시간을 기준으로 하므로, 어느 한 주에 연장근무로 15시간을 넘겼다고 바로 대상이 되는 것은 아닙니다. 계산기도 15시간 미만을 입력하면 0원으로 안내합니다.</div></div>
-<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">주휴수당 미지급 시 어떻게 하나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">고용노동부에 진정을 넣을 수 있습니다. 주휴수당을 주지 않은 사업주는 형사처벌 대상이 될 수 있습니다. 유급 주휴일을 보장하지 않으면 근로기준법 제55조·제110조가, 임금을 제때 전액 지급하지 않으면 제43조·제107조가 적용될 수 있으며, 적용 조항은 사안에 따라 다릅니다. 임금을 청구할 권리는 3년이 지나면 시효로 사라집니다(근로기준법 제49조).</div></div>
+    <div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">월급에 주휴수당이 포함돼 있나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">근로계약서와 임금명세서를 먼저 확인하세요. 월급을 월 209시간으로 나눈 금액이 시급으로 적혀 있다면 유급휴일 시간까지 넣어 정한 월급입니다. 적혀 있지 않거나 내용이 분명하지 않으면 회사나 고용노동부에 확인하는 것이 좋습니다.</div></div>
+<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">결근하면 주휴수당이 모두 없어지나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">결근한 그 주의 주휴수당만 없습니다. 다른 주에 모두 출근했다면 그 주의 주휴수당은 받습니다. 회사와 미리 정한 휴일이나 연차휴가를 쓴 날은 결근이 아닙니다.</div></div>
+<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">주휴수당을 받지 못하면 어떻게 하나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">고용노동부에 진정을 넣을 수 있습니다. 주휴수당을 주지 않은 사업주는 형사처벌 대상이 될 수 있습니다. 유급 주휴일을 보장하지 않으면 근로기준법 제55조·제110조가, 임금을 제때 전액 지급하지 않으면 제43조·제107조가 적용될 수 있으며, 적용 조항은 사안에 따라 다릅니다. 임금을 청구할 권리는 3년이 지나면 시효로 사라집니다(근로기준법 제49조).</div></div>
   </section>
 
-  <!-- ⑩ 관련 계산기 -->
+  <!-- 8 관련 계산기 -->
   <section class="sm-card" id="related-card">
     <h2 class="sm-card-title">관련 계산기</h2>
-    <div class="sm-related-grid">
-      <a class="sm-related-item" href="../annual-leave-allowance/" target="_self"><span class="sm-related-emoji">📅</span><span class="sm-related-name">연차수당 계산기</span></a>
-<a class="sm-related-item" href="../severance-pay/" target="_self"><span class="sm-related-emoji">💼</span><span class="sm-related-name">퇴직금 계산기</span></a>
-<a class="sm-related-item" href="../unemployment-benefit/" target="_self"><span class="sm-related-emoji">📋</span><span class="sm-related-name">실업급여 계산기</span></a>
-<a class="sm-related-item" href="../four-insurances/" target="_self"><span class="sm-related-emoji">🏢</span><span class="sm-related-name">4대보험 계산기</span></a>
-<a class="sm-related-item" href="../annual-leave-remaining/" target="_self"><span class="sm-related-emoji">🧮</span><span class="sm-related-name">연차 잔여일 계산기</span></a>
-    </div>
-  </section>
-  <!-- ⑩-b 관련 글(Golden10) -->
-  <section class="sm-card" id="related-blog-card">
-    <h2 class="sm-card-title">관련 글</h2>
-    <div class="sm-related-grid">
-      <a class="sm-related-item" href="../blog/weekly-holiday-allowance/" target="_self"><span class="sm-related-emoji">📖</span><span class="sm-related-name">주휴수당 계산하는 방법과 지급 조건</span></a>
-    </div>
+    <div class="sm-related-grid"><a class="sm-related-item" href="../four-insurances/" target="_self"><span class="sm-related-emoji" aria-hidden="true">🏢</span><span class="sm-related-name">4대보험 계산기</span><span class="pg-reason">월급에서 빠지는 보험료를 볼 때</span></a><a class="sm-related-item" href="../annual-leave-allowance/" target="_self"><span class="sm-related-emoji" aria-hidden="true">📅</span><span class="sm-related-name">연차수당 계산기</span><span class="pg-reason">남은 연차휴가의 수당이 궁금할 때</span></a><a class="sm-related-item" href="../severance-pay/" target="_self"><span class="sm-related-emoji" aria-hidden="true">💼</span><span class="sm-related-name">퇴직금 계산기</span><span class="pg-reason">1년 넘게 일하고 그만둘 때</span></a></div>
   </section>
 
 
-
-
-
-  <!-- Phase C: 페이지 하단 CTA -->
-  <div class="sm-footer-cta">
-    <p class="sm-footer-cta-title">CalcMate — 실생활 계산기 모음</p>
-    <p class="sm-footer-cta-sub">필요한 계산을 쉽고 빠르게, 한곳에서 확인하세요.</p>
-    <div class="sm-footer-cta-links">
-      <a class="sm-footer-cta-link" href="https://calcmate.kr">전체 계산기</a>
-      <a class="sm-footer-cta-link" href="https://calcmate.kr">다른 계산기 보기</a>
-    </div>
-  </div>
 
 
   <!-- ⑫ Footer -->
@@ -269,15 +259,12 @@
 
 </div>
 
-<!-- Mobile Fixed CTA -->
-<div class="sm-mobile-cta">
-  <button class="sm-btn" type="button" onclick="calculate()">
-    지금 계산하기
-  </button>
+<!-- 휴대폰 고정 버튼: 입력란의 계산 버튼이 보이면 숨긴다 -->
+<div class="sm-mobile-cta" id="mobile-cta">
+  <button class="sm-btn" id="mobile-cta-btn" type="button" onclick="smPrimaryAction()">지금 계산하기</button>
 </div>
 
-<!-- 계산기 설정(파라미터) — app_generator가 주입 -->
-<script>window.SM_CONFIG = {"name": "주휴수당 계산기", "slug": "weekly-holiday-allowance", "primaryOutput": "weekly_holiday_pay", "resultUnit": "원", "inputs": [{"name": "weekly_hours", "label": "주당 근로시간", "type": "number", "unit": ""}, {"name": "hourly_wage", "label": "시급", "type": "number", "unit": ""}, {"name": "four_week_hours", "label": "4주 총 근로시간 — 선택, 입력 시 4주 평균 적용", "type": "number", "unit": "시간"}], "outputs": [{"key": "weekly_holiday_pay", "label": "주휴수당", "unit": "원"}], "show_adsense": false, "show_cpa": false, "show_share": true, "show_pwa": false, "show_result_save": true, "show_faq": true, "show_notice": true, "show_related": true, "show_detail": true, "show_article": true, "site_mode": "cpa", "result_export_type": "pdf", "kakao_js_key": "test_key", "calculator_version": "3.0.0", "law_version": "2027-01", "ga4_id": "G-EP2Q8035VF"};</script>
-<script src="script.js?v=bfad939520"></script>
+<script>window.SM_CONFIG = {"name": "주휴수당 계산기", "slug": "weekly-holiday-allowance", "primaryOutput": "weekly_holiday_pay", "resultUnit": "원", "inputs": [{"name": "weekly_hours", "label": "1주 소정근로시간", "type": "number", "unit": "시간"}, {"name": "hourly_wage", "label": "시급", "type": "number", "unit": "원"}, {"name": "four_week_hours", "label": "4주 소정근로시간 합계 — 선택", "type": "number", "unit": "시간"}], "outputs": [{"key": "weekly_holiday_pay", "label": "주휴수당", "unit": "원"}, {"key": "holiday_hours", "label": "주휴시간", "unit": "시간"}, {"key": "weekly_total", "label": "주휴수당을 더한 1주 임금", "unit": "원"}, {"key": "monthly_holiday_pay", "label": "한 달 평균 주휴수당", "unit": "원"}], "show_adsense": false, "show_cpa": false, "show_share": true, "show_pwa": false, "show_result_save": true, "show_faq": true, "show_notice": true, "show_related": true, "show_detail": true, "show_article": true, "site_mode": "cpa", "result_export_type": "pdf", "kakao_js_key": "test_key", "calculator_version": "3.0.0", "law_version": "2027-01", "ga4_id": "G-EP2Q8035VF"};</script>
+<script src="script.js?v=9a4118f47d"></script>
 </body>
 </html>

@@ -1,0 +1,12 @@
+# 주휴수당 계산기 품질 확인 자료 (AP-9.1). 쓰는 법은 README.md 참고
+slug: weekly-holiday-allowance
+conditions:
+  - {name: 1주 소정근로시간, input: weekly_hours}
+  - {name: 시급, input: hourly_wage}
+  - {name: 4주 소정근로시간, input: four_week_hours}
+  - {name: 개근, not_included: 정해진 근무일에 모두 출근한 주에 받는 금액입니다}
+  - {name: 주 6일 사업장, not_included: 통상 근로자가 주 5일 일하는 사업장}
+excludes:
+  - 세금과 4대보험을 떼기 전 금액
+  - 결근한 주에는 주휴수당이 없고
+procedure: {where: 고용노동부에 임금체불 진정, deadline: 3년이 지나면 사라집니다}

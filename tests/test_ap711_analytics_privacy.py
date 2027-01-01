@@ -28,11 +28,14 @@ ALLOWED = {
 OPPOSITE = {
     "unemployment-benefit": {"avg_daily_wage": "150000", "age": "35", "employment_months": "3"},
     "weekly-holiday-allowance": {"weekly_hours": "10", "hourly_wage": "12000"},
-    "severance-pay": {"avg_monthly_wage": "3000000", "start_date": "2025-06-01", "end_date": "2026-01-01"},
+    "severance-pay": {"wages_3m": "9000000", "start_date": "2025-06-01", "end_date": "2026-01-01"},
     "연말정산_환급액_계산기": {"total_salary": "40000000", "family_count": "1", "paid_tax": "9000000"},
     "육아휴직_급여_계산기": {"monthly_wage": "3000000", "insured_days": "30", "leave_month": "1",
                        "child_age_months": "12"},
 }
+
+RESULT = {"unemployment-benefit": "total_benefit", "severance-pay": "severance_pay",
+          "weekly-holiday-allowance": "weekly_holiday_pay"}      # 새 화면 계산기의 대표 결과
 
 _RUNNER = r"""
 const fs = require("fs");
@@ -114,7 +117,7 @@ def test_events_do_not_reveal_which_result(tmp_path):
     kinds = lambda r: {json.dumps(e, sort_keys=True, ensure_ascii=False) for e in r["sent"][:r["upto"]] if e[1] != "faq_open"}
     for slug, x, y in zip(slugs, a, b):
         # 새 화면에는 결과별 링크·질문이 없으므로 계산 결과로 확인한다
-        apart = x["out"]["total_benefit"] > 0 == y["out"]["total_benefit"] if slug in NEW_PAGE else \
+        apart = x["out"][RESULT[slug]] > 0 == y["out"][RESULT[slug]] if slug in NEW_PAGE else \
             x["cta"] != y["cta"] or x["dyn"] != y["dyn"]
         assert apart, (slug, "입력이 결과를 가르지 않음")
         assert kinds(x) == kinds(y), slug

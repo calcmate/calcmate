@@ -13,7 +13,7 @@ from modules.review_center import _node_compute
 
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
 CALC = {"slug": "severance-pay",
-        "input_schema": {"avg_monthly_wage": "number", "start_date": "date", "end_date": "date"},
+        "input_schema": {"wages_3m": "number", "start_date": "date", "end_date": "date"},
         "output_schema": {"severance_pay": "number"}}
 
 
@@ -22,9 +22,9 @@ def test_end_date_label_says_day_after_last_working_day():
     assert label == "퇴직일 · 마지막 근무일 다음 날" and unit == ""
 
 
-def _pay(start, end, wage=3000000):
+def _pay(start, end, wage=9000000):
     st, out = _node_compute(_compute_js({"slug": "severance-pay"}),
-                            {"avg_monthly_wage": wage, "start_date": start, "end_date": end})
+                            {"wages_3m": wage, "start_date": start, "end_date": end})
     assert st == "ok", out
     return out
 

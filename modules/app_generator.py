@@ -34,7 +34,7 @@ _JS_FUNCS = {"min": "Math.min", "max": "Math.max", "round": "Math.round",
 _PLACEHOLDERS = {
     "hourly_wage": "10320", "weekly_hours": "40",
     "daily_wage": "67000",  "unused_days": "5",
-    "avg_monthly_wage": "3000000", "avg_daily_wage": "100000",
+    "avg_monthly_wage": "3000000", "avg_daily_wage": "100000", "wages_3m": "9000000",
     "monthly_salary": "3000000", "monthly_wage": "3000000",
     "age": "35", "employment_months": "24",
     "total_salary": "40000000", "family_count": "1", "paid_tax": "1000000",
@@ -1446,10 +1446,16 @@ def _compute_js(calc) -> str:
             + _js_init_out()
             + '  var basis_prefix = use_four_week ? ("4주 평균 주 " + effective_hours + "시간 기준: ") : "";\n'
             + '  if (use_four_week) {\n'
-            + f'    out.notices.push("4주 총 근로시간 " + four_week_hours + "시간을 " + {AVERAGE_WEEKS} + "주 평균 주 " + effective_hours + "시간으로 환산해 적용했습니다.");\n'
+            + f'    out.notices.push("4주 소정근로시간 합계 " + four_week_hours + "시간을 " + {AVERAGE_WEEKS} + "주 평균 주 " + effective_hours + "시간으로 환산해 적용했습니다.");\n'
             + '  }\n'
             + f'  if (effective_hours < {MIN_HOURS}) {{\n'
             + '    out["weekly_holiday_pay"] = 0;\n'
+            # AP-9.1: 결과에 함께 보여 주는 값. 기본급은 소정근로시간만큼이고 주휴수당은 없다
+            + '    out["holiday_hours"] = 0;\n'
+            + '    out["weekly_total"] = Math.round(hourly_wage * effective_hours);\n'
+            + '    out["monthly_holiday_pay"] = 0;\n'
+            + '    out._hours = effective_hours;\n'
+            + '    out._hours_excluded = 1;\n'
             + f'    out.notices.push("주 {MIN_HOURS}시간 미만 근무 시 주휴수당이 발생하지 않습니다 ({MIN_HOURS_LAW}).");\n'
             + f'    out._formula = basis_prefix + "주 " + effective_hours + "시간 미만({MIN_HOURS}시간 기준) — 주휴수당 미발생";\n'
             + '    return out;\n'
@@ -1463,6 +1469,16 @@ def _compute_js(calc) -> str:
             + '  }\n'
             + '  var weekly_pay = hourly_wage * (applied_hours / 40) * 8;\n'
             + '  out["weekly_holiday_pay"] = weekly_pay;\n'
+            # AP-9.1: 주휴시간 = 소정근로시간 ÷ 주 5일(시행령 제9조·별표 2). 월 환산은 365 ÷ 7 ÷ 12주
+            + '  out["holiday_hours"] = applied_hours / 5;\n'
+            + '  out["weekly_total"] = Math.round(hourly_wage * applied_hours + weekly_pay);\n'
+            + '  out["monthly_holiday_pay"] = Math.round(weekly_pay * 365 / 84);\n'
+            + '  out._hours = effective_hours;\n'
+            + '  out._applied_hours = applied_hours;\n'
+            + f'  out._min_wage = {MIN_WAGE};\n'
+            + f'  out._low_wage_case = hourly_wage < {MIN_WAGE} ? 1 : 0;\n'
+            + f'  out._over_limit = effective_hours > {MAX_HOURS} ? 1 : 0;\n'
+            + '  out._four_week = use_four_week ? 1 : 0;\n'
             + '  out._formula = basis_prefix + hourly_wage.toLocaleString() + "원 × (" + applied_hours + "÷40×8) = " + Math.round(weekly_pay).toLocaleString() + "원";\n'
             + '  return out;\n'
             + _js_close()
@@ -1536,9 +1552,14 @@ def _compute_js(calc) -> str:
             + '  var total_days = Math.floor((e - s) / (1000*60*60*24));\n'
             # CQ-17-09: 퇴직일이 입사일과 같거나 앞서면 기간 오류 → null (0원 안내로 숨기지 않음)
             + '  if (total_days <= 0) { return null; }\n'
-            + _js_read("avg_monthly_wage")
-            # SP-4: 평균임금 0 이하 → null (입력 오류)
-            + '  if (avg_monthly_wage <= 0) { return null; }\n'
+            + _js_read("wages_3m")
+            + _js_read("annual_bonus")
+            + _js_read("leave_pay")
+            + _js_read("monthly_ordinary")
+            # AP-9.1: 주 소정근로시간을 비우면 40시간으로 본다
+            + '  var weekly_hours = Number(inputs["weekly_hours"]) || 40;\n'
+            # SP-4: 임금 0 이하 → null (입력 오류)
+            + '  if (wages_3m <= 0 || annual_bonus < 0 || leave_pay < 0 || monthly_ordinary < 0 || weekly_hours < 0) { return null; }\n'
             + _js_init_out()
             # SP-1: 계속근로 1년 미만 → 0원 + notice (근로자퇴직급여보장법 제4조·제8조)
             # D52-a(2026-12-14): 1년은 일수(365)가 아니라 달력으로 판단한다. end_date는 퇴직일
@@ -1550,18 +1571,57 @@ def _compute_js(calc) -> str:
             + '  var one_year = (_ad > _mlast) ? new Date(Date.UTC(_ay, _am + 1, 1)) : new Date(Date.UTC(_ay, _am, _ad));\n'
             + '  if (e < one_year) {\n'
             + '    out["severance_pay"] = 0;\n'
+            + '    out["service_days"] = total_days;\n'
+            + '    out._year_excluded = 1;\n'
             + '    out.notices.push("계속근로기간이 1년 미만이면 법정 퇴직금 지급 의무가 없습니다 (근로자퇴직급여 보장법 제4조·제8조). 다만 취업규칙이나 근로계약에서 지급하기로 한 경우에는 그에 따릅니다.");\n'
             + '    out._detail = [{label:"재직일수", value:total_days + "일 (1년 미만)"}];\n'
             + '    out._formula = total_days + "일 근무 — 계속근로 1년 미만으로 퇴직금 미발생";\n'
-            + '  } else {\n'
-            + '    out["severance_pay"] = avg_monthly_wage * (total_days / 365);\n'
+            # AP-9.1: 4주 평균 주 15시간 미만은 대상이 아니다(근로자퇴직급여 보장법 제4조제1항 단서)
+            + '  } else if (weekly_hours < 15) {\n'
+            + '    out["severance_pay"] = 0;\n'
+            + '    out["service_days"] = total_days;\n'
+            + '    out._hours_excluded = 1;\n'
+            + '    out.notices.push("4주간을 평균하여 1주간의 소정근로시간이 15시간 미만인 근로자는 법정 퇴직금 대상이 아닙니다 (근로자퇴직급여 보장법 제4조). 일한 기간 중 일부만 15시간 미만이었다면 결과가 달라질 수 있습니다.");\n'
             + '    out._detail = [{label:"재직일수", value:total_days + "일"}];\n'
-            + '    out._formula = avg_monthly_wage.toLocaleString() + "원(30일분) × (" + total_days + "÷365) = " + Math.round(avg_monthly_wage * (total_days / 365)).toLocaleString() + "원";\n'
+            + '    out._formula = "주 " + weekly_hours + "시간 근무 — 15시간 미만으로 퇴직금 미발생";\n'
+            + '  } else {\n'
+            # AP-9.1: 평균임금 산정기간 = 퇴직일 이전 3개월(근로기준법 제2조제1항제6호). 시작 달에 같은 날이 없으면
+            # 고용노동부 퇴직금 계산기와 같게 2월은 3월 1일부터, 그 밖의 달은 말일부터 센다.
+            + '    var _y = e.getUTCFullYear(), _m = e.getUTCMonth() - 3, _d = e.getUTCDate();\n'
+            + '    var _last = new Date(Date.UTC(_y, _m + 1, 0));\n'
+            + '    var from = _d <= _last.getUTCDate() ? new Date(Date.UTC(_y, _m, _d))\n'
+            + '      : _last.getUTCMonth() === 1 ? new Date(Date.UTC(_y, _m + 1, 1)) : _last;\n'
+            + '    var basis_days = Math.round((e - from) / (1000*60*60*24));\n'
+            # 상여금과 연차수당은 12개월 중 3개월분(3/12)을 더한다. 1일 금액은 소수 둘째 자리로 올린다(고용노동부 퇴직금 계산기).
+            # 소수 오차가 없도록 전(1/100원) 단위의 정수로 계산한다.
+            + '    var avg_jeon = Math.ceil((wages_3m * 4 + annual_bonus + leave_pay) * 25 / basis_days);\n'
+            # 통상임금 일급 = 월 통상임금 ÷ 월 기준시간 × 1일 소정근로시간(시행령 제6조제2항제4호·제3항). 주 40시간이면 209시간, 8시간
+            + '    var h100 = Math.round(Math.min(weekly_hours, 40) * 100);\n'
+            + '    var month_hours = Math.round(h100 * 73 / 1400);\n'
+            + '    var ord_jeon = Math.ceil(monthly_ordinary * h100 / (5 * month_hours));\n'
+            # 평균임금이 통상임금보다 적으면 통상임금을 평균임금으로 한다(근로기준법 제2조제2항)
+            + '    var use_jeon = Math.max(avg_jeon, ord_jeon);\n'
+            + '    var pay = Math.round(use_jeon * 3 * total_days / 3650);\n'
+            + '    out["severance_pay"] = pay;\n'
+            + '    out["average_daily"] = avg_jeon / 100;\n'
+            + '    out["ordinary_daily"] = ord_jeon / 100;\n'
+            + '    out["service_days"] = total_days;\n'
+            + '    out["basis_days"] = basis_days;\n'
+            + '    out._daily = use_jeon / 100;\n'
+            + '    out._month_hours = month_hours;\n'
+            + '    out._day_hours = h100 / 500;\n'
+            + '    out._wage_total = wages_3m + (annual_bonus + leave_pay) / 4;\n'
+            + '    out._extra = (annual_bonus + leave_pay) / 4;\n'
+            + '    out._basis_from = from.toISOString().slice(0, 10);\n'
+            + '    out._basis_to = new Date(e - 1000*60*60*24).toISOString().slice(0, 10);\n'
+            + '    out._ordinary_case = monthly_ordinary <= 0 ? 2 : ord_jeon > avg_jeon ? 1 : 0;\n'
+            + '    out._one_month_case = monthly_ordinary > 0 && wages_3m < monthly_ordinary * 2 ? 1 : 0;\n'
+            + '    out._detail = [{label:"재직일수", value:total_days + "일"}];\n'
+            + '    out._formula = out._daily.toLocaleString() + "원(1일 " + (ord_jeon > avg_jeon ? "통상임금" : "평균임금") + ") × 30일 × (" + total_days + "÷365) = " + pay.toLocaleString() + "원";\n'
             + '  }\n'
-            # CQ-17-09: 계산 기준·가정 안내 (계산은 막지 않고 notice로 알림)
-            + '  out.notices.push("퇴직금은 1일 평균임금 × 30일 × (재직일수 ÷ 365) 기준입니다. 입력한 평균 월임금은 30일분 평균임금으로 보아 계산했습니다 (근로자퇴직급여 보장법 제8조). 실제 1일 평균임금은 퇴직 사유 발생일 이전 3개월 임금총액 ÷ 3개월 총일수로 산정하며, 평균임금이 통상임금보다 적으면 통상임금을 적용합니다 (근로기준법 제2조).");\n'
+            + '  out.notices.push("퇴직금은 1일 평균임금 × 30일 × (재직일수 ÷ 365)로 계산합니다 (근로자퇴직급여 보장법 제8조). 1일 평균임금은 퇴직일 이전 3개월 동안의 임금 총액을 그 기간의 총일수로 나눈 금액이며, 통상임금보다 적으면 통상임금을 씁니다 (근로기준법 제2조).");\n'
             + '  out.notices.push("퇴직금은 지급사유가 발생한 날부터 14일 이내에 지급해야 합니다 (근로자퇴직급여 보장법 제9조).");\n'
-            + '  out.notices.push("4주간 평균하여 1주 소정근로시간이 15시간 미만인 근로자는 법정 퇴직금 대상에서 제외됩니다 (근로자퇴직급여 보장법 제4조). 이 계산기는 주간 근로시간을 입력받지 않으므로 15시간 이상 여부를 별도로 확인하세요.");\n'
+            + '  out.notices.push("육아휴직, 출산휴가, 업무상 부상으로 쉰 기간, 수습 3개월 등이 퇴직 전 3개월에 있으면 그 기간과 임금을 빼고 평균임금을 계산합니다 (근로기준법 시행령 제2조). 이 계산기는 빼지 않습니다.");\n'
             + '  return out;\n};\n'
         )
     if str(calc.get("slug", "")) == "자동차_취등록세_계산기":

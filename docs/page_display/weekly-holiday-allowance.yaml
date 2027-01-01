@@ -1,0 +1,57 @@
+# 주휴수당 계산기 표시 정의 (AP-9.1). 쓰는 법은 README.md 참고
+version: 3
+intro: 시급과 1주 소정근로시간으로 주휴수당과 이를 더한 1주 임금을 계산합니다.
+basis: {from: 2027-01-01, until: 2027-12-31}
+inputs:
+  weekly_hours: {help: "근로계약으로 정한 1주 근무시간입니다. 쉬는 시간과 연장근무는 빼세요.", example: 25, decimal: true}
+  hourly_wage: {help: "세금을 떼기 전 한 시간 임금입니다. 주휴수당이 이미 들어 있는 시급이라면 그 금액을 빼고 넣으세요.", example: 10700}
+  four_week_hours: {help: "주마다 정한 시간이 다르면 4주 동안 일하기로 정한 시간을 모두 더해 넣으세요. 넣으면 위의 1주 시간 대신 4주 평균으로 계산합니다.", empty_text: 1주 시간으로 계산, advanced: true, decimal: true}
+result:
+  headline: {value: weekly_holiday_pay, kind: amount, label: 주휴수당, period: 1주, note: 정해진 근무일에 모두 출근한 주에 받는 금액입니다}
+  status:
+    - {when: {field: _low_wage_case, eq: 1}, text: "입력한 시급이 2027년 최저임금 {_min_wage|won}보다 낮습니다."}
+    - {when: {field: _over_limit, eq: 1}, text: "1주 40시간까지만 계산했습니다. 넘는 시간의 임금과 연장근로 수당은 들어 있지 않습니다."}
+    - {when: {field: _four_week, eq: 1}, text: "4주 합계를 평균한 1주 {_hours}시간으로 계산했습니다."}
+  breakdown:
+    sum: false
+    items:
+      - {value: holiday_hours, label: 유급으로 쉬는 시간}
+      - {value: weekly_total, label: 주휴수당을 더한 1주 임금}
+      - {value: monthly_holiday_pay, label: 주휴수당의 한 달 평균}
+  steps:
+    - {when: {field: _four_week, eq: 1}, label: 1주 평균 시간, text: "{four_week_hours} ÷ 4주 = {_hours}시간"}
+    - {when: {field: _four_week, eq: 0}, label: 1주 시간, text: "근로계약으로 정한 {weekly_hours}"}
+    - {label: 유급으로 쉬는 시간, text: "{_applied_hours}시간 ÷ 5일 = {holiday_hours}"}
+    - {label: 주휴수당, text: "{hourly_wage} × {holiday_hours} = {weekly_holiday_pay}"}
+    - {label: 1주 임금, text: "{hourly_wage} × {_applied_hours}시간 + {weekly_holiday_pay} = {weekly_total}"}
+    - {label: 한 달 평균, text: "{weekly_holiday_pay} × 365일 ÷ 7일 ÷ 12개월 → {monthly_holiday_pay}"}
+  unavailable:
+    - when: {field: _hours_excluded, eq: 1}
+      text: "1주 소정근로시간이 {_hours}시간이면 주휴수당이 없습니다. 4주를 평균해 15시간 이상이어야 받습니다."
+  decimals: {holiday_hours: 4}
+  premises: ["시급 {hourly_wage}, 1주 소정근로시간 {_hours}시간", 통상 근로자가 주 5일 일하는 사업장, "세금과 4대보험을 떼기 전 금액"]
+  caution: 예상 금액입니다. 결근한 주에는 주휴수당이 없고, 사업장의 근무 방식에 따라 다를 수 있습니다.
+compare:
+  title: 근무시간이 달라지면
+  note: 시급은 그대로 두고 1주 소정근로시간만 바꾼 금액입니다.
+  cases:
+    - {label: 1주 15시간일 때, set: {weekly_hours: 15, four_week_hours: 0}}
+    - {label: 1주 30시간일 때, set: {weekly_hours: 30, four_week_hours: 0}}
+    - {label: 1주 40시간일 때, set: {weekly_hours: 40, four_week_hours: 0}}
+next:
+  - {text: 근로계약서에서 1주 소정근로시간과 시급에 주휴수당이 들어 있는지 확인합니다.}
+  - {text: 임금명세서에 주휴수당이 따로 적혀 있는지 봅니다.}
+  - {text: "받지 못했다면 고용노동부에 임금체불 진정을 낼 수 있습니다. 임금을 받을 권리는 3년이 지나면 사라집니다.", url: "https://labor.moel.go.kr/", link: 노동포털에서 진정하기}
+criteria:
+  items:
+    - {label: 2027년 최저임금 (시간당), registry: compute_rules.min_wage, format: won}
+    - {label: 받을 수 있는 1주 소정근로시간, text: 4주를 평균해 15시간 이상}
+    - {label: 유급으로 쉬는 시간, text: "1주 소정근로시간 ÷ 5일, 8시간까지"}
+  links:
+    - {label: 근로기준법, url: "https://www.law.go.kr/법령/근로기준법"}
+    - {label: 근로기준법 시행령, url: "https://www.law.go.kr/법령/근로기준법시행령"}
+    - {label: 최저임금위원회, url: "https://www.minimumwage.go.kr/"}
+related:
+  - {slug: four-insurances, reason: 월급에서 빠지는 보험료를 볼 때}
+  - {slug: annual-leave-allowance, reason: 남은 연차휴가의 수당이 궁금할 때}
+  - {slug: severance-pay, reason: 1년 넘게 일하고 그만둘 때}

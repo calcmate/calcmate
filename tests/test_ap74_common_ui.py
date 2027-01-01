@@ -26,7 +26,7 @@ VALID = {
                           "wolse_amount": "1000000", "rate": "5"},
     "loan-repayment-calculator": {"principal": "200000000", "annual_rate": "4", "term_years": "30"},
     "real-estate-brokerage-fee": {"deal_amount": "500000000"},
-    "severance-pay": {"avg_monthly_wage": "3000000", "start_date": "2023-01-01", "end_date": "2026-01-01"},
+    "severance-pay": {"wages_3m": "9000000", "start_date": "2023-01-01", "end_date": "2026-01-01"},
     "unemployment-benefit": {"avg_daily_wage": "150000", "age": "35", "employment_months": "24"},
     "weekly-holiday-allowance": {"weekly_hours": "40", "hourly_wage": "12000"},
     "연말정산_환급액_계산기": {"total_salary": "40000000", "family_count": "1", "paid_tax": "1000000"},

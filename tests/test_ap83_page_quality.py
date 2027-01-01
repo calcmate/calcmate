@@ -32,7 +32,7 @@ def _site(slug):
 
 
 def _texts(slug):
-    path = ROOT / "docs" / "calculator_factory" / "AP-8.2_본문_FAQ_교체안" / f"{slug}.json"
+    path = next((ROOT / "docs" / "calculator_factory").glob(f"AP-*_본문_FAQ_교체안/{slug}.json"))
     return json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -222,7 +222,7 @@ def test_build_check_has_the_step_only_for_the_new_structure(monkeypatch):
     c, files = _build(FI, monkeypatch)
     step = [r for r in pre_build_qa(c, CFG, files=files) if r["step"] == PQ.STEP]
     assert [s["passed"] for s in step] == [True], step
-    old = calculators()["severance-pay"]
+    old = calculators()["bmi-calculator"]
     assert not [r for r in pre_build_qa(old, CFG, files=AG.generate_calculator(old, CFG)) if r["step"] == PQ.STEP]
 
 
@@ -234,9 +234,9 @@ def test_rebuild_gate_blocks_a_bad_page(monkeypatch, tmp_path):
 
 
 def test_new_calculator_needs_the_new_structure(tmp_path):
-    assert PQ.publish_problem(FI) is None and PQ.publish_problem("severance-pay") is None
+    assert PQ.publish_problem(FI) is None and PQ.publish_problem("bmi-calculator") is None
     assert "표시 정의" in PQ.publish_problem("brand-new-calculator")
-    assert "확인하지 못함" in PQ.publish_problem("severance-pay", folder=tmp_path)
+    assert "확인하지 못함" in PQ.publish_problem("bmi-calculator", folder=tmp_path)
 
 
 def test_save_check_uses_the_example_file(monkeypatch):
@@ -280,7 +280,7 @@ def test_dashboard_does_not_save_a_wrong_example(path, wrong, monkeypatch):
 
 
 def test_calculator_without_example_file_is_not_checked_on_save():
-    assert CE.save_problem({"slug": "severance-pay"}, "<p>아무 글</p>", [], CFG) is None
+    assert CE.save_problem({"slug": "bmi-calculator"}, "<p>아무 글</p>", [], CFG) is None
 
 
 @pytest.mark.parametrize("slug", [FI, UB])

@@ -1,0 +1,17 @@
+# 퇴직금 계산기 품질 확인 자료 (AP-9.1). 쓰는 법은 README.md 참고
+slug: severance-pay
+conditions:
+  - {name: 입사일, input: start_date}
+  - {name: 퇴직일, input: end_date}
+  - {name: 퇴직 전 3개월 임금, input: wages_3m}
+  - {name: 통상임금, input: monthly_ordinary}
+  - {name: 상여금, input: annual_bonus}
+  - {name: 연차수당, input: leave_pay}
+  - {name: 소정근로시간, input: weekly_hours}
+  - {name: 평균임금에서 빼는 기간, not_included: 퇴직 전 3개월에 휴직이나 수습 기간이 없는 경우}
+  - {name: 확정기여형 퇴직연금, not_included: 확정기여형(DC) 퇴직연금은 이 계산과 다릅니다}
+  - {name: 중간정산, not_included: 중간정산을 받았다면}
+excludes:
+  - 퇴직소득세를 빼기 전 금액입니다
+  - 퇴직 전 3개월에 휴직이나 수습 기간이 없는 경우
+procedure: {where: 고용노동부에 임금체불 진정, deadline: 퇴직한 날부터 14일 안에}

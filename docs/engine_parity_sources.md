@@ -20,6 +20,8 @@ does not confer VERIFIED status; these notes are the provenance record.
   근로자퇴직급여 보장법 제8조, MOEL FAQ, 고용노동부 퇴직금 계산기.
   https://www.law.go.kr/LSW/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1023689759
   https://www.moel.go.kr/faq/faqView.do?seqRepeat=89
+  AP-9.1 (2027-01-01): 근로기준법 제2조, 시행령 제6조, 고용노동부 퇴직금 계산기의 계산 코드(끝수, 3개월 시작일).
+  https://www.moel.go.kr/retirementpayCal.do
 - unemployment-benefit:
   고용보험법 제40조·제45조·제46조·제50조, 시행령 제68조, 고용24 모의계산.
   https://www.law.go.kr/LSW/lsInfoR.do?ancYnChk=0&chrClsCd=010202&efYd=20260820&lsiSeq=283373

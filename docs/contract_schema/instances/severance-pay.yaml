@@ -1,44 +1,102 @@
 slug: severance-pay
 provenance: >
-  Python recomputation (근퇴법: 퇴직금 = 평균임금 x 30일 x (재직일수/365)). Verified against official rules.
-  Result: identical to prior JS-derived values. 0 mismatch.
+  AP-9.1: 근로자퇴직급여 보장법 제4조·제8조, 근로기준법 제2조, 시행령 제6조와 고용노동부 퇴직금 계산기 방식.
+  계산기 코드와 기대값을 보지 않은 별도 에이전트가 23건을 다시 계산해 모두 같았다(2027-01-01).
 source_urls: docs/engine_parity_sources.md
 output_fields:
   - severance_pay
+  - average_daily
+  - ordinary_daily
+  - service_days
+  - basis_days
 test_cases:
-  - input:
-      start_date: "2023-01-01"
-      end_date: "2024-01-01"
-      avg_monthly_wage: 3000000
-    expected:
-      severance_pay: 3000000
-  - input:
-      start_date: "2022-06-01"
-      end_date: "2023-06-01"
-      avg_monthly_wage: 3000000
-    expected:
-      severance_pay: 3000000
-  - input:
-      start_date: "2023-01-01"
-      end_date: "2023-06-01"
-      avg_monthly_wage: 3000000
-    expected:
-      severance_pay: 0
-  - input:
-      start_date: "2023-03-15"
-      end_date: "2024-03-14"
-      avg_monthly_wage: 2800000
-    expected:
-      severance_pay: 0
-  - input:
-      start_date: "2020-01-01"
-      end_date: "2021-01-01"
-      avg_monthly_wage: 3000000
-    expected:
-      severance_pay: 3008219.178082192
+  # 종전 5건과 같은 상황. 월 300만 원(280만 원)을 3개월 합계로 바꿔 다시 계산했다
+  - input: { start_date: "2023-01-01", end_date: "2024-01-01", wages_3m: 9000000, annual_bonus: 0, leave_pay: 0, monthly_ordinary: 0, weekly_hours: 40 }
+    expected: { severance_pay: 2934783, average_daily: 97826.09, ordinary_daily: 0, service_days: 365, basis_days: 92 }
+  - input: { start_date: "2022-06-01", end_date: "2023-06-01", wages_3m: 9000000, annual_bonus: 0, leave_pay: 0, monthly_ordinary: 0, weekly_hours: 40 }
+    expected: { severance_pay: 2934783, average_daily: 97826.09, ordinary_daily: 0, service_days: 365, basis_days: 92 }
+  - input: { start_date: "2023-01-01", end_date: "2023-06-01", wages_3m: 9000000, annual_bonus: 0, leave_pay: 0, monthly_ordinary: 0, weekly_hours: 40 }
+    expected: { severance_pay: 0, service_days: 151 }
+  - input: { start_date: "2023-03-15", end_date: "2024-03-14", wages_3m: 8400000, annual_bonus: 0, leave_pay: 0, monthly_ordinary: 0, weekly_hours: 40 }
+    expected: { severance_pay: 0, service_days: 365 }
+  - input: { start_date: "2020-01-01", end_date: "2021-01-01", wages_3m: 9000000, annual_bonus: 0, leave_pay: 0, monthly_ordinary: 0, weekly_hours: 40 }
+    expected: { severance_pay: 2942823, average_daily: 97826.09, ordinary_daily: 0, service_days: 366, basis_days: 92 }
+  # 별도 에이전트가 다시 계산한 23건
+  # 고용노동부 계산기 예제
+  - input: { start_date: "2014-10-02", end_date: "2017-09-16", wages_3m: 7080000, annual_bonus: 4000000, leave_pay: 300000, monthly_ordinary: 0, weekly_hours: 40 }
+    expected: { severance_pay: 7868434, average_daily: 88641.31, ordinary_daily: 0, service_days: 1080, basis_days: 92 }
+  # 통상임금 빈칸: 평균임금만
+  - input: { start_date: "2024-01-01", end_date: "2027-01-01", wages_3m: 9000000, annual_bonus: 0, leave_pay: 0, monthly_ordinary: 0, weekly_hours: 40 }
+    expected: { severance_pay: 8812389, average_daily: 97826.09, ordinary_daily: 0, service_days: 1096, basis_days: 92 }
+  # 통상임금이 더 큼
+  - input: { start_date: "2024-01-01", end_date: "2027-01-01", wages_3m: 9000000, annual_bonus: 0, leave_pay: 0, monthly_ordinary: 3000000, weekly_hours: 40 }
+    expected: { severance_pay: 10344367, average_daily: 97826.09, ordinary_daily: 114832.54, service_days: 1096, basis_days: 92 }
+  # 평균임금이 더 큼(연장수당 많음)
+  - input: { start_date: "2024-01-01", end_date: "2027-01-01", wages_3m: 13500000, annual_bonus: 0, leave_pay: 0, monthly_ordinary: 3000000, weekly_hours: 40 }
+    expected: { severance_pay: 13218583, average_daily: 146739.14, ordinary_daily: 114832.54, service_days: 1096, basis_days: 92 }
+  # 상여금 포함
+  - input: { start_date: "2022-03-01", end_date: "2027-03-01", wages_3m: 10500000, annual_bonus: 6000000, leave_pay: 0, monthly_ordinary: 3000000, weekly_hours: 40 }
+    expected: { severance_pay: 20010960, average_daily: 133333.34, ordinary_daily: 114832.54, service_days: 1826, basis_days: 90 }
+  # 연차수당 포함
+  - input: { start_date: "2022-03-01", end_date: "2027-03-01", wages_3m: 10500000, annual_bonus: 0, leave_pay: 600000, monthly_ordinary: 0, weekly_hours: 40 }
+    expected: { severance_pay: 17759727, average_daily: 118333.34, ordinary_daily: 0, service_days: 1826, basis_days: 90 }
+  # 상여금과 연차수당
+  - input: { start_date: "2022-03-01", end_date: "2027-03-01", wages_3m: 10500000, annual_bonus: 6000000, leave_pay: 600000, monthly_ordinary: 3000000, weekly_hours: 40 }
+    expected: { severance_pay: 20261096, average_daily: 135000, ordinary_daily: 114832.54, service_days: 1826, basis_days: 90 }
+  # 정확히 1년
+  - input: { start_date: "2026-01-02", end_date: "2027-01-02", wages_3m: 9000000, annual_bonus: 0, leave_pay: 0, monthly_ordinary: 0, weekly_hours: 40 }
+    expected: { severance_pay: 2934783, average_daily: 97826.09, ordinary_daily: 0, service_days: 365, basis_days: 92 }
+  # 1년에서 하루 모자람
+  - input: { start_date: "2026-01-02", end_date: "2027-01-01", wages_3m: 9000000, annual_bonus: 0, leave_pay: 0, monthly_ordinary: 0, weekly_hours: 40 }
+    expected: { severance_pay: 0, service_days: 364 }
+  # 2월 29일 입사, 1년 전날
+  - input: { start_date: "2024-02-29", end_date: "2025-02-28", wages_3m: 9000000, annual_bonus: 0, leave_pay: 0, monthly_ordinary: 0, weekly_hours: 40 }
+    expected: { severance_pay: 0, service_days: 365 }
+  # 2월 29일 입사, 1년
+  - input: { start_date: "2024-02-29", end_date: "2025-03-01", wages_3m: 9000000, annual_bonus: 0, leave_pay: 0, monthly_ordinary: 0, weekly_hours: 40 }
+    expected: { severance_pay: 3008219, average_daily: 100000, ordinary_daily: 0, service_days: 366, basis_days: 90 }
+  # 3개월이 90일
+  - input: { start_date: "2024-03-01", end_date: "2027-03-01", wages_3m: 9000000, annual_bonus: 0, leave_pay: 0, monthly_ordinary: 0, weekly_hours: 40 }
+    expected: { severance_pay: 9000000, average_daily: 100000, ordinary_daily: 0, service_days: 1095, basis_days: 90 }
+  # 3개월이 92일
+  - input: { start_date: "2024-10-01", end_date: "2027-10-01", wages_3m: 9000000, annual_bonus: 0, leave_pay: 0, monthly_ordinary: 0, weekly_hours: 40 }
+    expected: { severance_pay: 8804348, average_daily: 97826.09, ordinary_daily: 0, service_days: 1095, basis_days: 92 }
+  # 5월 31일 퇴직
+  - input: { start_date: "2024-05-31", end_date: "2027-05-31", wages_3m: 9000000, annual_bonus: 0, leave_pay: 0, monthly_ordinary: 0, weekly_hours: 40 }
+    expected: { severance_pay: 8901099, average_daily: 98901.1, ordinary_daily: 0, service_days: 1095, basis_days: 91 }
+  # 5월 30일 퇴직
+  - input: { start_date: "2024-05-30", end_date: "2027-05-30", wages_3m: 9000000, annual_bonus: 0, leave_pay: 0, monthly_ordinary: 0, weekly_hours: 40 }
+    expected: { severance_pay: 9000000, average_daily: 100000, ordinary_daily: 0, service_days: 1095, basis_days: 90 }
+  # 5월 29일 퇴직(평년, 3개월이 89일)
+  - input: { start_date: "2024-05-29", end_date: "2027-05-29", wages_3m: 9000000, annual_bonus: 0, leave_pay: 0, monthly_ordinary: 0, weekly_hours: 40 }
+    expected: { severance_pay: 9101124, average_daily: 101123.6, ordinary_daily: 0, service_days: 1095, basis_days: 89 }
+  # 5월 29일 퇴직(윤년)
+  - input: { start_date: "2025-05-29", end_date: "2028-05-29", wages_3m: 9000000, annual_bonus: 0, leave_pay: 0, monthly_ordinary: 0, weekly_hours: 40 }
+    expected: { severance_pay: 9008219, average_daily: 100000, ordinary_daily: 0, service_days: 1096, basis_days: 90 }
+  # 12월 31일 퇴직
+  - input: { start_date: "2024-12-31", end_date: "2027-12-31", wages_3m: 9000000, annual_bonus: 0, leave_pay: 0, monthly_ordinary: 0, weekly_hours: 40 }
+    expected: { severance_pay: 8804348, average_daily: 97826.09, ordinary_daily: 0, service_days: 1095, basis_days: 92 }
+  # 주 20시간, 통상임금이 더 큼
+  - input: { start_date: "2024-01-01", end_date: "2027-01-01", wages_3m: 3600000, annual_bonus: 0, leave_pay: 0, monthly_ordinary: 1200000, weekly_hours: 20 }
+    expected: { severance_pay: 4157640, average_daily: 39130.44, ordinary_daily: 46153.85, service_days: 1096, basis_days: 92 }
+  # 주 15시간
+  - input: { start_date: "2024-01-01", end_date: "2027-01-01", wages_3m: 2700000, annual_bonus: 0, leave_pay: 0, monthly_ordinary: 900000, weekly_hours: 15 }
+    expected: { severance_pay: 3118230, average_daily: 29347.83, ordinary_daily: 34615.39, service_days: 1096, basis_days: 92 }
+  # 주 30시간
+  - input: { start_date: "2024-01-01", end_date: "2027-01-01", wages_3m: 5400000, annual_bonus: 0, leave_pay: 0, monthly_ordinary: 1800000, weekly_hours: 30 }
+    expected: { severance_pay: 6236460, average_daily: 58695.66, ordinary_daily: 69230.77, service_days: 1096, basis_days: 92 }
+  # 10년 근무
+  - input: { start_date: "2017-01-01", end_date: "2027-01-01", wages_3m: 12000000, annual_bonus: 4000000, leave_pay: 0, monthly_ordinary: 3500000, weekly_hours: 40 }
+    expected: { severance_pay: 42414533, average_daily: 141304.35, ordinary_daily: 133971.3, service_days: 3652, basis_days: 92 }
+  # 30년 근무
+  - input: { start_date: "1997-01-01", end_date: "2027-01-01", wages_3m: 15000000, annual_bonus: 8000000, leave_pay: 1000000, monthly_ordinary: 4500000, weekly_hours: 40 }
+    expected: { severance_pay: 168857877, average_daily: 187500, ordinary_daily: 172248.81, service_days: 10957, basis_days: 92 }
+  # 4주 평균 주 15시간 미만은 대상이 아니다(근로자퇴직급여 보장법 제4조제1항 단서)
+  - input: { start_date: "2024-01-01", end_date: "2027-01-01", wages_3m: 2520000, annual_bonus: 0, leave_pay: 0, monthly_ordinary: 840000, weekly_hours: 14.5 }
+    expected: { severance_pay: 0, service_days: 1096 }
 
 tolerance: 0.0
 tolerance_source: "Contract에 tolerance 없음 → 정확 일치 0.0 (CQ-02 테스트 임시 정책, 공식 승인 아님)"
 gt_independence: VERIFIED
-expected_case_count: 5
-gt_source: "docs/contract_schema/instances/severance-pay.yaml test_cases 5건 — 재산출(Python, 근퇴법 산식)"
+expected_case_count: 29
+gt_source: "docs/contract_schema/instances/severance-pay.yaml test_cases 29건 — 23건 독립 계산(2027-01-01), 5건 종전 상황 재산출, 1건 제4조 적용 제외"

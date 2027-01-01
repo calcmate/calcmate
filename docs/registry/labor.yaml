@@ -10,15 +10,21 @@ weekly-holiday-allowance:
   validation_mode: formula
   field_labels:
     hourly_wage: "시급(원)"
-    weekly_hours: "주당 근로시간"
-    four_week_hours: "4주 총 근로시간 — 선택, 입력 시 4주 평균 적용(시간)"
+    weekly_hours: "1주 소정근로시간(시간)"
+    four_week_hours: "4주 소정근로시간 합계 — 선택(시간)"
     weekly_holiday_pay: "주휴수당(원)"
+    holiday_hours: "주휴시간(시간)"
+    weekly_total: "주휴수당을 더한 1주 임금(원)"
+    monthly_holiday_pay: "한 달 평균 주휴수당(원)"
   input_labels:
     - hourly_wage
     - weekly_hours
     - four_week_hours
   output_labels:
     - weekly_holiday_pay
+    - holiday_hours
+    - weekly_total
+    - monthly_holiday_pay
   display_order: 1
   card_desc: "주 15시간 이상 근무했다면 꼭 확인하세요"
   difficulty: simple
@@ -57,18 +63,34 @@ severance-pay:
   - end_date
   validation_mode: skip
   field_labels:
-    avg_monthly_wage: "평균 월임금(원)"
+    wages_3m: "퇴직 전 3개월 임금 합계(원)"
     start_date: "입사일"
     end_date: "퇴직일 · 마지막 근무일 다음 날"   # D52-b: 괄호는 단위로 분리되므로 쓰지 않는다
-    severance_pay: "퇴직금"
+    annual_bonus: "퇴직 전 1년 상여금(원)"
+    leave_pay: "연차수당(원)"
+    monthly_ordinary: "월 통상임금(원)"
+    weekly_hours: "1주 소정근로시간(시간)"
+    severance_pay: "퇴직금(원)"
+    average_daily: "1일 평균임금(원)"
+    ordinary_daily: "1일 통상임금(원)"
+    service_days: "재직일수(일)"
+    basis_days: "퇴직 전 3개월의 날짜 수(일)"
   input_labels:
-    - avg_monthly_wage
     - start_date
     - end_date
+    - wages_3m
+    - monthly_ordinary
+    - annual_bonus
+    - leave_pay
+    - weekly_hours
   output_labels:
     - severance_pay
+    - average_daily
+    - ordinary_daily
+    - service_days
+    - basis_days
   display_order: 2
-  card_desc: "근속기간과 평균임금으로 퇴직금을 계산해보세요"
+  card_desc: "근속기간과 퇴직 전 3개월 임금으로 퇴직금을 계산해보세요"
   difficulty: date_based
   difficulty_status: provisional
   content:

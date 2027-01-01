@@ -1,0 +1,40 @@
+# 퇴직금 본문의 계산 예시 (AP-9.1). 형식은 README.md 참고
+slug: severance-pay
+examples:
+  - id: ex1
+    where: "예시 1"
+    given: {monthly_pay: 3000000}
+    inputs: {start_date: "2024-01-01", end_date: "2027-01-01", wages_3m: "=monthly_pay * 3", monthly_ordinary: "=monthly_pay", weekly_hours: 40}
+    expect: ["ordinary_daily > average_daily", "basis_days == 92"]
+    lines:
+      - "2024년 1월 1일 입사, 2027년 1월 1일 퇴직, 기본급만 월 {monthly_pay|만}만 원, 주 {weekly_hours|n}시간"
+      - "1일 평균임금 = {wages_3m|n}원 ÷ {basis_days|n}일 = {average_daily|소수}원"
+      - "1일 통상임금 = {monthly_ordinary|n}원 ÷ 209시간 × 8시간 = {ordinary_daily|소수}원 → 통상임금이 더 많음"
+      - "퇴직금 = {ordinary_daily|소수}원 × 30일 × {service_days|n}일 ÷ 365일 = {severance_pay|n}원"
+    explained:
+      - {text: "2024년 1월 1일 입사, 2027년 1월 1일 퇴직", reason: 입력한 입사일과 퇴직일}
+      - {text: "1일 평균임금", reason: 용어}
+      - {text: "1일 통상임금", reason: 용어}
+      - {text: "÷ 209시간 × 8시간", reason: 주 40시간의 월 통상임금 산정 기준시간과 하루 소정근로시간}
+      - {text: "× 30일", reason: 근로자퇴직급여 보장법 제8조의 30일분}
+      - {text: "÷ 365일", reason: 1년의 날수}
+  - id: ex2
+    where: "예시 2"
+    given: {monthly_pay: 3000000, overtime: 1000000}
+    inputs: {start_date: "2024-01-01", end_date: "2027-01-01", wages_3m: "=(monthly_pay + overtime) * 3", monthly_ordinary: "=monthly_pay", annual_bonus: 6000000, weekly_hours: 40}
+    derived: {bonus3: annual_bonus / 4, total: wages_3m + annual_bonus / 4}
+    expect: ["average_daily > ordinary_daily", "basis_days == 92"]
+    lines:
+      - "2024년 1월 1일 입사, 2027년 1월 1일 퇴직, 기본급 월 {monthly_pay|만}만 원, 연장근로 수당 월 {overtime|만}만 원, 1년 상여금 {annual_bonus|만}만 원, 주 {weekly_hours|n}시간"
+      - "3개월 임금 = {wages_3m|n}원 + 상여금 3개월분 {bonus3|n}원 = {total|n}원"
+      - "1일 평균임금 = {total|n}원 ÷ {basis_days|n}일 = {average_daily|소수}원 → 1일 통상임금({ordinary_daily|소수}원)보다 많음"
+      - "퇴직금 = {average_daily|소수}원 × 30일 × {service_days|n}일 ÷ 365일 = {severance_pay|n}원"
+    explained:
+      - {text: "2024년 1월 1일 입사, 2027년 1월 1일 퇴직", reason: 입력한 입사일과 퇴직일}
+      - {text: "1일 평균임금", reason: 용어}
+      - {text: "1일 통상임금", reason: 용어}
+      - {text: "1년 상여금", reason: 용어}
+      - {text: "3개월 임금", reason: 용어}
+      - {text: "상여금 3개월분", reason: 1년 상여금의 12분의 3}
+      - {text: "× 30일", reason: 근로자퇴직급여 보장법 제8조의 30일분}
+      - {text: "÷ 365일", reason: 1년의 날수}

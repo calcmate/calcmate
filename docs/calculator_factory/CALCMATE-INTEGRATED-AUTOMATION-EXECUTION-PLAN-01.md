@@ -869,7 +869,7 @@ flowchart TD
 | AP-8.6 | AI 공통 제작 안내서 | DOC·GIT | DONE | Claude (docs/ap-8.6-direct-authoring) | AP-8.6_AI_공통_제작_안내서.md, PR #92, 병합 `0f7c635` | 2026-12-22 | CI 통과. 문서만 변경 |
 | AP-8.7 | 공통 템플릿에 새 페이지 구조 반영 | CODE·GIT | DONE | Claude | templates/calculators/calculator_v3.html, assets/page_v3.css·page_v3.js, modules/page_display.py, docs/page_display/README.md, tests/test_ap87_page_structure.py | 2027-01-01 | 표시 정의가 없는 기존 15개는 생성 결과가 변경 전과 같음. 운영 정의는 아직 없음(AP-8.2에서 추가). PR #133, 병합 `7793361`, CI 전체 통과 |
 | AP-8.8 | 본문 예시 검증 1단계 | CODE·GIT | DONE | Claude (feat/ap-8.8-content-examples) | PR #132, 병합 `8139107`. 설계: CQ-20_본문_예시_검증_설계.md, modules/content_examples.py, docs/content_examples/, tests/test_ap88_*.py | 2027-01-01 | 개정 03c에서 추가. AP-7.3 선행, AP-8.2보다 먼저. 관련 CQ-20. 본문 예시는 보고만 하고, 정답과 다른 계산기는 전체 재빌드·예약 실행·READY 승격에서 차단. 구현 승인 2026-12-26, PR 생성과 병합 승인 2027-01-01 |
-| AP-9.1 | 기존 13개 개선 | CODE·DATA·GIT | IN_PROGRESS | Claude (feat/ap-9.1-batch1) | AP-9.1_현황과_1묶음_개선안.md, AP-9.1_1묶음_정답_초안.json | 2027-01-01 | AP-8.2·8.3 완료. 6개 묶음으로 나눔. 1묶음(퇴직금·주휴수당)은 초안까지. 구현은 별도 승인 |
+| AP-9.1 | 기존 13개 개선 | CODE·DATA·GIT | IN_PROGRESS | Claude (feat/ap-9.1-batch1) | AP-9.1_현황과_1묶음_개선안.md, AP-9.1_1묶음_정답_초안.json | 2027-01-01 | AP-8.2·8.3 완료. 6개 묶음으로 나눔. 1묶음(퇴직금·주휴수당) 구현, 정답 99건 일치. 남은 묶음 5개 |
 | AP-9.2 | 주제 선정 | RO·DOC | BLOCKED | | | 2026-12-22 | AP-9.4 선행 |
 | AP-9.3 | 10개 단위 확장 | EXT·DATA·GIT | BLOCKED | | | 2026-12-22 | AP-4.1·9.1·9.2 선행, E9 결정 |
 | AP-9.4 | 검색 색인·유입 데이터 수집 | RO·DOC | TODO | | | 2026-12-22 | 병행. 사용자가 데이터 제공 |

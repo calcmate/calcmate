@@ -288,19 +288,19 @@ def _provide_yearend_tax_refund(calc: dict) -> dict:
 
 def _provide_severance_pay(calc: dict) -> dict:
     """SSOT: app_generator.py:992-1015(JS, compute_type="date_based").
-    total_days = floor((end-start)/일), <365일이면 0원+notice, 아니면
-    avg_monthly_wage*(total_days/365). 예시 결과는 Node 러너(_node_results)로
+    total_days = floor((end-start)/일), 계속근로 1년 미만이면 0원+notice, 아니면
+    1일 금액(평균임금과 통상임금 중 큰 쪽) × 30 × (재직일수/365). 예시 결과는 Node 러너(_node_results)로
     운영 JS(script.js computeResult)를 실행해 소비한다. Node 실패 시 Python으로
     대체하지 않는다."""
 
     cases = [
-        (date(2025, 1, 1), date(2025, 6, 1), 3_000_000),   # <365일
-        (date(2024, 1, 1), date(2025, 6, 1), 3_000_000),   # >=365일
+        (date(2025, 1, 1), date(2025, 6, 1), 9_000_000),   # <365일
+        (date(2024, 1, 1), date(2025, 6, 1), 9_000_000),   # >=365일
     ]
     inputs_list = []
     inputs_by_idx = []
     for start, end, wage in cases:
-        inputs = {"avg_monthly_wage": wage, "start_date": start.isoformat(), "end_date": end.isoformat()}
+        inputs = {"wages_3m": wage, "start_date": start.isoformat(), "end_date": end.isoformat()}
         inputs_list.append(inputs)
         inputs_by_idx.append(inputs)
     results, _engine_hash = _node_results("severance-pay", inputs_list)

@@ -1,5 +1,8 @@
 # 퇴직금 계산기 — 공식 기준 대조 (CQ-17-09)
 
+> **2027-01-01 (AP-9.1):** 입력과 계산 방식이 바뀌었다. 퇴직 전 3개월 임금 합계를 그 기간의 총일수로 나누고, 1일 통상임금과 비교해
+> 큰 쪽으로 계산한다. 아래는 바뀌기 전의 기록이다. 지금 기준은 `docs/calculator_factory/AP-9.1_현황과_1묶음_개선안.md`에 있다.
+>
 > 대조일: 2026-12-19 | 대상: `severance-pay`
 > 엔진: `data/workspace/_site/severance-pay/script.js` (생성기 `date_based` 분기, 2026-12-18 기준일 빌드)
 > 미러: `tests/test_severance_compute.py` | 운영 JS: `tests/test_severance_cq17.py`, `tests/test_cq17_operating_js_regression.py`, `tests/test_d52_severance_one_year.py`

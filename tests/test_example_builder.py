@@ -234,8 +234,8 @@ def test_severance_pay_365_day_boundary(active_calcs):
         if total_days < 365:
             assert ex["result"]["severance_pay"] == 0
         else:
-            expected = ex["inputs"]["avg_monthly_wage"] * (total_days / 365)
-            assert ex["result"]["severance_pay"] == pytest.approx(expected)
+            from modules.statutory_reference import severance_pay
+            assert ex["result"]["severance_pay"] == severance_pay(**ex["inputs"])["severance_pay"]
     assert any((date.fromisoformat(e["inputs"]["end_date"]) - date.fromisoformat(e["inputs"]["start_date"])).days < 365 for e in examples)
     assert any((date.fromisoformat(e["inputs"]["end_date"]) - date.fromisoformat(e["inputs"]["start_date"])).days >= 365 for e in examples)
 
