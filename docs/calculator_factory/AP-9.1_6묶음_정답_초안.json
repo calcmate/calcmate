@@ -1,0 +1,1182 @@
+{
+ "title": "AP-9.1 6묶음 정답 초안",
+ "date": "2027-01-02",
+ "method": "법령과 공식 기준만으로 계산. 현재 계산기 코드를 쓰지 않음. 별도 에이전트의 재계산 전",
+ "service_months": {
+  "army": {
+   "months": 18,
+   "since": "2020-06-16"
+  },
+  "marine": {
+   "months": 18,
+   "since": "2020-06-16"
+  },
+  "navy": {
+   "months": 20,
+   "since": "2020-04-16"
+  },
+  "air_force": {
+   "months": 21,
+   "since": "2020-03-16"
+  },
+  "social_service": {
+   "months": 21,
+   "since": "2020-03-16"
+  }
+ },
+ "cases": {
+  "military-discharge-date": [
+   {
+    "input": {
+     "enlistment_date": "2020-06-16",
+     "branch": "army",
+     "reference_date": "2021-01-02"
+    },
+    "expected": {
+     "discharge_date": "2021-12-15",
+     "total_days": 548,
+     "remaining_days": 347,
+     "progress_pct": 36
+    },
+    "note": "단축이 끝난 첫날"
+   },
+   {
+    "input": {
+     "enlistment_date": "2020-06-15",
+     "branch": "army",
+     "reference_date": "2021-01-02"
+    },
+    "expected": {
+     "error": "before_full_reduction"
+    },
+    "note": "단축 중인 마지막 날. 계산하지 않음"
+   },
+   {
+    "input": {
+     "enlistment_date": "2026-07-06",
+     "branch": "army",
+     "reference_date": "2027-01-02"
+    },
+    "expected": {
+     "discharge_date": "2028-01-05",
+     "total_days": 549,
+     "remaining_days": 368,
+     "progress_pct": 33
+    },
+    "note": "보통 예"
+   },
+   {
+    "input": {
+     "enlistment_date": "2027-01-04",
+     "branch": "army",
+     "reference_date": "2027-01-02"
+    },
+    "expected": {
+     "discharge_date": "2028-07-03",
+     "total_days": 547,
+     "remaining_days": 548,
+     "progress_pct": 0
+    },
+    "note": "입영 전"
+   },
+   {
+    "input": {
+     "enlistment_date": "2020-06-16",
+     "branch": "marine",
+     "reference_date": "2021-01-02"
+    },
+    "expected": {
+     "discharge_date": "2021-12-15",
+     "total_days": 548,
+     "remaining_days": 347,
+     "progress_pct": 36
+    },
+    "note": "단축이 끝난 첫날"
+   },
+   {
+    "input": {
+     "enlistment_date": "2026-07-06",
+     "branch": "marine",
+     "reference_date": "2027-01-02"
+    },
+    "expected": {
+     "discharge_date": "2028-01-05",
+     "total_days": 549,
+     "remaining_days": 368,
+     "progress_pct": 33
+    },
+    "note": "보통 예"
+   },
+   {
+    "input": {
+     "enlistment_date": "2027-01-04",
+     "branch": "marine",
+     "reference_date": "2027-01-02"
+    },
+    "expected": {
+     "discharge_date": "2028-07-03",
+     "total_days": 547,
+     "remaining_days": 548,
+     "progress_pct": 0
+    },
+    "note": "입영 전"
+   },
+   {
+    "input": {
+     "enlistment_date": "2020-04-16",
+     "branch": "navy",
+     "reference_date": "2021-01-02"
+    },
+    "expected": {
+     "discharge_date": "2021-12-15",
+     "total_days": 609,
+     "remaining_days": 347,
+     "progress_pct": 43
+    },
+    "note": "단축이 끝난 첫날"
+   },
+   {
+    "input": {
+     "enlistment_date": "2020-04-15",
+     "branch": "navy",
+     "reference_date": "2021-01-02"
+    },
+    "expected": {
+     "error": "before_full_reduction"
+    },
+    "note": "단축 중인 마지막 날. 계산하지 않음"
+   },
+   {
+    "input": {
+     "enlistment_date": "2026-07-06",
+     "branch": "navy",
+     "reference_date": "2027-01-02"
+    },
+    "expected": {
+     "discharge_date": "2028-03-05",
+     "total_days": 609,
+     "remaining_days": 428,
+     "progress_pct": 30
+    },
+    "note": "보통 예"
+   },
+   {
+    "input": {
+     "enlistment_date": "2027-01-04",
+     "branch": "navy",
+     "reference_date": "2027-01-02"
+    },
+    "expected": {
+     "discharge_date": "2028-09-03",
+     "total_days": 609,
+     "remaining_days": 610,
+     "progress_pct": 0
+    },
+    "note": "입영 전"
+   },
+   {
+    "input": {
+     "enlistment_date": "2020-03-16",
+     "branch": "air_force",
+     "reference_date": "2021-01-02"
+    },
+    "expected": {
+     "discharge_date": "2021-12-15",
+     "total_days": 640,
+     "remaining_days": 347,
+     "progress_pct": 46
+    },
+    "note": "단축이 끝난 첫날"
+   },
+   {
+    "input": {
+     "enlistment_date": "2020-03-15",
+     "branch": "air_force",
+     "reference_date": "2021-01-02"
+    },
+    "expected": {
+     "error": "before_full_reduction"
+    },
+    "note": "단축 중인 마지막 날. 계산하지 않음"
+   },
+   {
+    "input": {
+     "enlistment_date": "2026-07-06",
+     "branch": "air_force",
+     "reference_date": "2027-01-02"
+    },
+    "expected": {
+     "discharge_date": "2028-04-05",
+     "total_days": 640,
+     "remaining_days": 459,
+     "progress_pct": 28
+    },
+    "note": "보통 예"
+   },
+   {
+    "input": {
+     "enlistment_date": "2027-01-04",
+     "branch": "air_force",
+     "reference_date": "2027-01-02"
+    },
+    "expected": {
+     "discharge_date": "2028-10-03",
+     "total_days": 639,
+     "remaining_days": 640,
+     "progress_pct": 0
+    },
+    "note": "입영 전"
+   },
+   {
+    "input": {
+     "enlistment_date": "2020-03-16",
+     "branch": "social_service",
+     "reference_date": "2021-01-02"
+    },
+    "expected": {
+     "discharge_date": "2021-12-15",
+     "total_days": 640,
+     "remaining_days": 347,
+     "progress_pct": 46
+    },
+    "note": "단축이 끝난 첫날"
+   },
+   {
+    "input": {
+     "enlistment_date": "2020-03-15",
+     "branch": "social_service",
+     "reference_date": "2021-01-02"
+    },
+    "expected": {
+     "error": "before_full_reduction"
+    },
+    "note": "단축 중인 마지막 날. 계산하지 않음"
+   },
+   {
+    "input": {
+     "enlistment_date": "2026-07-06",
+     "branch": "social_service",
+     "reference_date": "2027-01-02"
+    },
+    "expected": {
+     "discharge_date": "2028-04-05",
+     "total_days": 640,
+     "remaining_days": 459,
+     "progress_pct": 28
+    },
+    "note": "보통 예"
+   },
+   {
+    "input": {
+     "enlistment_date": "2027-01-04",
+     "branch": "social_service",
+     "reference_date": "2027-01-02"
+    },
+    "expected": {
+     "discharge_date": "2028-10-03",
+     "total_days": 639,
+     "remaining_days": 640,
+     "progress_pct": 0
+    },
+    "note": "입영 전"
+   },
+   {
+    "input": {
+     "enlistment_date": "2026-07-06",
+     "branch": "army",
+     "extra_days": 0,
+     "reference_date": "2027-01-02"
+    },
+    "expected": {
+     "discharge_date": "2028-01-05",
+     "total_days": 549,
+     "remaining_days": 368,
+     "progress_pct": 33
+    },
+    "note": "늘어난 날"
+   },
+   {
+    "input": {
+     "enlistment_date": "2026-07-06",
+     "branch": "army",
+     "extra_days": 1,
+     "reference_date": "2027-01-02"
+    },
+    "expected": {
+     "discharge_date": "2028-01-06",
+     "total_days": 550,
+     "remaining_days": 369,
+     "progress_pct": 33
+    },
+    "note": "늘어난 날"
+   },
+   {
+    "input": {
+     "enlistment_date": "2026-07-06",
+     "branch": "army",
+     "extra_days": 15,
+     "reference_date": "2027-01-02"
+    },
+    "expected": {
+     "discharge_date": "2028-01-20",
+     "total_days": 564,
+     "remaining_days": 383,
+     "progress_pct": 32
+    },
+    "note": "늘어난 날"
+   },
+   {
+    "input": {
+     "enlistment_date": "2026-07-06",
+     "branch": "army",
+     "extra_days": 30,
+     "reference_date": "2027-01-02"
+    },
+    "expected": {
+     "discharge_date": "2028-02-04",
+     "total_days": 579,
+     "remaining_days": 398,
+     "progress_pct": 31
+    },
+    "note": "늘어난 날"
+   },
+   {
+    "input": {
+     "enlistment_date": "2026-07-06",
+     "branch": "social_service",
+     "extra_days": 18,
+     "reference_date": "2027-01-02"
+    },
+    "expected": {
+     "discharge_date": "2028-04-23",
+     "total_days": 658,
+     "remaining_days": 477,
+     "progress_pct": 27
+    },
+    "note": "이탈 3일: 이탈 3일과 연장 15일"
+   },
+   {
+    "input": {
+     "enlistment_date": "2026-07-06",
+     "branch": "social_service",
+     "extra_days": 5,
+     "reference_date": "2027-01-02"
+    },
+    "expected": {
+     "discharge_date": "2028-04-10",
+     "total_days": 645,
+     "remaining_days": 464,
+     "progress_pct": 28
+    },
+    "note": "경고 1회"
+   },
+   {
+    "input": {
+     "enlistment_date": "2025-05-31",
+     "branch": "air_force",
+     "extra_days": 2,
+     "reference_date": "2027-02-26"
+    },
+    "expected": {
+     "discharge_date": "2027-03-02",
+     "total_days": 641,
+     "remaining_days": 4,
+     "progress_pct": 99
+    },
+    "note": "말일로 끝난 뒤 늘어난 날"
+   },
+   {
+    "input": {
+     "enlistment_date": "2026-08-31",
+     "branch": "army",
+     "reference_date": "2027-01-02"
+    },
+    "expected": {
+     "discharge_date": "2028-02-29",
+     "total_days": 548,
+     "remaining_days": 423,
+     "progress_pct": 23
+    },
+    "note": "해당일이 없는 달"
+   },
+   {
+    "input": {
+     "enlistment_date": "2026-08-30",
+     "branch": "army",
+     "reference_date": "2027-01-02"
+    },
+    "expected": {
+     "discharge_date": "2028-02-29",
+     "total_days": 549,
+     "remaining_days": 423,
+     "progress_pct": 23
+    },
+    "note": "해당일이 없는 달"
+   },
+   {
+    "input": {
+     "enlistment_date": "2026-08-29",
+     "branch": "army",
+     "reference_date": "2027-01-02"
+    },
+    "expected": {
+     "discharge_date": "2028-02-28",
+     "total_days": 549,
+     "remaining_days": 422,
+     "progress_pct": 23
+    },
+    "note": "해당일이 없는 달"
+   },
+   {
+    "input": {
+     "enlistment_date": "2026-08-28",
+     "branch": "army",
+     "reference_date": "2027-01-02"
+    },
+    "expected": {
+     "discharge_date": "2028-02-27",
+     "total_days": 549,
+     "remaining_days": 421,
+     "progress_pct": 23
+    },
+    "note": "해당일이 없는 달"
+   },
+   {
+    "input": {
+     "enlistment_date": "2026-06-30",
+     "branch": "navy",
+     "reference_date": "2027-01-02"
+    },
+    "expected": {
+     "discharge_date": "2028-02-29",
+     "total_days": 610,
+     "remaining_days": 423,
+     "progress_pct": 30
+    },
+    "note": "해당일이 없는 달"
+   },
+   {
+    "input": {
+     "enlistment_date": "2026-05-31",
+     "branch": "air_force",
+     "reference_date": "2027-01-02"
+    },
+    "expected": {
+     "discharge_date": "2028-02-29",
+     "total_days": 640,
+     "remaining_days": 423,
+     "progress_pct": 34
+    },
+    "note": "해당일이 없는 달"
+   },
+   {
+    "input": {
+     "enlistment_date": "2026-05-31",
+     "branch": "social_service",
+     "reference_date": "2027-01-02"
+    },
+    "expected": {
+     "discharge_date": "2028-02-29",
+     "total_days": 640,
+     "remaining_days": 423,
+     "progress_pct": 34
+    },
+    "note": "해당일이 없는 달"
+   },
+   {
+    "input": {
+     "enlistment_date": "2027-12-31",
+     "branch": "navy",
+     "reference_date": "2027-01-02"
+    },
+    "expected": {
+     "discharge_date": "2029-08-30",
+     "total_days": 609,
+     "remaining_days": 971,
+     "progress_pct": 0
+    },
+    "note": "해당일이 없는 달"
+   },
+   {
+    "input": {
+     "enlistment_date": "2025-01-15",
+     "branch": "army",
+     "reference_date": "2026-07-10"
+    },
+    "expected": {
+     "discharge_date": "2026-07-14",
+     "total_days": 546,
+     "remaining_days": 4,
+     "progress_pct": 99
+    },
+    "note": "전역 직전과 직후의 진행률"
+   },
+   {
+    "input": {
+     "enlistment_date": "2025-01-15",
+     "branch": "army",
+     "reference_date": "2026-07-11"
+    },
+    "expected": {
+     "discharge_date": "2026-07-14",
+     "total_days": 546,
+     "remaining_days": 3,
+     "progress_pct": 99
+    },
+    "note": "전역 직전과 직후의 진행률"
+   },
+   {
+    "input": {
+     "enlistment_date": "2025-01-15",
+     "branch": "army",
+     "reference_date": "2026-07-12"
+    },
+    "expected": {
+     "discharge_date": "2026-07-14",
+     "total_days": 546,
+     "remaining_days": 2,
+     "progress_pct": 99
+    },
+    "note": "전역 직전과 직후의 진행률"
+   },
+   {
+    "input": {
+     "enlistment_date": "2025-01-15",
+     "branch": "army",
+     "reference_date": "2026-07-13"
+    },
+    "expected": {
+     "discharge_date": "2026-07-14",
+     "total_days": 546,
+     "remaining_days": 1,
+     "progress_pct": 99
+    },
+    "note": "전역 직전과 직후의 진행률"
+   },
+   {
+    "input": {
+     "enlistment_date": "2025-01-15",
+     "branch": "army",
+     "reference_date": "2026-07-14"
+    },
+    "expected": {
+     "discharge_date": "2026-07-14",
+     "total_days": 546,
+     "remaining_days": 0,
+     "progress_pct": 100
+    },
+    "note": "전역 직전과 직후의 진행률"
+   },
+   {
+    "input": {
+     "enlistment_date": "2025-01-15",
+     "branch": "army",
+     "reference_date": "2026-07-15"
+    },
+    "expected": {
+     "discharge_date": "2026-07-14",
+     "total_days": 546,
+     "remaining_days": -1,
+     "progress_pct": 100
+    },
+    "note": "전역 직전과 직후의 진행률"
+   },
+   {
+    "input": {
+     "enlistment_date": "2025-01-15",
+     "branch": "army",
+     "extra_days": 3,
+     "reference_date": "2026-07-16"
+    },
+    "expected": {
+     "discharge_date": "2026-07-17",
+     "total_days": 549,
+     "remaining_days": 1,
+     "progress_pct": 99
+    },
+    "note": "늘어난 날이 있는 전역 직전"
+   },
+   {
+    "input": {
+     "enlistment_date": "2026-07-06",
+     "branch": "army",
+     "extra_days": -1,
+     "reference_date": "2027-01-02"
+    },
+    "expected": {
+     "error": "invalid_extra_days"
+    },
+    "note": "음수"
+   }
+  ],
+  "bmi-calculator": [
+   {
+    "input": {
+     "height_cm": 170,
+     "weight_kg": 45
+    },
+    "expected": {
+     "bmi": 15.57,
+     "grade": "저체중",
+     "normal_min_kg": 53.5,
+     "normal_max_kg": 66.4,
+     "to_normal_kg": -8.5
+    },
+    "note": "170cm 판정 경계"
+   },
+   {
+    "input": {
+     "height_cm": 170,
+     "weight_kg": 53.4
+    },
+    "expected": {
+     "bmi": 18.48,
+     "grade": "저체중",
+     "normal_min_kg": 53.5,
+     "normal_max_kg": 66.4,
+     "to_normal_kg": -0.1
+    },
+    "note": "170cm 판정 경계"
+   },
+   {
+    "input": {
+     "height_cm": 170,
+     "weight_kg": 53.5
+    },
+    "expected": {
+     "bmi": 18.51,
+     "grade": "정상체중",
+     "normal_min_kg": 53.5,
+     "normal_max_kg": 66.4,
+     "to_normal_kg": 0.0
+    },
+    "note": "170cm 판정 경계"
+   },
+   {
+    "input": {
+     "height_cm": 170,
+     "weight_kg": 66.4
+    },
+    "expected": {
+     "bmi": 22.98,
+     "grade": "정상체중",
+     "normal_min_kg": 53.5,
+     "normal_max_kg": 66.4,
+     "to_normal_kg": 0.0
+    },
+    "note": "170cm 판정 경계"
+   },
+   {
+    "input": {
+     "height_cm": 170,
+     "weight_kg": 66.5
+    },
+    "expected": {
+     "bmi": 23.01,
+     "grade": "비만전단계",
+     "normal_min_kg": 53.5,
+     "normal_max_kg": 66.4,
+     "to_normal_kg": 0.1
+    },
+    "note": "170cm 판정 경계"
+   },
+   {
+    "input": {
+     "height_cm": 170,
+     "weight_kg": 70
+    },
+    "expected": {
+     "bmi": 24.22,
+     "grade": "비만전단계",
+     "normal_min_kg": 53.5,
+     "normal_max_kg": 66.4,
+     "to_normal_kg": 3.6
+    },
+    "note": "170cm 판정 경계"
+   },
+   {
+    "input": {
+     "height_cm": 170,
+     "weight_kg": 72.2
+    },
+    "expected": {
+     "bmi": 24.98,
+     "grade": "비만전단계",
+     "normal_min_kg": 53.5,
+     "normal_max_kg": 66.4,
+     "to_normal_kg": 5.8
+    },
+    "note": "170cm 판정 경계"
+   },
+   {
+    "input": {
+     "height_cm": 170,
+     "weight_kg": 72.3
+    },
+    "expected": {
+     "bmi": 25.02,
+     "grade": "1단계 비만",
+     "normal_min_kg": 53.5,
+     "normal_max_kg": 66.4,
+     "to_normal_kg": 5.9
+    },
+    "note": "170cm 판정 경계"
+   },
+   {
+    "input": {
+     "height_cm": 170,
+     "weight_kg": 86.7
+    },
+    "expected": {
+     "bmi": 30.0,
+     "grade": "2단계 비만",
+     "normal_min_kg": 53.5,
+     "normal_max_kg": 66.4,
+     "to_normal_kg": 20.3
+    },
+    "note": "170cm 판정 경계"
+   },
+   {
+    "input": {
+     "height_cm": 170,
+     "weight_kg": 101.1
+    },
+    "expected": {
+     "bmi": 34.98,
+     "grade": "2단계 비만",
+     "normal_min_kg": 53.5,
+     "normal_max_kg": 66.4,
+     "to_normal_kg": 34.7
+    },
+    "note": "170cm 판정 경계"
+   },
+   {
+    "input": {
+     "height_cm": 170,
+     "weight_kg": 101.2
+    },
+    "expected": {
+     "bmi": 35.02,
+     "grade": "3단계 비만",
+     "normal_min_kg": 53.5,
+     "normal_max_kg": 66.4,
+     "to_normal_kg": 34.8
+    },
+    "note": "170cm 판정 경계"
+   },
+   {
+    "input": {
+     "height_cm": 170,
+     "weight_kg": 120
+    },
+    "expected": {
+     "bmi": 41.52,
+     "grade": "3단계 비만",
+     "normal_min_kg": 53.5,
+     "normal_max_kg": 66.4,
+     "to_normal_kg": 53.6
+    },
+    "note": "170cm 판정 경계"
+   },
+   {
+    "input": {
+     "height_cm": 147,
+     "weight_kg": 49.7
+    },
+    "expected": {
+     "bmi": 23.0,
+     "grade": "정상체중",
+     "normal_min_kg": 40.0,
+     "normal_max_kg": 49.7,
+     "to_normal_kg": 0.0
+    },
+    "note": "반올림하면 기준과 같아 보이는 값"
+   },
+   {
+    "input": {
+     "height_cm": 141,
+     "weight_kg": 49.7
+    },
+    "expected": {
+     "bmi": 25.0,
+     "grade": "비만전단계",
+     "normal_min_kg": 36.8,
+     "normal_max_kg": 45.7,
+     "to_normal_kg": 4.0
+    },
+    "note": "반올림하면 기준과 같아 보이는 값"
+   },
+   {
+    "input": {
+     "height_cm": 142,
+     "weight_kg": 37.3
+    },
+    "expected": {
+     "bmi": 18.5,
+     "grade": "저체중",
+     "normal_min_kg": 37.4,
+     "normal_max_kg": 46.3,
+     "to_normal_kg": -0.1
+    },
+    "note": "반올림하면 기준과 같아 보이는 값"
+   },
+   {
+    "input": {
+     "height_cm": 142,
+     "weight_kg": 50.4
+    },
+    "expected": {
+     "bmi": 25.0,
+     "grade": "비만전단계",
+     "normal_min_kg": 37.4,
+     "normal_max_kg": 46.3,
+     "to_normal_kg": 4.1
+    },
+    "note": "반올림하면 기준과 같아 보이는 값"
+   },
+   {
+    "input": {
+     "height_cm": 144,
+     "weight_kg": 62.2
+    },
+    "expected": {
+     "bmi": 30.0,
+     "grade": "1단계 비만",
+     "normal_min_kg": 38.4,
+     "normal_max_kg": 47.6,
+     "to_normal_kg": 14.6
+    },
+    "note": "반올림하면 기준과 같아 보이는 값"
+   },
+   {
+    "input": {
+     "height_cm": 146,
+     "weight_kg": 74.6
+    },
+    "expected": {
+     "bmi": 35.0,
+     "grade": "2단계 비만",
+     "normal_min_kg": 39.5,
+     "normal_max_kg": 49.0,
+     "to_normal_kg": 25.6
+    },
+    "note": "반올림하면 기준과 같아 보이는 값"
+   },
+   {
+    "input": {
+     "height_cm": 142,
+     "weight_kg": 37.4
+    },
+    "expected": {
+     "bmi": 18.55,
+     "grade": "정상체중",
+     "normal_min_kg": 37.4,
+     "normal_max_kg": 46.3,
+     "to_normal_kg": 0.0
+    },
+    "note": "적정 체중의 끝"
+   },
+   {
+    "input": {
+     "height_cm": 150,
+     "weight_kg": 41.6
+    },
+    "expected": {
+     "bmi": 18.49,
+     "grade": "저체중",
+     "normal_min_kg": 41.7,
+     "normal_max_kg": 51.7,
+     "to_normal_kg": -0.1
+    },
+    "note": "적정 체중의 끝"
+   },
+   {
+    "input": {
+     "height_cm": 150,
+     "weight_kg": 41.7
+    },
+    "expected": {
+     "bmi": 18.53,
+     "grade": "정상체중",
+     "normal_min_kg": 41.7,
+     "normal_max_kg": 51.7,
+     "to_normal_kg": 0.0
+    },
+    "note": "적정 체중의 끝"
+   },
+   {
+    "input": {
+     "height_cm": 160,
+     "weight_kg": 58.8
+    },
+    "expected": {
+     "bmi": 22.97,
+     "grade": "정상체중",
+     "normal_min_kg": 47.4,
+     "normal_max_kg": 58.8,
+     "to_normal_kg": 0.0
+    },
+    "note": "적정 체중의 끝"
+   },
+   {
+    "input": {
+     "height_cm": 160,
+     "weight_kg": 58.9
+    },
+    "expected": {
+     "bmi": 23.01,
+     "grade": "비만전단계",
+     "normal_min_kg": 47.4,
+     "normal_max_kg": 58.8,
+     "to_normal_kg": 0.1
+    },
+    "note": "적정 체중의 끝"
+   },
+   {
+    "input": {
+     "height_cm": 200,
+     "weight_kg": 74
+    },
+    "expected": {
+     "bmi": 18.5,
+     "grade": "정상체중",
+     "normal_min_kg": 74.0,
+     "normal_max_kg": 91.9,
+     "to_normal_kg": 0.0
+    },
+    "note": "적정 체중의 끝"
+   },
+   {
+    "input": {
+     "height_cm": 200,
+     "weight_kg": 92
+    },
+    "expected": {
+     "bmi": 23.0,
+     "grade": "비만전단계",
+     "normal_min_kg": 74.0,
+     "normal_max_kg": 91.9,
+     "to_normal_kg": 0.1
+    },
+    "note": "적정 체중의 끝"
+   },
+   {
+    "input": {
+     "height_cm": 200,
+     "weight_kg": 91.9
+    },
+    "expected": {
+     "bmi": 22.98,
+     "grade": "정상체중",
+     "normal_min_kg": 74.0,
+     "normal_max_kg": 91.9,
+     "to_normal_kg": 0.0
+    },
+    "note": "적정 체중의 끝"
+   },
+   {
+    "input": {
+     "height_cm": 200,
+     "weight_kg": 100
+    },
+    "expected": {
+     "bmi": 25.0,
+     "grade": "1단계 비만",
+     "normal_min_kg": 74.0,
+     "normal_max_kg": 91.9,
+     "to_normal_kg": 8.1
+    },
+    "note": "적정 체중의 끝"
+   },
+   {
+    "input": {
+     "height_cm": 200,
+     "weight_kg": 120
+    },
+    "expected": {
+     "bmi": 30.0,
+     "grade": "2단계 비만",
+     "normal_min_kg": 74.0,
+     "normal_max_kg": 91.9,
+     "to_normal_kg": 28.1
+    },
+    "note": "적정 체중의 끝"
+   },
+   {
+    "input": {
+     "height_cm": 200,
+     "weight_kg": 140
+    },
+    "expected": {
+     "bmi": 35.0,
+     "grade": "3단계 비만",
+     "normal_min_kg": 74.0,
+     "normal_max_kg": 91.9,
+     "to_normal_kg": 48.1
+    },
+    "note": "적정 체중의 끝"
+   },
+   {
+    "input": {
+     "height_cm": 170,
+     "weight_kg": 65,
+     "sex": "male",
+     "waist_cm": 89.9
+    },
+    "expected": {
+     "bmi": 22.49,
+     "grade": "정상체중",
+     "normal_min_kg": 53.5,
+     "normal_max_kg": 66.4,
+     "to_normal_kg": 0.0,
+     "abdominal_obesity": false
+    },
+    "note": "허리둘레"
+   },
+   {
+    "input": {
+     "height_cm": 170,
+     "weight_kg": 65,
+     "sex": "male",
+     "waist_cm": 90
+    },
+    "expected": {
+     "bmi": 22.49,
+     "grade": "정상체중",
+     "normal_min_kg": 53.5,
+     "normal_max_kg": 66.4,
+     "to_normal_kg": 0.0,
+     "abdominal_obesity": true
+    },
+    "note": "허리둘레"
+   },
+   {
+    "input": {
+     "height_cm": 170,
+     "weight_kg": 65,
+     "sex": "female",
+     "waist_cm": 84.9
+    },
+    "expected": {
+     "bmi": 22.49,
+     "grade": "정상체중",
+     "normal_min_kg": 53.5,
+     "normal_max_kg": 66.4,
+     "to_normal_kg": 0.0,
+     "abdominal_obesity": false
+    },
+    "note": "허리둘레"
+   },
+   {
+    "input": {
+     "height_cm": 170,
+     "weight_kg": 65,
+     "sex": "female",
+     "waist_cm": 85
+    },
+    "expected": {
+     "bmi": 22.49,
+     "grade": "정상체중",
+     "normal_min_kg": 53.5,
+     "normal_max_kg": 66.4,
+     "to_normal_kg": 0.0,
+     "abdominal_obesity": true
+    },
+    "note": "허리둘레"
+   },
+   {
+    "input": {
+     "height_cm": 170,
+     "weight_kg": 65,
+     "sex": "female",
+     "waist_cm": 90
+    },
+    "expected": {
+     "bmi": 22.49,
+     "grade": "정상체중",
+     "normal_min_kg": 53.5,
+     "normal_max_kg": 66.4,
+     "to_normal_kg": 0.0,
+     "abdominal_obesity": true
+    },
+    "note": "허리둘레"
+   },
+   {
+    "input": {
+     "height_cm": 165.5,
+     "weight_kg": 62.35
+    },
+    "expected": {
+     "bmi": 22.76,
+     "grade": "정상체중",
+     "normal_min_kg": 50.7,
+     "normal_max_kg": 62.9,
+     "to_normal_kg": 0.0
+    },
+    "note": "소수 입력"
+   },
+   {
+    "input": {
+     "height_cm": 180,
+     "weight_kg": 55
+    },
+    "expected": {
+     "bmi": 16.98,
+     "grade": "저체중",
+     "normal_min_kg": 60.0,
+     "normal_max_kg": 74.5,
+     "to_normal_kg": -5.0
+    },
+    "note": ""
+   },
+   {
+    "input": {
+     "height_cm": 155,
+     "weight_kg": 80
+    },
+    "expected": {
+     "bmi": 33.3,
+     "grade": "2단계 비만",
+     "normal_min_kg": 44.5,
+     "normal_max_kg": 55.2,
+     "to_normal_kg": 24.8
+    },
+    "note": ""
+   },
+   {
+    "input": {
+     "height_cm": 50,
+     "weight_kg": 10
+    },
+    "expected": {
+     "bmi": 40.0,
+     "grade": "3단계 비만",
+     "normal_min_kg": 4.7,
+     "normal_max_kg": 5.7,
+     "to_normal_kg": 4.3
+    },
+    "note": "가장 작은 키"
+   },
+   {
+    "input": {
+     "height_cm": 49.9,
+     "weight_kg": 10
+    },
+    "expected": {
+     "error": "invalid_input"
+    },
+    "note": "너무 작은 키"
+   },
+   {
+    "input": {
+     "height_cm": 170,
+     "weight_kg": 0
+    },
+    "expected": {
+     "error": "invalid_input"
+    },
+    "note": "0kg"
+   }
+  ]
+ }
+}
