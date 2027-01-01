@@ -63,7 +63,8 @@ CODE_BASED_EVIDENCE = {
         "formula_accuracy": (
             "⚠️ DB formula 없음(formula={}) — 실제 계산 로직은 "
             "modules/app_generator.py의 slug 조건부 분기(자동차_취등록세_계산기)에 구현됨. "
-            "검증 테스트: tests/test_ap91_car_tax.py, tests/test_step28_193_car_tax_compute.py."
+            "검증 테스트: tests/test_ap91_car_tax.py, tests/test_step28_193_car_tax_compute.py, "
+            "tests/test_car_tax_input_validation.py."
         ),
         "rate_constant": (
             "⚠️ DB formula 없음 — 세율과 감면 한도는 registry 자동차_취등록세_계산기.acquisition_tax_rules에서 읽음"

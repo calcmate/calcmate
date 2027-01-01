@@ -375,12 +375,12 @@ def test_a_code_based_slug_step6_skipped_not_executed():
     car_calc = {
         "slug": "자동차_취등록세_계산기",
         "input_schema": {
-            "car_price": "number",
-            "car_type": "select:1=비영업승용,2=경차,3=영업용,4=승합·화물·특수,5=이륜차",
-            "eco_type": "select:0=일반,1=전기,2=수소",
+            "car_price": "number", "vat_type": "select:1=포함된 가격,2=뺀 가격",
+            "car_type": "select:1=승용차(6인승 이하),2=경차(승용)", "eco_type": "select:0=해당 없음,1=전기차,2=수소차",
+            "children": "select:0=1명 이하,2=2명,3=3명 이상", "standard_price": "number",
         },
         "output_schema": {
-            "acquisition_tax": "number", "standard_acquisition_tax": "number",
+            "acquisition_tax": "number", "tax_base": "number", "standard_acquisition_tax": "number",
             "exemption_amount": "number",
         },
         "formula": "{}",   # 실제 DB 상태와 동일(코드 분기가 계산 권위, formula는 비어있음)

@@ -32,6 +32,8 @@ def test_page_has_new_text_and_no_old_text(slug):
             continue    # AP-9.1에서 본문을 다시 썼다
         if slug == "annual-leave-allowance" and "26일까지 남을 수 있습니다" in page:
             continue    # AP-9.1에서 다시 썼다. 209시간·촉진·시효 안내는 test_annual_leave_allowance_cq17이 확인한다
+        if slug == F.LEAVE and "몇 달까지 더 받나요" in page or slug == "자동차_취등록세_계산기" and "어떤 감면을 받을 수 있나요" in page:
+            continue    # AP-9.1에서 다시 썼다. 고친 사실은 아래 test_rewritten_batch4_pages_keep_corrected_facts가 확인한다
         if slug == "freelancer-tax-3p3" and "어떤 돈에 적용하나요" in page:
             continue    # AP-9.1에서 다시 썼다. 고친 사실은 아래 test_rewritten_freelancer_page_keeps_corrected_facts가 확인한다
         if "68,100원 × 240일" in new and not deployed_in(2026):
@@ -47,6 +49,15 @@ def test_rewritten_weekly_holiday_page_keeps_corrected_facts():
         pytest.skip("AP-9.1 이전 본문")
     for need in ("4주를 평균한 1주 소정근로시간이 15시간 이상", "근로기준법 제18조제3항", "제55조·제110조",
                  "3년이 지나면 시효로 사라집니다(근로기준법 제49조)"):
+        assert need in page, need
+
+
+def test_rewritten_batch4_pages_keep_corrected_facts():
+    page = _page(F.LEAVE)
+    for need in ("자녀가 생후 18개월이 되기 전에 부모가 모두 휴직하면 첫 6개월의 상한이 올라갑니다", "같은 때에 쉬지 않아도 됩니다"):
+        assert need in page, need
+    page = _page("자동차_취등록세_계산기")
+    for need in ("이륜차(125cc 이하 또는 12kW 이하)", "배기량이 125cc를 넘고 출력도 12kW를 넘으면 화물차와 같은 세율입니다"):
         assert need in page, need
 
 
