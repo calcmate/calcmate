@@ -71,8 +71,9 @@ non-app-factory-calc:
 
 @pytest.fixture
 def answers_match(monkeypatch):
-    """AP-8.8: 정답 비교가 일치한 계산기라는 전제. 승격이 성공해야 하는 테스트에만 쓴다."""
+    """AP-8.8·AP-8.3: 정답 비교가 일치하고 새 페이지 구조인 계산기라는 전제. 승격이 성공해야 하는 테스트에만 쓴다."""
     monkeypatch.setattr("modules.app_factory._answer_check_problem", lambda slug: None)
+    monkeypatch.setattr("modules.page_quality.publish_problem", lambda slug: None)
 
 
 @pytest.fixture(autouse=True)

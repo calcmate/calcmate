@@ -1296,6 +1296,8 @@ def generate_calculator_content_faq(slug: str) -> dict:
 
     from modules.content_qa import run_generation_qa
     qa_ok, qa_fails = run_generation_qa(calc, faq=faq, other_calc_names=_other_calculator_names(slug))
+    example_fails = _example_fails(calc, calc.get("article_content") or "", faq, cfg)
+    qa_ok, qa_fails = qa_ok and not example_fails, qa_fails + example_fails
     result = {
         "ok": True, "slug": slug, "saved": False,
         "blocked_reason": None if qa_ok else "QA 실패 — 저장하지 않음(아래 실패 목록 확인)",
@@ -1307,6 +1309,13 @@ def generate_calculator_content_faq(slug: str) -> dict:
         repo.update_generated(calc["id"], {"faq": json.dumps(faq, ensure_ascii=False)})
         result["saved"] = True
     return result
+
+
+def _example_fails(calc, article, faq, cfg) -> list:
+    """AP-8.3(CQ-20): 예시 파일이 있는 계산기는 본문 예시가 계산 결과와 같아야 저장한다."""
+    from modules.content_examples import save_problem
+    problem = save_problem(calc, article, faq, cfg)
+    return [{"gate": "CONTENT-EXAMPLES", "grade": "error", "detail": problem}] if problem else []
 
 
 def generate_calculator_content_body(slug: str) -> dict:
@@ -1347,7 +1356,7 @@ def generate_calculator_content_body(slug: str) -> dict:
     except Exception as e:
         legal_fails = [{"gate": "G-LEGAL-CURRENT", "grade": "error", "detail": f"게이트 실행 오류: {e}"}]
 
-    all_fails = qa_fails + legal_fails
+    all_fails = qa_fails + legal_fails + _example_fails(calc, article, calc.get("faq"), cfg)
     ok = len(all_fails) == 0
     result = {
         "ok": True, "slug": slug, "saved": False,
@@ -1460,6 +1469,8 @@ def generate_calculator_content_full(slug: str) -> dict:
     qa_ok, qa_fails = run_generation_qa(
         calc, seo=seo, faq=faq, article=article, img=img,
         other_calc_names=_other_calculator_names(slug), require_article=True)
+    example_fails = _example_fails(calc, article, faq, cfg)
+    qa_ok, qa_fails = qa_ok and not example_fails, qa_fails + example_fails
     if not qa_ok:
         return {"ok": True, "slug": slug, "saved": False,
                 "blocked_reason": "결정적 QA 실패 — 저장하지 않음(아래 실패 목록 확인)",

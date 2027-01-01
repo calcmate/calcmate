@@ -9,6 +9,7 @@ import subprocess
 import pytest
 
 from modules import app_generator as AG, page_display as PD
+from modules.page_quality import STEP as PAGE_QUALITY_STEP
 from tests._ap87_pages import CFG, FIXTURES, ROOT, SLUGS, build, calculators, sample
 
 JSDOM = ROOT / "frontend" / "node_modules" / "jsdom"
@@ -130,7 +131,8 @@ def test_page_passes_build_qa_and_engine_check(slug, monkeypatch):
     assert PD.engine_problems(d, AG._input_schema(c), f["script.js"]) == []
     allowed = {"no_prior_snapshot", "no_forbidden_phrases_registered"}
     assert [r for r in pre_build_qa(c, CFG, prev_files={}, files=f)
-            if not r["passed"] and r.get("skip_reason") not in allowed] == []
+            if not r["passed"] and r.get("skip_reason") not in allowed
+            and r["step"] != PAGE_QUALITY_STEP] == []     # 시험용 정의와 본문이라 품질은 test_ap83에서 본다
     html = f["index.html"]
     assert "{{" not in html and html.count("<h1") == 1
     order = [html.index(x) for x in ('id="input-card"', 'id="result-card"', "<h2>누가 쓸 수 있나요", 'id="criteria-card"',

@@ -62,6 +62,10 @@ def check(cfg=None, site_root=None) -> dict:
 
         op_steps = pre_build_qa(calc, {}, files=op_files)
         gen_steps = pre_build_qa(calc, {}, files=gen_files)
+        if not (calc.get("article_content") or "").strip():
+            # CI용 DB에는 본문이 없다. 본문을 보는 페이지 품질 검사(AP-8.3)는 공개 파일에만 적용한다.
+            from modules.page_quality import STEP
+            gen_steps = [r for r in gen_steps if r.get("step") != STEP]
         op_fail = [r for r in op_steps if not r.get("passed") and not r.get("skipped")]
         gen_fail = [r for r in gen_steps if not r.get("passed") and not r.get("skipped")]
 

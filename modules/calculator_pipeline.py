@@ -571,6 +571,13 @@ def run_calculator_once(cfg: dict, max_count: int = None, only_cid: str = None, 
             # 실제 웹앱 표시 콘텐츠는 calculators.article_content(app_generator가 렌더)에 저장.
             # body_html(순수 AI 본문)만 저장 — final_html은 WP 삽입용 위젯(<script>/SM_CONFIG 포함)이
             # 통째로 붙어있어 웹앱 페이지에 그대로 넣으면 위젯 스크립트 중첩으로 article이 숨겨짐.
+            # AP-8.3(CQ-20): 예시 파일이 있는 계산기는 본문 예시가 계산 결과와 같아야 저장한다.
+            from .content_examples import save_problem
+            _example_problem = save_problem(calc, body_html, calc.get("faq"), cfg)
+            if _example_problem:
+                LOG.warning("본문 예시 불일치 — 저장하지 않음: %s -> %s", calc.get("slug", ""), _example_problem)
+                stats["quality_hold"] += 1
+                continue
             # STEP 28-26: DB 저장 직전 SSOT 법정수치 검증(논블로킹 warning — 저장은 계속 진행).
             _check_legal_current_before_save(body_html, calc.get("slug", ""), cid)
             # STEP 28-52: 콘텐츠 SSOT 추적 필드(content_hash/content_ssot_hash/

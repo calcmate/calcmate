@@ -35,6 +35,12 @@ def _run_writer(article_html):
     return res, repo
 
 
+@pytest.fixture(autouse=True)
+def _no_example_file(monkeypatch):
+    """CQ-11 숫자 비교는 예시 파일이 없는 계산기에 쓴다(있으면 test_ap83의 문장 비교)."""
+    monkeypatch.setattr("modules.content_examples.load_spec", lambda slug, spec_dir=None: None)
+
+
 def test_cq11_mismatch_blocks_save():
     res, repo = _run_writer("<p>실업급여 99999원</p>")
     assert res["_content_parity_passed"] is False

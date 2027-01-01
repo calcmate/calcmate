@@ -247,6 +247,42 @@ def test_save_check_uses_the_example_file(monkeypatch):
     assert CE.check_article({"slug": FI}, "<p>본문</p>", [], CFG)[0] is False
 
 
+@pytest.mark.parametrize("wrong", [False, True])
+@pytest.mark.parametrize("path", ["full", "body", "faq"])
+def test_dashboard_does_not_save_a_wrong_example(path, wrong, monkeypatch):
+    """대시보드의 생성 경로 세 곳은 각자 저장한다. 모두 같은 확인을 거쳐야 한다."""
+    import api.services.calculator_service as S
+    c, saved = {**calculators()[FI], **_texts(FI), "id": "x"}, []
+    good = c["article_content"]
+    article = good.replace("302,840원", "302,850원") if wrong else good
+    if path == "faq":
+        c["article_content"] = article
+    repo = type("R", (), {"update_generated": lambda self, cid, data: saved.append(data)})()
+    monkeypatch.setattr(S, "_get_calc_or_raise", lambda slug: (dict(c), {}, CFG))
+    monkeypatch.setattr(S, "_repo_and_cfg", lambda: (repo, CFG))
+    monkeypatch.setattr(S, "_content_generation_blocked_reason", lambda slug: None)
+    monkeypatch.setattr(S, "_other_calculator_names", lambda slug: [])
+    monkeypatch.setattr(S, "_persist_content_gate_run", lambda *a: None)
+    monkeypatch.setattr("modules.content_qa.run_generation_qa", lambda *a, **k: (True, []))
+    monkeypatch.setattr("modules.content_integrity.check_g_legal_current", lambda *a: [])
+    monkeypatch.setattr("content.calculator.example_builder.build_example_context", lambda calc: None)
+    monkeypatch.setattr("content.calculator.writer.generate_article", lambda *a, **k: article)
+    monkeypatch.setattr("content.calculator.writer.build_content_observation", lambda *a, **k: None)
+    monkeypatch.setattr("content.calculator.writer.auto_generate_all", lambda *a, **k: {
+        "article_content": article, "faq": c["faq"], "review_status": "AUTO_APPROVED"})
+    monkeypatch.setattr("modules.calculator_faq_generator.generate_faq", lambda *a, **k: json.loads(c["faq"]))
+    run = {"full": S.generate_calculator_content_full, "body": S.generate_calculator_content_body,
+           "faq": S.generate_calculator_content_faq}[path]
+    res = run(FI)
+    assert res["saved"] is (not wrong) and bool(saved) is (not wrong), res["blocked_reason"]
+    if wrong:
+        assert "302,840원" in str(res["qa"]["failed"])
+
+
+def test_calculator_without_example_file_is_not_checked_on_save():
+    assert CE.save_problem({"slug": "severance-pay"}, "<p>아무 글</p>", [], CFG) is None
+
+
 @pytest.mark.parametrize("slug", [FI, UB])
 def test_filled_sentences_are_the_published_ones(slug):
     page = CE._norm(" ".join(r["title"] + r["body"] for r in CE.read_regions(_site(slug)["index.html"])))

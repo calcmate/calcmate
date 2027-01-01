@@ -462,6 +462,17 @@ def check_article(calc, article, faq, cfg=None) -> tuple:
     return report["status"] in (PASS, NOT_APPLICABLE), "\n".join(format_report(report))
 
 
+def save_problem(calc, article, faq, cfg=None):
+    """본문이나 FAQ를 저장하면 안 되는 이유. 예시 파일이 없는 계산기는 대상이 아니므로 None."""
+    try:
+        if load_spec(calc.get("slug", "")) is None:
+            return None
+    except Exception as e:  # noqa: BLE001
+        return f"예시 파일을 읽지 못함: {type(e).__name__}: {e}"
+    ok, detail = check_article(calc, article, faq, cfg)
+    return None if ok else detail
+
+
 def fill_examples(slug, js_text, as_of=None, spec_dir=None) -> list:
     """새 원고용: 문장 틀에 계산기 결과를 채운다 → [{"where", "lines"}]. 원고에 숫자를 직접 쓰지 않기 위한 것이다.
     틀이 잘못됐거나 설명의 조건("상한 적용" 등)이 결과와 다르면 SpecError."""
