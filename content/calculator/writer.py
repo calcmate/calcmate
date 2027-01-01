@@ -418,8 +418,13 @@ def auto_generate_all(cfg: dict, calc: dict, save: bool = True, review: bool = F
     # 불일치 시 DB 저장을 차단한다(observe-only 게이트가 아닌 blocking).
     _content_parity_passed = True
     try:
-        from modules.review_center import _content_example_engine_parity_check
-        _content_parity_passed, _content_parity_detail = _content_example_engine_parity_check(calc, article)
+        from modules.content_examples import check_article, load_spec
+        if load_spec(slug) is not None:
+            # AP-8.3(CQ-20 3단계): 예시 파일이 있으면 문장 단위로 비교한다.
+            _content_parity_passed, _content_parity_detail = check_article(calc, article, faq, cfg)
+        else:
+            from modules.review_center import _content_example_engine_parity_check
+            _content_parity_passed, _content_parity_detail = _content_example_engine_parity_check(calc, article)
     except Exception as _pe:
         _content_parity_passed = False
         _content_parity_detail = f"❌ parity check 오류: {_pe}"

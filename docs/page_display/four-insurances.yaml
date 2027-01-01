@@ -68,6 +68,7 @@ criteria:
     - {label: 국민연금법, url: "https://www.law.go.kr/법령/국민연금법"}
     - {label: 국민건강보험법 시행령, url: "https://www.law.go.kr/법령/국민건강보험법시행령"}
     - {label: 노인장기요양보험법 시행령, url: "https://www.law.go.kr/법령/노인장기요양보험법시행령"}
+    - {label: 고용보험법, url: "https://www.law.go.kr/법령/고용보험법"}
     - {label: 고용·산재보험료징수법 시행령, url: "https://www.law.go.kr/법령/고용보험및산업재해보상보험의보험료징수등에관한법률시행령"}
 related:
   - {slug: 연말정산_환급액_계산기, reason: 낸 세금을 얼마나 돌려받는지 볼 때}

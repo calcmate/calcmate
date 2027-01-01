@@ -1,0 +1,15 @@
+# 4대보험 계산기 품질 확인 자료 (AP-8.3). 쓰는 법은 README.md 참고
+slug: four-insurances
+conditions:
+  - {name: 월급, input: monthly_salary}
+  - {name: 비과세 금액, input: nontaxable}
+  - {name: 60세 이상의 국민연금, input: age}
+  - {name: 65세 이후 새 취업, input: hired_after_65}
+  - {name: 60세 이후 계속 가입, not_included: 스스로 신청해 계속 가입한 경우는 계산하지 않습니다}
+  - {name: 보험마다 다른 비과세 처리, not_included: 이 계산기는 이런 예외를 반영하지 않습니다}
+  - {name: 보수 외 소득의 건강보험료, not_included: 보수 외 소득에 추가로 매기는 보험료는 넣지 않습니다}
+excludes:
+  - 소득세와 지방소득세는 빠져 있습니다
+  - 산재보험은 회사가 모두 내므로 제외
+not_applicable:
+  - {item: Q4-2, rule: no_procedure, basis: "월급에서 회사가 떼어 내는 금액이라 근로자가 신청하거나 신고할 절차와 기한이 없음", date: 2027-01-01}

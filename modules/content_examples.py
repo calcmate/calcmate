@@ -5,7 +5,8 @@
 페이지의 해당 제목 아래에 정확히 한 번 있는지 보고, 틀에 없는 글이나 숫자가 남았는지 본다.
 형식과 판정 기준: docs/calculator_factory/CQ-20_본문_예시_검증_설계.md, docs/content_examples/README.md
 
-1단계는 결과만 보고한다. BLOCK은 "차단해야 할 상태"라는 판정이며, 이 모듈은 아무것도 막지 않는다.
+이 모듈은 판정만 한다. 차단은 부르는 쪽이 한다: 새 구조 페이지의 빌드와 CI(modules/page_quality.py),
+예시 파일이 있는 계산기의 본문 저장(content/calculator/writer.py). 그 밖의 옛 페이지는 결과만 알린다.
 계산기 자체가 틀렸는지는 보지 않는다(정답 비교가 맡는다).
 """
 from __future__ import annotations
@@ -445,6 +446,48 @@ def check_calculator(slug, html, js_text, as_of=None, spec_dir=None) -> dict:
         return {"slug": slug, "status": BLOCK, "examples": 0,
                 "problems": [{"example": None, "where": "", "kind": f"준비 실패: {e}", "expected": "", "found": ""}]}
     return check_page(slug, html, js_text, spec, entry, when)
+
+
+def check_article(calc, article, faq, cfg=None) -> tuple:
+    """저장하기 전의 본문으로 페이지를 만들어 예시를 검사한다 → (통과 여부, 설명). 확인하지 못하면 통과가 아니다."""
+    try:
+        import json
+        from modules.app_generator import generate_calculator
+        draft = {**calc, "article_content": article,
+                 "faq": faq if isinstance(faq, str) else json.dumps(faq or [], ensure_ascii=False)}
+        files = generate_calculator(draft, cfg or {})
+        report = check_calculator(calc.get("slug", ""), files["index.html"], files["script.js"])
+    except Exception as e:  # noqa: BLE001
+        return False, f"❌ 본문 예시를 검사하지 못함: {type(e).__name__}: {e}"
+    return report["status"] in (PASS, NOT_APPLICABLE), "\n".join(format_report(report))
+
+
+def fill_examples(slug, js_text, as_of=None, spec_dir=None) -> list:
+    """새 원고용: 문장 틀에 계산기 결과를 채운다 → [{"where", "lines"}]. 원고에 숫자를 직접 쓰지 않기 위한 것이다.
+    틀이 잘못됐거나 설명의 조건("상한 적용" 등)이 결과와 다르면 SpecError."""
+    from modules.engine_parity import _run_node_cases
+    from modules.registry_loader import load_registry, rate_as_of
+    when = rate_as_of(as_of)
+    spec = load_spec(slug, spec_dir)
+    if spec is None:
+        raise SpecError(f"{slug}: 예시 파일이 없음")
+    if "not_applicable" in spec:
+        return []
+    entry, out = load_registry(as_of=when).get(slug) or {}, []
+    for ex in _check_shape(spec):
+        names = {}
+        if "not_calculated" not in ex:
+            given, inputs = _inputs(ex)
+            res = _run_node_cases(js_text, [inputs], keep_private=True)[0]
+            if not res.get("ok") or res.get("returned_null"):
+                raise SpecError(f"{ex['id']}: 계산기가 결과를 내지 않음")
+            names = _names(ex, given, inputs, res["out"], entry, when)
+            wrong = _check_expect(ex, names)
+            if wrong:
+                raise SpecError(f"{ex['id']}: 설명의 조건이 계산 결과와 다름: {wrong[0][0]}")
+        explained = {_norm(str(i["text"])) for i in ex.get("explained") or []}
+        out.append({"where": ex["where"], "lines": [_render(str(t), names, explained)[0] for t in ex["lines"]]})
+    return out
 
 
 def format_report(report) -> list:

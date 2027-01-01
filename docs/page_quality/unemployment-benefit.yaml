@@ -1,0 +1,14 @@
+# 실업급여 계산기 품질 확인 자료 (AP-8.3). 쓰는 법은 README.md 참고
+slug: unemployment-benefit
+conditions:
+  - {name: 평균임금, input: avg_daily_wage}
+  - {name: 나이, input: age}
+  - {name: 가입 기간, input: employment_months}
+  - {name: 하루 근무시간, input: daily_work_hours}
+  - {name: 그만둔 이유, input: separation_reason}
+  - {name: 장애인, input: is_disabled}
+  - {name: 그만둔 날, input: separation_date}
+  - {name: 65세 이후 새 고용, not_included: 65세가 된 뒤 새로 고용된 직장이라면 실업급여를 받을 수 없습니다}
+excludes:
+  - 받을 수 있는지와 실제 금액은 고용센터가 심사해 정합니다
+procedure: {where: 가까운 고용센터에서 수급자격을 신청합니다, deadline: 그만둔 다음 날부터 12개월이 지나면}
