@@ -34,7 +34,7 @@ def test_no_page_carries_forbidden_text():
             assert not bad, (f.parent.name, bad)
     # 새 화면(표시 정의가 있는 계산기)에는 조건부 FAQ가 없다
     new = {p.stem for p in (SITE.parents[2] / "docs" / "page_display").glob("*.yaml")}
-    assert checked == 7 - len(new & {"four-insurances", "unemployment-benefit", "severance-pay", "weekly-holiday-allowance", YEAREND})
+    assert checked == 7 - len(new & {"annual-leave-allowance", "four-insurances", "unemployment-benefit", "severance-pay", "weekly-holiday-allowance", YEAREND})
 
 
 def test_forbidden_text_stops_the_build(monkeypatch):

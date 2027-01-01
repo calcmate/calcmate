@@ -29,7 +29,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 from tests.test_weekly_holiday_compute import compute_weekly_allowance
 from tests.test_severance_compute import _run as run_severance
 from tests.test_four_insurances_compute import compute_fi
-from tests.test_annual_leave_compute import compute_annual_leave_allowance
+from tests.test_annual_leave_compute import _run as run_annual_leave   # 배포된 script.js
 from tests.test_parental_leave_compute import (
     determine_leave_mode, calculate_general, calculate_6plus6,
     MIN_INSURED_DAYS, GEN_FLOOR, GEN_TIERS, SP_RATE, SP_CEILINGS, SP_MAX_MONTHS,
@@ -127,8 +127,8 @@ def test_inv9_four_insurances_total_equals_sum(salary):
 ])
 def test_inv4_annual_leave_monotone_increasing(d1, d2):
     """미사용 연차 일수가 늘수록 수당도 늘어야 한다."""
-    r1 = compute_annual_leave_allowance(80_000, d1)
-    r2 = compute_annual_leave_allowance(80_000, d2)
+    r1 = run_annual_leave([{"daily_wage": 80_000, "unused_days": d1}])[0]
+    r2 = run_annual_leave([{"daily_wage": 80_000, "unused_days": d2}])[0]
     assert r1 is not None and r2 is not None
     assert r2["annual_leave_allowance"] > r1["annual_leave_allowance"], (
         f"d1={d1} → {r1['annual_leave_allowance']:.0f}, d2={d2} → {r2['annual_leave_allowance']:.0f}"
