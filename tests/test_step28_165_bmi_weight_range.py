@@ -108,38 +108,21 @@ def _run_bmi_calculate(height, weight):
             pass
 
 
-def test_175_70_matches_spec_example():
-    out = _run_bmi_calculate("175", "70")
-    assert out["weightRange"] == "적정 체중: 56.7kg ~ 70.1kg"
-    assert out["blocked"] is False
+from tests.test_step28_164_bmi_detail import _run_compute_result  # noqa: E402
 
 
-def test_170_65_matches_formula():
-    hm = 170 / 100
-    min_w = round(18.5 * hm * hm, 1)
-    max_w = round(22.9 * hm * hm, 1)
-    out = _run_bmi_calculate("170", "65")
-    assert out["weightRange"] == f"적정 체중: {min_w}kg ~ {max_w}kg"
+# AP-9.1: 범위는 계산 엔진이 구한다. 23이 되기 직전까지를 정상체중으로 본다(예전 화면은 22.9까지로 어림했다)
+@pytest.mark.parametrize("height,low,high", [(175, 56.7, 70.4), (170, 53.5, 66.4), (50, 4.7, 5.7)])
+def test_weight_range(height, low, high):
+    out = _run_compute_result("bmi-calculator", {"height_cm": height, "weight_kg": 65})
+    assert (out["normal_min_kg"], out["normal_max_kg"]) == (low, high)
+    m2 = (height / 100) ** 2
+    assert low / m2 >= 18.5 > (low - 0.1) / m2 and high / m2 < 23 <= (high + 0.1) / m2
 
 
-@pytest.mark.parametrize("height,weight", [
-    ("0", "65"), ("49", "65"), ("", "65"), ("abc", "65"),
-])
-def test_invalid_height_suppresses_weight_range(height, weight):
-    out = _run_bmi_calculate(height, weight)
-    assert out["weightRange"] is None
-
-
-def test_height_50_boundary_still_shows_range():
-    out = _run_bmi_calculate("50", "65")
-    assert out["weightRange"] is not None
-    assert out["blocked"] is False
-
-
-def test_grade_and_weight_range_coexist():
-    out = _run_bmi_calculate("170", "65")
-    assert out["grade"] == "판정: 정상체중"
-    assert out["weightRange"] is not None
+@pytest.mark.parametrize("height", [0, 49, "", "abc"])
+def test_invalid_height_gives_no_result(height):
+    assert _run_compute_result("bmi-calculator", {"height_cm": height, "weight_kg": 65}) is None
 
 
 def test_non_bmi_slug_isolation_guard():

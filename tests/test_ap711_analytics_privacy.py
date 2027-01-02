@@ -101,6 +101,7 @@ def test_payload_has_no_input_or_result(tmp_path):
         assert not r["net"] and r["url"] == "https://example.invalid/x/", (slug, r["net"], r["url"])
         values = {str(v) for v in inputs.values() if len(str(v)) >= 4}
         values |= {str(v) for v in (r["out"] or {}).values() if isinstance(v, (int, float)) and abs(v) >= 1000}
+        values |= {str(v) for v in (r["out"] or {}).values() if isinstance(v, str) and re.fullmatch(r"\d{4}-\d\d-\d\d", v)}
         for kind, name, params in r["sent"]:
             assert kind == "event" and name in ALLOWED, (slug, name)
             assert set(params) <= COMMON | ALLOWED[name], (slug, name, params)
@@ -128,7 +129,7 @@ def test_events_do_not_reveal_which_result(tmp_path):
 
 
 def test_site_uses_current_common_assets():
-    """배포본 14개가 지금의 공통 스크립트를 쓰고, 측정 함수 밖에서 직접 보내지 않는다."""
+    """배포본 15개가 지금의 공통 스크립트를 쓰고, 측정 함수 밖에서 직접 보내지 않는다."""
     parts = {f: (ASSETS / f).read_text(encoding="utf-8").strip() for f in ("analytics.js", "components.js", "faq.js")}
     for slug in VALID:
         js = (SITE / slug / "script.js").read_text(encoding="utf-8")
@@ -137,5 +138,3 @@ def test_site_uses_current_common_assets():
         if slug in NEW_PAGE:    # 새 화면의 횟수 측정은 calc_name과 calc_slug만 보낸다(test_ap87_page_structure)
             assert (ASSETS / "page_v3.js").read_text(encoding="utf-8").strip() in js, slug
         assert js.count("gtag(") == (2 if slug in NEW_PAGE else 1), slug
-    other = (SITE / "military-discharge-date" / "script.js").read_text(encoding="utf-8")
-    assert "gtag(" not in other and "smTrack" not in other

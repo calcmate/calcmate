@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """AP-7.6: BMI 설명의 판정 기준이 계산기 코드와 같고, 별표 표기가 화면에 그대로 나오지 않는다."""
 import html
+import json
 import re
 import sqlite3
 from pathlib import Path
@@ -18,9 +19,8 @@ def _read(slug, name="index.html"):
 
 def _engine_grades():
     """배포된 script.js의 판정 코드 → [(상한, 이름)], 마지막 상한은 None."""
-    body = re.search(r'if \(bmi < 18\.5\) return "저체중";.*?\n  }', _read("bmi-calculator", "script.js"), re.S).group(0)
-    grades = [(float(n), g) for n, g in re.findall(r'bmi < ([\d.]+)\) return "([^"]+)"', body)]
-    return grades + [(None, re.search(r'\n\s*return "([^"]+)"', body).group(1))]
+    rules = json.loads(re.search(r"var RULES = (\{.*?\});\n", _read("bmi-calculator", "script.js")).group(1))
+    return list(zip(rules["cuts"] + [None], rules["names"], strict=True))
 
 
 def test_bmi_article_and_faq_match_engine():
@@ -30,11 +30,8 @@ def test_bmi_article_and_faq_match_engine():
         want.append((span, name))
         low = high
     assert len(want) == 6
-    section = page[page.index("<h2>판정 기준</h2>"):page.index("<h2>해석 방법</h2>")]
-    assert re.findall(r"<li>(.+?): (.+?)</li>", section) == want
-    faq = html.unescape(re.search(r'BMI의 판정 기준은 무엇인가요\?<.*?class="sm-faq-a">(.*?)</div>', page, re.S).group(1))
-    assert re.findall(r"([\d.]+ (?:이상|미만)(?: [\d.]+ 미만)?)은 (저체중|정상체중|비만전단계|\d단계 비만)", faq) == want
-    assert "BMI가 26인 경우 <strong>1단계 비만</strong>" in section and "BMI가 26이라면 '1단계 비만'" in faq
+    # AP-9.1에서 본문을 새로 썼다. 판정 표의 첫째·둘째 칸이 계산기와 같아야 한다
+    assert re.findall(r"<tr><td>([\d.]+ (?:이상|미만)[^<]*)</td><td>([^<]+)</td>", page) == want
 
 
 @pytest.mark.parametrize("page", sorted(SITE.glob("*/index.html")), ids=lambda p: p.parent.name)

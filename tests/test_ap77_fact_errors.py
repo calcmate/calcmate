@@ -112,10 +112,9 @@ def test_examples_match_operating_js(monkeypatch, tmp_path):
     assert "× 12일 = <strong>1,377,990원" in _page("annual-leave-allowance")
 
 
-def test_discharge_page_text_comes_from_generator():
-    from modules.app_factory import build_military_discharge_html
-    assert F.DISCHARGE[1] in build_military_discharge_html()
-    assert F.DISCHARGE[1] in _page("military-discharge-date")
+def test_discharge_page_does_not_have_the_old_sentence():
+    """AP-9.1에서 페이지를 새로 만들었다. 틀린 옛 문장이 돌아오지 않았는지 본다."""
+    assert F.DISCHARGE[0] not in _page("military-discharge-date")
 
 
 def test_discharge_template_fix_previews_then_applies_once(tmp_path):

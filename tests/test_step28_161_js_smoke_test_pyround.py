@@ -76,7 +76,6 @@ def test_bmi_generated_bundle_has_pyround_definition_and_export():
     js = generate_js(calc, cfg)
     assert "function pyRound(" in js
     assert "w.pyRound = pyRound" in js
-    assert "pyRound(weight_kg" in js
 
 
 @pytest.mark.parametrize("slug", [

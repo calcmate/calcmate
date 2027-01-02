@@ -557,6 +557,7 @@ def _bmi_js(rules) -> str:
   out._near_case = near ? 1 : 0;
   out._near_cut = near || 0;
   out._waist_cut = limit || 0;
+  out._waist_text = waist_cm ? waist_cm + "cm" : "입력 안 함";
   out._waist_over = waist_cm && limit && waist_cm >= limit ? 1 : 0;
   out._waist_checked = waist_cm && limit ? 1 : 0;
   out._sex_missing_case = waist_cm && !limit ? 1 : 0;

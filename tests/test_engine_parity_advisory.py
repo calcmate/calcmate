@@ -76,12 +76,14 @@ def _mutate(js, old, new):
     return out
 
 
-BMI_LINE = 'out["bmi"] = (pyRound(weight_kg / ((height_cm / 100) ** 2), 2));'
+BMI_LINE = "var bmi = Math.round(g * 10000000 / area) / 100;"
+BMI_ONE_DIGIT = "var bmi = Math.round(g * 1000000 / area) / 10;"
+BMI_FIELDS = sum(type(v) in (int, float) for c in _contract_cases(BMI) for v in c["expected"].values())
 
 
 # ── 1. positive control ────────────────────────────────────────────────────────────────────────
 @needs_node
-@pytest.mark.parametrize("slug,n_fields", [(BMI, 60), (RE, 146), ("jeonse-vs-monthly", 96), (FI, 110), (SEV, 130), (ALA, 82), (ALR, 286), (UB, 105), (WHA, 100), (YR, 300), (FT, 100), (CH, 160),
+@pytest.mark.parametrize("slug,n_fields", [(BMI, 238), (RE, 146), ("jeonse-vs-monthly", 96), (FI, 110), (SEV, 130), (ALA, 82), (ALR, 286), (UB, 105), (WHA, 100), (YR, 300), (FT, 100), (CH, 160),
     # 자동차: 2026년에만 적용하는 사례 1건을 뺀 60건×4칸이 적용 대상이다.
     (CAR, 240)])
 def test_positive_control_registered_gt_matches_deployed_js(slug, n_fields):
@@ -175,7 +177,7 @@ def test_gt_defect_injection_bmi_22_49_to_22_50_is_mismatch():
     cases[0]["expected"]["bmi"] = 22.50
     r = EP.evaluate_engine_parity(BMI, _site_js(BMI), gt_cases=cases)
     assert r["status"] == EP.MISMATCH, r
-    assert r["counts"]["mismatch"] == 1 and r["counts"]["match"] == len(cases) - 1
+    assert r["counts"]["mismatch"] == 1 and r["counts"]["match"] == BMI_FIELDS - 1
     bad = next(c for c in r["cases"] if c["status"] == EP.MISMATCH)
     assert bad["case_id"] == f"{BMI}#1" and bad["expected"] == 22.50 and bad["actual"] == 22.49
     assert bad["difference"] == pytest.approx(0.01, abs=1e-9)
@@ -184,8 +186,8 @@ def test_gt_defect_injection_bmi_22_49_to_22_50_is_mismatch():
 # ── 3. 실제 JS 산식 결함 ───────────────────────────────────────────────────────────────────────
 @needs_node
 @pytest.mark.parametrize("slug,old,new,bad_case", [
-    (BMI, BMI_LINE, BMI_LINE.replace("** 2), 2)", "** 2), 1)"), None),       # 반올림 자릿수 결함 (여러 케이스 영향)
-    (BMI, BMI_LINE, BMI_LINE.replace("** 2)", "** 3)"), None),                # 산식 결함 (전 케이스 영향)
+    (BMI, BMI_LINE, BMI_ONE_DIGIT, None),       # 반올림 자릿수 결함 (여러 케이스 영향)
+    (BMI, BMI_LINE, BMI_LINE.replace("/ area", "/ h"), None),                 # 산식 결함 (전 케이스 영향)
     (RE, "[50000000, 6, 250000]", "[50000000, 7, 250000]", (1, 16, 40)),    # 매매 5천만 미만 요율 결함(한도액 미만인 정답 전부)
     (RE, "[600000000, 3, null]", "[600000000, 4, null]", (5, 23, 24, 38, 55, 56, 64)),       # 임대차 1억~6억 요율 결함(그 구간의 정답 전부)
 ])
@@ -216,7 +218,7 @@ def test_bad_js_output_is_undetermined_never_match(body, reason):
     r = EP.evaluate_engine_parity(BMI, _fn(body))
     assert r["status"] == EP.UNDETERMINED, r
     assert r["reason"] == reason
-    assert r["counts"]["match"] == 0 and r["counts"]["undetermined"] == len(_contract_cases(BMI)) == 60
+    assert r["counts"]["match"] == 0 and r["counts"]["undetermined"] == BMI_FIELDS == 238
 
 
 @needs_node
@@ -249,7 +251,7 @@ def test_non_numeric_expected_is_undetermined():
     cases[0]["expected"]["bmi"] = "22.49"
     r = EP.evaluate_engine_parity(BMI, _site_js(BMI), gt_cases=cases)
     assert r["status"] == EP.UNDETERMINED and r["reason"] == "EXPECTED_NOT_NUMERIC"
-    assert r["counts"]["match"] == len(cases) - 1
+    assert r["counts"]["match"] == BMI_FIELDS - 1
 
 
 # ── 5. GT·허용오차 문제 (Node 불필요) ──────────────────────────────────────────────────────────
@@ -404,7 +406,7 @@ def test_advisory_never_changes_build_decision_or_snapshot(monkeypatch, tmp_path
     good = _site_js(BMI)
     js, slug, kw = good, BMI, {}
     if variant == "mismatch":
-        js = _mutate(good, BMI_LINE, BMI_LINE.replace("** 2), 2)", "** 2), 1)"))
+        js = _mutate(good, BMI_LINE, BMI_ONE_DIGIT)
     elif variant == "unregistered":
         slug = "not-registered-slug"
     elif variant == "formula_blocked":
@@ -437,7 +439,7 @@ def test_advisory_never_changes_build_decision_or_snapshot(monkeypatch, tmp_path
 
 @needs_node
 def test_mismatch_enforced_blocks_build_and_script_is_not_written(monkeypatch, tmp_path):
-    js = _mutate(_site_js(BMI), BMI_LINE, BMI_LINE.replace("** 2), 2)", "** 2), 1)"))
+    js = _mutate(_site_js(BMI), BMI_LINE, BMI_ONE_DIGIT)
     r, files = _run_build(monkeypatch, tmp_path, BMI, js)
     assert r["engine_parity"]["status"] == "MISMATCH"
     assert r["engine_parity"]["blocking"] is True

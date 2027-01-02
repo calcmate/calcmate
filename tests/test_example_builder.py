@@ -119,10 +119,9 @@ def test_all_active_calculators_produce_non_empty_verified_examples(active_calcs
      {"weekly_holiday_pay"}),
     ("annual-leave-allowance", {"daily_wage": 100_000, "unused_days": 5},
      {"annual_leave_allowance"}),
-    ("bmi-calculator", {"height_cm": 170, "weight_kg": 65}, {"bmi"}),
 ])
 def test_type_a_switched_providers_match_node_runner(active_calcs, slug, inputs, result_keys):
-    """S6-2: Node 러너로 전환한 4개 provider — result가 운영 JS 결과와 일치하고,
+    """S6-2: Node 러너로 전환한 provider — result가 운영 JS 결과와 일치하고,
     output_schema 키만 노출하며, formula 독립 계산과도 일치한다."""
     from modules.js_node_runner import run_calculator
     calc = active_calcs[slug]
@@ -355,7 +354,7 @@ def test_military_provider_facts_and_reference_date(active_calcs):
     calc = active_calcs["military-discharge-date"]
     ctx = EB.build_example_context(calc)
     assert len(ctx["facts"]) == 5
-    expected_months = {"army": 18, "marine": 18, "navy": 20, "air_force": 21, "social_service": 21}
+    expected_months = {1: 18, 2: 18, 3: 20, 4: 21, 5: 21}
     facts_by_service = {f["service"]: f["months"] for f in ctx["facts"]}
     assert facts_by_service == expected_months
 

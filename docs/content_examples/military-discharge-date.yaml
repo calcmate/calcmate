@@ -7,7 +7,7 @@ examples:
     rates: {months: service_rules.branches.1.months}
     lines:
       - "육군, {enlistment_date|날짜} 입영, {reference_date|날짜} 기준"
-      - "{months|n}개월째 같은 날의 전날 = {discharge_date|날짜}"
+      - "{months|n}개월 뒤 같은 날의 전날 = {discharge_date|날짜}"
       - "남은 날 = {remaining_days|n}일, 진행률 {progress_pct|n}%"
   - id: ex2
     where: "예시 2"
@@ -15,7 +15,7 @@ examples:
     rates: {months: service_rules.branches.1.months}
     lines:
       - "육군, {enlistment_date|날짜} 입영"
-      - "{months|n}개월째인 2028년 2월에는 31일이 없으므로 그 달 말일"
+      - "{months|n}개월 뒤인 2028년 2월에는 31일이 없으므로 그 달 말일"
       - "전역일 = {discharge_date|날짜}"
     explained:
       - {text: 2028년 2월에는 31일이, reason: 입영일에서 18개월 뒤의 달과 입영일의 날짜}

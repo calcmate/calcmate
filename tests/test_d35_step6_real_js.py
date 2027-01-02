@@ -64,6 +64,18 @@ def test_check_js_outputs(result, ok):
     assert RC._check_js_outputs(result, OUTS)[0] is ok
 
 
+@pytest.mark.parametrize("day,word,number,ok", [
+    ("2028-01-05", "정상체중", 1, True),
+    ("2028-02-30", "정상체중", 1, False), ("20280105", "정상체중", 1, False), (20280105, "정상체중", 1, False), (None, "정상체중", 1, False),
+    ("2028-01-05", "", 1, False), ("2028-01-05", " ", 1, False), ("2028-01-05", "undefined", 1, False), ("2028-01-05", 3, 1, False),
+    ("2028-01-05", "정상체중", 0, False), ("2028-01-05", "정상체중", "1", False),
+])
+def test_check_js_outputs_date_and_text(day, word, number, ok):
+    """AP-9.1: 날짜와 글자로 나오는 결과도 형식을 확인한다. 수가 모두 0이면 통과시키지 않는다."""
+    outs = {"day": "date", "word": "string", "n": "number"}
+    assert RC._check_js_outputs({"day": day, "word": word, "n": number}, outs)[0] is ok
+
+
 def test_check_js_outputs_empty_schema_fails():
     assert RC._check_js_outputs({"x": 1}, {})[0] is False
 
