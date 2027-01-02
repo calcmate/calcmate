@@ -583,6 +583,7 @@ def _wage_convert_js(entry: dict) -> str:
   out._formula = direction === 1
     ? amount.toLocaleString() + "원 × " + hours + "시간 = " + monthly.toLocaleString() + "원"
     : amount.toLocaleString() + "원 ÷ " + hours + "시간 → " + hourly.toLocaleString() + "원";
+  out._clear_ok = out._ok && !out._edge_case ? 1 : 0;   // 판단이 갈리는 금액이면 "적지 않습니다"라고 하지 않는다
   return out;
 """
         + _js_close()

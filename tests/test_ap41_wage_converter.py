@@ -103,3 +103,9 @@ def test_missing_probation_rule_stops():
 def test_year_is_text():
     """숫자로 넘기면 화면에 "2,027년"으로 나온다."""
     assert one()["_year"] == "2027"
+
+
+def test_edge_amount_is_not_called_fine():
+    o = one(direction=2, amount=1115000, weekly_hours=20)
+    assert (o["_ok"], o["_edge_case"], o["_clear_ok"]) == (1, 1, 0)
+    assert one()["_clear_ok"] == 1

@@ -11,8 +11,8 @@ result:
   headline: {value: monthly_wage, kind: compare, label: 바꾼 금액, positive: "{_main_name} {_main_won|won}", negative: "{_main_name} {_main_won|won}", zero: "{_main_name} {_main_won|won}", note: 세금과 4대보험료를 떼기 전 금액입니다}
   status:
     - {when: {field: _below_case, eq: 1}, text: "{_year}년 최저임금으로 계산한 금액보다 한 달에 {gap_monthly} 적습니다."}
-    - {when: {field: _ok, eq: 1}, text: "{_year}년 최저임금으로 계산한 금액보다 적지 않습니다."}
-    - {when: {field: _edge_case, eq: 1}, text: "월 기준시간을 반올림하지 않고 비교하면 답이 달라지는 금액입니다. 고용노동부 상담(국번 없이 1350)으로 확인하세요."}
+    - {when: {field: _clear_ok, eq: 1}, text: "{_year}년 최저임금으로 계산한 금액보다 적지 않습니다."}
+    - {when: {field: _edge_case, eq: 1}, text: "월 기준시간을 반올림하는지에 따라 최저임금보다 적을 수도, 적지 않을 수도 있는 금액입니다. 고용노동부 상담(국번 없이 1350)으로 확인하세요."}
     - {when: {field: _round_down_case, eq: 1}, text: "월 기준시간을 반올림하지 않으면 한 달 {_exact_monthly|won}입니다. 월급으로 계약할 때는 이 금액보다 적지 않은지 보세요."}
     - {when: {field: _short_case, eq: 1}, text: "1주 {_hours|number}시간은 15시간보다 적어 주휴시간을 더하지 않았습니다."}
     - {when: {field: _probation_case, eq: 1}, text: "수습 감액을 적용해 최저임금을 시간당 {_min_hourly|won}으로 보았습니다."}
@@ -32,7 +32,7 @@ result:
     - {label: 최저임금으로 계산한 월급, text: "{_min_hourly|won} × {month_hours} = {min_monthly}"}
     - {when: {field: _below_case, eq: 1}, label: 모자란 시급, text: "{_min_hourly|won} − {hourly_wage} = {gap_hourly}"}
     - {when: {field: _below_case, eq: 1}, label: 모자란 월급, text: "{min_monthly} − {monthly_wage} = {gap_monthly}"}
-    - {when: {field: _ok, eq: 1}, label: 최저임금과 비교, text: "시급과 월급 모두 모자라지 않음 (시급 {gap_hourly}, 월급 {gap_monthly} 모자람)"}
+    - {when: {field: _ok, eq: 1}, label: 최저임금과 비교, text: "모자란 시급 {gap_hourly}, 모자란 월급 {gap_monthly}"}
   unavailable:
     - when: {field: _hours_excluded, eq: 1}
       text: "근로계약으로 정하는 시간은 1주 {_max_hours|number}시간을 넘을 수 없습니다. 넘는 시간은 연장근로이므로 빼고 넣어 주세요."
