@@ -109,7 +109,7 @@
       <button class="pg-text-btn" type="button" onclick="smLoadExample()">예시 불러오기</button>
     </div>
     <div class="sm-field"><label class="sm-label" for="in_price_type">금액 구분</label><div class="sm-input-wrap"><select class="sm-input" id="in_price_type" aria-describedby="help_price_type" name="in_price_type"><option value="1">부가세 포함</option><option value="2">부가세 별도</option></select></div><p class="pg-help" id="help_price_type">넣을 금액에 부가세가 들어 있으면 &#x27;부가세 포함&#x27;, 견적서에 &#x27;부가세 별도&#x27;나 &#x27;VAT 별도&#x27;라고 적혀 있으면 &#x27;부가세 별도&#x27;를 고르세요.</p></div>
-    <div class="sm-field"><label class="sm-label" for="in_amount">금액</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_amount" aria-describedby="help_amount" name="in_amount" placeholder="예) 12000"><span class="sm-unit">원</span></div><p class="pg-help" id="help_amount">쌀, 책처럼 부가세가 없는 품목이 섞여 있으면 그 금액을 빼고 넣으세요. 수출처럼 세율이 0%인 거래에는 쓰지 않습니다.</p></div>
+    <div class="sm-field"><label class="sm-label" for="in_amount">금액</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_amount" aria-describedby="help_amount" name="in_amount" placeholder="예) 12000"><span class="sm-unit">원</span></div><p class="pg-help" id="help_amount">1원부터 1조 원까지 소수점 없이 넣으세요. 쌀, 책처럼 부가세가 없는 품목이 섞여 있으면 그 금액을 빼고 넣으세요. 수출처럼 세율이 0%인 거래에는 쓰지 않습니다.</p></div>
     <button class="sm-btn" id="calc-btn" type="button" onclick="calculate()">부가세 계산하기</button>
     <p class="pg-error" id="calc-error" role="alert"></p>
     <button class="pg-text-btn pg-reset" type="button" onclick="smResetForm()">입력 초기화</button>
@@ -298,6 +298,6 @@
 </div>
 
 <script>window.SM_CONFIG = {"name": "부가세 계산기", "slug": "vat-calculator", "primaryOutput": "vat", "resultUnit": "원", "inputs": [{"name": "price_type", "label": "금액 구분", "type": "number", "unit": ""}, {"name": "amount", "label": "금액", "type": "number", "unit": "원"}], "outputs": [{"key": "vat", "label": "부가세", "unit": "원"}, {"key": "supply", "label": "공급가액", "unit": "원"}, {"key": "total", "label": "합계", "unit": "원"}], "show_adsense": false, "show_cpa": false, "show_share": true, "show_pwa": false, "show_result_save": true, "show_faq": true, "show_notice": true, "show_related": true, "show_detail": true, "show_article": true, "site_mode": "cpa", "result_export_type": "pdf", "kakao_js_key": "test_key", "calculator_version": "3.0.0", "law_version": "2027-01", "ga4_id": "G-EP2Q8035VF"};</script>
-<script src="script.js"></script>
+<script src="script.js?v=a65498ede1"></script>
 </body>
 </html>

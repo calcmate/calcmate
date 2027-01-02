@@ -4,12 +4,12 @@ intro: 부가세가 포함된 금액을 공급가액과 부가세로 나누고, 
 basis: {from: 2027-01-01, until: 2027-12-31}
 inputs:
   price_type: {help: "넣을 금액에 부가세가 들어 있으면 '부가세 포함', 견적서에 '부가세 별도'나 'VAT 별도'라고 적혀 있으면 '부가세 별도'를 고르세요.", example: 1}
-  amount: {help: "쌀, 책처럼 부가세가 없는 품목이 섞여 있으면 그 금액을 빼고 넣으세요. 수출처럼 세율이 0%인 거래에는 쓰지 않습니다.", example: 100000}
+  amount: {help: "1원부터 1조 원까지 소수점 없이 넣으세요. 쌀, 책처럼 부가세가 없는 품목이 섞여 있으면 그 금액을 빼고 넣으세요. 수출처럼 세율이 0%인 거래에는 쓰지 않습니다.", example: 100000}
 result:
-  headline: {value: vat, kind: amount, label: 부가세, period: 1회, note: 원 단위로 반올림했습니다}
+  headline: {value: vat, kind: amount, label: 부가세, period: 이 거래, note: 공급가액에 붙는 세금입니다}
   status:
-    - {when: {field: _split_rounded_case, eq: 1}, text: "딱 나누어떨어지지 않는 금액입니다. 다르게 처리하면 부가세 {_vat_other|won}, 공급가액 {_supply_other|won}일 수 있습니다."}
-    - {when: {field: _add_rounded_case, eq: 1}, text: "부가세가 원 단위로 딱 떨어지지 않는 금액입니다. 다르게 처리하면 부가세 {_vat_other|won}, 합계 {_total_other|won}일 수 있습니다."}
+    - {when: {field: _split_rounded_case, eq: 1}, text: "딱 나누어떨어지지 않아 원 단위로 반올림했습니다. 다르게 처리하면 부가세 {_vat_other|won}, 공급가액 {_supply_other|won}일 수 있습니다."}
+    - {when: {field: _add_rounded_case, eq: 1}, text: "부가세가 딱 떨어지지 않아 원 단위로 반올림했습니다. 다르게 처리하면 부가세 {_vat_other|won}, 합계 {_total_other|won}일 수 있습니다."}
     - {when: {field: _again_case, eq: 1}, text: "이 공급가액에 부가세를 다시 더하면 {_again_total|won}이 됩니다. 원 단위로 반올림해서 생기는 차이이며 계산 오류가 아닙니다."}
   breakdown:
     sum: false
