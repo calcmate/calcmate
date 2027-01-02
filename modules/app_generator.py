@@ -579,11 +579,15 @@ def _wage_convert_js(entry: dict) -> str:
   out._edge_case = direction === 2 && h100 !== MAX_HOURS * 100 && (amount * bottom < floor_wage * top) !== below ? 1 : 0;
   // 시간을 내려서 반올림하면 월급이 조금 적게 나온다. 반올림하지 않은 금액을 함께 알린다
   out._exact_monthly = Math.ceil(hourly * top / bottom);
-  out._round_down_case = direction === 1 && h100 !== MAX_HOURS * 100 && out._exact_monthly > monthly ? 1 : 0;
+  out._round_down_case = direction === 1 && h100 !== MAX_HOURS * 100 && out._exact_monthly > monthly && !below ? 1 : 0;
   out._formula = direction === 1
     ? amount.toLocaleString() + "원 × " + hours + "시간 = " + monthly.toLocaleString() + "원"
     : amount.toLocaleString() + "원 ÷ " + hours + "시간 → " + hourly.toLocaleString() + "원";
-  out._clear_ok = out._ok && !out._edge_case ? 1 : 0;   // 판단이 갈리는 금액이면 "적지 않습니다"라고 하지 않는다
+  // 시급이 최저임금의 10배를 넘거나 10분의 1보다 적으면 방향이나 금액을 잘못 넣었을 가능성이 크다(화면 안내 기준이며 법정 값이 아님)
+  out._direction_check = hourly > MIN_WAGE * 10 || hourly * 10 < MIN_WAGE ? 1 : 0;
+  // 방향이 의심스럽거나 판단이 갈리는 금액이면 최저임금보다 적다, 적지 않다고 잘라 말하지 않는다
+  out._clear_ok = out._ok && !out._edge_case && !out._direction_check ? 1 : 0;
+  out._clear_below = below && !out._edge_case && !out._direction_check ? 1 : 0;
   return out;
 """
         + _js_close()

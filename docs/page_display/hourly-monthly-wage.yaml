@@ -4,13 +4,14 @@ intro: 시급을 월급으로, 월급을 시급으로 바꾸고 2027년 최저�
 basis: {from: 2027-01-01, until: 2027-12-31}
 inputs:
   direction: {help: "아는 금액이 시급이면 '시급을 월급으로', 월급이면 '월급을 시급으로'를 고르세요.", example: 1}
-  amount: {help: "세금을 떼기 전 금액입니다. 시급은 주휴수당을 뺀 금액을, 월급은 주휴수당을 더한 금액을 넣으세요. 연장·야간·휴일근로 수당은 둘 다 뺍니다.", example: 12000}
+  amount: {help: "세금을 떼기 전 금액입니다. 시급은 주휴수당을 뺀 금액을, 월급은 주휴수당을 더한 금액을 넣으세요. 연장·야간·휴일근로 수당과 매월 받지 않는 상여금은 뺍니다.", example: 12000}
   weekly_hours: {help: "근로계약서에 적힌 1주 근무시간에서 쉬는 시간과 연장근무를 뺀 시간입니다. 주마다 다르면 4주를 평균해 넣습니다.", example: 40, decimal: true}
-  probation: {help: "1년 이상 일하기로 계약했고, 수습을 시작한 지 3개월 안이며, 단순노무 직종이 아닐 때만 고르세요.", default: 0, advanced: true}
+  probation: {help: "1년 이상 일하기로 계약했고, 수습을 시작한 지 3개월 안이며, 단순노무 직종이 아닐 때만 고르세요. 기간을 정하지 않은 계약이면 고용노동부 상담(국번 없이 1350)으로 먼저 확인하세요.", default: 0, advanced: true}
 result:
   headline: {value: monthly_wage, kind: compare, label: 바꾼 금액, positive: "{_main_name} {_main_won|won}", negative: "{_main_name} {_main_won|won}", zero: "{_main_name} {_main_won|won}", note: 세금과 4대보험료를 떼기 전 금액입니다}
   status:
-    - {when: {field: _below_case, eq: 1}, text: "{_year}년 최저임금으로 계산한 금액보다 한 달에 {gap_monthly} 적습니다."}
+    - {when: {field: _direction_check, eq: 1}, text: "시급이 {hourly_wage}입니다. 바꿀 방향과 금액을 맞게 넣었는지 확인하세요."}
+    - {when: {field: _clear_below, eq: 1}, text: "{_year}년 최저임금으로 계산한 금액보다 한 달에 {gap_monthly} 적습니다."}
     - {when: {field: _clear_ok, eq: 1}, text: "{_year}년 최저임금으로 계산한 금액보다 적지 않습니다."}
     - {when: {field: _edge_case, eq: 1}, text: "월 기준시간을 반올림하는지에 따라 최저임금보다 적을 수도, 적지 않을 수도 있는 금액입니다. 고용노동부 상담(국번 없이 1350)으로 확인하세요."}
     - {when: {field: _round_down_case, eq: 1}, text: "월 기준시간을 반올림하지 않으면 한 달 {_exact_monthly|won}입니다. 월급으로 계약할 때는 이 금액보다 적지 않은지 보세요."}
@@ -35,7 +36,7 @@ result:
     - {when: {field: _ok, eq: 1}, label: 최저임금과 비교, text: "모자란 시급 {gap_hourly}, 모자란 월급 {gap_monthly}"}
   unavailable:
     - when: {field: _hours_excluded, eq: 1}
-      text: "근로계약으로 정하는 시간은 1주 {_max_hours|number}시간을 넘을 수 없습니다. 넘는 시간은 연장근로이므로 빼고 넣어 주세요."
+      text: "1주 {_max_hours|number}시간까지만 계산합니다. 연장근로 시간은 빼고 넣어 주세요. 직원이 5명보다 적은 곳에서 그보다 길게 일하기로 계약했다면 고용노동부 상담(국번 없이 1350)으로 확인하세요."
   premises: ["1주 소정근로시간 {_hours|number}시간", 통상 근로자가 주 5일 일하고 하루를 유급으로 쉬는 사업장, "세금과 4대보험을 떼기 전 금액"]
   caution: 예상 금액입니다. 최저임금 위반 여부는 임금의 구성과 근로계약에 따라 달라질 수 있습니다.
 compare:
@@ -48,7 +49,7 @@ compare:
 next:
   - {text: "근로계약서에서 1주 소정근로시간과 기본급을, 임금명세서에서 수당이 따로 적혀 있는지를 확인합니다."}
   - {text: "기본급과 주휴수당에 매월 받는 수당만 더해 다시 넣어 봅니다. 연장근로 수당은 뺍니다."}
-  - {text: "최저임금보다 적게 받았다면 고용노동부에 임금체불 진정을 낼 수 있습니다. 밀린 임금은 3년 안에 청구해야 합니다.", url: "https://labor.moel.go.kr/", link: 고용노동부 노동포털 열기}
+  - {text: "최저임금보다 적게 받았다면 고용노동부에 임금체불 진정을 낼 수 있습니다. 임금은 받기로 한 날부터 3년이 지나면 청구할 수 없게 되니, 오래된 임금이면 먼저 상담하세요.", url: "https://labor.moel.go.kr/", link: 고용노동부 노동포털 열기}
 criteria:
   items:
     - {label: 2027년 최저임금 (시간당), registry: minimum_wage.min_wage, format: won}

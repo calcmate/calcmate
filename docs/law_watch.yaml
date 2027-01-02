@@ -28,6 +28,7 @@ targets:
   - {id: "010035", kind: 법령, name: "근로자퇴직급여 보장법 시행령", calculators: [severance-pay], check: "퇴직금 지급과 중간정산"}
   - {id: "000129", kind: 법령, name: "최저임금법", calculators: [hourly-monthly-wage], check: "제5조 수습 감액, 제6조 산입 범위"}
   - {id: "005247", kind: 법령, name: "최저임금법 시행령", calculators: [hourly-monthly-wage], check: "제3조 수습 감액 비율, 제5조 월급의 시간급 환산"}
+  - {id: "008480", kind: 법령, name: "최저임금법 시행규칙", calculators: [hourly-monthly-wage], check: "제2조 최저임금에 넣지 않는 임금"}
   - {id: "001622", kind: 법령, name: "병역법", calculators: [military-discharge-date], check: "제18조·제30조 복무기간, 제19조·제42조 조정, 제33조 연장"}
   - {id: "2100000287668", kind: 고시, name: "사회복무요원 소집업무 규정", calculators: [military-discharge-date], check: "제47조와 별표 5 복무기간 단축 계획(현역병 포함)"}
   - {id: "007292", kind: 법령, name: "공인중개사법 시행규칙", calculators: [real-estate-brokerage-fee], check: "제20조와 별표 1·2 중개보수 상한"}

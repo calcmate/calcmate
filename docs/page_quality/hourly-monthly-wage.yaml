@@ -8,4 +8,4 @@ conditions:
   - {name: 근무일수, not_included: 통상 근로자가 주 5일 일하고 하루를 유급으로 쉬는 사업장}
 excludes:
   - 세금과 4대보험을 떼기 전 금액
-procedure: {where: 고용노동부에 임금체불 진정, deadline: 3년 안에 청구}
+procedure: {where: 고용노동부에 임금체불 진정, deadline: 받기로 한 날부터 3년}

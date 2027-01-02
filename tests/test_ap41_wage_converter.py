@@ -109,3 +109,28 @@ def test_edge_amount_is_not_called_fine():
     o = one(direction=2, amount=1115000, weekly_hours=20)
     assert (o["_ok"], o["_edge_case"], o["_clear_ok"]) == (1, 1, 0)
     assert one()["_clear_ok"] == 1
+    below = one(direction=2, amount=1955000, weekly_hours=35)      # 반올림하면 적고, 하지 않으면 적지 않다
+    assert (below["_below_case"], below["_edge_case"], below["_clear_below"]) == (1, 1, 0)
+
+
+def test_wrong_direction_is_pointed_out():
+    for o in (one(amount=2508000), one(direction=2, amount=12000)):
+        assert (o["_direction_check"], o["_clear_ok"], o["_clear_below"]) == (1, 0, 0)
+    assert one()["_direction_check"] == 0 and one(amount=107000)["_direction_check"] == 0
+
+
+def test_rounding_notice_is_not_shown_below_minimum():
+    o = one(amount=10000, weekly_hours=20)
+    assert (o["_below_case"], o["_round_down_case"]) == (1, 0)
+
+
+def test_page_keeps_the_written_words():
+    """자동 링크가 본문 낱말을 계산기 이름으로 바꾸지 않았는지 배포 파일로 확인한다."""
+    page = (ROOT / "data/workspace/_site" / SLUG / "index.html").read_text(encoding="utf-8")
+    assert "<td>기본급과 주휴수당</td>" in page
+    assert 'class="sm-internal-link">주휴수당 계산기</a>를 쓰세요' in page
+
+
+def test_shared_name_must_not_overwrite():
+    with pytest.raises(ValueError):
+        RL._share_values({"a": {"r": {"x": 1}}, "b": {"r": 1, "shared_values": {"r": "a.r"}}})

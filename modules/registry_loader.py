@@ -130,6 +130,8 @@ def _share_values(entries: dict) -> dict:
             continue
         filled = dict(entry)
         for name, ref in refs.items():
+            if name in entry:
+                raise ValueError(f"{slug}: shared_values의 이름 '{name}'이(가) 이미 있는 값과 겹칩니다")
             source, *path = str(ref).split(".")
             value = entries.get(source)
             for part in path:
