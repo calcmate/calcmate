@@ -6,8 +6,8 @@
   "annual-leave-remaining/index.html": "8e003bb018013204e53912751d8d8a8e2f61c025",
   "annual-leave-remaining/script.js": "eaa5144f12638e5ab21a701e3bd279ff318b8293",
   "annual-leave-remaining/style.css": "692f4cae860a91393eb09f90dc3f8020017f93b8",
-  "bmi-calculator/index.html": "2a98d2de46cccf42d55a0f2d1c775a670e6505c8",
-  "bmi-calculator/script.js": "d2a9fa7ff96c2d5b0877c1bdc2707036938ada27",
+  "bmi-calculator/index.html": "4c69ad4822fd200e352e006723d429745f212d82",
+  "bmi-calculator/script.js": "9ebc10c383e3fae2a3e5461339d290cc0f29f609",
   "bmi-calculator/style.css": "692f4cae860a91393eb09f90dc3f8020017f93b8",
   "four-insurances/index.html": "98bf724498a3aa6c2d805963cb98b39ea5263812",
   "four-insurances/script.js": "00e184ec1d65558acc05b6d6bee3136b18f326dd",
@@ -21,8 +21,8 @@
   "loan-repayment-calculator/index.html": "2f14f69b6b60b249e7d640502970ce990a806c4e",
   "loan-repayment-calculator/script.js": "1db6247ad4b92ed800a7cffdab9b7b89f6195660",
   "loan-repayment-calculator/style.css": "692f4cae860a91393eb09f90dc3f8020017f93b8",
-  "military-discharge-date/index.html": "e4d39ff0ec804dad57e5b1128a4e7c69f2422a57",
-  "military-discharge-date/script.js": "5ec0358b2f51725b06fec7b1d79dbca9acb3274c",
+  "military-discharge-date/index.html": "ee6f12aaaee8eba898e520c8fc805bb9f898256e",
+  "military-discharge-date/script.js": "25c789e9022dead3eddbe6cf9dd032d9c352cb77",
   "military-discharge-date/style.css": "692f4cae860a91393eb09f90dc3f8020017f93b8",
   "real-estate-brokerage-fee/index.html": "2bf4452e3aa7f7d6af750426774779de86094705",
   "real-estate-brokerage-fee/script.js": "1a152e7387188d8cb016ba4832ca5e56f7c76062",
@@ -46,6 +46,6 @@
   "자동차_취등록세_계산기/script.js": "2b2ec080e57e4482b09c9fad9ce80ee30689683a",
   "자동차_취등록세_계산기/style.css": "692f4cae860a91393eb09f90dc3f8020017f93b8"
  },
- "commit": "f1b482f7a5f7fc1482783d6870682b3c8454c43f",
+ "commit": "bcc6d38770a08d2394b59a48bb7d38f8087e7967",
  "schema": 1
 }
