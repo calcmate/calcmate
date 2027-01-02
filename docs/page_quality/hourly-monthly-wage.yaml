@@ -1,0 +1,11 @@
+# 시급 월급 계산기 품질 확인 자료 (AP-4.1). 쓰는 법은 README.md 참고
+slug: hourly-monthly-wage
+conditions:
+  - {name: 바꿀 방향, input: direction}
+  - {name: 금액, input: amount}
+  - {name: 1주 소정근로시간, input: weekly_hours}
+  - {name: 수습 감액, input: probation}
+  - {name: 근무일수, not_included: 통상 근로자가 주 5일 일하고 하루를 유급으로 쉬는 사업장}
+excludes:
+  - 세금과 4대보험을 떼기 전 금액
+procedure: {where: 고용노동부에 임금체불 진정, deadline: 3년 안에 청구}

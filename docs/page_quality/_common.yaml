@@ -4,7 +4,7 @@
 legacy: []
 
 # 새 화면으로 만든 계산기의 공통 틀 버전 (C3-1)
-versions: {annual-leave-allowance: 3, annual-leave-remaining: 3, bmi-calculator: 3, four-insurances: 3, freelancer-tax-3p3: 3, jeonse-vs-monthly: 3, loan-repayment-calculator: 3, military-discharge-date: 3, real-estate-brokerage-fee: 3, severance-pay: 3, unemployment-benefit: 3, weekly-holiday-allowance: 3, 연말정산_환급액_계산기: 3, 육아휴직_급여_계산기: 3, 자동차_취등록세_계산기: 3}
+versions: {annual-leave-allowance: 3, annual-leave-remaining: 3, bmi-calculator: 3, four-insurances: 3, freelancer-tax-3p3: 3, hourly-monthly-wage: 3, jeonse-vs-monthly: 3, loan-repayment-calculator: 3, military-discharge-date: 3, real-estate-brokerage-fee: 3, severance-pay: 3, unemployment-benefit: 3, weekly-holiday-allowance: 3, 연말정산_환급액_계산기: 3, 육아휴직_급여_계산기: 3, 자동차_취등록세_계산기: 3}
 
 # 여러 페이지에 같이 써도 되는 문장 (Q6-2). kind: frame(공통 틀), notice(공통 고지), law(법령 설명), rule(산정 기준).
 # law와 rule은 공식 근거(source)가 필요하다. 입력 설명, 결과 설명, 비교는 등록하지 않는다.

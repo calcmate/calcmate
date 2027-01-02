@@ -1,0 +1,27 @@
+# 시급 월급 계산기 본문의 계산 예시 (AP-4.1). 형식은 README.md 참고
+slug: hourly-monthly-wage
+examples:
+  - id: ex1
+    where: "예시 1"
+    inputs: {direction: 1, amount: 12000, weekly_hours: 40, probation: 0}
+    rates: {min_wage: minimum_wage.min_wage}
+    expect: ["hourly_wage >= min_wage", "monthly_wage == hourly_wage * month_hours", "gap_monthly == 0"]
+    lines:
+      - "시급 {amount|n}원, 1주 {weekly_hours|n}시간"
+      - "월급 = {hourly_wage|n}원 × {month_hours|n}시간 = {monthly_wage|n}원"
+      - "2027년 최저임금 {min_wage|n}원보다 높음"
+    explained:
+      - {text: "1주", reason: 용어}
+      - {text: "2027년 최저임금", reason: 최저임금의 적용 연도}
+  - id: ex2
+    where: "예시 2"
+    inputs: {direction: 2, amount: 1100000, weekly_hours: 20, probation: 0}
+    rates: {min_wage: minimum_wage.min_wage}
+    expect: ["hourly_wage < min_wage", "min_monthly == min_wage * month_hours", "gap_monthly == min_monthly - monthly_wage"]
+    lines:
+      - "월급 {amount|n}원, 1주 {weekly_hours|n}시간"
+      - "시급 = {monthly_wage|n}원 ÷ {month_hours|n}시간 → {hourly_wage|n}원"
+      - "최저임금으로 계산한 월급 = {min_wage|n}원 × {month_hours|n}시간 = {min_monthly|n}원"
+      - "한 달에 {gap_monthly|n}원 모자람"
+    explained:
+      - {text: "1주", reason: 용어}
