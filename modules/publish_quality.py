@@ -134,7 +134,7 @@ _A1_NUMBERED_H_RE = re.compile(r'<h[23][^>]*>\s*\d+[\.\)]\s+', re.I)
 # A-3: SalaryMate에 실제 존재하는 계산기 slug SSOT (DB calculators 테이블과 동기화).
 _VALID_CALC_SLUGS = frozenset({
     "annual-leave-allowance", "annual-leave-remaining",
-    "four-insurances", "freelancer-tax-3p3", "jeonse-vs-monthly",
+    "four-insurances", "freelancer-tax-3p3", "hourly-monthly-wage", "jeonse-vs-monthly",
     "military-discharge-date", "severance-pay", "unemployment-benefit",
     "weekly-holiday-allowance",
     "연말정산_환급액_계산기", "육아휴직_급여_계산기",

@@ -117,3 +117,26 @@ labor_standards_act_60:
   - "3년 이상 계속근로: 2년마다 1일 추가(최대 25일 한도)(근로기준법 제60조제4항)"
   - "연차수당 = 1일 통상임금 또는 평균임금(취업규칙 등에서 정하는 기준, 제60조제5항) × 미사용 연차일수"
   - "연차사용촉진 적법 시행 시 수당 지급의무 면제 가능(제61조) — 1년 미만 제2항 휴가는 별도 촉진 절차(제61조제2항)"
+minimum_wage_act_5:
+  law: 최저임금법
+  article: 제5조
+  related_articles:
+  - 제5조의2
+  - 제6조
+  authority: 고용노동부
+  confidence: high
+  source_url: https://www.law.go.kr/법령/최저임금법
+  last_verified: 2027-01-02
+  effective_from: 2027-01-01
+  effective_to: null
+  version: "1.0.0"
+  verification_source:
+  - law.go.kr
+  - minimumwage.go.kr
+  writer_note: '월급은 1주 소정근로시간과 유급 주휴시간을 더해 한 달 평균으로 바꾼 시간으로 나누어 시간급으로 바꾼 뒤 최저임금과 비교한다(시행령 제5조).
+
+    '
+  reviewer_expectation: []
+  forbidden_articles: []
+  forbidden_phrases: []
+  needs_human_legal: true

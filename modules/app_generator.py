@@ -86,6 +86,7 @@ _NOTICE_BY_SLUG: dict = {
     "severance-pay": "본 계산 결과는 참고용이며, 실제 퇴직금은 평균임금 산정 방식 및 관련 법령에 따라 달라질 수 있습니다.",
     "annual-leave-allowance": "본 계산 결과는 참고용이며, 실제 연차수당은 통상임금 산정 방식 및 관련 법령에 따라 달라질 수 있습니다.",
     "weekly-holiday-allowance": "본 계산 결과는 참고용이며, 실제 주휴수당은 소정근로시간 및 관련 법령에 따라 달라질 수 있습니다.",
+    "hourly-monthly-wage": "본 계산 결과는 참고용이며, 실제 임금과 최저임금 위반 여부는 근로계약과 임금 구성에 따라 달라질 수 있습니다.",
     "unemployment-benefit": "본 계산 결과는 참고용이며, 실제 수급액은 이직 사유·수급자격 판정 및 관련 법령에 따라 달라질 수 있습니다.",
     "four-insurances": "본 계산 결과는 참고용이며, 실제 공제액은 매년 고시되는 보험료율 및 관련 법령에 따라 달라질 수 있습니다.",
     "연말정산_환급액_계산기": "본 계산 결과는 참고용이며, 실제 환급액(또는 납부액)은 소득·공제 항목 및 관련 세법 적용에 따라 달라질 수 있습니다.",
@@ -502,6 +503,86 @@ def _military_js(rules) -> str:
   out._capped_limit = left > 0 && Math.round(served / total * 100) > 99 ? 1 : 0;
   out._left_text = left > 0 ? left.toLocaleString() + "일 남았습니다" : left === 0 ? "오늘입니다" : "이미 " + (-left).toLocaleString() + "일 지났습니다";
   out._formula = rule.name + " " + rule.months + "개월 — " + enlistment_date + "부터 " + iso(end) + "까지 " + total + "일";
+  return out;
+"""
+        + _js_close()
+    )
+
+
+def _wage_convert_js(entry: dict) -> str:
+    """AP-4.1: 시급과 월급을 서로 바꾸고 최저임금과 비교한다. 최저임금법 제5조·제6조, 시행령 제3조·제5조·제5조의2.
+    최저임금과 15시간·40시간 기준은 주휴수당에 등록한 값을 함께 쓴다(Registry의 shared_values).
+    1주 시간은 0.01시간 단위의 정수로 바꾸어 계산해 소수 오차가 결과를 바꾸지 않게 한다."""
+    shared = entry.get("minimum_wage") or {}
+    min_wage = _require_positive_int(shared.get("min_wage"), "시급 월급의 최저임금(min_wage)")
+    year = _require_positive_int(shared.get("min_wage_year"), "시급 월급의 최저임금 적용 연도(min_wage_year)")
+    low = _require_positive_int(shared.get("min_weekly_hours"), "시급 월급의 주휴 기준시간(min_weekly_hours)")
+    high = _require_positive_int(shared.get("max_weekly_hours"), "시급 월급의 1주 한도(max_weekly_hours)")
+    cut = _require_positive_int((entry.get("wage_rules") or {}).get("probation_cut_percent"), "수습 감액 비율(probation_cut_percent)")
+    if cut >= 100 or min_wage * (100 - cut) % 100:
+        raise ValueError("수습 감액을 적용한 최저임금이 원 단위로 떨어지지 않습니다")
+    return (
+        _js_open()
+        + _js_read("direction")
+        + _js_read("amount")
+        + _js_read("weekly_hours")
+        + _js_read("probation")
+        + f"  var MIN_WAGE = {min_wage}, PROBATION_WAGE = {min_wage * (100 - cut) // 100}, YEAR = {year}, HOLIDAY_FROM = {low}, MAX_HOURS = {high};\n"
+        + r"""  if ([1, 2].indexOf(direction) < 0 || [0, 1].indexOf(probation) < 0) { return null; }
+  if (!Number.isInteger(amount) || amount < 1 || amount > 1000000000) { return null; }
+  var h100 = Math.round(weekly_hours * 100);
+  if (!Number.isFinite(weekly_hours) || Math.abs(weekly_hours * 100 - h100) > 1e-6 || h100 < 100 || h100 > 16800) { return null; }
+  var out = {};
+  out.notices = [];
+  out._year = YEAR;
+  out._hours = h100 / 100;
+  out._max_hours = MAX_HOURS;
+  if (h100 > MAX_HOURS * 100) {
+    out["monthly_wage"] = 0;
+    out["hourly_wage"] = 0;
+    out["month_hours"] = 0;
+    out["min_monthly"] = 0;
+    out["gap_hourly"] = 0;
+    out["gap_monthly"] = 0;
+    out._hours_excluded = 1;
+    out._formula = "1주 소정근로시간이 " + MAX_HOURS + "시간을 넘어 계산하지 않음";
+    return out;
+  }
+  // 한 달 시간 = (1주 시간 + 주휴시간) × 365 ÷ 7 ÷ 12. 주휴시간은 1주 시간 ÷ 5이므로 h100 × 73 ÷ 1400, 주휴가 없으면 h100 × 73 ÷ 1680
+  var paid = h100 >= HOLIDAY_FROM * 100;
+  var top = h100 * 73, bottom = paid ? 1400 : 1680;
+  var hours = Math.floor((2 * top + bottom) / (2 * bottom));
+  var floor_wage = probation ? PROBATION_WAGE : MIN_WAGE;
+  var monthly = direction === 1 ? amount * hours : amount;
+  var hourly = direction === 1 ? amount : Math.floor(amount / hours);
+  var need = floor_wage * hours;
+  var below = monthly < need;
+  out["monthly_wage"] = monthly;
+  out["hourly_wage"] = hourly;
+  out["month_hours"] = hours;
+  out["min_monthly"] = need;
+  out["gap_hourly"] = Math.max(0, floor_wage - hourly);
+  out["gap_monthly"] = Math.max(0, need - monthly);
+  out._to_monthly = direction === 1 ? 1 : 0;
+  out._main_name = direction === 1 ? "월급" : "시급";
+  out._main_won = direction === 1 ? monthly : hourly;
+  out._min_hourly = floor_wage;
+  out._base_min = MIN_WAGE;
+  out._holiday_hours = paid ? h100 / 500 : 0;
+  out._week_hours = paid ? h100 * 6 / 500 : h100 / 100;
+  out._exact_hours = Math.round(top / bottom * 100) / 100;
+  out._below_case = below ? 1 : 0;
+  out._ok = below ? 0 : 1;
+  out._probation_case = probation;
+  out._short_case = paid ? 0 : 1;
+  // 주 40시간은 고시의 209시간으로 정해져 있다. 나머지는 반올림하느냐에 따라 판단이 갈리면 알린다
+  out._edge_case = direction === 2 && h100 !== MAX_HOURS * 100 && (amount * bottom < floor_wage * top) !== below ? 1 : 0;
+  // 시간을 내려서 반올림하면 월급이 조금 적게 나온다. 반올림하지 않은 금액을 함께 알린다
+  out._exact_monthly = Math.ceil(hourly * top / bottom);
+  out._round_down_case = direction === 1 && h100 !== MAX_HOURS * 100 && out._exact_monthly > monthly ? 1 : 0;
+  out._formula = direction === 1
+    ? amount.toLocaleString() + "원 × " + hours + "시간 = " + monthly.toLocaleString() + "원"
+    : amount.toLocaleString() + "원 ÷ " + hours + "시간 → " + hourly.toLocaleString() + "원";
   return out;
 """
         + _js_close()
@@ -1875,6 +1956,8 @@ def _compute_js(calc) -> str:
         return _leave_remaining_js()
     if str(calc.get("slug", "")) == "military-discharge-date":
         return _military_js((_registry().get("military-discharge-date") or {}).get("service_rules"))
+    if str(calc.get("slug", "")) == "hourly-monthly-wage":
+        return _wage_convert_js(_registry().get("hourly-monthly-wage") or {})
     if str(calc.get("slug", "")) == "bmi-calculator":
         return _bmi_js((_registry().get("bmi-calculator") or {}).get("bmi_rules"))
     if str(calc.get("slug", "")) == "육아휴직_급여_계산기":
@@ -2905,6 +2988,7 @@ _FOOTER_CTA_SUB_BY_SLUG: dict = {}
 # 문제 수정. 급여·노무·보험 계산기는 여기 추가하지 않아 기존 문구를 그대로 유지한다.
 _FOOTER_DISCLAIMER_BY_SLUG: dict = {
     "bmi-calculator": "본 계산 결과는 참고용이며, 정확한 정보는 관련 기관 또는 전문가에게 확인하시기 바랍니다.",
+    "hourly-monthly-wage": "본 계산 결과는 참고용이며, 정확한 정보는 관련 기관 또는 전문가에게 확인하시기 바랍니다.",
     "jeonse-vs-monthly": "본 계산 결과는 참고용이며, 정확한 정보는 관련 기관 또는 전문가에게 확인하시기 바랍니다.",
     "annual-leave-remaining": "본 계산 결과는 참고용이며, 정확한 정보는 관련 기관 또는 전문가에게 확인하시기 바랍니다.",
     "military-discharge-date": "본 계산 결과는 참고용이며, 정확한 정보는 관련 기관 또는 전문가에게 확인하시기 바랍니다.",

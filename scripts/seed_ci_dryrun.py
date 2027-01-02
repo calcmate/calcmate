@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """CI 2027 드라이런용 계산기 시드 (고정 fixture 기반).
 
-config/ci_dryrun_calculators.json의 15종을 DB에 upsert한다.
+config/ci_dryrun_calculators.json의 계산기를 DB에 upsert한다.
 레지스트리(v3) slug와 fixture slug가 다르면 실패한다.
 """
 import json

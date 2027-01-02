@@ -346,3 +346,48 @@ loan-repayment-calculator:
     evergreen: null
     update_cycle: null
   related_slugs: []
+hourly-monthly-wage:
+  slug: hourly-monthly-wage
+  name: 시급 월급 계산기
+  category: 노무/급여
+  emoji: 💵
+  card_label: 시급 월급 계산기
+  compute_type: dict
+  date_fields: []
+  validation_mode: formula
+  field_labels:
+    direction: 바꿀 방향
+    amount: 금액 (원)
+    weekly_hours: 1주 소정근로시간 (시간)
+    probation: 수습 감액
+    monthly_wage: 월급 (원)
+    hourly_wage: 시급 (원)
+    month_hours: 월 기준시간 (시간)
+    min_monthly: 최저임금으로 계산한 월급 (원)
+    gap_hourly: 최저임금보다 모자란 시급 (원)
+    gap_monthly: 최저임금보다 모자란 월급 (원)
+  shared_values:       # AP-4.1: 최저임금을 두 곳에 적지 않는다. 주휴수당의 값과 전환 일정을 함께 쓴다
+    minimum_wage: weekly-holiday-allowance.compute_rules
+  wage_rules:          # 최저임금법 시행령 제3조: 시간급 최저임금액에서 100분의 10을 뺀다
+    probation_cut_percent: 10
+  difficulty: multi_output
+  difficulty_status: provisional
+  needs_human_legal: true
+  law: 최저임금법 제5조·제6조; 최저임금법 시행령 제3조·제5조·제5조의2; 최저임금법 시행규칙 제2조; 근로기준법 제18조제3항·제55조
+  article: null
+  authority: 고용노동부
+  related_articles: []
+  writer_note: null
+  reviewer_expectation: []
+  forbidden_articles: []
+  forbidden_phrases: []
+  confidence: null
+  last_verified: null
+  verification_source: []
+  content:
+    evergreen: null
+    update_cycle: null
+  related_slugs:
+  - weekly-holiday-allowance
+  - four-insurances
+  - severance-pay

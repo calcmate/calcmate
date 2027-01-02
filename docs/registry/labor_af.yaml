@@ -497,3 +497,73 @@ loan-repayment-calculator:
     checked: true
     checked_by: operator
     checked_at: '2026-10-06T03:50:00Z'
+hourly-monthly-wage:
+  name: 시급 월급 계산기
+  slug: hourly-monthly-wage
+  category: 노무/급여
+  emoji: 💵
+  card_label: 시급 월급 계산기
+  compute_type: dict
+  date_fields: []
+  validation_mode: formula
+  field_labels:
+    direction: 바꿀 방향
+    amount: 금액 (원)
+    weekly_hours: 1주 소정근로시간 (시간)
+    probation: 수습 감액
+    monthly_wage: 월급 (원)
+    hourly_wage: 시급 (원)
+    month_hours: 월 기준시간 (시간)
+    min_monthly: 최저임금으로 계산한 월급 (원)
+    gap_hourly: 최저임금보다 모자란 시급 (원)
+    gap_monthly: 최저임금보다 모자란 월급 (원)
+  input_labels:
+  - direction
+  - amount
+  - weekly_hours
+  - probation
+  output_labels:
+  - monthly_wage
+  - hourly_wage
+  - month_hours
+  - min_monthly
+  - gap_hourly
+  - gap_monthly
+  display_order: 17
+  card_desc: 시급과 월급을 서로 바꾸고 최저임금보다 적지 않은지 확인해보세요
+  difficulty: multi_output
+  difficulty_status: provisional
+  status: READY
+  tier: 2
+  source: app_factory
+  content:
+    evergreen: true
+    update_cycle: null
+    content_caveat: null
+  related_slugs:
+  - weekly-holiday-allowance
+  - four-insurances
+  - severance-pay
+  legal_refs:
+  - minimum_wage_act_5
+  writer_context:
+    emphasize: []
+    example_patterns:
+    - 시급과 월급을 서로 바꾸고 최저임금과 비교합니다.
+    calculation_story: []
+  contract_source:
+    contract_slug: hourly-monthly-wage
+    input_fields:
+    - direction
+    - amount
+    - weekly_hours
+    - probation
+    output_fields:
+    - monthly_wage
+    - hourly_wage
+    - month_hours
+    - min_monthly
+    - gap_hourly
+    - gap_monthly
+    formula_status: operator_confirmed
+    test_cases_status: operator_confirmed

@@ -602,6 +602,25 @@ def verify_military():
     return out
 
 
+# ── 시급 월급 (최저임금법 시행령 제5조) ─────────────────────────────────────
+def verify_wage_convert():
+    """계산기와 다른 방법: 분수로 한 달 시간을 구한다. 최저임금은 2027년 고시 금액."""
+    out = []
+    for tc in _load("hourly-monthly-wage"):
+        inp, exp = tc["input"], tc["expected"]
+        week = Fraction(str(inp["weekly_hours"]))
+        month = math.floor((week * Fraction(6, 5) if week >= 15 else week) * 365 / 7 / 12 + Fraction(1, 2))
+        floor_wage = 10700 - (1070 if inp["probation"] else 0)
+        if inp["direction"] == 1:
+            hourly, monthly = inp["amount"], inp["amount"] * month
+        else:
+            hourly, monthly = inp["amount"] // month, inp["amount"]
+        got = {"monthly_wage": monthly, "hourly_wage": hourly, "month_hours": month, "min_monthly": floor_wage * month,
+               "gap_hourly": max(0, floor_wage - hourly), "gap_monthly": max(0, floor_wage * month - monthly)}
+        out.append((tc, got, exp, got == exp))
+    return out
+
+
 VERIFIERS = [
     ("bmi-calculator", verify_bmi),
     ("real-estate-brokerage-fee", verify_real_estate),
@@ -619,6 +638,7 @@ VERIFIERS = [
     ("irp-tax-credit-v2", verify_irp_tax_credit),
     ("jeonse-vs-monthly", verify_jeonse),
     ("military-discharge-date", verify_military),
+    ("hourly-monthly-wage", verify_wage_convert),
 ]
 
 
