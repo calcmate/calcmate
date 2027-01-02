@@ -832,7 +832,7 @@ flowchart TD
 | AP-3.8 | 근거 추적 체인 (자동화) | CODE (+DATA) | HOLD | | | 2026-12-22 | 개정 03: 자동화 보류. 근거 기록은 AP-8.6 절차로 유지 |
 | AP-3.9-A | PR 자동화 | CODE·GIT·EXT | HOLD | | | 2026-12-22 | 개정 03: 보류. PR은 수동 절차 |
 | AP-3.9-B | 직접 push 정리 | CODE·GIT | DONE | Claude | PR #110(dd44d07), tests/test_ap39b_no_direct_push.py | 2026-12-23 | 계산기 배포와 사이트 페이지 배포의 master 직접 push를 모두 차단. 2026-12-23 12:01 서비스 다시 시작 후 적용. 터미널 push는 AP-6.3에서 다룸 |
-| AP-4.1 | 신규 계산기 AI 직접 제작 실증 | CODE·DATA·GIT | IN_PROGRESS | Claude (feat/ap-4.1-wage-converter) | AP-4.1_첫_새_계산기_선정과_제작순서_초안.md(8절 결과), AP-4.1_시급월급_정답.json, tests/test_ap41_wage_converter.py | 2027-01-02 | 시급 월급 계산기 구현. 독립 정답 62건 일치, 다른 에이전트 검토 반영, 전체 시험 통과. 공개와 운영 DB 등록은 PR 승인 뒤. 3단계 완료 조건은 제외 |
+| AP-4.1 | 신규 계산기 AI 직접 제작 실증 | CODE·DATA·GIT | DONE | Claude (feat/ap-4.1-wage-converter) | AP-4.1_첫_새_계산기_선정과_제작순서_초안.md(8절 결과), AP-4.1_시급월급_정답.json, tests/test_ap41_wage_converter.py | 2027-01-02 | 시급 월급 계산기 구현. 독립 정답 62건 일치, 다른 에이전트 검토 반영, 전체 시험 통과. 공개와 운영 DB 등록 완료(PR #142, 병합 `a330711`). 3단계 완료 조건은 제외 |
 | AP-5.1 | example_builder 일원화 확인 | CODE·GIT | BLOCKED | | | 2026-12-20 | AP-4.1 이후 |
 | AP-5.2 | 테스트 mirror → GT JSON | CODE·GIT | BLOCKED | | | 2026-12-20 | AP-4.1 이후 |
 | AP-5.3 | `_compute_js` 분기 → 계산 유형 | CODE·GIT | BLOCKED | | | 2026-12-20 | AP-3.3·AP-4.1 이후 |
