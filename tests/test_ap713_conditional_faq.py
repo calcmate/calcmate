@@ -54,21 +54,20 @@ def test_yearend_limits_match_the_engine():
 
 @needs_node
 @pytest.mark.parametrize("utc, today, remaining", [
-    ("2026-12-22T14:59:00Z", "2026-12-22", "D-10"),   # 한국 23:59
-    ("2026-12-22T15:01:00Z", "2026-12-23", "D-9"),    # 한국 0:01
-    ("2026-12-22T23:59:00Z", "2026-12-23", "D-9"),    # 한국 8:59
-    ("2026-12-23T00:01:00Z", "2026-12-23", "D-9"),    # 한국 9:01
-    ("2026-12-31T16:00:00Z", "2027-01-01", "D-Day (오늘 전역)"),
+    ("2026-12-22T14:59:00Z", "2026-12-22", 10),   # 한국 23:59
+    ("2026-12-22T15:01:00Z", "2026-12-23", 9),    # 한국 0:01
+    ("2026-12-22T23:59:00Z", "2026-12-23", 9),    # 한국 8:59
+    ("2026-12-23T00:01:00Z", "2026-12-23", 9),    # 한국 9:01
+    ("2026-12-31T16:00:00Z", "2027-01-01", 0),
 ])
 def test_military_today_is_the_korean_date(utc, today, remaining):
-    """전역일 2027-01-01(육군, 2025-07-02 입영)의 남은 날짜를 공개 스크립트의 화면 함수로 확인한다."""
+    """기준일을 비우면 한국의 오늘로 센다. 전역일 2027-01-01(육군, 2025-07-02 입영)을 공개 스크립트로 계산한다."""
+    from tests.test_js_engine_expected_parity import _DOM_STUB
     js = (SITE / "military-discharge-date" / "script.js").read_text(encoding="utf-8")
-    run = ("const els={enlistment_date:{value:'2025-07-02'},branch:{value:'army'}};"
-           "global.window=global;global.document={getElementById:i=>els[i]||(els[i]={style:{}})};"
-           f"const R=Date,F=R.parse('{utc}');global.Date=class extends R{{constructor(...a){{a.length?super(...a):super(F)}}static now(){{return F}}}};"
-           "const src=require('fs').readFileSync(0,'utf8');(0,eval)(src);let ref;"
-           "const c=window.computeResult;window.computeResult=i=>{ref=i.reference_date;return c(i)};"
-           "calculate();process.stdout.write(JSON.stringify([ref,els.remaining_days.textContent,els.discharge_date.textContent]))")
+    run = (_DOM_STUB + f"\nconst R=Date,F=R.parse('{utc}');global.Date=class extends R{{constructor(...a){{a.length?super(...a):super(F)}}static now(){{return F}}}};"
+           "(0,eval)(require('fs').readFileSync(0,'utf8'));"
+           "const o=window.computeResult({enlistment_date:'2025-07-02',branch:1,reference_date:'',extra_days:0});"
+           "process.stdout.write(JSON.stringify([o._reference,o.remaining_days,o.discharge_date]))")
     r = subprocess.run(["node", "-e", run], input=js, capture_output=True, encoding="utf-8", timeout=30)
     assert r.returncode == 0, r.stderr[-400:]
-    assert json.loads(r.stdout) == [today, remaining, "2027년 1월 1일"]
+    assert json.loads(r.stdout) == [today, remaining, "2027-01-01"]

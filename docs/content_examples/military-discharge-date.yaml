@@ -1,0 +1,29 @@
+# 군인 전역일 본문의 계산 예시 (AP-9.1). 형식은 README.md 참고
+slug: military-discharge-date
+examples:
+  - id: ex1
+    where: "예시 1"
+    inputs: {enlistment_date: "2026-07-06", branch: 1, reference_date: "2027-01-02"}
+    rates: {months: service_rules.branches.1.months}
+    lines:
+      - "육군, {enlistment_date|날짜} 입영, {reference_date|날짜} 기준"
+      - "{months|n}개월 뒤 같은 날의 전날 = {discharge_date|날짜}"
+      - "남은 날 = {remaining_days|n}일, 진행률 {progress_pct|n}%"
+  - id: ex2
+    where: "예시 2"
+    inputs: {enlistment_date: "2026-08-31", branch: 1, reference_date: "2027-01-02"}
+    rates: {months: service_rules.branches.1.months}
+    lines:
+      - "육군, {enlistment_date|날짜} 입영"
+      - "{months|n}개월 뒤인 2028년 2월에는 31일이 없으므로 그 달 말일"
+      - "전역일 = {discharge_date|날짜}"
+    explained:
+      - {text: 2028년 2월에는 31일이, reason: 입영일에서 18개월 뒤의 달과 입영일의 날짜}
+  - id: ex3
+    where: "예시 3"
+    inputs: {enlistment_date: "2026-07-06", branch: 1, reference_date: "2027-01-02", extra_days: 15}
+    lines:
+      - "예시 1과 같고 군기교육으로 {extra_days|n}일이 늘어남"
+      - "전역일 = {discharge_date|날짜}"
+    explained:
+      - {text: 예시 1과, reason: 앞의 예시를 가리킴}

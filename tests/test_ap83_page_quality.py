@@ -222,7 +222,8 @@ def test_build_check_has_the_step_only_for_the_new_structure(monkeypatch):
     c, files = _build(FI, monkeypatch)
     step = [r for r in pre_build_qa(c, CFG, files=files) if r["step"] == PQ.STEP]
     assert [s["passed"] for s in step] == [True], step
-    old = calculators()["bmi-calculator"]
+    old = calculators()["bmi-calculator"]       # 표시 정의가 없는 옛 구조로 만든다
+    monkeypatch.setattr(PD, "load_display", lambda s, display_dir=None: None)
     assert not [r for r in pre_build_qa(old, CFG, files=AG.generate_calculator(old, CFG)) if r["step"] == PQ.STEP]
 
 
@@ -236,7 +237,7 @@ def test_rebuild_gate_blocks_a_bad_page(monkeypatch, tmp_path):
 def test_new_calculator_needs_the_new_structure(tmp_path):
     assert PQ.publish_problem(FI) is None and PQ.publish_problem("bmi-calculator") is None
     assert "표시 정의" in PQ.publish_problem("brand-new-calculator")
-    assert "확인하지 못함" in PQ.publish_problem("bmi-calculator", folder=tmp_path)
+    assert "확인하지 못함" in PQ.publish_problem("brand-new-calculator", folder=tmp_path)
 
 
 def test_save_check_uses_the_example_file(monkeypatch):
@@ -280,7 +281,7 @@ def test_dashboard_does_not_save_a_wrong_example(path, wrong, monkeypatch):
 
 
 def test_calculator_without_example_file_is_not_checked_on_save():
-    assert CE.save_problem({"slug": "bmi-calculator"}, "<p>아무 글</p>", [], CFG) is None
+    assert CE.save_problem({"slug": "brand-new-calculator"}, "<p>아무 글</p>", [], CFG) is None
 
 
 @pytest.mark.parametrize("slug", [FI, UB])

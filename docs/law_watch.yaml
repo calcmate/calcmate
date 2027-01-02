@@ -26,7 +26,8 @@ targets:
   - {id: "003058", kind: 법령, name: "근로기준법 시행령", calculators: [weekly-holiday-allowance, annual-leave-allowance, annual-leave-remaining, severance-pay], check: "통상임금, 평균임금, 주휴일"}
   - {id: "009883", kind: 법령, name: "근로자퇴직급여 보장법", calculators: [severance-pay], check: "제8조 퇴직금"}
   - {id: "010035", kind: 법령, name: "근로자퇴직급여 보장법 시행령", calculators: [severance-pay], check: "퇴직금 지급과 중간정산"}
-  - {id: "001622", kind: 법령, name: "병역법", calculators: [military-discharge-date], check: "제18조 복무기간"}
+  - {id: "001622", kind: 법령, name: "병역법", calculators: [military-discharge-date], check: "제18조·제30조 복무기간, 제19조·제42조 조정, 제33조 연장"}
+  - {id: "2100000287668", kind: 고시, name: "사회복무요원 소집업무 규정", calculators: [military-discharge-date], check: "제47조와 별표 5 복무기간 단축 계획(현역병 포함)"}
   - {id: "007292", kind: 법령, name: "공인중개사법 시행규칙", calculators: [real-estate-brokerage-fee], check: "제20조와 별표 1·2 중개보수 상한"}
   - {id: "004950", kind: 법령, name: "주택임대차보호법 시행령", calculators: [jeonse-vs-monthly], check: "제9조 월차임 전환 이율"}
   - {id: "001649", kind: 법령, name: "지방세법", calculators: [자동차_취등록세_계산기], check: "제10조의5 과세표준, 제12조 세율, 제17조 면세점"}

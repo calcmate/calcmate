@@ -20,10 +20,10 @@
   {
     "slug": "bmi-calculator",
     "name": "BMI(체질량지수) 계산기",
-    "formula": "round(weight_kg / ((height_cm / 100) ** 2), 2)",
-    "input_schema": "{\"height_cm\": \"number\", \"weight_kg\": \"number\"}",
-    "output_schema": "{\"bmi\": \"number\"}",
-    "labels": "{\"height_cm\": \"키 (cm)\", \"weight_kg\": \"몸무게 (kg)\", \"bmi\": \"체질량지수 (BMI)\"}",
+    "formula": "",
+    "input_schema": "{\"height_cm\": \"number\", \"weight_kg\": \"number\", \"sex\": \"select:0=선택 안 함,1=남성,2=여성\", \"waist_cm\": \"number\"}",
+    "output_schema": "{\"bmi\": \"number\", \"grade\": \"string\", \"normal_min_kg\": \"number\", \"normal_max_kg\": \"number\", \"to_normal_kg\": \"number\", \"waist_result\": \"string\"}",
+    "labels": "",
     "status": "active"
   },
   {
@@ -66,9 +66,9 @@
     "slug": "military-discharge-date",
     "name": "군인 전역일 계산기",
     "formula": "",
-    "input_schema": "{\"enlistment_date\": {\"type\": \"date\", \"label\": \"입영일\"}, \"branch\": {\"type\": \"select\", \"label\": \"군별\", \"options\": [\"army\", \"marine\", \"navy\", \"air_force\", \"social_service\"]}}",
-    "output_schema": "{\"discharge_date\": {\"label\": \"예상 전역일\"}, \"remaining_days\": {\"label\": \"남은 일수\"}, \"progress_pct\": {\"label\": \"복무 진행률\"}}",
-    "labels": "{\"enlistment_date\": \"입영일\", \"branch\": \"군별\", \"discharge_date\": \"예상 전역일\", \"remaining_days\": \"남은 일수\", \"progress_pct\": \"복무 진행률\"}",
+    "input_schema": "{\"enlistment_date\": \"date\", \"branch\": \"select:1=육군 (18개월),2=해병대 (18개월),3=해군 (20개월),4=공군 (21개월),5=사회복무요원 (21개월)\", \"reference_date\": \"date\", \"extra_days\": \"number\"}",
+    "output_schema": "{\"remaining_days\": \"number\", \"discharge_date\": \"date\", \"total_days\": \"number\", \"progress_pct\": \"number\"}",
+    "labels": "",
     "status": "active"
   },
   {

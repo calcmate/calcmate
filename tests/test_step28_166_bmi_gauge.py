@@ -115,47 +115,18 @@ def _run_bmi(height, weight, slug="bmi-calculator"):
             pass
 
 
-def _pct(bmi):
-    p = (bmi - 15) / (40 - 15) * 100
-    return max(0, min(100, p))
+from tests.test_step28_164_bmi_detail import _run_compute_result  # noqa: E402
 
 
-@pytest.mark.parametrize("height,weight,expected_bmi", [
-    (170, 53.465, 18.5),
-    (170, 66.47, 23.0),
-    (170, 72.25, 25.0),
-    (170, 86.7, 30.0),
-    (170, 101.15, 35.0),
+# AP-9.1: 새 화면에는 막대 그림이 없다. 막대가 나타내던 단계의 경계를 계산 결과로 확인한다
+@pytest.mark.parametrize("weight,bmi,below,grade", [
+    (53.465, 18.5, "저체중", "정상체중"), (66.47, 23, "정상체중", "비만전단계"), (72.25, 25, "비만전단계", "1단계 비만"),
+    (86.7, 30, "1단계 비만", "2단계 비만"), (101.15, 35, "2단계 비만", "3단계 비만"),
 ])
-def test_gauge_marker_matches_boundary(height, weight, expected_bmi):
-    out = _run_bmi(str(height), str(weight))
-    assert out["gaugeExists"] is True
-    got_pct = float(out["markerLeft"].rstrip("%"))
-    assert abs(got_pct - _pct(expected_bmi)) < 0.1
-
-
-def test_extreme_low_bmi_clamped_to_zero():
-    out = _run_bmi("200", "20")  # bmi = 5
-    assert out["markerLeft"] == "0%"
-
-
-def test_extreme_high_bmi_clamped_to_hundred():
-    out = _run_bmi("100", "100")  # bmi = 100
-    assert out["markerLeft"] == "100%"
-
-
-def test_normal_170_65_gauge_and_grade_coexist():
-    out = _run_bmi("170", "65")
-    assert out["grade"] == "판정: 정상체중"
-    assert out["weightRange"] is not None
-    got_pct = float(out["markerLeft"].rstrip("%"))
-    assert abs(got_pct - _pct(22.49)) < 0.1
-
-
-@pytest.mark.parametrize("height,weight", [("0", "65"), ("49", "65")])
-def test_blocked_inputs_no_gauge(height, weight):
-    out = _run_bmi(height, weight)
-    assert out["gaugeExists"] is False
+def test_grade_changes_exactly_at_the_boundary(weight, bmi, below, grade):
+    at = _run_compute_result("bmi-calculator", {"height_cm": 170, "weight_kg": weight})
+    under = _run_compute_result("bmi-calculator", {"height_cm": 170, "weight_kg": round(weight - 0.001, 3)})
+    assert (at["bmi"], at["grade"], under["grade"]) == (bmi, grade, below)
 
 
 def test_non_bmi_slug_never_creates_gauge():

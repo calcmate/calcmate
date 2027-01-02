@@ -76,3 +76,9 @@ does not confer VERIFIED status; these notes are the provenance record.
 - jeonse-vs-monthly: 비교 방법은 계산기가 정한 규칙. 전환율 상한은 주택임대차보호법 제7조의2, 시행령 제9조. 기준금리 연 3.25%(2026-11-26부터)는 한국은행 기준금리 추이
   https://www.bok.or.kr/portal/singl/baseRate/list.do?dataSeCd=01&menuNo=200643
 - loan-repayment-calculator: 남은 원금을 회차마다 줄여 가며 구한 값. 최고이자율 안내는 이자제한법 제2조
+
+## AP-9.1 6묶음 (2027-01-02)
+- military-discharge-date: 병역법 제18조·제19조·제30조·제42조, 시행령 제27조·제56조, 민법 제160조, 사회복무요원 소집업무 규정
+  별표 5의 2차 단축 계획(병무청훈령 제2237호, 2026-10-30 시행)
+- bmi-calculator: 대한비만학회 2022 비만 진료지침, 질병관리청 국가건강정보포털 "비만"(25 이상, 허리둘레 남 90cm·여 85cm)
+  https://www.jomes.org/journal/view.html?doi=10.7570%2Fjomes23031

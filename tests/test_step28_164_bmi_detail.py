@@ -86,28 +86,15 @@ def _run_compute_result(slug: str, inputs: dict):
             pass
 
 
-def test_bmi_detail_170_65():
-    out = _run_compute_result("bmi-calculator", {"height_cm": 170, "weight_kg": 65})
-    assert out["bmi"] == 22.49
-    assert out["_detail"] == [{"label": "계산 과정", "value": "65 ÷ (1.70 × 1.70) = 22.49"}]
-
-
-def test_bmi_detail_170_60():
-    out = _run_compute_result("bmi-calculator", {"height_cm": 170, "weight_kg": 60})
-    assert out["bmi"] == 20.76
-    assert out["_detail"][0]["value"] == "60 ÷ (1.70 × 1.70) = 20.76"
-
-
-def test_bmi_detail_170_90():
-    out = _run_compute_result("bmi-calculator", {"height_cm": 170, "weight_kg": 90})
-    assert out["bmi"] == 31.14
-    assert out["_detail"][0]["value"] == "90 ÷ (1.70 × 1.70) = 31.14"
-
-
-def test_bmi_detail_boundary_height_50_still_computes():
-    out = _run_compute_result("bmi-calculator", {"height_cm": 50, "weight_kg": 65})
-    assert out["bmi"] == 260
-    assert out["_detail"][0]["value"] == "65 ÷ (0.50 × 0.50) = 260"
+@pytest.mark.parametrize("height,weight,bmi,meters,grade", [
+    (170, 65, 22.49, "1.7", "정상체중"), (170, 60, 20.76, "1.7", "정상체중"),
+    (170, 90, 31.14, "1.7", "2단계 비만"), (50, 65, 260, "0.5", "3단계 비만"),
+])
+def test_bmi_formula_line(height, weight, bmi, meters, grade):
+    """AP-9.1: 계산 과정은 새 화면의 공통 방식(_formula)으로 보여 준다."""
+    out = _run_compute_result("bmi-calculator", {"height_cm": height, "weight_kg": weight})
+    assert out["bmi"] == bmi
+    assert out["_formula"] == f"{weight} ÷ ({meters} × {meters}) = {bmi} → {grade}"
 
 
 @pytest.mark.parametrize("inputs", [

@@ -11,8 +11,8 @@ from scripts.verify_engine_parity_gt import verify_military
 
 SLUG = "military-discharge-date"
 JS = (EP._ROOT / "data" / "workspace" / "_site" / SLUG / "script.js").read_text(encoding="utf-8")
-START = JS.index("var MONTHS = {")
-MONTHS = [(START + m.start(1), m.group(1)) for m in re.finditer(r":(\d+)", JS[START:JS.index("}", START)])]
+MONTHS = [(m.start(1), m.group(1)) for m in re.finditer(r'"months": (\d+)', JS)]
+needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
 
 
 def _status(js):
@@ -21,16 +21,16 @@ def _status(js):
 
 def test_answers_recompute():
     results = verify_military()
-    assert len(results) == 54
+    assert len(results) == 91
     assert [r for r in results if not r[3]] == []
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
+@needs_node
 def test_deployed_page_matches():
     assert _status(JS) == EP.MATCH
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
+@needs_node
 @pytest.mark.parametrize("step", [1, -1])
 def test_any_changed_month_is_caught(step):
     """군별 복무 개월 수를 1만 바꿔도 빌드를 막는 MISMATCH가 나온다."""
@@ -41,17 +41,19 @@ def test_any_changed_month_is_caught(step):
 
 
 WRONG = {
-    "말일이 없는 달에 다음 달로 넘어감": ("Math.min(d.getUTCDate(), daysInMonth(ny, nm))", "d.getUTCDate()"),
-    "말일에서 하루를 더 뺌": ("    dc = cand;", "    dc = new Date(cand.getTime() - 86400000);"),
-    "하루를 빼지 않음": ("dc.setUTCDate(dc.getUTCDate() - 1);", ""),
-    "입영일을 세지 않음": ("(dc.getTime() - en.getTime()) / 86400000) + 1;", "(dc.getTime() - en.getTime()) / 86400000);"),
-    "지난 전역일을 0으로 자름": ("var remaining = Math.round(", "var remaining = Math.max(0, "),
-    "진행률 버림": ("Math.round(served / total * 100)", "Math.floor(served / total * 100)"),
-    "진행률에 기준일을 더함": ("(ref.getTime() - en.getTime()) / 86400000)", "(ref.getTime() - en.getTime()) / 86400000 + 1)"),
+    "말일이 없는 달에 다음 달로 넘어감": ("new Date(same ? ", "new Date(true ? "),
+    "말일에서 하루를 더 뺌": (": Date.UTC(y, m, last));", ": Date.UTC(y, m, last) - DAY);"),
+    "하루를 빼지 않음": ("Date.UTC(y, m, s.getUTCDate()) - DAY", "Date.UTC(y, m, s.getUTCDate())"),
+    "입영일을 세지 않음": ("Math.round((end - s) / DAY) + 1", "Math.round((end - s) / DAY)"),
+    "지난 전역일을 0으로 자름": ("left = Math.round((end - t) / DAY)", "left = Math.max(0, Math.round((end - t) / DAY))"),
+    "진행률 버림": ("Math.min(99, Math.round(served / total * 100))", "Math.min(99, Math.floor(served / total * 100))"),
+    "진행률에 기준일을 더함": ("Math.max(0, Math.round((t - s) / DAY))", "Math.max(0, Math.round((t - s) / DAY) + 1)"),
+    "전역 전에 100%": ("Math.min(99, ", "Math.min(100, "),
+    "늘어난 날을 더하지 않음": ("base.getTime() + extra_days * DAY", "base.getTime()"),
 }
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
+@needs_node
 def test_wrong_rules_are_caught():
     assert {name: JS.count(old) for name, (old, _) in WRONG.items()} == {name: 1 for name in WRONG}
     with ThreadPoolExecutor(4) as pool:

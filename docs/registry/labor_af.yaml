@@ -271,14 +271,28 @@ bmi-calculator:
   field_labels:
     height_cm: 키 (cm)
     weight_kg: 몸무게 (kg)
+    sex: 성별
+    waist_cm: 허리둘레 (cm)
     bmi: 체질량지수 (BMI)
+    grade: 판정
+    normal_min_kg: 정상체중의 가장 적은 값 (kg)
+    normal_max_kg: 정상체중의 가장 많은 값 (kg)
+    to_normal_kg: 정상체중까지의 차이 (kg)
+    waist_result: 허리둘레로 본 결과
   input_labels:
   - height_cm
   - weight_kg
+  - sex
+  - waist_cm
   output_labels:
   - bmi
+  - grade
+  - normal_min_kg
+  - normal_max_kg
+  - to_normal_kg
+  - waist_result
   display_order: 14
-  card_desc: 키와 몸무게를 입력하면 체질량지수(BMI)를 계산하고 체중 상태를 확인할 수 있습니다.
+  card_desc: 키와 몸무게로 BMI와 정상체중까지의 차이를 확인해보세요
   difficulty: simple
   difficulty_status: provisional
   status: READY
@@ -300,16 +314,23 @@ bmi-calculator:
     input_fields:
     - height_cm
     - weight_kg
+    - sex
+    - waist_cm
     output_fields:
     - bmi
+    - grade
+    - normal_min_kg
+    - normal_max_kg
+    - to_normal_kg
+    - waist_result
     formula_status: operator_confirmed
     test_cases_status: operator_confirmed
   review_checklist:
   - id: formula_accuracy
     severity: critical
     label: 계산 공식 정확성
-    display_value: round(weight_kg / ((height_cm / 100) ** 2), 2)
-    auto_source: formula_field
+    display_value: 코드(modules/app_generator.py _bmi_js)에서 계산 — 몸무게 ÷ 키(m)의 제곱, 반올림 전 값으로 판정
+    auto_source: code_branch_field
     checked: true
     checked_by: operator
     checked_at: '2026-08-30T03:10:52Z'

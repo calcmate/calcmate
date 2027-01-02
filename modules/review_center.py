@@ -55,6 +55,8 @@ CODE_BASED_SLUGS = frozenset({
     "annual-leave-remaining",
     "freelancer-tax-3p3",
     "jeonse-vs-monthly",            # AP-9.1: 내 돈과 대출을 나누므로 식 한 줄로 나타낼 수 없다
+    "bmi-calculator",               # AP-9.1: 반올림 전 값으로 판정하고 정상체중 범위를 함께 구한다
+    "military-discharge-date",      # AP-9.1: 날짜를 센다
 })
 
 # STEP 28-208: 위 계산기들의 formula_accuracy/rate_constant display_value.
@@ -225,6 +227,24 @@ CODE_BASED_EVIDENCE = {
         "rate_constant": (
             "⚠️ 법정 요율 상수 없음 — 통상임금과 쓰지 않은 연차는 사용자 입력값 "
             "(modules/app_generator.py)."
+        ),
+    },
+    "bmi-calculator": {
+        "formula_accuracy": (
+            "⚠️ DB formula 없음 — 실제 계산 로직은 modules/app_generator.py의 _bmi_js에 구현됨. 검증 테스트: "
+            "tests/test_ap91_batch6.py, tests/test_cq19_bmi_answers.py."
+        ),
+        "rate_constant": (
+            "⚠️ 판정 기준과 허리둘레 기준은 docs/registry_auto.yaml의 bmi_rules(대한비만학회 2022 비만 진료지침)."
+        ),
+    },
+    "military-discharge-date": {
+        "formula_accuracy": (
+            "⚠️ DB formula 없음 — 실제 계산 로직은 modules/app_generator.py의 _military_js에 구현됨. 검증 테스트: "
+            "tests/test_ap91_batch6.py, tests/test_cq19_military_discharge_answers.py."
+        ),
+        "rate_constant": (
+            "⚠️ 복무기간과 적용 시작일은 docs/registry_auto.yaml의 service_rules(사회복무요원 소집업무 규정 별표 5)."
         ),
     },
     "annual-leave-remaining": {
@@ -758,6 +778,8 @@ CODE_BASED_SMOKE_INPUTS = {
                           "own_money": 100000000, "loan_rate": 4, "savings_rate": 2.5},
     "annual-leave-remaining": {"start_date": "2025-01-01", "as_of": "2027-01-01", "used_days": 5},
     "freelancer-tax-3p3": {"gross_income": 1000000},
+    "bmi-calculator": {"height_cm": 170, "weight_kg": 70, "sex": 0, "waist_cm": 0},
+    "military-discharge-date": {"enlistment_date": "2026-07-06", "branch": 1, "reference_date": "2027-01-02", "extra_days": 0},
 }
 
 
@@ -939,9 +961,12 @@ def _tier2b_steps(slug: str, html: str, ins: dict, outs: dict, js: str = None) -
 
 
 def _check_js_outputs(result, outs: dict) -> tuple[bool, str]:
-    """D35 판정: dict 반환, _error 없음, output_schema 키가 모두 유한한 수(bool 제외),
-    그중 하나 이상은 0이 아니다(연말정산 환급액처럼 음수=추가 납부도 정상 결과)."""
+    """D35 판정: dict 반환, _error 없음, output_schema 키가 모두 정한 형식의 값이고,
+    수 가운데 하나 이상은 0이 아니다(연말정산 환급액처럼 음수=추가 납부도 정상 결과).
+    형식은 output_schema를 따른다. "date"는 실제로 있는 날짜(YYYY-MM-DD), "string"은 빈칸이 아닌 글자,
+    나머지는 유한한 수(bool 제외)여야 한다(AP-9.1)."""
     import math
+    from datetime import date
     if not isinstance(result, dict):
         return False, f"computeResult가 결과 객체를 반환하지 않음: {str(result)[:80]}"
     if result.get("_error"):
@@ -949,10 +974,20 @@ def _check_js_outputs(result, outs: dict) -> tuple[bool, str]:
     keys = list((outs or {}).keys())
     if not keys:
         return False, "output_schema 비어 있음 — 검증할 출력 없음"
-    bad = [k for k in keys if type(result.get(k)) not in (int, float) or not math.isfinite(result.get(k))]
+
+    def good(kind, v):
+        if kind == "date":
+            try:
+                return isinstance(v, str) and date.fromisoformat(v).isoformat() == v
+            except ValueError:
+                return False
+        if kind == "string":
+            return isinstance(v, str) and bool(v.strip()) and not re.search(r"undefined|NaN|null|\[object", v)
+        return type(v) in (int, float) and math.isfinite(v)
+    bad = [k for k in keys if not good(outs[k], result.get(k))]
     if bad:
         return False, f"출력 누락/비정상 값: {', '.join(f'{k}={result.get(k)!r}' for k in bad)}"
-    if not any(result[k] != 0 for k in keys):
+    if not any(result[k] != 0 for k in keys if outs[k] not in ("date", "string")):
         return False, f"모든 출력이 0: {', '.join(f'{k}={result[k]}' for k in keys)}"
     return True, ", ".join(f"{k}={result[k]}" for k in keys)
 

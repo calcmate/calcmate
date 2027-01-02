@@ -76,4 +76,5 @@ def test_bmi_generated_html_has_no_salary_notice_and_has_health_notice():
     files = AG.generate_calculator(bmi, cfg)
     html = files["index.html"]
     assert _SALARY_FALLBACK not in html
-    assert _BMI_NOTICE in html
+    # AP-9.1: 새 화면은 표시 정의에 적은 안내를 결과 아래에 보여 준다
+    assert "병을 진단하지 않습니다. 건강 상태는 의료진과 상의하세요." in html

@@ -1,0 +1,14 @@
+# BMI 계산기 품질 확인 자료 (AP-9.1). 쓰는 법은 README.md 참고
+slug: bmi-calculator
+conditions:
+  - {name: 키, input: height_cm}
+  - {name: 몸무게, input: weight_kg}
+  - {name: 성별, input: sex}
+  - {name: 허리둘레, input: waist_cm}
+  - {name: 나이, not_included: 성장이 끝난 성인}
+  - {name: 근육량과 체지방률, not_included: 근육량과 체지방률은 반영하지 않음}
+excludes:
+  - 근육량과 체지방률은 반영하지 않음
+not_applicable:
+  - {item: Q3-3, rule: always_calculable, basis: "키와 몸무게가 올바르면 BMI와 판정이 모두 정해진다(대한비만학회 2022 비만 진료지침의 구간에 빈 곳이 없음)", date: 2027-01-02}
+  - {item: Q4-2, rule: no_procedure, basis: "건강 상태를 가늠하는 참고 수치라 신청이나 신고, 기한이 없다(질병관리청 국가건강정보포털 비만)", date: 2027-01-02}

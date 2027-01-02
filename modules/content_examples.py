@@ -142,6 +142,7 @@ FORMATS = {
     "만": lambda v: f"{int(_exact(v / 10000, 0, '만 원 단위')):,}",                       # 3000000 → 300
     "약만": lambda v: f"약 {_rounded_won(v / 10000)}만",                               # 2708480 → 약 271만
     "pct": lambda v: _trim(_exact(v * 100, 4, "비율"), 4, 1) + "%",                    # 0.05 → 5.0%
+    "날짜": lambda v: "{}년 {}월 {}일".format(*map(int, v.split("-"))),                     # 2026-07-06 → 2026년 7월 6일
     "pct2": lambda v: _trim(_exact(v * 100, 4, "비율"), 4, 2) + "%",                   # 0.139 → 13.90%
 }
 
@@ -254,7 +255,12 @@ def _names(ex, given, inputs, output, entry, as_of):
                 raise SpecError(f"이름 중복: {key}")
             names[key] = value
 
+    def iso(items):                        # 날짜 계산기의 입력과 결과
+        return ((k, v) for k, v in items if isinstance(v, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", v))
+
     add(given.items())
+    add(iso(inputs.items()))
+    add(iso((k, v) for k, v in output.items() if not k.startswith("_")))
     add((k, v) for k, v in inputs.items() if isinstance(v, (int, float)))
     add((k, v) for k, v in output.items() if not k.startswith("_") and isinstance(v, (int, float)))
     add((k, _rate(entry, path, as_of)) for k, path in (ex.get("rates") or {}).items())
@@ -298,7 +304,9 @@ def _render(template, names, explained):
             raise SpecError(f"모르는 이름: {name}")
         if fmt not in FORMATS:
             raise SpecError(f"모르는 표시 형식: {fmt or '(없음)'}")
-        return FORMATS[fmt](_number(names[name], name))
+        if (fmt == "날짜") != isinstance(names[name], str):
+            raise SpecError(f"{name}의 값과 표시 형식 '{fmt}'이(가) 맞지 않음")
+        return FORMATS[fmt](names[name] if fmt == "날짜" else _number(names[name], name))
 
     return _SLOT.sub(fill, template), used
 

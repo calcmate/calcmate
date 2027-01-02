@@ -6,9 +6,9 @@
   "annual-leave-remaining/index.html": "8e003bb018013204e53912751d8d8a8e2f61c025",
   "annual-leave-remaining/script.js": "eaa5144f12638e5ab21a701e3bd279ff318b8293",
   "annual-leave-remaining/style.css": "692f4cae860a91393eb09f90dc3f8020017f93b8",
-  "bmi-calculator/index.html": "b2ddd41ff86462053ea4bad2ffa4973ad98844fd",
-  "bmi-calculator/script.js": "350ffeb48debde8aa03ea654a995027163faf54c",
-  "bmi-calculator/style.css": "aa0e8286a66753979f44bec9065ac5d13d8b297a",
+  "bmi-calculator/index.html": "4c69ad4822fd200e352e006723d429745f212d82",
+  "bmi-calculator/script.js": "9ebc10c383e3fae2a3e5461339d290cc0f29f609",
+  "bmi-calculator/style.css": "692f4cae860a91393eb09f90dc3f8020017f93b8",
   "four-insurances/index.html": "98bf724498a3aa6c2d805963cb98b39ea5263812",
   "four-insurances/script.js": "00e184ec1d65558acc05b6d6bee3136b18f326dd",
   "four-insurances/style.css": "692f4cae860a91393eb09f90dc3f8020017f93b8",
@@ -21,8 +21,9 @@
   "loan-repayment-calculator/index.html": "2f14f69b6b60b249e7d640502970ce990a806c4e",
   "loan-repayment-calculator/script.js": "1db6247ad4b92ed800a7cffdab9b7b89f6195660",
   "loan-repayment-calculator/style.css": "692f4cae860a91393eb09f90dc3f8020017f93b8",
-  "military-discharge-date/index.html": "2e11c4e9ccef3daca8b7d7ebad0fb976360df75c",
-  "military-discharge-date/script.js": "361cdb915411bf4cabeb1b08a73c048b3f5e225b",
+  "military-discharge-date/index.html": "ee6f12aaaee8eba898e520c8fc805bb9f898256e",
+  "military-discharge-date/script.js": "25c789e9022dead3eddbe6cf9dd032d9c352cb77",
+  "military-discharge-date/style.css": "692f4cae860a91393eb09f90dc3f8020017f93b8",
   "real-estate-brokerage-fee/index.html": "2bf4452e3aa7f7d6af750426774779de86094705",
   "real-estate-brokerage-fee/script.js": "1a152e7387188d8cb016ba4832ca5e56f7c76062",
   "real-estate-brokerage-fee/style.css": "692f4cae860a91393eb09f90dc3f8020017f93b8",
@@ -45,6 +46,6 @@
   "자동차_취등록세_계산기/script.js": "2b2ec080e57e4482b09c9fad9ce80ee30689683a",
   "자동차_취등록세_계산기/style.css": "692f4cae860a91393eb09f90dc3f8020017f93b8"
  },
- "commit": "c22e7052c99279c7f18b51c20e9e01166148c2be",
+ "commit": "bcc6d38770a08d2394b59a48bb7d38f8087e7967",
  "schema": 1
 }

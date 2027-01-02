@@ -215,6 +215,13 @@ def _run_contract_parity(slug: str, expected_count: int) -> None:
     rows, failures = [], []
     for i, (tc, res) in enumerate(zip(cases, results)):
         for field, expected in tc["expected"].items():
+            if isinstance(expected, str):       # AP-9.1: 판정 단계처럼 글자인 정답은 똑같아야 한다
+                actual = (res.get("out") or {}).get(field) if res.get("ok") else None
+                rows.append({"case": i + 1, "input": tc["input"], "field": field, "expected": expected, "actual": actual,
+                             "status": "MATCH" if type(actual) is str and actual == expected else "MISMATCH"})
+                if rows[-1]["status"] != "MATCH":
+                    failures.append(rows[-1])
+                continue
             actual, problem = _actual_number(res, field)
             if problem:
                 row = {"case": i + 1, "input": tc["input"], "field": field, "expected": expected,
@@ -237,7 +244,7 @@ def _run_contract_parity(slug: str, expected_count: int) -> None:
 
 
 def test_bmi_contract_cases_match_production_js():
-    _run_contract_parity("bmi-calculator", expected_count=60)
+    _run_contract_parity("bmi-calculator", expected_count=81)
 
 
 def test_real_estate_brokerage_fee_contract_cases_match_production_js():

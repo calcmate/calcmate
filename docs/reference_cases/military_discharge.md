@@ -4,8 +4,8 @@
 
 - slug: `military-discharge-date`
 - 운영 JS: `data/workspace/_site/military-discharge-date/script.js` (`window.computeResult`)
-- 원천 JS: `templates/calculators/military_discharge.js`
-- Python 참조: `modules/app_factory._ref_military_discharge`
+- 원천 JS: `modules/app_generator.py`의 `_military_js` (AP-9.1, 2027-01-02부터. 그 전에는 `templates/calculators/military_discharge.js`)
+- Python 참조: `scripts/verify_engine_parity_gt.py`의 `verify_military`
 - 레지스트리: `docs/registry/defense_af.yaml`, `docs/legal_master/defense.yaml`
 - 계약: `docs/contract_schema/instances/military-discharge-date.yaml` (test_cases 0건, Tier2-B)
 

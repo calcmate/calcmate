@@ -430,6 +430,144 @@ def _leave_remaining_js() -> str:
     )
 
 
+def _military_js(rules) -> str:
+    """AP-9.1: 군인 전역일. 병역법 제18조·제30조의 기간을 제19조·제42조에 따라 줄인 복무기간(사회복무요원 소집업무 규정 별표 5)과
+    민법 제160조(같은 날이 있으면 그 전날, 없으면 말일)로 센다. 기간과 시작일은 Registry의 service_rules에서 읽는다."""
+    try:
+        rows = {}
+        for code, r in rules["branches"].items():
+            row = {"name": r["name"], "months": r["months"], "from": r["from"], "social": bool(r.get("social"))}
+            if type(row["months"]) is not int or row["months"] <= 0 or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(row["from"])):
+                raise ValueError("값의 형식이 다름")
+            rows[int(code)] = row
+        if sorted(rows) != [1, 2, 3, 4, 5]:
+            raise ValueError("복무 구분이 다름")
+    except (KeyError, TypeError, ValueError, AttributeError) as e:
+        raise ValueError(f"군인 전역일의 복무기간을 Registry에서 읽지 못했습니다: {e}") from e
+    return (
+        _js_open()
+        + '  var enlistment_date = inputs["enlistment_date"] || "";\n'
+        + '  var reference_date = inputs["reference_date"] || "";\n'
+        + '  var branch = Number(inputs["branch"]) || 1;\n'
+        + _js_read("extra_days")
+        + "  var BRANCHES = " + json.dumps(rows, ensure_ascii=False) + ";\n"
+        + r"""  var DAY = 86400000, rule = BRANCHES[branch];
+  if (!reference_date) { reference_date = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); }
+  function read(text) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) { return null; }
+    var d = new Date(text + "T00:00:00Z");
+    return isNaN(d) || d.toISOString().slice(0, 10) !== text ? null : d;
+  }
+  function iso(d) { return d.toISOString().slice(0, 10); }
+  var s = read(enlistment_date), t = read(reference_date);
+  if (!rule || !s || !t) { return null; }
+  if (!(extra_days >= 0 && extra_days <= 3650) || extra_days !== Math.floor(extra_days)) { return null; }
+  var out = {};
+  out.notices = [];
+  out._branch = rule.name;
+  out._months = rule.months;
+  out._since = rule.from;
+  out._start_name = rule.social ? "소집일" : "입영일";
+  out._end_name = rule.social ? "소집해제일" : "전역일";
+  out._end_word = rule.social ? "소집해제" : "전역";
+  out._reference = iso(t);
+  if (enlistment_date < rule.from) {
+    out["remaining_days"] = 0;
+    out["discharge_date"] = "";
+    out["total_days"] = 0;
+    out["progress_pct"] = 0;
+    out._too_early_excluded = 1;
+    out._formula = rule.name + " " + rule.from + " 전 시작 — 입력한 날짜로는 계산하지 않음";
+    return out;
+  }
+  // 민법 제160조: 마지막 달에 같은 날이 있으면 그 전날, 없으면 그 달 말일에 끝난다
+  var y = s.getUTCFullYear(), m = s.getUTCMonth() + rule.months, last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  var same = s.getUTCDate() <= last;
+  var base = new Date(same ? Date.UTC(y, m, s.getUTCDate()) - DAY : Date.UTC(y, m, last));
+  var end = new Date(base.getTime() + extra_days * DAY);
+  var total = Math.round((end - s) / DAY) + 1, left = Math.round((end - t) / DAY);
+  var served = Math.min(Math.max(0, Math.round((t - s) / DAY)), total);
+  var pct = left <= 0 ? 100 : Math.min(99, Math.round(served / total * 100));
+  out["remaining_days"] = left;
+  out["discharge_date"] = iso(end);
+  out["total_days"] = total;
+  out["progress_pct"] = pct;
+  out._base_end = iso(base);
+  out._same_day = same ? 1 : 0;
+  out._served = served;
+  out._before_case = t < s ? 1 : 0;
+  out._days_to_start = Math.max(0, Math.round((s - t) / DAY));
+  out._ended_case = left < 0 ? 1 : 0;
+  out._has_extra = extra_days > 0 ? 1 : 0;
+  out._capped_limit = left > 0 && Math.round(served / total * 100) > 99 ? 1 : 0;
+  out._left_text = left > 0 ? left.toLocaleString() + "일 남았습니다" : left === 0 ? "오늘입니다" : "이미 " + (-left).toLocaleString() + "일 지났습니다";
+  out._formula = rule.name + " " + rule.months + "개월 — " + enlistment_date + "부터 " + iso(end) + "까지 " + total + "일";
+  return out;
+"""
+        + _js_close()
+    )
+
+
+def _bmi_js(rules) -> str:
+    """AP-9.1: BMI. 판정은 반올림하기 전 값으로 한다. 기준은 대한비만학회 2022 진료지침이며 Registry의 bmi_rules에서 읽는다.
+    키는 0.01cm, 몸무게는 1g 단위의 정수로 바꾸어 비교해 소수 오차가 판정을 바꾸지 않게 한다."""
+    try:
+        grades, waist = rules["grades"], rules["waist"]
+        cuts, names = [g["below"] for g in grades[:-1]], [g["name"] for g in grades]
+        data = {"cuts": cuts, "names": names, "waist": {"1": waist["male"], "2": waist["female"]}}
+        if (len(cuts) != 5 or "below" in grades[-1] or cuts != sorted(set(cuts)) or not all(names)
+                or any(isinstance(v, bool) or not isinstance(v, (int, float)) or v <= 0 for v in cuts + list(data["waist"].values()))):
+            raise ValueError("값의 형식이 다름")
+    except (KeyError, TypeError, ValueError, IndexError) as e:
+        raise ValueError(f"BMI 판정 기준을 Registry에서 읽지 못했습니다: {e}") from e
+    return (
+        _js_open()
+        + _js_read("height_cm")
+        + _js_read("weight_kg")
+        + _js_read("waist_cm")
+        + '  var sex = Number(inputs["sex"]) || 0;\n'
+        + "  var RULES = " + json.dumps(data, ensure_ascii=False) + ";\n"
+        + r"""  if (!Number.isFinite(height_cm) || !Number.isFinite(weight_kg) || !Number.isFinite(waist_cm)) { return null; }
+  if (height_cm < 50 || height_cm > 300 || weight_kg <= 0 || weight_kg > 700 || waist_cm < 0 || waist_cm > 400) { return null; }
+  if ([0, 1, 2].indexOf(sex) < 0) { return null; }
+  var h = Math.round(height_cm * 100), g = Math.round(weight_kg * 1000), area = h * h;
+  // BMI = g × 100000 ÷ area. 나누지 않고 곱한 값끼리 견준다
+  function reaches(cut) { return g * 100000 >= cut * area; }
+  var step = RULES.cuts.filter(reaches).length;
+  var bmi = Math.round(g * 10000000 / area) / 100;
+  // 0.1kg(100g) 단위로 정상체중인 가장 작은 값과 가장 큰 값
+  var low = Math.ceil(RULES.cuts[0] * area / 10000000), high = Math.ceil(RULES.cuts[1] * area / 10000000) - 1;
+  var gap = step === 0 ? g - low * 100 : step > 1 ? g - high * 100 : 0;
+  var near = RULES.cuts.filter(function (c) { return !reaches(c) && bmi >= c; })[0];
+  var out = {};
+  out.notices = [];
+  out["bmi"] = bmi;
+  out["grade"] = RULES.names[step];
+  out["normal_min_kg"] = low / 10;
+  out["normal_max_kg"] = high / 10;
+  out["to_normal_kg"] = gap / 1000;
+  var limit = RULES.waist[sex];
+  out["waist_result"] = !waist_cm || !limit ? "확인 안 함" : waist_cm >= limit ? "복부비만" : "복부비만 아님";
+  out._meters = h / 10000;
+  out._under_case = step === 0 ? 1 : 0;
+  out._normal = step === 1 ? 1 : 0;
+  out._over_case = step > 1 ? 1 : 0;
+  out._normal_min = RULES.cuts[0];
+  out._normal_below = RULES.cuts[1];
+  out._near_case = near ? 1 : 0;
+  out._near_cut = near || 0;
+  out._waist_cut = limit || 0;
+  out._waist_text = waist_cm ? waist_cm + "cm" : "입력 안 함";
+  out._waist_over = waist_cm && limit && waist_cm >= limit ? 1 : 0;
+  out._waist_checked = waist_cm && limit ? 1 : 0;
+  out._sex_missing_case = waist_cm && !limit ? 1 : 0;
+  out._formula = weight_kg + " ÷ (" + out._meters + " × " + out._meters + ") = " + bmi + " → " + out["grade"];
+  return out;
+"""
+        + _js_close()
+    )
+
+
 def _parental_js(plb) -> str:
     """AP-9.1: 육아휴직 급여 전체 기간. 고용보험법 시행령 제95조(일반), 제95조의3제1항(부모가 공통으로 쓴 개월 수까지 높은 상한),
     제3항(한부모 1~3개월 상한). 12개월을 넘으면 남녀고용평등법 제19조제2항의 추가 요건이 있어야 한다.
@@ -1735,6 +1873,10 @@ def _compute_js(calc) -> str:
         return _leave_allowance_js()
     if str(calc.get("slug", "")) == "annual-leave-remaining":
         return _leave_remaining_js()
+    if str(calc.get("slug", "")) == "military-discharge-date":
+        return _military_js((_registry().get("military-discharge-date") or {}).get("service_rules"))
+    if str(calc.get("slug", "")) == "bmi-calculator":
+        return _bmi_js((_registry().get("bmi-calculator") or {}).get("bmi_rules"))
     if str(calc.get("slug", "")) == "육아휴직_급여_계산기":
         return _parental_js((_registry().get("육아휴직_급여_계산기") or {}).get("parental_leave_benefit"))
     if str(calc.get("slug", "")) == "연말정산_환급액_계산기":
@@ -2050,16 +2192,6 @@ def _compute_js(calc) -> str:
     rules = (_registry().get(slug) or {}).get("compute_rules") or {}
     validation = _compute_validation_js(rules, fmap) if rules else ""
 
-    # STEP 28-168: BMI 전용 — height_cm/weight_kg가 유한수가 아니면(Infinity/-Infinity/NaN)
-    # 기존 height_cm<50 가드를 우회할 수 있다(예: height_cm=Infinity는 50 미만이 아니므로
-    # 통과되고, weight_kg/Infinity**2가 유한값 0이 되어 bmi:0이 정상 결과처럼 반환됨 —
-    # STEP 28-167 최종 검수에서 확인). compute_rules(min_value/positive_inputs) 자체는
-    # 건드리지 않고, 그보다 먼저 실행되도록 validation 문자열 맨 앞에 추가한다.
-    if slug == "bmi-calculator":
-        validation = (
-            '  if (!Number.isFinite(height_cm) || !Number.isFinite(weight_kg)) { return null; }\n'
-        ) + validation
-
     if validation:
         # 검증 블록 있음: reads → notices 초기화 → 검증 → 수식 → _formula → return
         out_key = next(iter(fmap))
@@ -2086,15 +2218,8 @@ def _compute_js(calc) -> str:
                 " + ', ' + ".join(f"'{_label(k, labels)}: ' + {k}.toLocaleString()" for k in in_keys)
                 if in_keys else "''"
             )
-            # STEP 28-149: BMI는 formula 자체가 pyRound(x,2)로 이미 소수점까지
-            # 반올림된 값을 만든다. 여기서 다시 Math.round()로 감싸면 정수로
-            # 뭉개져 화면 표시("22")와 실제 계산값("22.49")이 어긋난다(STEP 28-148
-            # 진단). 다른 계산기는 전부 정수 결과이므로 Math.round() 래핑을
-            # 그대로 유지 — slug를 명시적으로 확인해 BMI 전용으로만 예외 적용한다.
             out_join = " + ', ' + ".join(
-                (f"'{_label(k, labels)}: ' + ({_to_js(expr)}).toLocaleString()"
-                 if slug == "bmi-calculator"
-                 else f"'{_label(k, labels)}: ' + Math.round({_to_js(expr)}).toLocaleString()")
+                f"'{_label(k, labels)}: ' + Math.round({_to_js(expr)}).toLocaleString()"
                 for k, expr in fmap.items()
             )
             formula_str = f"({in_join}) + ' → ' + ({out_join})"
@@ -2102,25 +2227,12 @@ def _compute_js(calc) -> str:
         out_lines = "".join(
             f'  out["{k}"] = ({_to_js(expr)});\n' for k, expr in fmap.items()
         )
-        # STEP 28-164: BMI 전용 "계산 상세/계산 과정"(_detail) — 기존 계산기의
-        # _detail(연말정산_환급액_계산기/severance-pay)은 각자 하드코딩된 별도
-        # 분기에서 생성되며 이 코드와 전혀 겹치지 않는다. registry/Contract/DB
-        # output_schema는 건드리지 않는다 — renderSteps()가 이미 소비하는
-        # {label, value} 배열에 슬러그 조건부로 한 항목만 추가한다.
-        detail_line = ""
-        if slug == "bmi-calculator":
-            detail_line = (
-                '  out._detail = [{label:"계산 과정", value:'
-                'weight_kg + " ÷ (" + (height_cm / 100).toFixed(2) + " × " '
-                '+ (height_cm / 100).toFixed(2) + ") = " + out["bmi"]}];\n'
-            )
         body = (
             "  var out = {};\n"
             "  out.notices = [];\n"
             + validation
             + out_lines
             + f'  out._formula = {formula_str};\n'
-            + detail_line
         )
     else:
         body = "  var out = {};\n" + "".join(

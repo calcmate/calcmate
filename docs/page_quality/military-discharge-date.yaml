@@ -1,0 +1,13 @@
+# 군인 전역일 계산기 품질 확인 자료 (AP-9.1). 쓰는 법은 README.md 참고
+slug: military-discharge-date
+conditions:
+  - {name: 입영일(소집일), input: enlistment_date}
+  - {name: 복무 구분, input: branch}
+  - {name: 기준일, input: reference_date}
+  - {name: 형의 집행·군기교육·복무이탈로 늘어난 날, input: extra_days}
+  - {name: 귀가 뒤 재입영, not_included: 입영한 뒤 집으로 돌아갔다가 다시 입영한 일이 없는 경우}
+  - {name: 상근예비역, not_included: 상근예비역이 아닌 경우}
+excludes:
+  - 입영한 뒤 집으로 돌아갔다가 다시 입영한 일이 없는 경우
+  - 상근예비역이 아닌 경우
+procedure: {where: 부대 인사 담당자, deadline: 전역하기 전에}
