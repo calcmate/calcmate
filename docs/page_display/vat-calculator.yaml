@@ -1,0 +1,48 @@
+# 부가세 계산기 표시 정의 (AP-9.3). 쓰는 법은 README.md 참고
+version: 3
+intro: 부가세가 포함된 금액을 공급가액과 부가세로 나누고, 별도 금액에는 부가세를 더합니다.
+basis: {from: 2027-01-01, until: 2027-12-31}
+inputs:
+  price_type: {help: "넣을 금액에 부가세가 들어 있으면 '부가세 포함', 견적서에 '부가세 별도'나 'VAT 별도'라고 적혀 있으면 '부가세 별도'를 고르세요.", example: 1}
+  amount: {help: "1원부터 1조 원까지 소수점 없이 넣으세요. 쌀, 책처럼 부가세가 없는 품목이 섞여 있으면 그 금액을 빼고 넣으세요. 수출처럼 세율이 0%인 거래에는 쓰지 않습니다.", example: 100000}
+result:
+  headline: {value: vat, kind: amount, label: 부가세, period: 이 거래, note: 공급가액에 붙는 세금입니다}
+  status:
+    - {when: {field: _split_rounded_case, eq: 1}, text: "딱 나누어떨어지지 않아 원 단위로 반올림했습니다. 다르게 처리하면 부가세 {_vat_other|won}, 공급가액 {_supply_other|won}일 수 있습니다."}
+    - {when: {field: _add_rounded_case, eq: 1}, text: "부가세가 딱 떨어지지 않아 원 단위로 반올림했습니다. 다르게 처리하면 부가세 {_vat_other|won}, 합계 {_total_other|won}일 수 있습니다."}
+    - {when: {field: _again_case, eq: 1}, text: "이 공급가액에 부가세를 다시 더하면 {_again_total|won}이 됩니다. 원 단위로 반올림해서 생기는 차이이며 계산 오류가 아닙니다."}
+  breakdown:
+    sum: false
+    items:
+      - {value: supply, label: 공급가액}
+      - {value: total, label: 합계}
+  steps:
+    - {when: [{field: _included, eq: 1}, {field: _exact, eq: 1}], label: 부가세, text: "{amount} × {_rate|number} ÷ {_bottom|number} = {vat}"}
+    - {when: {field: _split_rounded_case, eq: 1}, label: 부가세, text: "{amount} × {_rate|number} ÷ {_bottom|number} → {vat} (원 단위로 반올림)"}
+    - {when: {field: _included, eq: 1}, label: 공급가액, text: "{total} − {vat} = {supply}"}
+    - {when: [{field: _included, eq: 0}, {field: _exact, eq: 1}], label: 부가세, text: "{amount} × {_rate|number}% = {vat}"}
+    - {when: {field: _add_rounded_case, eq: 1}, label: 부가세, text: "{amount} × {_rate|number}% → {vat} (원 단위로 반올림)"}
+    - {when: {field: _included, eq: 0}, label: 합계, text: "{supply} + {vat} = {total}"}
+  premises: [넣은 금액 전체에 부가세가 붙는 거래로 계산, 사업자가 신고할 때 낼 세금은 계산하지 않음]
+  caution: 반올림은 CalcMate의 표시 기준이며 법에서 정한 방식은 아닙니다. 세금계산서 금액과 조금 다를 수 있습니다.
+compare:
+  title: 포함과 별도의 차이
+  note: 넣은 금액은 그대로 두고 금액 구분만 바꾼 결과입니다.
+  cases:
+    - {label: 부가세 포함으로 볼 때, set: {price_type: 1}}
+    - {label: 부가세 별도로 볼 때, set: {price_type: 2}}
+next:
+  - {text: "견적서나 계약서에서 '부가세 별도'라는 말이 있는지 확인합니다. 없으면 상대방에게 물어보고 문서에 적어 둡니다."}
+  - {text: "세금계산서를 받았다면 공급가액과 세액을 이 결과와 비교합니다. 1원 차이거나 품목이 여러 개여서 몇 원 다르면 세금계산서에 적힌 금액을 따르고, 그보다 크게 다르면 발행한 곳에 확인하세요."}
+  - {text: "일반과세 사업자라면 과세기간이 끝난 다음 달 25일까지 홈택스에서 부가세를 신고합니다.", url: "https://www.hometax.go.kr/", link: 국세청 홈택스 열기}
+criteria:
+  items:
+    - {label: 부가세율, registry: vat_rate, format: percent}
+    - {label: 포함 금액에서 부가세를 구하는 방법, text: 합계의 110분의 10}
+    - {label: 1원 미만 처리, text: 부가세를 한 번만 반올림합니다. 법에서 정한 방식이 아니라 이 계산기의 기준입니다}
+  links:
+    - {label: 부가가치세법, url: "https://www.law.go.kr/법령/부가가치세법"}
+    - {label: 국세청 홈택스, url: "https://www.hometax.go.kr/"}
+related:
+  - {slug: freelancer-tax-3p3, reason: 사업자등록 없이 일하고 세금을 떼일 때}
+  - {slug: real-estate-brokerage-fee, reason: 중개수수료에 붙는 부가세까지 볼 때}

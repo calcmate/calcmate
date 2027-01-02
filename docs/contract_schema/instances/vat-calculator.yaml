@@ -1,0 +1,512 @@
+slug: vat-calculator
+provenance: 'AP-9.3: 부가가치세법 제29조·제30조. 별도 에이전트가 계산기와 작성자의 답을 보지 않고 명세만으로 계산한 답이다(2027-01-02). 합계 100,000원 1건은 답이 미리 알려져 있었다.'
+name: 부가세 계산기
+category: 세금
+tier: Tier2-A
+input_fields:
+- price_type
+- amount
+source_urls: docs/engine_parity_sources.md
+output_fields:
+- vat
+- supply
+- total
+formula: null
+formula_status: operator_confirmed
+scope_exclusions:
+- 면세와 영세율 거래
+- 사업자가 신고할 때 낼 세금
+test_cases_status: operator_confirmed
+desc: 부가세 포함 금액을 나누거나 별도 금액에 부가세를 더합니다.
+legal_refs:
+- vat_act_29
+generated_at: '2027-01-02T18:00:00+09:00'
+tolerance: 0.0
+tolerance_source: 원 단위 정수 계산 → 정확 일치 0.0
+gt_independence: VERIFIED
+expected_case_count: 69
+gt_source: docs/calculator_factory/AP-9.3_부가세_정답.json 정상 69건 — 독립 계산(2027-01-02)
+test_cases:
+- input:
+    price_type: 1
+    amount: 110000
+  expected:
+    vat: 10000
+    supply: 100000
+    total: 110000
+- input:
+    price_type: 1
+    amount: 100000
+  expected:
+    vat: 9091
+    supply: 90909
+    total: 100000
+- input:
+    price_type: 1
+    amount: 10000
+  expected:
+    vat: 909
+    supply: 9091
+    total: 10000
+- input:
+    price_type: 1
+    amount: 33000
+  expected:
+    vat: 3000
+    supply: 30000
+    total: 33000
+- input:
+    price_type: 1
+    amount: 1000006
+  expected:
+    vat: 90910
+    supply: 909096
+    total: 1000006
+- input:
+    price_type: 1
+    amount: 100006
+  expected:
+    vat: 9091
+    supply: 90915
+    total: 100006
+- input:
+    price_type: 1
+    amount: 1
+  expected:
+    vat: 0
+    supply: 1
+    total: 1
+- input:
+    price_type: 1
+    amount: 2
+  expected:
+    vat: 0
+    supply: 2
+    total: 2
+- input:
+    price_type: 1
+    amount: 5
+  expected:
+    vat: 0
+    supply: 5
+    total: 5
+- input:
+    price_type: 1
+    amount: 6
+  expected:
+    vat: 1
+    supply: 5
+    total: 6
+- input:
+    price_type: 1
+    amount: 10
+  expected:
+    vat: 1
+    supply: 9
+    total: 10
+- input:
+    price_type: 1
+    amount: 11
+  expected:
+    vat: 1
+    supply: 10
+    total: 11
+- input:
+    price_type: 1
+    amount: 16
+  expected:
+    vat: 1
+    supply: 15
+    total: 16
+- input:
+    price_type: 1
+    amount: 17
+  expected:
+    vat: 2
+    supply: 15
+    total: 17
+- input:
+    price_type: 1
+    amount: 21
+  expected:
+    vat: 2
+    supply: 19
+    total: 21
+- input:
+    price_type: 1
+    amount: 22
+  expected:
+    vat: 2
+    supply: 20
+    total: 22
+- input:
+    price_type: 1
+    amount: 99
+  expected:
+    vat: 9
+    supply: 90
+    total: 99
+- input:
+    price_type: 1
+    amount: 990
+  expected:
+    vat: 90
+    supply: 900
+    total: 990
+- input:
+    price_type: 1
+    amount: 1100
+  expected:
+    vat: 100
+    supply: 1000
+    total: 1100
+- input:
+    price_type: 1
+    amount: 9999
+  expected:
+    vat: 909
+    supply: 9090
+    total: 9999
+- input:
+    price_type: 1
+    amount: 12345
+  expected:
+    vat: 1122
+    supply: 11223
+    total: 12345
+- input:
+    price_type: 1
+    amount: 54545
+  expected:
+    vat: 4959
+    supply: 49586
+    total: 54545
+- input:
+    price_type: 1
+    amount: 55000
+  expected:
+    vat: 5000
+    supply: 50000
+    total: 55000
+- input:
+    price_type: 1
+    amount: 77777
+  expected:
+    vat: 7071
+    supply: 70706
+    total: 77777
+- input:
+    price_type: 1
+    amount: 123456
+  expected:
+    vat: 11223
+    supply: 112233
+    total: 123456
+- input:
+    price_type: 1
+    amount: 550005
+  expected:
+    vat: 50000
+    supply: 500005
+    total: 550005
+- input:
+    price_type: 1
+    amount: 999999
+  expected:
+    vat: 90909
+    supply: 909090
+    total: 999999
+- input:
+    price_type: 1
+    amount: 1234567
+  expected:
+    vat: 112233
+    supply: 1122334
+    total: 1234567
+- input:
+    price_type: 1
+    amount: 8800000
+  expected:
+    vat: 800000
+    supply: 8000000
+    total: 8800000
+- input:
+    price_type: 1
+    amount: 9999995
+  expected:
+    vat: 909090
+    supply: 9090905
+    total: 9999995
+- input:
+    price_type: 1
+    amount: 59400000
+  expected:
+    vat: 5400000
+    supply: 54000000
+    total: 59400000
+- input:
+    price_type: 1
+    amount: 123456789
+  expected:
+    vat: 11223344
+    supply: 112233445
+    total: 123456789
+- input:
+    price_type: 1
+    amount: 999999999
+  expected:
+    vat: 90909091
+    supply: 909090908
+    total: 999999999
+- input:
+    price_type: 1
+    amount: 10000000000
+  expected:
+    vat: 909090909
+    supply: 9090909091
+    total: 10000000000
+- input:
+    price_type: 1
+    amount: 99999999999
+  expected:
+    vat: 9090909091
+    supply: 90909090908
+    total: 99999999999
+- input:
+    price_type: 1
+    amount: 123456789012
+  expected:
+    vat: 11223344456
+    supply: 112233444556
+    total: 123456789012
+- input:
+    price_type: 1
+    amount: 999999999995
+  expected:
+    vat: 90909090909
+    supply: 909090909086
+    total: 999999999995
+- input:
+    price_type: 1
+    amount: 999999999999
+  expected:
+    vat: 90909090909
+    supply: 909090909090
+    total: 999999999999
+- input:
+    price_type: 1
+    amount: 1000000000000
+  expected:
+    vat: 90909090909
+    supply: 909090909091
+    total: 1000000000000
+- input:
+    price_type: 2
+    amount: 100000
+  expected:
+    vat: 10000
+    supply: 100000
+    total: 110000
+- input:
+    price_type: 2
+    amount: 12345
+  expected:
+    vat: 1235
+    supply: 12345
+    total: 13580
+- input:
+    price_type: 2
+    amount: 12344
+  expected:
+    vat: 1234
+    supply: 12344
+    total: 13578
+- input:
+    price_type: 2
+    amount: 1
+  expected:
+    vat: 0
+    supply: 1
+    total: 1
+- input:
+    price_type: 2
+    amount: 4
+  expected:
+    vat: 0
+    supply: 4
+    total: 4
+- input:
+    price_type: 2
+    amount: 5
+  expected:
+    vat: 1
+    supply: 5
+    total: 6
+- input:
+    price_type: 2
+    amount: 6
+  expected:
+    vat: 1
+    supply: 6
+    total: 7
+- input:
+    price_type: 2
+    amount: 10
+  expected:
+    vat: 1
+    supply: 10
+    total: 11
+- input:
+    price_type: 2
+    amount: 14
+  expected:
+    vat: 1
+    supply: 14
+    total: 15
+- input:
+    price_type: 2
+    amount: 15
+  expected:
+    vat: 2
+    supply: 15
+    total: 17
+- input:
+    price_type: 2
+    amount: 95
+  expected:
+    vat: 10
+    supply: 95
+    total: 105
+- input:
+    price_type: 2
+    amount: 99
+  expected:
+    vat: 10
+    supply: 99
+    total: 109
+- input:
+    price_type: 2
+    amount: 105
+  expected:
+    vat: 11
+    supply: 105
+    total: 116
+- input:
+    price_type: 2
+    amount: 1005
+  expected:
+    vat: 101
+    supply: 1005
+    total: 1106
+- input:
+    price_type: 2
+    amount: 9091
+  expected:
+    vat: 909
+    supply: 9091
+    total: 10000
+- input:
+    price_type: 2
+    amount: 90909
+  expected:
+    vat: 9091
+    supply: 90909
+    total: 100000
+- input:
+    price_type: 2
+    amount: 90910
+  expected:
+    vat: 9091
+    supply: 90910
+    total: 100001
+- input:
+    price_type: 2
+    amount: 90915
+  expected:
+    vat: 9092
+    supply: 90915
+    total: 100007
+- input:
+    price_type: 2
+    amount: 123456
+  expected:
+    vat: 12346
+    supply: 123456
+    total: 135802
+- input:
+    price_type: 2
+    amount: 999995
+  expected:
+    vat: 100000
+    supply: 999995
+    total: 1099995
+- input:
+    price_type: 2
+    amount: 999994
+  expected:
+    vat: 99999
+    supply: 999994
+    total: 1099993
+- input:
+    price_type: 2
+    amount: 1234565
+  expected:
+    vat: 123457
+    supply: 1234565
+    total: 1358022
+- input:
+    price_type: 2
+    amount: 10000000
+  expected:
+    vat: 1000000
+    supply: 10000000
+    total: 11000000
+- input:
+    price_type: 2
+    amount: 87654321
+  expected:
+    vat: 8765432
+    supply: 87654321
+    total: 96419753
+- input:
+    price_type: 2
+    amount: 999999995
+  expected:
+    vat: 100000000
+    supply: 999999995
+    total: 1099999995
+- input:
+    price_type: 2
+    amount: 12345678905
+  expected:
+    vat: 1234567891
+    supply: 12345678905
+    total: 13580246796
+- input:
+    price_type: 2
+    amount: 999999999994
+  expected:
+    vat: 99999999999
+    supply: 999999999994
+    total: 1099999999993
+- input:
+    price_type: 2
+    amount: 999999999995
+  expected:
+    vat: 100000000000
+    supply: 999999999995
+    total: 1099999999995
+- input:
+    price_type: 2
+    amount: 999999999999
+  expected:
+    vat: 100000000000
+    supply: 999999999999
+    total: 1099999999999
+- input:
+    price_type: 2
+    amount: 1000000000000
+  expected:
+    vat: 100000000000
+    supply: 1000000000000
+    total: 1100000000000

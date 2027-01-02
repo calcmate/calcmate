@@ -142,5 +142,14 @@
     "output_schema": "{\"monthly_wage\": \"number\", \"hourly_wage\": \"number\", \"month_hours\": \"number\", \"min_monthly\": \"number\", \"gap_hourly\": \"number\", \"gap_monthly\": \"number\"}",
     "labels": "",
     "status": "active"
+  },
+  {
+    "slug": "vat-calculator",
+    "name": "부가세 계산기",
+    "formula": "",
+    "input_schema": "{\"price_type\": \"select:1=부가세 포함,2=부가세 별도\", \"amount\": \"number\"}",
+    "output_schema": "{\"vat\": \"number\", \"supply\": \"number\", \"total\": \"number\"}",
+    "labels": "",
+    "status": "active"
   }
 ]

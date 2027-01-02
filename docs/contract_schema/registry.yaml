@@ -24,3 +24,8 @@ instances:
     generated_at: '2027-01-02T12:00:00+09:00'
     formula_status: operator_confirmed
     test_cases_status: operator_confirmed
+  vat-calculator:
+    contract_slug: vat-calculator
+    generated_at: '2027-01-02T18:00:00+09:00'
+    formula_status: operator_confirmed
+    test_cases_status: operator_confirmed

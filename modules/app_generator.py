@@ -572,6 +572,59 @@ def _wage_convert_js(entry: dict) -> str:
     )
 
 
+def _vat_js(entry: dict) -> str:
+    """AP-9.3: 부가세 포함 금액을 나누거나 별도 금액에 부가세를 더한다. 부가가치세법 제29조·제30조.
+    세율은 중개보수에 등록한 값을 함께 쓴다(Registry의 shared_values). 부가세를 한 번만 반올림하고 나머지는 더하거나 뺀다.
+    반올림은 법에서 정한 방식이 아니라 CalcMate의 표시 기준이다."""
+    rate = entry.get("vat_rate")
+    if isinstance(rate, bool) or not isinstance(rate, (int, float)) or not 0 < rate < 1:
+        raise ValueError(f"부가세율(vat_rate)이 없거나 올바르지 않습니다: {rate!r}")
+    percent = round(rate * 100)
+    if abs(rate * 100 - percent) > 1e-9:
+        raise ValueError(f"부가세율이 1% 단위가 아닙니다: {rate!r}")
+    return (
+        _js_open()
+        + _js_read("price_type")
+        + _js_read("amount")
+        + f"  var RATE = {percent};\n"
+        + r"""  if ([1, 2].indexOf(price_type) < 0) { return null; }
+  if (!Number.isInteger(amount) || amount < 1 || amount > 1000000000000) { return null; }
+  var included = price_type === 1;
+  var bottom = included ? 100 + RATE : 100;
+  // 나머지를 먼저 구해 정수로만 계산한다. 1조 원 × 110도 정확히 나타낼 수 있는 범위다
+  var rest = amount * RATE % bottom;
+  var low = (amount * RATE - rest) / bottom;
+  var up = 2 * rest >= bottom;
+  var vat = low + (up ? 1 : 0);
+  var other = rest === 0 ? vat : low + (up ? 0 : 1);
+  var out = {};
+  out.notices = [];
+  out["vat"] = vat;
+  out["supply"] = included ? amount - vat : amount;
+  out["total"] = included ? amount : amount + vat;
+  out._vat_other = other;
+  out._supply_other = included ? amount - other : amount;
+  out._total_other = included ? amount : amount + other;
+  out._rate = RATE;
+  out._bottom = bottom;
+  out._included = included ? 1 : 0;
+  out._exact = rest === 0 ? 1 : 0;
+  out._split_rounded_case = included && rest !== 0 ? 1 : 0;
+  out._add_rounded_case = !included && rest !== 0 ? 1 : 0;
+  // 나눈 공급가액으로 부가세를 다시 구하면 원래 합계와 1원 다른 금액이 있다
+  var again = out["supply"] * RATE;
+  var again_rest = again % 100;
+  out._again_total = out["supply"] + (again - again_rest) / 100 + (2 * again_rest >= 100 ? 1 : 0);
+  out._again_case = included && out._again_total !== amount ? 1 : 0;
+  out._formula = included
+    ? amount.toLocaleString() + "원 × " + RATE + " ÷ " + bottom + " → 부가세 " + vat.toLocaleString() + "원"
+    : amount.toLocaleString() + "원 × " + RATE + "% → 부가세 " + vat.toLocaleString() + "원";
+  return out;
+"""
+        + _js_close()
+    )
+
+
 def _bmi_js(rules) -> str:
     """AP-9.1: BMI. 판정은 반올림하기 전 값으로 한다. 기준은 대한비만학회 2022 진료지침이며 Registry의 bmi_rules에서 읽는다.
     키는 0.01cm, 몸무게는 1g 단위의 정수로 바꾸어 비교해 소수 오차가 판정을 바꾸지 않게 한다."""
@@ -1941,6 +1994,8 @@ def _compute_js(calc) -> str:
         return _military_js((_registry().get("military-discharge-date") or {}).get("service_rules"))
     if str(calc.get("slug", "")) == "hourly-monthly-wage":
         return _wage_convert_js(_registry().get("hourly-monthly-wage") or {})
+    if str(calc.get("slug", "")) == "vat-calculator":
+        return _vat_js(_registry().get("vat-calculator") or {})
     if str(calc.get("slug", "")) == "bmi-calculator":
         return _bmi_js((_registry().get("bmi-calculator") or {}).get("bmi_rules"))
     if str(calc.get("slug", "")) == "육아휴직_급여_계산기":

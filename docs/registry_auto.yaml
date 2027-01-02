@@ -391,3 +391,40 @@ hourly-monthly-wage:
   - weekly-holiday-allowance
   - four-insurances
   - severance-pay
+vat-calculator:
+  slug: vat-calculator
+  name: 부가세 계산기
+  category: 세금
+  emoji: 🏷️
+  card_label: 부가세 계산기
+  compute_type: dict
+  date_fields: []
+  validation_mode: formula
+  field_labels:
+    price_type: 금액 구분
+    amount: 금액 (원)
+    vat: 부가세 (원)
+    supply: 공급가액 (원)
+    total: 합계 (원)
+  shared_values:       # AP-9.3: 부가가치세법 제30조의 세율. 중개보수에 등록한 값을 함께 쓴다
+    vat_rate: real-estate-brokerage-fee.brokerage_rules.vat_rate
+  difficulty: multi_output
+  difficulty_status: provisional
+  needs_human_legal: true
+  law: 부가가치세법 제29조·제30조
+  article: null
+  authority: 국세청
+  related_articles: []
+  writer_note: null
+  reviewer_expectation: []
+  forbidden_articles: []
+  forbidden_phrases: []
+  confidence: null
+  last_verified: null
+  verification_source: []
+  content:
+    evergreen: null
+    update_cycle: null
+  related_slugs:
+  - freelancer-tax-3p3
+  - real-estate-brokerage-fee

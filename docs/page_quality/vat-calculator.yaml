@@ -1,0 +1,14 @@
+# 부가세 계산기 품질 확인 자료 (AP-9.3). 쓰는 법은 README.md 참고
+slug: vat-calculator
+conditions:
+  - {name: 금액 구분, input: price_type}
+  - {name: 금액, input: amount}
+  - {name: 면세와 영세율, not_included: 넣은 금액 전체에 부가세가 붙는 거래로 계산}
+  - {name: 1원 미만 처리 방식, not_included: 반올림은 CalcMate의 표시 기준이며 법에서 정한 방식은 아닙니다}
+  - {name: 세금계산서를 발급하지 않는 간이과세자, not_included: 이런 영수증의 금액을 나누어 나온 부가세를 매입세액으로 공제받을 수 있는 것은 아닙니다}
+excludes:
+  - 사업자가 신고할 때 낼 세금은 계산하지 않음
+procedure: {where: 홈택스, deadline: 다음 달 25일}
+not_applicable:
+  - {item: Q2-3, rule: no_limits, basis: "부가가치세법 제30조는 세율을 10%로만 정하고 금액에 따른 상한, 하한, 감면을 두지 않는다. 면세와 영세율은 계산 대상이 아니라고 화면에 적었다", date: 2027-01-02}
+  - {item: Q3-3, rule: always_calculable, basis: "금액 구분과 1원에서 1조 원까지의 정수를 넣으면 언제나 계산된다. 정답 69건으로 확인했다", date: 2027-01-02}

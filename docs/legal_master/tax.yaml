@@ -328,3 +328,31 @@ local_tax_special_act_180:
   calculation_flow:
   - '경차+친환경 감면액 = max(경차 감면액, 친환경 감면액)'
   - '최종취득세액 = max(0, 표준취득세액 - 선택 감면액)'
+vat_act_29:
+  law: 부가가치세법
+  article: 제29조
+  related_articles:
+  - 제26조
+  - 제30조
+  - 제32조
+  - 제36조
+  - 제46조
+  - 제48조
+  - 제49조
+  - 제66조
+  - 제67조
+  authority: 국세청
+  confidence: high
+  source_url: https://www.law.go.kr/법령/부가가치세법
+  last_verified: 2027-01-02
+  effective_from: 2027-01-01
+  effective_to: null
+  version: "1.0.0"
+  verification_source:
+  - law.go.kr
+  writer_note: '세율은 10%다(제30조). 받은 금액에 부가세가 들어 있는지 분명하지 않으면 110분의 100을 공급가액으로 한다(제29조제7항).
+    확인한 조문에 1원 미만을 처리하는 규칙은 없다. 계산기의 반올림은 CalcMate의 표시 기준이며 법에서 정한 방식이라고 쓰지 않는다.'
+  reviewer_expectation:
+  - 1원 미만 반올림을 법정 기준으로 쓰지 않음
+  forbidden_articles: []
+  forbidden_phrases: []
