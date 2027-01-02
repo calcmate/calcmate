@@ -1367,7 +1367,7 @@ window.computeResult = function(inputs){
   if (!Number.isFinite(weekly_hours) || Math.abs(weekly_hours * 100 - h100) > 1e-6 || h100 < 100 || h100 > 16800) { return null; }
   var out = {};
   out.notices = [];
-  out._year = YEAR;
+  out._year = String(YEAR);
   out._hours = h100 / 100;
   out._max_hours = MAX_HOURS;
   if (h100 > MAX_HOURS * 100) {

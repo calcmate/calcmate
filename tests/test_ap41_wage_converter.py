@@ -41,7 +41,7 @@ def test_official_monthly_minimum():
     """최저임금위원회 연도별 최저임금 결정현황의 월급(209시간 기준)."""
     assert one(amount=10700)["monthly_wage"] == 2236300
     o = run([{"direction": 2, "amount": 2156880, "weekly_hours": 40, "probation": 0}], RL.load_registry(as_of="2026-12-31")[SLUG])[0]
-    assert (o["min_monthly"], o["hourly_wage"], o["_below_case"], o["_year"]) == (2156880, 10320, 0, 2026)
+    assert (o["min_monthly"], o["hourly_wage"], o["_below_case"], o["_year"]) == (2156880, 10320, 0, "2026")
 
 
 def test_rounding_notices():
@@ -98,3 +98,8 @@ def test_missing_probation_rule_stops():
     del entry["wage_rules"]
     with pytest.raises(ValueError):
         AG._wage_convert_js(entry)
+
+
+def test_year_is_text():
+    """숫자로 넘기면 화면에 "2,027년"으로 나온다."""
+    assert one()["_year"] == "2027"
