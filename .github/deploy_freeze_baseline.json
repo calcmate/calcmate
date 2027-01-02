@@ -36,7 +36,7 @@
   "unemployment-benefit/index.html": "7f97457a216ca7ecd6e3295be5a01b2c7e0e0f1d",
   "unemployment-benefit/script.js": "b1150cbb0bcb2887a0d0e3cda326eecc63e3adb2",
   "unemployment-benefit/style.css": "692f4cae860a91393eb09f90dc3f8020017f93b8",
-  "vat-calculator/index.html": "e098918b2a6d9cebf2209bcf8e499633fab37ceb",
+  "vat-calculator/index.html": "67b930b22cbb3411d4528b62992344ad66cb10b2",
   "vat-calculator/script.js": "8ff3aba82c91e750c35dd30e829092a54faf4886",
   "vat-calculator/style.css": "692f4cae860a91393eb09f90dc3f8020017f93b8",
   "weekly-holiday-allowance/index.html": "48ba6d85e1084420b236f66b35defa6deba4448b",
@@ -52,6 +52,6 @@
   "자동차_취등록세_계산기/script.js": "2b2ec080e57e4482b09c9fad9ce80ee30689683a",
   "자동차_취등록세_계산기/style.css": "692f4cae860a91393eb09f90dc3f8020017f93b8"
  },
- "commit": "e261255f947eb11a1917176ff1f4f660026fe78b",
+ "commit": "6d96af347f7978331b5db5e55eef1abe3f2e8d88",
  "schema": 1
 }
