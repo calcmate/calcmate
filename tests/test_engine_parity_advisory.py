@@ -78,7 +78,7 @@ def _mutate(js, old, new):
 
 BMI_LINE = "var bmi = Math.round(g * 10000000 / area) / 100;"
 BMI_ONE_DIGIT = "var bmi = Math.round(g * 1000000 / area) / 10;"
-BMI_FIELDS = sum(type(v) in (int, float) for c in _contract_cases(BMI) for v in c["expected"].values())
+BMI_FIELDS = sum(len(c["expected"]) for c in _contract_cases(BMI))     # 수와 글자(판정 단계)를 모두 비교한다
 
 
 # ── 1. positive control ────────────────────────────────────────────────────────────────────────
