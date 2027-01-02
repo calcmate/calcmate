@@ -2679,38 +2679,6 @@ def _dynamic_faq_js(calc: dict) -> str:
 
 # ── Phase E: SEO · Analytics · 수익화 ────────────────────────────────────────
 
-# E-1/E-4 내부링크: 계산기 키워드 → (상대 href, 앵커 텍스트 변형 리스트)
-_INTERNAL_LINK_MAP = {
-    "weekly-holiday-allowance": (
-        "../weekly-holiday-allowance/",
-        ["주휴수당 계산기", "주휴수당 계산", "주휴수당 자동 계산"],
-    ),
-    "severance-pay": (
-        "../severance-pay/",
-        ["퇴직금 계산기", "퇴직금 계산", "퇴직금 자동 산정"],
-    ),
-    "annual-leave-allowance": (
-        "../annual-leave-allowance/",
-        ["연차수당 계산기", "연차수당 계산", "연차수당 자동 산정"],
-    ),
-    "unemployment-benefit": (
-        "../unemployment-benefit/",
-        ["실업급여 계산기", "구직급여 계산", "실업급여 자동 계산"],
-    ),
-    "four-insurances": (
-        "../four-insurances/",
-        ["4대보험 계산기", "4대보험료 계산", "4대보험 자동 계산"],
-    ),
-    "연말정산_환급액_계산기": (
-        "../연말정산_환급액_계산기/",
-        ["연말정산 계산기", "연말정산 환급액 계산", "연말정산 시뮬레이션"],
-    ),
-    "육아휴직_급여_계산기": (
-        "../육아휴직_급여_계산기/",
-        ["육아휴직 급여 계산기", "육아휴직 급여 계산", "육아휴직 급여 시뮬레이션"],
-    ),
-}
-
 # 키워드 → slug 매핑 (길이 내림차순: 긴 키워드 우선 매칭)
 _KW_SLUG = [
     ("주휴수당", "weekly-holiday-allowance"),
@@ -2723,7 +2691,6 @@ _KW_SLUG = [
     ("퇴직금", "severance-pay"),
 ]
 
-# _SLUG_ORDER 제거 (P2-2-C) — _auto_internal_links가 _INTERNAL_LINK_MAP에서 직접 도출.
 
 
 def _auto_internal_links(html: str, cur_slug: str, site_url: str = "") -> str:
@@ -2733,9 +2700,8 @@ def _auto_internal_links(html: str, cur_slug: str, site_url: str = "") -> str:
       - 현재 계산기 자기 자신 제외
       - 각 타겟 계산기는 첫 출현만 링크 (중복 방지)
       - 기존 <a>…</a> 내부 텍스트는 건드리지 않음
-      - 앵커 텍스트는 소스 슬러그 인덱스 기반으로 다양화
+      - 본문에 적힌 낱말을 그대로 링크 글자로 쓴다. 다른 말로 바꾸면 문장의 뜻이 달라진다
     """
-    src_idx = list(_INTERNAL_LINK_MAP).index(cur_slug) if cur_slug in _INTERNAL_LINK_MAP else 0
     linked: set = set()
     in_anchor = 0
     base = site_url.rstrip("/") if site_url else ""
@@ -2756,16 +2722,14 @@ def _auto_internal_links(html: str, cur_slug: str, site_url: str = "") -> str:
             for kw, slug in _KW_SLUG:
                 if slug == cur_slug or slug in linked or kw not in token:
                     continue
-                href_rel, variants = _INTERNAL_LINK_MAP[slug]
-                href = f"{base}/{slug}/" if base else href_rel
-                anchor = _html.escape(variants[src_idx % len(variants)])
+                href = f"{base}/{slug}/" if base else f"../{slug}/"
                 linked.add(slug)
-                # kw 바로 뒤에 " 계산기"가 오면 함께 소비해 anchor 중복 방지
+                # 본문에 "주휴수당 계산기"처럼 적혀 있으면 그 말 전체를 링크로 건다
                 kw_ext = kw + " 계산기"
                 match_kw = kw_ext if kw_ext in token else kw
                 token = token.replace(
                     match_kw,
-                    f'<a href="{_html.escape(href)}" class="sm-internal-link">{anchor}</a>',
+                    f'<a href="{_html.escape(href)}" class="sm-internal-link">{match_kw}</a>',
                     1,
                 )
             result.append(token)
