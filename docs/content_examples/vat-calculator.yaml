@@ -1,0 +1,25 @@
+# 부가세 계산기 본문의 계산 예시 (AP-9.3). 형식은 README.md 참고
+slug: vat-calculator
+examples:
+  - id: ex1
+    where: "예시 1"
+    inputs: {price_type: 1, amount: 110000}
+    rates: {vat_rate: vat_rate}
+    expect: ["vat == supply * vat_rate", "vat + supply == total"]
+    lines:
+      - "부가세 포함 {amount|n}원"
+      - "부가세 = {amount|n}원 × 10 ÷ 110 = {vat|n}원"
+      - "공급가액 = {total|n}원 − {vat|n}원 = {supply|n}원"
+    explained:
+      - {text: "× 10 ÷ 110", reason: 합계가 공급가액의 110%이므로 부가세는 합계의 110분의 10}
+  - id: ex2
+    where: "예시 2"
+    inputs: {price_type: 2, amount: 50000}
+    rates: {vat_rate: vat_rate}
+    expect: ["vat == supply * vat_rate", "vat + supply == total"]
+    lines:
+      - "부가세 별도 {amount|n}원"
+      - "부가세 = {supply|n}원 × 10% = {vat|n}원"
+      - "합계 = {supply|n}원 + {vat|n}원 = {total|n}원"
+    explained:
+      - {text: "10%", reason: 부가가치세법 제30조의 세율. expect에서 Registry 값과 대조}

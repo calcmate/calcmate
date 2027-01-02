@@ -227,3 +227,22 @@ irp-tax-credit-v2:
     pension_contribution: 4000000
   notice: 본 계산 결과는 참고용이며, 실제 세액공제액은 납입액·소득 구간 및 관련 세법 적용에 따라 달라질 수 있습니다.
   footer: 본 계산 결과는 참고용이며, 정확한 정보는 관련 기관 또는 전문가에게 확인하시기 바랍니다.
+
+vat-calculator:
+  no_formula: true
+  why: 포함과 별도에 따라 식이 다르고 1원 미만을 정수로 처리한다
+  evidence:
+    formula_accuracy: '⚠️ DB formula 없음 — 실제 계산 로직은 modules/app_generator.py의 _vat_js에 구현됨. 검증 테스트: tests/test_ap93_vat_calculator.py.'
+    rate_constant: ⚠️ 세율은 docs/registry_auto.yaml의 real-estate-brokerage-fee.brokerage_rules.vat_rate를 함께 읽음(부가가치세법 제30조).
+  smoke_inputs:
+    price_type: 1
+    amount: 100000
+  notice: 본 계산 결과는 참고용이며, 세금계산서 금액은 발행하는 쪽의 1원 미만 처리 방식에 따라 다를 수 있습니다.
+  footer: 본 계산 결과는 참고용이며, 정확한 정보는 관련 기관 또는 전문가에게 확인하시기 바랍니다.
+  writer_examples:
+    inputs:
+    - price_type: 1
+      amount: 110000
+    - price_type: 2
+      amount: 50000
+    outputs: [vat, supply, total]

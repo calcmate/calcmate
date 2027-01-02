@@ -87,3 +87,6 @@ does not confer VERIFIED status; these notes are the provenance record.
 - hourly-monthly-wage: 최저임금법 제5조·제6조와 부칙(법률 제15666호) 제2조, 시행령 제3조·제5조·제5조의2, 시행규칙 제2조, 고용노동부 고시 제2026-60호.
   월 209시간과 2,236,300원은 최저임금위원회의 연도별 최저임금 결정현황
   https://www.minimumwage.go.kr/minWage/policy/decisionMain.do
+
+## AP-9.3 부가세 (2027-01-02)
+- vat-calculator: 부가가치세법 제29조제3항·제7항, 제30조. 1원 미만 반올림은 법에서 정한 것이 아니라 CalcMate의 표시 기준이다

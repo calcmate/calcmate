@@ -66,5 +66,9 @@
   "hourly-monthly-wage": {
     "category": "노무/급여",
     "name": "시급 월급 계산기"
+  },
+  "vat-calculator": {
+    "category": "세금",
+    "name": "부가세 계산기"
   }
 }

@@ -621,6 +621,19 @@ def verify_wage_convert():
     return out
 
 
+# ── 부가세 (부가가치세법 제29조·제30조) ─────────────────────────────────────
+def verify_vat():
+    """계산기와 다른 방법: 분수로 세액을 구하고 나머지 값은 더하거나 빼서 맞춘다."""
+    out = []
+    for tc in _load("vat-calculator"):
+        n, exp = tc["input"]["amount"], tc["expected"]
+        included = tc["input"]["price_type"] == 1
+        vat = math.floor(Fraction(n, 11 if included else 10) + Fraction(1, 2))
+        got = {"vat": vat, "supply": n - vat if included else n, "total": n if included else n + vat}
+        out.append((tc, got, exp, got == exp))
+    return out
+
+
 VERIFIERS = [
     ("bmi-calculator", verify_bmi),
     ("real-estate-brokerage-fee", verify_real_estate),
@@ -639,6 +652,7 @@ VERIFIERS = [
     ("jeonse-vs-monthly", verify_jeonse),
     ("military-discharge-date", verify_military),
     ("hourly-monthly-wage", verify_wage_convert),
+    ("vat-calculator", verify_vat),
 ]
 
 

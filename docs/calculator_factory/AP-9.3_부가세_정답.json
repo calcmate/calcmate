@@ -1,0 +1,1027 @@
+{
+ "note": "부가세 계산기 정답. 별도 에이전트가 답을 뺀 명세만 보고 계산(2027-01-02). id 2는 계산 전에 값이 알려져 있어 완전한 독립 계산이 아님",
+ "cases": [
+  {
+   "id": 1,
+   "price_type": 1,
+   "amount": 110000,
+   "valid": true,
+   "expected": {
+    "vat": 10000,
+    "supply": 100000,
+    "total": 110000,
+    "vat_other": 10000,
+    "supply_other": 100000,
+    "total_other": 110000
+   }
+  },
+  {
+   "id": 2,
+   "price_type": 1,
+   "amount": 100000,
+   "valid": true,
+   "expected": {
+    "vat": 9091,
+    "supply": 90909,
+    "total": 100000,
+    "vat_other": 9090,
+    "supply_other": 90910,
+    "total_other": 100000
+   }
+  },
+  {
+   "id": 3,
+   "price_type": 1,
+   "amount": 10000,
+   "valid": true,
+   "expected": {
+    "vat": 909,
+    "supply": 9091,
+    "total": 10000,
+    "vat_other": 910,
+    "supply_other": 9090,
+    "total_other": 10000
+   }
+  },
+  {
+   "id": 4,
+   "price_type": 1,
+   "amount": 33000,
+   "valid": true,
+   "expected": {
+    "vat": 3000,
+    "supply": 30000,
+    "total": 33000,
+    "vat_other": 3000,
+    "supply_other": 30000,
+    "total_other": 33000
+   }
+  },
+  {
+   "id": 5,
+   "price_type": 1,
+   "amount": 1000006,
+   "valid": true,
+   "expected": {
+    "vat": 90910,
+    "supply": 909096,
+    "total": 1000006,
+    "vat_other": 90909,
+    "supply_other": 909097,
+    "total_other": 1000006
+   }
+  },
+  {
+   "id": 6,
+   "price_type": 1,
+   "amount": 100006,
+   "valid": true,
+   "expected": {
+    "vat": 9091,
+    "supply": 90915,
+    "total": 100006,
+    "vat_other": 9092,
+    "supply_other": 90914,
+    "total_other": 100006
+   }
+  },
+  {
+   "id": 7,
+   "price_type": 1,
+   "amount": 1,
+   "valid": true,
+   "expected": {
+    "vat": 0,
+    "supply": 1,
+    "total": 1,
+    "vat_other": 1,
+    "supply_other": 0,
+    "total_other": 1
+   }
+  },
+  {
+   "id": 8,
+   "price_type": 1,
+   "amount": 2,
+   "valid": true,
+   "expected": {
+    "vat": 0,
+    "supply": 2,
+    "total": 2,
+    "vat_other": 1,
+    "supply_other": 1,
+    "total_other": 2
+   }
+  },
+  {
+   "id": 9,
+   "price_type": 1,
+   "amount": 5,
+   "valid": true,
+   "expected": {
+    "vat": 0,
+    "supply": 5,
+    "total": 5,
+    "vat_other": 1,
+    "supply_other": 4,
+    "total_other": 5
+   }
+  },
+  {
+   "id": 10,
+   "price_type": 1,
+   "amount": 6,
+   "valid": true,
+   "expected": {
+    "vat": 1,
+    "supply": 5,
+    "total": 6,
+    "vat_other": 0,
+    "supply_other": 6,
+    "total_other": 6
+   }
+  },
+  {
+   "id": 11,
+   "price_type": 1,
+   "amount": 10,
+   "valid": true,
+   "expected": {
+    "vat": 1,
+    "supply": 9,
+    "total": 10,
+    "vat_other": 0,
+    "supply_other": 10,
+    "total_other": 10
+   }
+  },
+  {
+   "id": 12,
+   "price_type": 1,
+   "amount": 11,
+   "valid": true,
+   "expected": {
+    "vat": 1,
+    "supply": 10,
+    "total": 11,
+    "vat_other": 1,
+    "supply_other": 10,
+    "total_other": 11
+   }
+  },
+  {
+   "id": 13,
+   "price_type": 1,
+   "amount": 16,
+   "valid": true,
+   "expected": {
+    "vat": 1,
+    "supply": 15,
+    "total": 16,
+    "vat_other": 2,
+    "supply_other": 14,
+    "total_other": 16
+   }
+  },
+  {
+   "id": 14,
+   "price_type": 1,
+   "amount": 17,
+   "valid": true,
+   "expected": {
+    "vat": 2,
+    "supply": 15,
+    "total": 17,
+    "vat_other": 1,
+    "supply_other": 16,
+    "total_other": 17
+   }
+  },
+  {
+   "id": 15,
+   "price_type": 1,
+   "amount": 21,
+   "valid": true,
+   "expected": {
+    "vat": 2,
+    "supply": 19,
+    "total": 21,
+    "vat_other": 1,
+    "supply_other": 20,
+    "total_other": 21
+   }
+  },
+  {
+   "id": 16,
+   "price_type": 1,
+   "amount": 22,
+   "valid": true,
+   "expected": {
+    "vat": 2,
+    "supply": 20,
+    "total": 22,
+    "vat_other": 2,
+    "supply_other": 20,
+    "total_other": 22
+   }
+  },
+  {
+   "id": 17,
+   "price_type": 1,
+   "amount": 99,
+   "valid": true,
+   "expected": {
+    "vat": 9,
+    "supply": 90,
+    "total": 99,
+    "vat_other": 9,
+    "supply_other": 90,
+    "total_other": 99
+   }
+  },
+  {
+   "id": 18,
+   "price_type": 1,
+   "amount": 990,
+   "valid": true,
+   "expected": {
+    "vat": 90,
+    "supply": 900,
+    "total": 990,
+    "vat_other": 90,
+    "supply_other": 900,
+    "total_other": 990
+   }
+  },
+  {
+   "id": 19,
+   "price_type": 1,
+   "amount": 1100,
+   "valid": true,
+   "expected": {
+    "vat": 100,
+    "supply": 1000,
+    "total": 1100,
+    "vat_other": 100,
+    "supply_other": 1000,
+    "total_other": 1100
+   }
+  },
+  {
+   "id": 20,
+   "price_type": 1,
+   "amount": 9999,
+   "valid": true,
+   "expected": {
+    "vat": 909,
+    "supply": 9090,
+    "total": 9999,
+    "vat_other": 909,
+    "supply_other": 9090,
+    "total_other": 9999
+   }
+  },
+  {
+   "id": 21,
+   "price_type": 1,
+   "amount": 12345,
+   "valid": true,
+   "expected": {
+    "vat": 1122,
+    "supply": 11223,
+    "total": 12345,
+    "vat_other": 1123,
+    "supply_other": 11222,
+    "total_other": 12345
+   }
+  },
+  {
+   "id": 22,
+   "price_type": 1,
+   "amount": 54545,
+   "valid": true,
+   "expected": {
+    "vat": 4959,
+    "supply": 49586,
+    "total": 54545,
+    "vat_other": 4958,
+    "supply_other": 49587,
+    "total_other": 54545
+   }
+  },
+  {
+   "id": 23,
+   "price_type": 1,
+   "amount": 55000,
+   "valid": true,
+   "expected": {
+    "vat": 5000,
+    "supply": 50000,
+    "total": 55000,
+    "vat_other": 5000,
+    "supply_other": 50000,
+    "total_other": 55000
+   }
+  },
+  {
+   "id": 24,
+   "price_type": 1,
+   "amount": 77777,
+   "valid": true,
+   "expected": {
+    "vat": 7071,
+    "supply": 70706,
+    "total": 77777,
+    "vat_other": 7070,
+    "supply_other": 70707,
+    "total_other": 77777
+   }
+  },
+  {
+   "id": 25,
+   "price_type": 1,
+   "amount": 123456,
+   "valid": true,
+   "expected": {
+    "vat": 11223,
+    "supply": 112233,
+    "total": 123456,
+    "vat_other": 11224,
+    "supply_other": 112232,
+    "total_other": 123456
+   }
+  },
+  {
+   "id": 26,
+   "price_type": 1,
+   "amount": 550005,
+   "valid": true,
+   "expected": {
+    "vat": 50000,
+    "supply": 500005,
+    "total": 550005,
+    "vat_other": 50001,
+    "supply_other": 500004,
+    "total_other": 550005
+   }
+  },
+  {
+   "id": 27,
+   "price_type": 1,
+   "amount": 999999,
+   "valid": true,
+   "expected": {
+    "vat": 90909,
+    "supply": 909090,
+    "total": 999999,
+    "vat_other": 90909,
+    "supply_other": 909090,
+    "total_other": 999999
+   }
+  },
+  {
+   "id": 28,
+   "price_type": 1,
+   "amount": 1234567,
+   "valid": true,
+   "expected": {
+    "vat": 112233,
+    "supply": 1122334,
+    "total": 1234567,
+    "vat_other": 112234,
+    "supply_other": 1122333,
+    "total_other": 1234567
+   }
+  },
+  {
+   "id": 29,
+   "price_type": 1,
+   "amount": 8800000,
+   "valid": true,
+   "expected": {
+    "vat": 800000,
+    "supply": 8000000,
+    "total": 8800000,
+    "vat_other": 800000,
+    "supply_other": 8000000,
+    "total_other": 8800000
+   }
+  },
+  {
+   "id": 30,
+   "price_type": 1,
+   "amount": 9999995,
+   "valid": true,
+   "expected": {
+    "vat": 909090,
+    "supply": 9090905,
+    "total": 9999995,
+    "vat_other": 909091,
+    "supply_other": 9090904,
+    "total_other": 9999995
+   }
+  },
+  {
+   "id": 31,
+   "price_type": 1,
+   "amount": 59400000,
+   "valid": true,
+   "expected": {
+    "vat": 5400000,
+    "supply": 54000000,
+    "total": 59400000,
+    "vat_other": 5400000,
+    "supply_other": 54000000,
+    "total_other": 59400000
+   }
+  },
+  {
+   "id": 32,
+   "price_type": 1,
+   "amount": 123456789,
+   "valid": true,
+   "expected": {
+    "vat": 11223344,
+    "supply": 112233445,
+    "total": 123456789,
+    "vat_other": 11223345,
+    "supply_other": 112233444,
+    "total_other": 123456789
+   }
+  },
+  {
+   "id": 33,
+   "price_type": 1,
+   "amount": 999999999,
+   "valid": true,
+   "expected": {
+    "vat": 90909091,
+    "supply": 909090908,
+    "total": 999999999,
+    "vat_other": 90909090,
+    "supply_other": 909090909,
+    "total_other": 999999999
+   }
+  },
+  {
+   "id": 34,
+   "price_type": 1,
+   "amount": 10000000000,
+   "valid": true,
+   "expected": {
+    "vat": 909090909,
+    "supply": 9090909091,
+    "total": 10000000000,
+    "vat_other": 909090910,
+    "supply_other": 9090909090,
+    "total_other": 10000000000
+   }
+  },
+  {
+   "id": 35,
+   "price_type": 1,
+   "amount": 99999999999,
+   "valid": true,
+   "expected": {
+    "vat": 9090909091,
+    "supply": 90909090908,
+    "total": 99999999999,
+    "vat_other": 9090909090,
+    "supply_other": 90909090909,
+    "total_other": 99999999999
+   }
+  },
+  {
+   "id": 36,
+   "price_type": 1,
+   "amount": 123456789012,
+   "valid": true,
+   "expected": {
+    "vat": 11223344456,
+    "supply": 112233444556,
+    "total": 123456789012,
+    "vat_other": 11223344455,
+    "supply_other": 112233444557,
+    "total_other": 123456789012
+   }
+  },
+  {
+   "id": 37,
+   "price_type": 1,
+   "amount": 999999999995,
+   "valid": true,
+   "expected": {
+    "vat": 90909090909,
+    "supply": 909090909086,
+    "total": 999999999995,
+    "vat_other": 90909090908,
+    "supply_other": 909090909087,
+    "total_other": 999999999995
+   }
+  },
+  {
+   "id": 38,
+   "price_type": 1,
+   "amount": 999999999999,
+   "valid": true,
+   "expected": {
+    "vat": 90909090909,
+    "supply": 909090909090,
+    "total": 999999999999,
+    "vat_other": 90909090909,
+    "supply_other": 909090909090,
+    "total_other": 999999999999
+   }
+  },
+  {
+   "id": 39,
+   "price_type": 1,
+   "amount": 1000000000000,
+   "valid": true,
+   "expected": {
+    "vat": 90909090909,
+    "supply": 909090909091,
+    "total": 1000000000000,
+    "vat_other": 90909090910,
+    "supply_other": 909090909090,
+    "total_other": 1000000000000
+   }
+  },
+  {
+   "id": 40,
+   "price_type": 2,
+   "amount": 100000,
+   "valid": true,
+   "expected": {
+    "vat": 10000,
+    "supply": 100000,
+    "total": 110000,
+    "vat_other": 10000,
+    "supply_other": 100000,
+    "total_other": 110000
+   }
+  },
+  {
+   "id": 41,
+   "price_type": 2,
+   "amount": 12345,
+   "valid": true,
+   "expected": {
+    "vat": 1235,
+    "supply": 12345,
+    "total": 13580,
+    "vat_other": 1234,
+    "supply_other": 12345,
+    "total_other": 13579
+   }
+  },
+  {
+   "id": 42,
+   "price_type": 2,
+   "amount": 12344,
+   "valid": true,
+   "expected": {
+    "vat": 1234,
+    "supply": 12344,
+    "total": 13578,
+    "vat_other": 1235,
+    "supply_other": 12344,
+    "total_other": 13579
+   }
+  },
+  {
+   "id": 43,
+   "price_type": 2,
+   "amount": 1,
+   "valid": true,
+   "expected": {
+    "vat": 0,
+    "supply": 1,
+    "total": 1,
+    "vat_other": 1,
+    "supply_other": 1,
+    "total_other": 2
+   }
+  },
+  {
+   "id": 44,
+   "price_type": 2,
+   "amount": 4,
+   "valid": true,
+   "expected": {
+    "vat": 0,
+    "supply": 4,
+    "total": 4,
+    "vat_other": 1,
+    "supply_other": 4,
+    "total_other": 5
+   }
+  },
+  {
+   "id": 45,
+   "price_type": 2,
+   "amount": 5,
+   "valid": true,
+   "expected": {
+    "vat": 1,
+    "supply": 5,
+    "total": 6,
+    "vat_other": 0,
+    "supply_other": 5,
+    "total_other": 5
+   }
+  },
+  {
+   "id": 46,
+   "price_type": 2,
+   "amount": 6,
+   "valid": true,
+   "expected": {
+    "vat": 1,
+    "supply": 6,
+    "total": 7,
+    "vat_other": 0,
+    "supply_other": 6,
+    "total_other": 6
+   }
+  },
+  {
+   "id": 47,
+   "price_type": 2,
+   "amount": 10,
+   "valid": true,
+   "expected": {
+    "vat": 1,
+    "supply": 10,
+    "total": 11,
+    "vat_other": 1,
+    "supply_other": 10,
+    "total_other": 11
+   }
+  },
+  {
+   "id": 48,
+   "price_type": 2,
+   "amount": 14,
+   "valid": true,
+   "expected": {
+    "vat": 1,
+    "supply": 14,
+    "total": 15,
+    "vat_other": 2,
+    "supply_other": 14,
+    "total_other": 16
+   }
+  },
+  {
+   "id": 49,
+   "price_type": 2,
+   "amount": 15,
+   "valid": true,
+   "expected": {
+    "vat": 2,
+    "supply": 15,
+    "total": 17,
+    "vat_other": 1,
+    "supply_other": 15,
+    "total_other": 16
+   }
+  },
+  {
+   "id": 50,
+   "price_type": 2,
+   "amount": 95,
+   "valid": true,
+   "expected": {
+    "vat": 10,
+    "supply": 95,
+    "total": 105,
+    "vat_other": 9,
+    "supply_other": 95,
+    "total_other": 104
+   }
+  },
+  {
+   "id": 51,
+   "price_type": 2,
+   "amount": 99,
+   "valid": true,
+   "expected": {
+    "vat": 10,
+    "supply": 99,
+    "total": 109,
+    "vat_other": 9,
+    "supply_other": 99,
+    "total_other": 108
+   }
+  },
+  {
+   "id": 52,
+   "price_type": 2,
+   "amount": 105,
+   "valid": true,
+   "expected": {
+    "vat": 11,
+    "supply": 105,
+    "total": 116,
+    "vat_other": 10,
+    "supply_other": 105,
+    "total_other": 115
+   }
+  },
+  {
+   "id": 53,
+   "price_type": 2,
+   "amount": 1005,
+   "valid": true,
+   "expected": {
+    "vat": 101,
+    "supply": 1005,
+    "total": 1106,
+    "vat_other": 100,
+    "supply_other": 1005,
+    "total_other": 1105
+   }
+  },
+  {
+   "id": 54,
+   "price_type": 2,
+   "amount": 9091,
+   "valid": true,
+   "expected": {
+    "vat": 909,
+    "supply": 9091,
+    "total": 10000,
+    "vat_other": 910,
+    "supply_other": 9091,
+    "total_other": 10001
+   }
+  },
+  {
+   "id": 55,
+   "price_type": 2,
+   "amount": 90909,
+   "valid": true,
+   "expected": {
+    "vat": 9091,
+    "supply": 90909,
+    "total": 100000,
+    "vat_other": 9090,
+    "supply_other": 90909,
+    "total_other": 99999
+   }
+  },
+  {
+   "id": 56,
+   "price_type": 2,
+   "amount": 90910,
+   "valid": true,
+   "expected": {
+    "vat": 9091,
+    "supply": 90910,
+    "total": 100001,
+    "vat_other": 9091,
+    "supply_other": 90910,
+    "total_other": 100001
+   }
+  },
+  {
+   "id": 57,
+   "price_type": 2,
+   "amount": 90915,
+   "valid": true,
+   "expected": {
+    "vat": 9092,
+    "supply": 90915,
+    "total": 100007,
+    "vat_other": 9091,
+    "supply_other": 90915,
+    "total_other": 100006
+   }
+  },
+  {
+   "id": 58,
+   "price_type": 2,
+   "amount": 123456,
+   "valid": true,
+   "expected": {
+    "vat": 12346,
+    "supply": 123456,
+    "total": 135802,
+    "vat_other": 12345,
+    "supply_other": 123456,
+    "total_other": 135801
+   }
+  },
+  {
+   "id": 59,
+   "price_type": 2,
+   "amount": 999995,
+   "valid": true,
+   "expected": {
+    "vat": 100000,
+    "supply": 999995,
+    "total": 1099995,
+    "vat_other": 99999,
+    "supply_other": 999995,
+    "total_other": 1099994
+   }
+  },
+  {
+   "id": 60,
+   "price_type": 2,
+   "amount": 999994,
+   "valid": true,
+   "expected": {
+    "vat": 99999,
+    "supply": 999994,
+    "total": 1099993,
+    "vat_other": 100000,
+    "supply_other": 999994,
+    "total_other": 1099994
+   }
+  },
+  {
+   "id": 61,
+   "price_type": 2,
+   "amount": 1234565,
+   "valid": true,
+   "expected": {
+    "vat": 123457,
+    "supply": 1234565,
+    "total": 1358022,
+    "vat_other": 123456,
+    "supply_other": 1234565,
+    "total_other": 1358021
+   }
+  },
+  {
+   "id": 62,
+   "price_type": 2,
+   "amount": 10000000,
+   "valid": true,
+   "expected": {
+    "vat": 1000000,
+    "supply": 10000000,
+    "total": 11000000,
+    "vat_other": 1000000,
+    "supply_other": 10000000,
+    "total_other": 11000000
+   }
+  },
+  {
+   "id": 63,
+   "price_type": 2,
+   "amount": 87654321,
+   "valid": true,
+   "expected": {
+    "vat": 8765432,
+    "supply": 87654321,
+    "total": 96419753,
+    "vat_other": 8765433,
+    "supply_other": 87654321,
+    "total_other": 96419754
+   }
+  },
+  {
+   "id": 64,
+   "price_type": 2,
+   "amount": 999999995,
+   "valid": true,
+   "expected": {
+    "vat": 100000000,
+    "supply": 999999995,
+    "total": 1099999995,
+    "vat_other": 99999999,
+    "supply_other": 999999995,
+    "total_other": 1099999994
+   }
+  },
+  {
+   "id": 65,
+   "price_type": 2,
+   "amount": 12345678905,
+   "valid": true,
+   "expected": {
+    "vat": 1234567891,
+    "supply": 12345678905,
+    "total": 13580246796,
+    "vat_other": 1234567890,
+    "supply_other": 12345678905,
+    "total_other": 13580246795
+   }
+  },
+  {
+   "id": 66,
+   "price_type": 2,
+   "amount": 999999999994,
+   "valid": true,
+   "expected": {
+    "vat": 99999999999,
+    "supply": 999999999994,
+    "total": 1099999999993,
+    "vat_other": 100000000000,
+    "supply_other": 999999999994,
+    "total_other": 1099999999994
+   }
+  },
+  {
+   "id": 67,
+   "price_type": 2,
+   "amount": 999999999995,
+   "valid": true,
+   "expected": {
+    "vat": 100000000000,
+    "supply": 999999999995,
+    "total": 1099999999995,
+    "vat_other": 99999999999,
+    "supply_other": 999999999995,
+    "total_other": 1099999999994
+   }
+  },
+  {
+   "id": 68,
+   "price_type": 2,
+   "amount": 999999999999,
+   "valid": true,
+   "expected": {
+    "vat": 100000000000,
+    "supply": 999999999999,
+    "total": 1099999999999,
+    "vat_other": 99999999999,
+    "supply_other": 999999999999,
+    "total_other": 1099999999998
+   }
+  },
+  {
+   "id": 69,
+   "price_type": 2,
+   "amount": 1000000000000,
+   "valid": true,
+   "expected": {
+    "vat": 100000000000,
+    "supply": 1000000000000,
+    "total": 1100000000000,
+    "vat_other": 100000000000,
+    "supply_other": 1000000000000,
+    "total_other": 1100000000000
+   }
+  },
+  {
+   "id": 70,
+   "price_type": 1,
+   "amount": 0,
+   "valid": false,
+   "expected": null
+  },
+  {
+   "id": 71,
+   "price_type": 1,
+   "amount": -1,
+   "valid": false,
+   "expected": null
+  },
+  {
+   "id": 72,
+   "price_type": 1,
+   "amount": 1000000000001,
+   "valid": false,
+   "expected": null
+  },
+  {
+   "id": 73,
+   "price_type": 2,
+   "amount": 0,
+   "valid": false,
+   "expected": null
+  },
+  {
+   "id": 74,
+   "price_type": 2,
+   "amount": 1000000000001,
+   "valid": false,
+   "expected": null
+  },
+  {
+   "id": 75,
+   "price_type": 3,
+   "amount": 10000,
+   "valid": false,
+   "expected": null
+  },
+  {
+   "id": 76,
+   "price_type": 1,
+   "amount": 1000.5,
+   "valid": false,
+   "expected": null
+  },
+  {
+   "id": 77,
+   "price_type": 2,
+   "amount": null,
+   "valid": false,
+   "expected": null
+  }
+ ]
+}

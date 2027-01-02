@@ -115,3 +115,57 @@ freelancer-tax-3p3:
     - "계약금·잔금 분할 수령 케이스 (건당 원천징수)"
     calculation_story:
     - "지급액에 세율을 곱해 소득세를 구하고, 그 10%를 지방소득세로 더한 뒤 지급액에서 뺀다"
+vat-calculator:
+  name: 부가세 계산기
+  slug: vat-calculator
+  category: 세금
+  emoji: 🏷️
+  card_label: 부가세 계산기
+  compute_type: dict
+  date_fields: []
+  validation_mode: formula
+  field_labels:
+    price_type: 금액 구분
+    amount: 금액 (원)
+    vat: 부가세 (원)
+    supply: 공급가액 (원)
+    total: 합계 (원)
+  input_labels:
+  - price_type
+  - amount
+  output_labels:
+  - vat
+  - supply
+  - total
+  display_order: 18
+  card_desc: 부가세가 포함된 금액을 나누거나 별도 금액에 부가세를 더해보세요
+  difficulty: multi_output
+  difficulty_status: provisional
+  status: READY
+  tier: 2
+  source: app_factory
+  content:
+    evergreen: true
+    update_cycle: null
+    content_caveat: null
+  related_slugs:
+  - freelancer-tax-3p3
+  - real-estate-brokerage-fee
+  legal_refs:
+  - vat_act_29
+  writer_context:
+    emphasize: []
+    example_patterns:
+    - 부가세 포함 금액을 공급가액과 부가세로 나눕니다.
+    calculation_story: []
+  contract_source:
+    contract_slug: vat-calculator
+    input_fields:
+    - price_type
+    - amount
+    output_fields:
+    - vat
+    - supply
+    - total
+    formula_status: operator_confirmed
+    test_cases_status: operator_confirmed
