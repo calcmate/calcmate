@@ -66,4 +66,4 @@ class TestProductionSnapshotCount:
         lines = [l for l in block.strip().split("\n") if l.strip()]
         # 15: 2026-09-29 loan-repayment-calculator 추가 후 2026-10-05 정리(5cb8800·cc4fd81)까지
         # 반영한 현재 active 수. 이전 기대값 14는 대출 계산기 추가 전 상태.
-        assert len(lines) == 15
+        assert len(lines) == 16

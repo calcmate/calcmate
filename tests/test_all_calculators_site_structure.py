@@ -22,5 +22,5 @@ def test_all_calculators_site_structure_passes():
     mod = _load_mod()
     result = mod.check()
     assert result["status"] == "PASS", result.get("message")
-    assert len(result["results"]) == 15
+    assert len(result["results"]) == 16
     assert all(r.get("status") == "PASS" for r in result["results"])

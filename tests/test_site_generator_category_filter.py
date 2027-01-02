@@ -64,7 +64,7 @@ def test_normalize_category_empty_or_none_falls_back_to_other():
 def test_all_14_calculators_have_resolvable_category_key():
     reg = _registry()
     v3 = load_registry_v3()
-    assert len(v3) == 15  # loan-repayment-calculator 추가(bef2461, 2026-09-29) — 14 → 15
+    assert len(v3) == 16  # hourly-monthly-wage 추가(AP-4.1, 2027-01-02) — 15 → 16
     for slug, entry in v3.items():
         calc = reg.get(slug)
         assert calc, f"registry에 {slug} 없음"

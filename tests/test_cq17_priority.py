@@ -158,11 +158,11 @@ def test_sub_todos_and_real_repo_priority_list():
     result = ip.collect_priority_list(registry=v2, registry_v3=v3)
 
     slugs = [it["slug"] for it in result["items"]]
-    assert len(slugs) == 15
-    assert len(set(slugs)) == 15
-    assert [it["rank"] for it in result["items"]] == list(range(1, 16))
+    assert len(slugs) == 16
+    assert len(set(slugs)) == 16
+    assert [it["rank"] for it in result["items"]] == list(range(1, 17))
     sub_ids = [it["sub_todo"]["id"] for it in result["items"]]
-    assert len(set(sub_ids)) == 15
+    assert len(set(sub_ids)) == 16
     assert all(it["sub_todo"]["approval_required"] is True for it in result["items"])
     assert all(it["sub_todo"]["first_action"] for it in result["items"])
 
