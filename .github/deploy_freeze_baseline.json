@@ -1,6 +1,6 @@
 {
  "calculator_blobs": {
-  "annual-leave-allowance/index.html": "7e0a43dd80ae5b6e4745da1d4cbe60ddc07a1e6b",
+  "annual-leave-allowance/index.html": "d883cc3dec4b9b808fde31e117274e865fe5e646",
   "annual-leave-allowance/script.js": "6f06982b30152b522ad861cc26a35d9e57bc22ac",
   "annual-leave-allowance/style.css": "692f4cae860a91393eb09f90dc3f8020017f93b8",
   "annual-leave-remaining/index.html": "8e003bb018013204e53912751d8d8a8e2f61c025",
@@ -12,7 +12,7 @@
   "four-insurances/index.html": "98bf724498a3aa6c2d805963cb98b39ea5263812",
   "four-insurances/script.js": "00e184ec1d65558acc05b6d6bee3136b18f326dd",
   "four-insurances/style.css": "692f4cae860a91393eb09f90dc3f8020017f93b8",
-  "freelancer-tax-3p3/index.html": "c2248dbe3e0f80f9c61399453e7a760f69494d5b",
+  "freelancer-tax-3p3/index.html": "89d1c7e6e5e01e0b1036e17ca1e1c8360f151e41",
   "freelancer-tax-3p3/script.js": "858a24703307f6967438e1f3bc443f661006752e",
   "freelancer-tax-3p3/style.css": "692f4cae860a91393eb09f90dc3f8020017f93b8",
   "hourly-monthly-wage/index.html": "3ff16dcac0d843c117a14b85346553551d7d5586",
@@ -30,7 +30,7 @@
   "real-estate-brokerage-fee/index.html": "2bf4452e3aa7f7d6af750426774779de86094705",
   "real-estate-brokerage-fee/script.js": "1a152e7387188d8cb016ba4832ca5e56f7c76062",
   "real-estate-brokerage-fee/style.css": "692f4cae860a91393eb09f90dc3f8020017f93b8",
-  "severance-pay/index.html": "2cce50fc9d73101640d1b0f5e67816b79ab9f390",
+  "severance-pay/index.html": "7aa69d88bb291dae1dfb668ebf9b6574d16d3348",
   "severance-pay/script.js": "393e8c6e9db6a0cabc7c88a71f3425c38ffd23f2",
   "severance-pay/style.css": "692f4cae860a91393eb09f90dc3f8020017f93b8",
   "unemployment-benefit/index.html": "7f97457a216ca7ecd6e3295be5a01b2c7e0e0f1d",
@@ -49,6 +49,6 @@
   "자동차_취등록세_계산기/script.js": "2b2ec080e57e4482b09c9fad9ce80ee30689683a",
   "자동차_취등록세_계산기/style.css": "692f4cae860a91393eb09f90dc3f8020017f93b8"
  },
- "commit": "fd4a2664a238168fa0fd22196a245e4fd9596a81",
+ "commit": "7ece3989346fa117fe21c822c978507add3da3a9",
  "schema": 1
 }
