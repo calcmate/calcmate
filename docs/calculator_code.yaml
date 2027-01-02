@@ -1,0 +1,229 @@
+# 계산기별 코드 등록 정보 (AP-9.3). 새 계산기는 여기 한 곳에 적는다. 읽는 곳: modules/calculator_code.py
+# 빠진 등록은 python scripts/check_calculator_registration.py <slug> 로 확인한다.
+#   no_formula       식(formula) 없이 전용 계산 코드만 쓴다
+#   why              그 이유 (사람이 읽는 메모)
+#   evidence         전용 계산 코드를 쓰는 계산기의 근거 문구. 검토 화면에 나온다
+#   smoke_inputs     빌드 전에 실제로 계산해 볼 입력. 입력 예시(app_generator._PLACEHOLDERS)와 다르거나 없는 칸만
+#   notice, footer   결과 안내와 페이지 아래 문구. 없으면 공용(노무) 문구가 나온다
+#   writer_examples  글쓰기 도구에 줄 계산 예시의 입력과 결과 이름. 전용 함수가 example_builder에 있으면 적지 않는다
+
+military-discharge-date:
+  no_formula: true
+  why: 날짜를 센다
+  evidence:
+    formula_accuracy: '⚠️ DB formula 없음 — 실제 계산 로직은 modules/app_generator.py의 _military_js에 구현됨. 검증 테스트: tests/test_ap91_batch6.py, tests/test_cq19_military_discharge_answers.py.'
+    rate_constant: ⚠️ 복무기간과 적용 시작일은 docs/registry_auto.yaml의 service_rules(사회복무요원 소집업무 규정 별표 5).
+  smoke_inputs:
+    branch: 1
+    enlistment_date: '2026-07-06'
+    extra_days: 0
+    reference_date: '2027-01-02'
+  notice: 본 계산 결과는 참고용이며, 정확한 정보는 병무청 또는 관련 기관에 확인하시기 바랍니다.
+  footer: 본 계산 결과는 참고용이며, 정확한 정보는 관련 기관 또는 전문가에게 확인하시기 바랍니다.
+
+unemployment-benefit:
+  evidence:
+    formula_accuracy: '⚠️ DB formula 없음 — 실제 계산 로직은 modules/app_generator.py의 slug 조건부 분기(unemployment-benefit)에 구현됨. 검증 테스트: tests/test_unemployment_benefit_compute.py, tests/test_t1a_actual_js_qa_five_code_based.py.'
+    rate_constant: ⚠️ DAILY_MAX·DAILY_MIN·MIN_WAGE_HOURLY는 registry unemployment-benefit.benefit_amounts에서 읽음(modules/app_generator.py). registry 값이 없으면 코드 내 기본값으로 대체됨 — registry 값 확인 필요.
+  notice: 본 계산 결과는 참고용이며, 실제 수급액은 이직 사유·수급자격 판정 및 관련 법령에 따라 달라질 수 있습니다.
+  footer: 본 계산 결과는 참고용이며, 실제 수급액은 이직 사유·수급자격 판정 및 관련 법령에 따라 달라질 수 있습니다.
+
+육아휴직_급여_계산기:
+  no_formula: true
+  evidence:
+    formula_accuracy: '⚠️ DB formula 없음 — 실제 계산 로직(일반·부모 특례·한부모)은 modules/app_generator.py의 slug 조건부 분기(육아휴직_급여_계산기)에 구현됨. 검증 테스트: tests/test_parental_leave_compute.py.'
+    rate_constant: ⚠️ 지급률·상한·하한·부모 특례·한부모 상한은 registry 육아휴직_급여_계산기.parental_leave_benefit에서 읽음(modules/app_generator.py). 값이 없으면 페이지를 만들지 않음.
+  smoke_inputs:
+    child_over: 0
+    disabled_child: 0
+    leave_months: 12
+    monthly_wage: 3000000
+    short_insured: 0
+    situation: 1
+    spouse_months: 0
+  notice: 본 계산 결과는 참고용이며, 실제 육아휴직 급여는 통상임금 및 관련 법령에 따라 달라질 수 있습니다.
+  footer: 본 계산 결과는 참고용이며, 정확한 정보는 관련 기관 또는 전문가에게 확인하시기 바랍니다.
+
+four-insurances:
+  no_formula: true
+  evidence:
+    formula_accuracy: '⚠️ DB formula는 계산 근거가 아님 — 실제 계산 로직은 modules/app_generator.py의 slug 조건부 분기(four-insurances)에 구현됨. 검증 테스트: tests/test_four_insurances_compute.py.'
+    rate_constant: ⚠️ 요율 상수(NP_RATE·NP_MIN·NP_MAX·HI_RATE·LTC_RATE·EI_RATE)는 registry four-insurances.insurance_rates에서 읽음(modules/app_generator.py). registry 값이 없으면 코드 내 기본값으로 대체됨 — registry 값 확인 필요.
+  notice: 본 계산 결과는 참고용이며, 실제 공제액은 매년 고시되는 보험료율 및 관련 법령에 따라 달라질 수 있습니다.
+  footer: 본 계산 결과는 참고용이며, 실제 공제액은 매년 고시되는 보험료율 및 관련 법령에 따라 달라질 수 있습니다.
+
+weekly-holiday-allowance:
+  notice: 본 계산 결과는 참고용이며, 실제 주휴수당은 소정근로시간 및 관련 법령에 따라 달라질 수 있습니다.
+  footer: 본 계산 결과는 참고용이며, 실제 주휴수당은 소정근로시간 및 관련 법령에 따라 달라질 수 있습니다.
+
+severance-pay:
+  smoke_inputs:
+    end_date: '2024-12-31'
+    start_date: '2020-01-01'
+  notice: 본 계산 결과는 참고용이며, 실제 퇴직금은 평균임금 산정 방식 및 관련 법령에 따라 달라질 수 있습니다.
+  footer: 본 계산 결과는 참고용이며, 실제 퇴직금은 평균임금 산정 방식 및 관련 법령에 따라 달라질 수 있습니다.
+
+annual-leave-allowance:
+  evidence:
+    formula_accuracy: '⚠️ DB formula 없음 — 실제 계산 로직은 modules/app_generator.py의 slug 조건부 분기(annual-leave-allowance)에 구현됨. 검증 테스트: tests/test_annual_leave_compute.py, tests/test_t1a_actual_js_qa_five_code_based.py.'
+    rate_constant: ⚠️ 법정 요율 상수 없음 — 통상임금과 쓰지 않은 연차는 사용자 입력값 (modules/app_generator.py).
+  notice: 본 계산 결과는 참고용이며, 실제 연차수당은 통상임금 산정 방식 및 관련 법령에 따라 달라질 수 있습니다.
+  footer: 본 계산 결과는 참고용이며, 실제 연차수당은 통상임금 산정 방식 및 관련 법령에 따라 달라질 수 있습니다.
+
+annual-leave-remaining:
+  no_formula: true
+  why: 입사일로 센다
+  evidence:
+    formula_accuracy: '⚠️ DB formula 없음 — 실제 계산 로직은 modules/app_generator.py의 slug 조건부 분기(annual-leave-remaining)에 구현됨. 검증 테스트: tests/test_annual_leave_remaining_compute.py, tests/test_t1a_actual_js_qa_five_code_based.py.'
+    rate_constant: ⚠️ 법정 요율 상수 없음 — 입사일·사용일수는 사용자 입력값, 연차일수는 근로기준법 제60조 기준 코드 상수(modules/app_generator.py).
+  smoke_inputs:
+    as_of: '2027-01-01'
+    start_date: '2025-01-01'
+    low_attendance: 0
+    used_days: 5
+  notice: 본 계산 결과는 참고용이며, 실제 연차일수는 출근율 및 관련 법령에 따라 달라질 수 있습니다.
+  footer: 본 계산 결과는 참고용이며, 정확한 정보는 관련 기관 또는 전문가에게 확인하시기 바랍니다.
+
+자동차_취등록세_계산기:
+  evidence:
+    formula_accuracy: '⚠️ DB formula 없음(formula={}) — 실제 계산 로직은 modules/app_generator.py의 slug 조건부 분기(자동차_취등록세_계산기)에 구현됨. 검증 테스트: tests/test_ap91_car_tax.py, tests/test_step28_193_car_tax_compute.py, tests/test_car_tax_input_validation.py.'
+    rate_constant: '⚠️ DB formula 없음 — 세율과 감면 한도는 registry 자동차_취등록세_계산기.acquisition_tax_rules에서 읽음(modules/app_generator.py). 중복 시 큰 감면 하나만 적용(제180조). 근거: legal_master local_tax_act_12, local_tax_special_act_67, local_tax_special_act_66_4, local_tax_special_act_180.'
+  smoke_inputs:
+    car_price: 30000000
+    car_type: 1
+    children: 0
+    eco_type: 0
+    standard_price: 0
+    vat_type: 2
+  notice: 본 계산 결과는 참고용이며, 실제 취득세는 차종·가격 및 관련 법령에서 정한 표준세율·감면에 따라 달라질 수 있습니다.
+  footer: 본 계산 결과는 참고용이며, 정확한 정보는 관련 기관 또는 전문가에게 확인하시기 바랍니다.
+
+bmi-calculator:
+  no_formula: true
+  why: 반올림하기 전 값으로 판정하고 정상체중 범위를 함께 구한다
+  evidence:
+    formula_accuracy: '⚠️ DB formula 없음 — 실제 계산 로직은 modules/app_generator.py의 _bmi_js에 구현됨. 검증 테스트: tests/test_ap91_batch6.py, tests/test_cq19_bmi_answers.py.'
+    rate_constant: ⚠️ 판정 기준과 허리둘레 기준은 docs/registry_auto.yaml의 bmi_rules(대한비만학회 2022 비만 진료지침).
+  smoke_inputs:
+    height_cm: 170
+    sex: 0
+    waist_cm: 0
+    weight_kg: 70
+  notice: 본 결과는 참고용이며, 정확한 건강 상태 진단 및 평가 전문 의료진과 상담하시기 바랍니다.
+  footer: 본 계산 결과는 참고용이며, 정확한 정보는 관련 기관 또는 전문가에게 확인하시기 바랍니다.
+
+loan-repayment-calculator:
+  no_formula: true
+  evidence:
+    formula_accuracy: '⚠️ DB formula는 계산 근거가 아님 — 실제 계산 로직(원리금균등·원금균등·만기일시)은 modules/app_generator.py의 slug 조건부 분기(loan-repayment-calculator)에 구현됨. 검증 테스트: tests/test_loan_calculator.py, tests/test_loan_calculator_js_runtime.py, tests/test_loan_ground_truth_v2.py.'
+    rate_constant: ⚠️ 법정 요율 상수 없음 — 금리·원금·기간은 모두 사용자 입력값(modules/app_generator.py loan-repayment-calculator 분기).
+  smoke_inputs:
+    annual_rate: 4.5
+    grace_months: 0
+    principal: 100000000
+    repay_type: 1
+    term_months: 0
+    term_years: 30
+  notice: 본 계산 결과는 참고용이며, 실제 상환 조건은 금융기관별 상품 약관 및 관련 법령에 따라 달라질 수 있습니다.
+  footer: 본 계산 결과는 참고용이며, 실제 상환 조건은 금융기관별 상품 약관 및 관련 법령에 따라 달라질 수 있습니다.
+
+hourly-monthly-wage:
+  no_formula: true
+  why: 방향에 따라 식이 다르고 최저임금과 비교한다
+  evidence:
+    formula_accuracy: '⚠️ DB formula 없음 — 실제 계산 로직은 modules/app_generator.py의 _wage_convert_js에 구현됨. 검증 테스트: tests/test_ap41_wage_converter.py.'
+    rate_constant: ⚠️ 최저임금은 docs/legal_basis.master.yaml의 weekly-holiday-allowance.compute_rules를 함께 읽음(고용노동부 고시). 수습 감액 비율은 docs/registry_auto.yaml의 wage_rules(최저임금법 시행령 제3조).
+  smoke_inputs:
+    amount: 12000
+    direction: 1
+    probation: 0
+    weekly_hours: 40
+  notice: 본 계산 결과는 참고용이며, 실제 임금과 최저임금 위반 여부는 근로계약과 임금 구성에 따라 달라질 수 있습니다.
+  footer: 본 계산 결과는 참고용이며, 정확한 정보는 관련 기관 또는 전문가에게 확인하시기 바랍니다.
+  writer_examples:
+    inputs:
+    - direction: 1
+      amount: 12000
+      weekly_hours: 40
+      probation: 0
+    - direction: 2
+      amount: 1100000
+      weekly_hours: 20
+      probation: 0
+    outputs:
+    - monthly_wage
+    - hourly_wage
+    - month_hours
+    - min_monthly
+    - gap_monthly
+
+jeonse-vs-monthly:
+  no_formula: true
+  why: 내 돈과 대출을 나눈다
+  evidence:
+    formula_accuracy: '⚠️ DB formula 없음 — 실제 계산 로직은 modules/app_generator.py의 slug 조건부 분기(jeonse-vs-monthly)에 구현됨. 검증 테스트: tests/test_ap91_batch5.py.'
+    rate_constant: '⚠️ 기준금리·가산 비율·상한 비율은 registry jeonse-vs-monthly.rent_conversion_rules에서 읽음(modules/app_generator.py). 값이 없으면 페이지를 만들지 않음. 근거: 주택임대차보호법 제7조의2, 시행령 제9조.'
+  smoke_inputs:
+    jeonse_deposit: 300000000
+    loan_rate: 4
+    own_money: 100000000
+    savings_rate: 2.5
+    wolse_amount: 900000
+    wolse_deposit: 50000000
+  notice: 본 계산 결과는 참고용이며, 실제 유불리는 전월세전환율 등 시장 조건에 따라 달라질 수 있습니다.
+  footer: 본 계산 결과는 참고용이며, 정확한 정보는 관련 기관 또는 전문가에게 확인하시기 바랍니다.
+
+real-estate-brokerage-fee:
+  no_formula: true
+  why: 구간표와 월세 환산은 식 한 줄로 나타낼 수 없다
+  evidence:
+    formula_accuracy: '⚠️ DB formula 없음 — 실제 계산 로직은 modules/app_generator.py의 slug 조건부 분기(real-estate-brokerage-fee)에 구현됨. 검증 테스트: tests/test_ap91_batch5.py, tests/test_t1a_actual_js_qa_five_code_based.py.'
+    rate_constant: '⚠️ 상한요율·한도액은 registry real-estate-brokerage-fee.brokerage_rules에서 읽음(modules/app_generator.py). 값이 없으면 페이지를 만들지 않음. 근거: 공인중개사법 시행규칙 제20조, 별표 1·2.'
+  smoke_inputs:
+    deal_amount: 30000000
+    deal_type: 1
+    monthly_rent: 0
+    property_type: 1
+  notice: 본 계산 결과는 참고용이며, 실제 중개보수는 거래 유형·거래금액 및 관련 법령에서 정한 상한요율에 따라 달라질 수 있습니다.
+  footer: 본 계산 결과는 참고용이며, 정확한 정보는 관련 기관 또는 전문가에게 확인하시기 바랍니다.
+
+연말정산_환급액_계산기:
+  no_formula: true
+  evidence:
+    formula_accuracy: ⚠️ DB formula 없음 — 실제 계산 로직은 modules/app_generator.py의 slug 조건부 분기(연말정산_환급액_계산기)에 구현됨. 전용 계산 테스트 파일 없음.
+    rate_constant: ⚠️ 근로소득공제표·소득세율 구간은 registry 연말정산_환급액_계산기(labor_deduction_table, income_tax_brackets), 4대보험 요율은 registry four-insurances.insurance_rates에서 읽음(modules/app_generator.py). registry 값이 없으면 코드 내 기본값으로 대체됨 — registry 값 확인 필요.
+  notice: 본 계산 결과는 참고용이며, 실제 환급액(또는 납부액)은 소득·공제 항목 및 관련 세법 적용에 따라 달라질 수 있습니다.
+  footer: 본 계산 결과는 참고용이며, 실제 환급액(또는 납부액)은 소득·공제 항목 및 관련 세법 적용에 따라 달라질 수 있습니다.
+
+freelancer-tax-3p3:
+  evidence:
+    formula_accuracy: '⚠️ DB formula 없음 — 실제 계산 로직은 modules/app_generator.py의 slug 조건부 분기(freelancer-tax-3p3)에 구현됨. 소득세와 지방소득세를 각각 계산해 10원 미만 절사 후 합산(국고금 관리법 제47조). 검증 테스트: tests/test_freelancer_tax_compute.py, tests/test_t1a_actual_js_qa_five_code_based.py.'
+    rate_constant: ⚠️ 원천징수세율은 Registry withholding_periods(소득 지급일·소득 유형별 소득세율)와 withholding_rules(지방소득세 10%, 10원 미만 절사)이며 생성기가 모듈에 주입한다. 2027-01-01 이후 지급분 일반 인적용역은 2%(법률 제22151호).
+  smoke_inputs:
+    gross_income: 1000000
+  notice: 본 계산 결과는 참고용이며, 실제 세액은 소득 규모 및 관련 세법 적용에 따라 달라질 수 있습니다.
+  footer: 본 계산 결과는 참고용이며, 정확한 정보는 관련 기관 또는 전문가에게 확인하시기 바랍니다.
+
+irp-tax-credit-v2:
+  evidence:
+    formula_accuracy: '⚠️ DB calculators.formula는 삼항식(조건부 세율)을 제거한 단순화 근사치(세율 0.12 고정)일 뿐 공식 계산 근거가 아님 — 실제 계산 로직은 modules/app_generator.py의 slug 조건부 분기(irp-tax-credit-v2)에 구현되어 있으며 총급여 5,500만원 기준 0.15/0.12 조건부 세율을 구현함(종합소득 4,500만원 기준 조건은 미반영 — 법적 정확성 미확인). 검증 테스트(정적 기준): tests/test_irp_tax_credit_v2_compute.py(23개 케이스, Git 미추적) — 실행 결과 미연결, CI/Build 강제 아님.'
+    formula_cap: '실제 상한은 코드 내 PENSION_ANNUAL_CAP=6,000,000(연금저축 인정액), COMBINED_ANNUAL_CAP=9,000,000(연금저축+IRP 합산 인정액)이며 소득 대비 비율 cap은 없음(modules/app_generator.py). 관련 테스트: tests/test_irp_tax_credit_v2_compute.py(실행 결과 미연결).'
+    rate_constant: '코드 내 HIGH_INCOME_LINE=55,000,000 기준 annual_income<=threshold면 세율 0.15, 초과면 0.12(modules/app_generator.py). 근거: legal_master income_tax_act_137(연금계좌세액공제 서브항목, 소득세법 제59조의3). 관련 테스트: tests/test_irp_tax_credit_v2_compute.py(실행 결과 미연결).'
+  smoke_inputs:
+    annual_income: 50000000
+    irp_contribution: 3000000
+    pension_contribution: 4000000
+  notice: 본 계산 결과는 참고용이며, 실제 세액공제액은 납입액·소득 구간 및 관련 세법 적용에 따라 달라질 수 있습니다.
+  footer: 본 계산 결과는 참고용이며, 정확한 정보는 관련 기관 또는 전문가에게 확인하시기 바랍니다.
+
+연금저축_irp_세액공제_계산기:
+  evidence:
+    formula_accuracy: '⚠️ DB calculators.formula는 옛 공식(min(7000000, pension_contribution + irp_contribution, 0.12 * annual_income) 등)이 남아 있으나 공식 계산 근거가 아님 — 실제 계산 로직은 modules/app_generator.py의 slug 조건부 분기(연금저축_irp_세액공제_계산기)에 구현됨. 검증 테스트(정적 기준): tests/test_irp_tax_credit_compute.py(13개 케이스, Git 미추적) — 실행 결과 미연결, CI/Build 강제 아님.'
+    formula_cap: '⚠️ DB formula의 min(7000000, ..., 0.12*annual_income) cap은 실제 코드에 존재하지 않음(IRP-02에서 법적 근거 없음 확정, IRP-04에서 제거됨) — 실제 상한은 코드 내 PENSION_CAP=6,000,000(연금저축 인정액), TOTAL_CAP=9,000,000(연금저축+IRP 합산 인정액)이며 소득 대비 비율 cap은 없음(modules/app_generator.py). 관련 테스트: tests/test_irp_tax_credit_compute.py(실행 결과 미연결).'
+    rate_constant: '⚠️ DB formula 내 상수(0.12/0.15/0.12)는 옛 공식의 것으로 공식 근거가 아님 — 실제 코드 내 INCOME_THRESHOLD=55,000,000 기준 annual_income<=threshold면 세율 0.15, 초과면 0.12(modules/app_generator.py). 근거: legal_master income_tax_act_137(연금계좌세액공제 서브항목, 소득세법 제59조의3). 관련 테스트: tests/test_irp_tax_credit_compute.py(실행 결과 미연결).'
+  smoke_inputs:
+    annual_income: 50000000
+    irp_contribution: 3000000
+    pension_contribution: 4000000
+  notice: 본 계산 결과는 참고용이며, 실제 세액공제액은 납입액·소득 구간 및 관련 세법 적용에 따라 달라질 수 있습니다.
+  footer: 본 계산 결과는 참고용이며, 정확한 정보는 관련 기관 또는 전문가에게 확인하시기 바랍니다.

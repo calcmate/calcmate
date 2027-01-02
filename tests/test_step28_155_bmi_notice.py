@@ -51,8 +51,9 @@ def test_existing_11_calculators_unchanged():
         assert AG._NOTICE_BY_SLUG.get(slug) == expected, f"{slug}의 notice가 변경됨"
 
 
-def test_notice_by_slug_count():
-    assert len(AG._NOTICE_BY_SLUG) == 18
+def test_every_calculator_has_its_own_notice():
+    from modules.registry_loader import load_registry_v3
+    assert set(load_registry_v3()) <= set(AG._NOTICE_BY_SLUG)
 
 
 def test_non_registered_slug_still_falls_back_to_salary_default():

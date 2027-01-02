@@ -15,7 +15,7 @@ REQUIRED_FIELDS = {
 def test_fixture_matches_registry_calculators():
     rows = json.loads(FIXTURE.read_text(encoding="utf-8"))
     slugs = [r["slug"] for r in rows]
-    assert len(slugs) == len(set(slugs)) == 16
+    assert len(slugs) == len(set(slugs)) > 0
     assert set(slugs) == set((load_registry_v3() or {}).keys())
     for row in rows:
         assert REQUIRED_FIELDS <= set(row), row.get("slug")

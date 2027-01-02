@@ -22,5 +22,6 @@ def test_all_calculators_site_structure_passes():
     mod = _load_mod()
     result = mod.check()
     assert result["status"] == "PASS", result.get("message")
-    assert len(result["results"]) == 16
+    from modules.registry_loader import load_registry_v3
+    assert sorted(r["slug"] for r in result["results"]) == sorted(load_registry_v3())
     assert all(r.get("status") == "PASS" for r in result["results"])

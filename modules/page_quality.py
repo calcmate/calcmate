@@ -50,6 +50,8 @@ _UNCERTAIN = re.compile(r"공포 전|입법예고|개정안|추진 중")
 _DATE = re.compile(r"(20\d\d)년(?:\s*(\d{1,2})월)?(?:\s*(\d{1,2})일)?")
 _PERCENT = re.compile(r"\d+(?:\.\d+)?%")
 # 입력한 값으로 나눗셈해 얻은 비율. 정해진 요율이 아니므로 '계산 기준'에 없어도 된다
+# 연도를 숫자로 내보내면 화면에서 "2,027년"이 된다. 엔진은 연도를 글자로 줘야 한다
+_COMMA_YEAR = re.compile(r"(?<![\d,])[12],\d{3}\s*(?:학)?년")
 _COMPUTED = re.compile(r"(?<=원)\s*→\s*\d+(?:\.\d+)?%$")
 _BLOCKS = {"p", "li", "div", "br", "td", "th", "tr", "h1", "h2", "h3", "h4", "section", "button", "summary", "dd",
            "dt", "ol", "ul", "table", "header", "footer", "label", "a", "details"}
@@ -418,6 +420,15 @@ class _Run:
             self.bad(item, msg)
         self.limits(steps)
 
+    def years(self):
+        """조건에 따라 가끔 보이는 문구와 엔진이 만든 글까지 본다."""
+        dec = self.d["result"].get("decimals") or {}
+        templates = [t for t in _strings(self.d) if re.search(r"\}\s*(?:학)?년", t)]
+        shown = [self.page.text] + [_fill(t, v, self.fields, dec) for _, v in self.rows for t in templates]
+        shown += [x for _, v in self.rows for x in _strings({k: w for k, w in v.items() if k not in self.ins})]
+        for m in sorted({m.group(0) for x in shown for m in _COMMA_YEAR.finditer(x)}):
+            self.bad("Q2-1", f"연도에 쉼표가 들어감: '{m}'")
+
     def limits(self, steps):
         """엔진이 상한·제외 등을 적용했다고 알리면 그때만 보이는 표시가 있어야 한다."""
         from modules.page_display import _holds
@@ -612,12 +623,12 @@ def check_page(slug, files, calc, *, as_of=None, folder=None, others=None, displ
     if load_display(slug, display_dir) is None:
         return None
     run = _Run(slug, files, calc, rate_as_of(as_of), folder, others or {}, display_dir, contract_dir, example_dir)
-    for part in (run.load, run.engine, run.inputs, run.steps, run.result, run.basis, run.unique, run.frame,
+    for part in (run.load, run.engine, run.inputs, run.steps, run.years, run.result, run.basis, run.unique, run.frame,
                  run.examples):
         try:
             part()
         except Exception as e:  # noqa: BLE001 — 확인하지 못한 것은 통과가 아니다
-            run.bad({"load": "Q1-4", "engine": "EQ", "inputs": "Q1-1", "steps": "Q2-1", "result": "Q3-1",
+            run.bad({"load": "Q1-4", "engine": "EQ", "inputs": "Q1-1", "steps": "Q2-1", "years": "Q2-1", "result": "Q3-1",
                      "basis": "Q5-1", "unique": "Q6-1", "frame": "C1-2", "examples": "예시"}[part.__name__],
                     f"검사하지 못함: {type(e).__name__}: {e}")
     items = {k: (BLOCK if v else NOT_APPLICABLE if k in run.na else PASS) for k, v in run.found.items()}

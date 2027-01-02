@@ -132,13 +132,10 @@ _A1_LABEL_H_RE = re.compile(
 _A1_NUMBERED_H_RE = re.compile(r'<h[23][^>]*>\s*\d+[\.\)]\s+', re.I)
 
 # A-3: SalaryMate에 실제 존재하는 계산기 slug SSOT (DB calculators 테이블과 동기화).
-_VALID_CALC_SLUGS = frozenset({
-    "annual-leave-allowance", "annual-leave-remaining",
-    "four-insurances", "freelancer-tax-3p3", "hourly-monthly-wage", "jeonse-vs-monthly",
-    "military-discharge-date", "severance-pay", "unemployment-benefit",
-    "weekly-holiday-allowance",
-    "연말정산_환급액_계산기", "육아휴직_급여_계산기",
-})
+# AP-9.3: 손으로 적은 목록은 공개 중인 계산기 4개를 빠뜨리고 있었다. Registry에서 공개(READY) 상태를 읽는다.
+def _valid_calc_slugs() -> set:
+    from .registry_loader import load_registry_v3
+    return {s for s, e in load_registry_v3().items() if e.get("status") != "HOLD"}
 _A3_CALC_LINK_RE = re.compile(
     r'href\s*=\s*"[^"]*?/calculator/([^/"]+)"', re.I
 )
@@ -156,10 +153,10 @@ def _count_prompt_artifacts(html: str) -> int:
 
 def _count_hallucinated_calc_links(html: str) -> list:
     """A3: SSOT 외 계산기 slug 링크 목록. 빈 리스트=통과."""
-    bad = []
+    bad, valid = [], _valid_calc_slugs()
     for m in _A3_CALC_LINK_RE.finditer(html or ""):
         slug = m.group(1)
-        if slug not in _VALID_CALC_SLUGS:
+        if slug not in valid:
             bad.append(slug)
     return bad
 

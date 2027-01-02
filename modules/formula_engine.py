@@ -22,20 +22,12 @@ import math
 import operator
 from decimal import ROUND_FLOOR, Decimal
 
+from . import calculator_code
+
 # custom compute slugs: _compute_js() 전용 분기 사용, formula 필드 의도적 공백
 # validate_formula()에서 formula 검증을 건너뛰고 compute handler 존재만 확인한다.
-CUSTOM_COMPUTE_SLUGS: frozenset = frozenset({
-    "연말정산_환급액_계산기",
-    "육아휴직_급여_계산기",
-    "loan-repayment-calculator",
-    "four-insurances",
-    "real-estate-brokerage-fee",     # AP-9.1: 구간표와 월세 환산은 식 한 줄로 나타낼 수 없다
-    "jeonse-vs-monthly",             # AP-9.1: 내 돈과 대출을 나눈다
-    "annual-leave-remaining",        # AP-9.1: 입사일로 세므로 식 한 줄로 나타낼 수 없다
-    "hourly-monthly-wage",           # AP-4.1: 방향에 따라 식이 다르고 최저임금과 비교한다
-    "bmi-calculator",                # AP-9.1: 반올림 전 값으로 판정하고 정상체중 범위를 함께 구한다
-    "military-discharge-date",       # AP-9.1: 날짜를 센다
-})
+# AP-9.3: docs/calculator_code.yaml의 no_formula
+CUSTOM_COMPUTE_SLUGS: frozenset = calculator_code.slugs("no_formula")
 
 from .logger import get_logger
 
