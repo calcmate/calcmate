@@ -106,8 +106,9 @@ def test_d3_allowlist_matches_calculators_without_formula():
                       .read_text(encoding="utf-8"))
     no_formula = {r["slug"] for r in rows if not r["formula"] or r["formula"] == "{}"}
     assert no_formula and no_formula <= CODE_BASED_SLUGS
-    # 식만으로 계산하는 계산기는 목록에 넣지 않는다
-    assert not {"weekly-holiday-allowance", "severance-pay"} & CODE_BASED_SLUGS
+    # 옛 식이 DB에 남아 있지만 계산에는 쓰지 않는 계산기. 빠지면 빌드 전 점검이 옛 식을 계산하고 통과시킨다
+    assert {"annual-leave-allowance", "annual-leave-remaining", "unemployment-benefit", "four-insurances",
+            "freelancer-tax-3p3", "연금저축_irp_세액공제_계산기", "irp-tax-credit-v2"} <= CODE_BASED_SLUGS
 
 
 # ── E. 날짜 기반(is_date_based) 계산기 보호 ──────────────────────

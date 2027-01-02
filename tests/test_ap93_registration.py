@@ -64,6 +64,12 @@ CASES = {
     "notice": (_drop("code", SLUG, "notice"), "docs/calculator_code.yaml"),
     "footer": (_drop("code", SLUG, "footer"), "docs/calculator_code.yaml"),
     "evidence": (_drop("code", SLUG, "evidence"), "docs/calculator_code.yaml"),
+    "no_formula": (_drop("code", SLUG, "no_formula"), "docs/calculator_code.yaml"),
+    "no_answers": (lambda d: d["files"]["contract_schema/instances"][SLUG].update(test_cases=[]),
+                   f"docs/contract_schema/instances/{SLUG}.yaml"),
+    "empty_display": (lambda d: d["files"]["page_display"].update({SLUG: {}}), f"docs/page_display/{SLUG}.yaml"),
+    "empty_inputs": (lambda d: d["rows"][SLUG].update(input_schema="null"), "config/ci_dryrun_calculators.json"),
+    "baseline": (_drop("baseline", f"{SLUG}/index.html"), ".github/deploy_freeze_baseline.json"),
     "writer": (_drop("providers", SLUG), "docs/calculator_code.yaml"),
     "page": (_drop("pages", SLUG), f"data/workspace/_site/{SLUG}/"),
     "home": (_text("home", f"{SLUG}/"), "data/workspace/_site/index.html"),
@@ -81,6 +87,14 @@ def test_each_missing_registration_is_reported(name, data):
     change(broken)
     assert SLUG in CR.all_slugs(broken)
     assert where in {w for w, _ in _missing(SLUG, broken)}
+
+
+@pytest.mark.parametrize("slug", ["unemployment-benefit", "annual-leave-allowance", "freelancer-tax-3p3"])
+def test_unused_old_formula_still_needs_evidence(slug, data):
+    """DB에 옛 식이 남아 있으면 식이 있는 계산기처럼 보인다."""
+    broken = copy.deepcopy(data)
+    broken["code"][slug].pop("evidence")
+    assert any("evidence" in t for _, t in _missing(slug, broken))
 
 
 def test_missing_compute_code_and_trial_inputs_are_reported(data, monkeypatch):
@@ -102,7 +116,9 @@ def test_report_lists_laws_that_are_not_watched(data):
 
 @pytest.mark.parametrize("text", [
     "", "a: null", "a: {notise: x}", "a: {no_formula: true}", "a: {evidence: {formula_accuracy: x}}",
-    "a: {writer_examples: {inputs: [{x: 1}]}}"])
+    "a: {writer_examples: {inputs: [{x: 1}]}}", "a: {writer_examples: [1]}", "a: {smoke_inputs: 3}", "a: {notice: 3}",
+    "a: {evidence: {formula_accuracy: '', rate_constant: ''}}", "a: {smoke_inputs: {d: 2026-07-06}}",
+    "a: {notice: x}\na: {footer: y}"])
 def test_wrong_registration_file_stops(tmp_path, text):
     p = tmp_path / "code.yaml"
     p.write_text(text, encoding="utf-8")
@@ -134,7 +150,8 @@ def test_year_shown_as_a_number_is_blocked():
     assert not any("쉼표" in p["message"] for p in _check(SLUG)["problems"])
 
 
-@pytest.mark.parametrize("text,bad", [("2,027년 최저임금", True), ("12,027년", False), ("2027년", False),
+@pytest.mark.parametrize("text,bad", [("2,027년 최저임금", True), ("12,027년", False), ("2027년", False), ("2,027 년", True),
+                                      ("2,027학년도", True),
                                       ("2,027원", False), ("30년", False)])
 def test_comma_year_pattern(text, bad):
     assert bool(PQ._COMMA_YEAR.search(text)) is bad

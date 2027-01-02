@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 def main(argv=None) -> int:
     from modules.calculator_registration import MISSING, report
+    sys.stdout.reconfigure(encoding="utf-8")         # Windows에서 파일로 넘겨도 멈추지 않게 한다
     ap = argparse.ArgumentParser()
     ap.add_argument("slugs", nargs="*")
     ap.add_argument("--quiet", action="store_true")
