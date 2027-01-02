@@ -82,3 +82,8 @@ does not confer VERIFIED status; these notes are the provenance record.
   별표 5의 2차 단축 계획(병무청훈령 제2237호, 2026-10-30 시행)
 - bmi-calculator: 대한비만학회 2022 비만 진료지침, 질병관리청 국가건강정보포털 "비만"(25 이상, 허리둘레 남 90cm·여 85cm)
   https://www.jomes.org/journal/view.html?doi=10.7570%2Fjomes23031
+
+## AP-4.1 (2027-01-02)
+- hourly-monthly-wage: 최저임금법 제5조·제6조와 부칙(법률 제15666호) 제2조, 시행령 제3조·제5조·제5조의2, 시행규칙 제2조, 고용노동부 고시 제2026-60호.
+  월 209시간과 2,236,300원은 최저임금위원회의 연도별 최저임금 결정현황
+  https://www.minimumwage.go.kr/minWage/policy/decisionMain.do

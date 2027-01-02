@@ -1,0 +1,778 @@
+slug: hourly-monthly-wage
+provenance: 'AP-4.1: 최저임금법 제5조·제6조, 시행령 제3조·제5조·제5조의2, 고용노동부 고시 제2026-60호. 별도 에이전트가 계산기를 보지 않고 명세만으로 계산한 답이다(2027-01-02).'
+name: 시급 월급 계산기
+category: 노무/급여
+tier: Tier2-A
+input_fields:
+- direction
+- amount
+- weekly_hours
+- probation
+source_urls: docs/engine_parity_sources.md
+output_fields:
+- monthly_wage
+- hourly_wage
+- month_hours
+- min_monthly
+- gap_hourly
+- gap_monthly
+formula: null
+formula_status: operator_confirmed
+scope_exclusions:
+- 1주 소정근로시간이 40시간을 넘는 경우
+- 도급제, 택시 운전, 선원, 가사 사용인
+test_cases_status: operator_confirmed
+desc: 시급과 월급을 서로 바꾸고 최저임금과 비교합니다.
+legal_refs:
+- minimum_wage_act_5
+generated_at: '2027-01-02T12:00:00+09:00'
+tolerance: 0.0
+tolerance_source: 원 단위 정수 계산 → 정확 일치 0.0
+gt_independence: VERIFIED
+expected_case_count: 62
+gt_source: docs/calculator_factory/AP-4.1_시급월급_정답.json 62건 — 독립 계산(2027-01-02)
+test_cases:
+- input:
+    direction: 1
+    amount: 10700
+    weekly_hours: 40
+    probation: 0
+  expected:
+    hourly_wage: 10700
+    monthly_wage: 2236300
+    month_hours: 209
+    min_monthly: 2236300
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 1
+    amount: 10699
+    weekly_hours: 40
+    probation: 0
+  expected:
+    hourly_wage: 10699
+    monthly_wage: 2236091
+    month_hours: 209
+    min_monthly: 2236300
+    gap_hourly: 1
+    gap_monthly: 209
+- input:
+    direction: 1
+    amount: 10701
+    weekly_hours: 40
+    probation: 0
+  expected:
+    hourly_wage: 10701
+    monthly_wage: 2236509
+    month_hours: 209
+    min_monthly: 2236300
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 1
+    amount: 9630
+    weekly_hours: 40
+    probation: 1
+  expected:
+    hourly_wage: 9630
+    monthly_wage: 2012670
+    month_hours: 209
+    min_monthly: 2012670
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 1
+    amount: 9629
+    weekly_hours: 40
+    probation: 1
+  expected:
+    hourly_wage: 9629
+    monthly_wage: 2012461
+    month_hours: 209
+    min_monthly: 2012670
+    gap_hourly: 1
+    gap_monthly: 209
+- input:
+    direction: 1
+    amount: 9630
+    weekly_hours: 40
+    probation: 0
+  expected:
+    hourly_wage: 9630
+    monthly_wage: 2012670
+    month_hours: 209
+    min_monthly: 2236300
+    gap_hourly: 1070
+    gap_monthly: 223630
+- input:
+    direction: 1
+    amount: 10700
+    weekly_hours: 1
+    probation: 0
+  expected:
+    hourly_wage: 10700
+    monthly_wage: 42800
+    month_hours: 4
+    min_monthly: 42800
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 1
+    amount: 10700
+    weekly_hours: 5
+    probation: 0
+  expected:
+    hourly_wage: 10700
+    monthly_wage: 235400
+    month_hours: 22
+    min_monthly: 235400
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 1
+    amount: 12000
+    weekly_hours: 14
+    probation: 0
+  expected:
+    hourly_wage: 12000
+    monthly_wage: 732000
+    month_hours: 61
+    min_monthly: 652700
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 1
+    amount: 10700
+    weekly_hours: 14.99
+    probation: 0
+  expected:
+    hourly_wage: 10700
+    monthly_wage: 695500
+    month_hours: 65
+    min_monthly: 695500
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 1
+    amount: 10700
+    weekly_hours: 15
+    probation: 0
+  expected:
+    hourly_wage: 10700
+    monthly_wage: 834600
+    month_hours: 78
+    min_monthly: 834600
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 1
+    amount: 11000
+    weekly_hours: 15.5
+    probation: 0
+  expected:
+    hourly_wage: 11000
+    monthly_wage: 891000
+    month_hours: 81
+    min_monthly: 866700
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 1
+    amount: 10700
+    weekly_hours: 8.4
+    probation: 0
+  expected:
+    hourly_wage: 10700
+    monthly_wage: 395900
+    month_hours: 37
+    min_monthly: 395900
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 1
+    amount: 10700
+    weekly_hours: 21
+    probation: 0
+  expected:
+    hourly_wage: 10700
+    monthly_wage: 1177000
+    month_hours: 110
+    min_monthly: 1177000
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 1
+    amount: 10700
+    weekly_hours: 35
+    probation: 0
+  expected:
+    hourly_wage: 10700
+    monthly_wage: 1958100
+    month_hours: 183
+    min_monthly: 1958100
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 1
+    amount: 10700
+    weekly_hours: 34.99
+    probation: 0
+  expected:
+    hourly_wage: 10700
+    monthly_wage: 1947400
+    month_hours: 182
+    min_monthly: 1947400
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 1
+    amount: 10700
+    weekly_hours: 35.01
+    probation: 0
+  expected:
+    hourly_wage: 10700
+    monthly_wage: 1958100
+    month_hours: 183
+    min_monthly: 1958100
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 1
+    amount: 9630
+    weekly_hours: 20
+    probation: 1
+  expected:
+    hourly_wage: 9630
+    monthly_wage: 1001520
+    month_hours: 104
+    min_monthly: 1001520
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 1
+    amount: 10030
+    weekly_hours: 30
+    probation: 0
+  expected:
+    hourly_wage: 10030
+    monthly_wage: 1564680
+    month_hours: 156
+    min_monthly: 1669200
+    gap_hourly: 670
+    gap_monthly: 104520
+- input:
+    direction: 1
+    amount: 1
+    weekly_hours: 1
+    probation: 0
+  expected:
+    hourly_wage: 1
+    monthly_wage: 4
+    month_hours: 4
+    min_monthly: 42800
+    gap_hourly: 10699
+    gap_monthly: 42796
+- input:
+    direction: 1
+    amount: 1000000
+    weekly_hours: 40
+    probation: 0
+  expected:
+    hourly_wage: 1000000
+    monthly_wage: 209000000
+    month_hours: 209
+    min_monthly: 2236300
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 1
+    amount: 15000
+    weekly_hours: 37.5
+    probation: 0
+  expected:
+    hourly_wage: 15000
+    monthly_wage: 2940000
+    month_hours: 196
+    min_monthly: 2097200
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 2
+    amount: 2236299
+    weekly_hours: 40
+    probation: 0
+  expected:
+    hourly_wage: 10699
+    monthly_wage: 2236299
+    month_hours: 209
+    min_monthly: 2236300
+    gap_hourly: 1
+    gap_monthly: 1
+- input:
+    direction: 2
+    amount: 2236300
+    weekly_hours: 40
+    probation: 0
+  expected:
+    hourly_wage: 10700
+    monthly_wage: 2236300
+    month_hours: 209
+    min_monthly: 2236300
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 2
+    amount: 2236301
+    weekly_hours: 40
+    probation: 0
+  expected:
+    hourly_wage: 10700
+    monthly_wage: 2236301
+    month_hours: 209
+    min_monthly: 2236300
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 2
+    amount: 2012669
+    weekly_hours: 40
+    probation: 1
+  expected:
+    hourly_wage: 9629
+    monthly_wage: 2012669
+    month_hours: 209
+    min_monthly: 2012670
+    gap_hourly: 1
+    gap_monthly: 1
+- input:
+    direction: 2
+    amount: 2012670
+    weekly_hours: 40
+    probation: 1
+  expected:
+    hourly_wage: 9630
+    monthly_wage: 2012670
+    month_hours: 209
+    min_monthly: 2012670
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 2
+    amount: 2012671
+    weekly_hours: 40
+    probation: 1
+  expected:
+    hourly_wage: 9630
+    monthly_wage: 2012671
+    month_hours: 209
+    min_monthly: 2012670
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 2
+    amount: 834599
+    weekly_hours: 15
+    probation: 0
+  expected:
+    hourly_wage: 10699
+    monthly_wage: 834599
+    month_hours: 78
+    min_monthly: 834600
+    gap_hourly: 1
+    gap_monthly: 1
+- input:
+    direction: 2
+    amount: 834600
+    weekly_hours: 15
+    probation: 0
+  expected:
+    hourly_wage: 10700
+    monthly_wage: 834600
+    month_hours: 78
+    min_monthly: 834600
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 2
+    amount: 834601
+    weekly_hours: 15
+    probation: 0
+  expected:
+    hourly_wage: 10700
+    monthly_wage: 834601
+    month_hours: 78
+    min_monthly: 834600
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 2
+    amount: 1112799
+    weekly_hours: 20
+    probation: 0
+  expected:
+    hourly_wage: 10699
+    monthly_wage: 1112799
+    month_hours: 104
+    min_monthly: 1112800
+    gap_hourly: 1
+    gap_monthly: 1
+- input:
+    direction: 2
+    amount: 1112800
+    weekly_hours: 20
+    probation: 0
+  expected:
+    hourly_wage: 10700
+    monthly_wage: 1112800
+    month_hours: 104
+    min_monthly: 1112800
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 2
+    amount: 1112801
+    weekly_hours: 20
+    probation: 0
+  expected:
+    hourly_wage: 10700
+    monthly_wage: 1112801
+    month_hours: 104
+    min_monthly: 1112800
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 2
+    amount: 1958099
+    weekly_hours: 35
+    probation: 0
+  expected:
+    hourly_wage: 10699
+    monthly_wage: 1958099
+    month_hours: 183
+    min_monthly: 1958100
+    gap_hourly: 1
+    gap_monthly: 1
+- input:
+    direction: 2
+    amount: 1958100
+    weekly_hours: 35
+    probation: 0
+  expected:
+    hourly_wage: 10700
+    monthly_wage: 1958100
+    month_hours: 183
+    min_monthly: 1958100
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 2
+    amount: 1958101
+    weekly_hours: 35
+    probation: 0
+  expected:
+    hourly_wage: 10700
+    monthly_wage: 1958101
+    month_hours: 183
+    min_monthly: 1958100
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 2
+    amount: 695499
+    weekly_hours: 14.99
+    probation: 0
+  expected:
+    hourly_wage: 10699
+    monthly_wage: 695499
+    month_hours: 65
+    min_monthly: 695500
+    gap_hourly: 1
+    gap_monthly: 1
+- input:
+    direction: 2
+    amount: 695500
+    weekly_hours: 14.99
+    probation: 0
+  expected:
+    hourly_wage: 10700
+    monthly_wage: 695500
+    month_hours: 65
+    min_monthly: 695500
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 2
+    amount: 1337499
+    weekly_hours: 24
+    probation: 0
+  expected:
+    hourly_wage: 10699
+    monthly_wage: 1337499
+    month_hours: 125
+    min_monthly: 1337500
+    gap_hourly: 1
+    gap_monthly: 1
+- input:
+    direction: 2
+    amount: 1337500
+    weekly_hours: 24
+    probation: 0
+  expected:
+    hourly_wage: 10700
+    monthly_wage: 1337500
+    month_hours: 125
+    min_monthly: 1337500
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 2
+    amount: 1502279
+    weekly_hours: 30
+    probation: 1
+  expected:
+    hourly_wage: 9629
+    monthly_wage: 1502279
+    month_hours: 156
+    min_monthly: 1502280
+    gap_hourly: 1
+    gap_monthly: 1
+- input:
+    direction: 2
+    amount: 1502280
+    weekly_hours: 30
+    probation: 1
+  expected:
+    hourly_wage: 9630
+    monthly_wage: 1502280
+    month_hours: 156
+    min_monthly: 1502280
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 2
+    amount: 46494
+    weekly_hours: 1
+    probation: 0
+  expected:
+    hourly_wage: 11623
+    monthly_wage: 46494
+    month_hours: 4
+    min_monthly: 42800
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 2
+    amount: 46495
+    weekly_hours: 1
+    probation: 0
+  expected:
+    hourly_wage: 11623
+    monthly_wage: 46495
+    month_hours: 4
+    min_monthly: 42800
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 2
+    amount: 976374
+    weekly_hours: 17.5
+    probation: 0
+  expected:
+    hourly_wage: 10729
+    monthly_wage: 976374
+    month_hours: 91
+    min_monthly: 973700
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 2
+    amount: 976375
+    weekly_hours: 17.5
+    probation: 0
+  expected:
+    hourly_wage: 10729
+    monthly_wage: 976375
+    month_hours: 91
+    min_monthly: 973700
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 2
+    amount: 1255339
+    weekly_hours: 25
+    probation: 1
+  expected:
+    hourly_wage: 9656
+    monthly_wage: 1255339
+    month_hours: 130
+    min_monthly: 1251900
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 2
+    amount: 1255340
+    weekly_hours: 25
+    probation: 1
+  expected:
+    hourly_wage: 9656
+    monthly_wage: 1255340
+    month_hours: 130
+    min_monthly: 1251900
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 2
+    amount: 2231156
+    weekly_hours: 39.99
+    probation: 0
+  expected:
+    hourly_wage: 10675
+    monthly_wage: 2231156
+    month_hours: 209
+    min_monthly: 2236300
+    gap_hourly: 25
+    gap_monthly: 5144
+- input:
+    direction: 2
+    amount: 2231157
+    weekly_hours: 39.99
+    probation: 0
+  expected:
+    hourly_wage: 10675
+    monthly_wage: 2231157
+    month_hours: 209
+    min_monthly: 2236300
+    gap_hourly: 25
+    gap_monthly: 5143
+- input:
+    direction: 2
+    amount: 1171649
+    weekly_hours: 21
+    probation: 0
+  expected:
+    hourly_wage: 10651
+    monthly_wage: 1171649
+    month_hours: 110
+    min_monthly: 1177000
+    gap_hourly: 49
+    gap_monthly: 5351
+- input:
+    direction: 2
+    amount: 1171650
+    weekly_hours: 21
+    probation: 0
+  expected:
+    hourly_wage: 10651
+    monthly_wage: 1171650
+    month_hours: 110
+    min_monthly: 1177000
+    gap_hourly: 49
+    gap_monthly: 5350
+- input:
+    direction: 2
+    amount: 351494
+    weekly_hours: 8.4
+    probation: 1
+  expected:
+    hourly_wage: 9499
+    monthly_wage: 351494
+    month_hours: 37
+    min_monthly: 356310
+    gap_hourly: 131
+    gap_monthly: 4816
+- input:
+    direction: 2
+    amount: 351495
+    weekly_hours: 8.4
+    probation: 1
+  expected:
+    hourly_wage: 9499
+    monthly_wage: 351495
+    month_hours: 37
+    min_monthly: 356310
+    gap_hourly: 131
+    gap_monthly: 4815
+- input:
+    direction: 2
+    amount: 2235000
+    weekly_hours: 40
+    probation: 0
+  expected:
+    hourly_wage: 10693
+    monthly_wage: 2235000
+    month_hours: 209
+    min_monthly: 2236300
+    gap_hourly: 7
+    gap_monthly: 1300
+- input:
+    direction: 2
+    amount: 2500000
+    weekly_hours: 40
+    probation: 0
+  expected:
+    hourly_wage: 11961
+    monthly_wage: 2500000
+    month_hours: 209
+    min_monthly: 2236300
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 2
+    amount: 1000000
+    weekly_hours: 5
+    probation: 0
+  expected:
+    hourly_wage: 45454
+    monthly_wage: 1000000
+    month_hours: 22
+    min_monthly: 235400
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 2
+    amount: 600000
+    weekly_hours: 14
+    probation: 0
+  expected:
+    hourly_wage: 9836
+    monthly_wage: 600000
+    month_hours: 61
+    min_monthly: 652700
+    gap_hourly: 864
+    gap_monthly: 52700
+- input:
+    direction: 2
+    amount: 1500000
+    weekly_hours: 15.5
+    probation: 0
+  expected:
+    hourly_wage: 18518
+    monthly_wage: 1500000
+    month_hours: 81
+    min_monthly: 866700
+    gap_hourly: 0
+    gap_monthly: 0
+- input:
+    direction: 2
+    amount: 1
+    weekly_hours: 40
+    probation: 0
+  expected:
+    hourly_wage: 0
+    monthly_wage: 1
+    month_hours: 209
+    min_monthly: 2236300
+    gap_hourly: 10700
+    gap_monthly: 2236299
+- input:
+    direction: 2
+    amount: 1000000000
+    weekly_hours: 37.5
+    probation: 0
+  expected:
+    hourly_wage: 5102040
+    monthly_wage: 1000000000
+    month_hours: 196
+    min_monthly: 2097200
+    gap_hourly: 0
+    gap_monthly: 0
