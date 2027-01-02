@@ -48,7 +48,7 @@ _PLACEHOLDERS = {
     "jeonse_deposit": "300000000", "wolse_deposit": "50000000",
     "wolse_amount": "900000", "rate": "5",
     "own_money": "100000000", "loan_rate": "4", "savings_rate": "2.5",
-    "principal": "200000000", "annual_rate": "4", "term_years": "30",
+    "amount": "12000", "principal": "200000000", "annual_rate": "4", "term_years": "30",
     "term_months": "6", "grace_months": "12", "monthly_rent": "900000",
     "deal_amount": "500000000", "car_price": "30000000", "standard_price": "7000000",
 }
