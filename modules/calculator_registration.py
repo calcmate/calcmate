@@ -84,7 +84,7 @@ def check(slug, data, run=True) -> list:
 
     for name, title in _FILES.items():
         if slug not in data["files"][name]:
-            miss(f"docs/{name}/{slug}.yaml", f"{title}이(가) 없음")
+            miss(f"docs/{name}/{slug}.yaml", f"파일이 없음: {title}")
     if slug not in data["versions"]:
         miss("docs/page_quality/_common.yaml", "versions에 화면 틀 버전이 없음")
     if f'("{slug}",' not in data["verifier"]:
