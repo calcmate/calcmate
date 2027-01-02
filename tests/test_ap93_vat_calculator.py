@@ -38,8 +38,9 @@ def test_every_amount_matches_integer_arithmetic():
     """1원부터 3,000원까지와 한도 근처를 정수 계산과 모두 비교한다."""
     amounts = list(range(1, 3001)) + list(range(10 ** 12 - 300, 10 ** 12 + 1))
     got = run([(t, a) for t in (1, 2) for a in amounts])
-    want = [(20 * a + 11) // 22 for a in amounts] + [(a + 5) // 10 for a in amounts]
-    assert [o["vat"] for o in got] == want
+    n = len(amounts)                     # 포함은 공급가액 = 합계 × 100 ÷ 110, 별도는 부가세 = 공급가액 × 10 ÷ 100
+    assert [o["supply"] for o in got[:n]] == [(20 * a + 11) // 22 for a in amounts]
+    assert [o["vat"] for o in got[n:]] == [(a + 5) // 10 for a in amounts]
     assert all(o["vat"] + o["supply"] == o["total"] for o in got)
     assert all(abs(o["_vat_other"] - o["vat"]) == (0 if o["_exact"] else 1) for o in got)
 
