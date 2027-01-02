@@ -98,27 +98,16 @@ def test_d2_empty_formula_dict_non_allowlisted_slug_gets_no_formula_accuracy():
     assert "rate_constant" not in ids
 
 
-def test_d3_allowlist_contains_only_car_tax_currently():
-    """IRP-11: 연금저축·IRP 세액공제 계산기도 slug 조건부 코드 분기로 구현되어(IRP-04)
-    allowlist에 추가됨. IRP-24: irp-tax-credit-v2(신규 생성, Contract formula가
-    IfExp 포함으로 거부됨)도 동일 사유로 추가됨. Loan도 custom compute이므로 추가됨.
-    이 테스트는 "현재 시점 스냅샷"이 의도한 대로 자라는지 확인하는 것이지
-    allowlist가 영원히 고정 크기여야 한다는 뜻이 아니다."""
-    assert CODE_BASED_SLUGS == frozenset({
-        "자동차_취등록세_계산기", "연금저축_irp_세액공제_계산기", "irp-tax-credit-v2",
-        "loan-repayment-calculator",
-        # P0-2(2026-12-13): slug 분기 계산기 3종 추가
-        "four-insurances", "연말정산_환급액_계산기", "육아휴직_급여_계산기",
-        # T1-A: custom JS 계산기 5종 추가
-        "unemployment-benefit", "real-estate-brokerage-fee", "annual-leave-allowance",
-        "annual-leave-remaining", "freelancer-tax-3p3",
-        # AP-4.1: 첫 새 계산기
-        "hourly-monthly-wage",
-        # AP-9.1: 전세 월세 비교도 전용 계산 코드로 바뀜
-        "jeonse-vs-monthly",
-        # AP-9.1: 군인 전역일과 BMI
-        "military-discharge-date", "bmi-calculator",
-    })
+def test_d3_allowlist_matches_calculators_without_formula():
+    """식(formula)이 비어 있는 계산기는 모두 목록에 있어야 한다. 목록은 docs/calculator_code.yaml에서 읽는다(AP-9.3)."""
+    import json
+    from pathlib import Path
+    rows = json.loads((Path(__file__).resolve().parent.parent / "config" / "ci_dryrun_calculators.json")
+                      .read_text(encoding="utf-8"))
+    no_formula = {r["slug"] for r in rows if not r["formula"] or r["formula"] == "{}"}
+    assert no_formula and no_formula <= CODE_BASED_SLUGS
+    # 식만으로 계산하는 계산기는 목록에 넣지 않는다
+    assert not {"weekly-holiday-allowance", "severance-pay"} & CODE_BASED_SLUGS
 
 
 # ── E. 날짜 기반(is_date_based) 계산기 보호 ──────────────────────

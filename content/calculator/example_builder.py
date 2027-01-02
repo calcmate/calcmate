@@ -42,6 +42,7 @@ import math
 from datetime import date
 
 
+from modules import calculator_code
 from modules.js_node_runner import run_calculator
 from modules.content_gate.fingerprint import is_sha256
 from modules.registry_loader import load_registry
@@ -162,13 +163,13 @@ def _provide_weekly_holiday_allowance(calc: dict) -> dict:
     return _context([_example(inputs, result, formula=calc.get("formula"))], engine_hash=_engine_hash)
 
 
-def _provide_wage_convert(calc: dict) -> dict:
-    """hourly-monthly-wage: 운영 JS(script.js computeResult) 결과를 소비한다. Node 실패 시 Python으로 대체하지 않는다."""
-    cases = [{"direction": 1, "amount": 12_000, "weekly_hours": 40, "probation": 0},
-             {"direction": 2, "amount": 1_100_000, "weekly_hours": 20, "probation": 0}]
-    results, _engine_hash = _node_results("hourly-monthly-wage", cases)
-    keys = ("monthly_wage", "hourly_wage", "month_hours", "min_monthly", "gap_monthly")
-    return _context([_example(c, {k: r[k] for k in keys}) for c, r in zip(cases, results)], engine_hash=_engine_hash)
+def _provide_declared(calc: dict) -> dict:
+    """docs/calculator_code.yaml의 writer_examples에 적은 입력으로 운영 JS(script.js computeResult) 결과를 소비한다.
+    적지 않은 계산기에는 쓰이지 않는다. Node 실패 시 Python으로 대체하지 않는다."""
+    ex = calculator_code.values("writer_examples")[calc["slug"]]
+    results, _engine_hash = _node_results(calc["slug"], ex["inputs"])
+    return _context([_example(c, {k: r[k] for k in ex["outputs"]}) for c, r in zip(ex["inputs"], results)],
+                    engine_hash=_engine_hash)
 
 
 def _provide_annual_leave_allowance(calc: dict) -> dict:
@@ -550,7 +551,8 @@ PROVIDERS = {
     "육아휴직_급여_계산기": _provide_parental_leave_benefit,
     "자동차_취등록세_계산기": _provide_car_acquisition_tax,
     "military-discharge-date": _provide_military_discharge_date,
-    "hourly-monthly-wage": _provide_wage_convert,
+    # 새 계산기는 함수 없이 docs/calculator_code.yaml의 writer_examples로 등록한다(AP-9.3)
+    **{slug: _provide_declared for slug in calculator_code.values("writer_examples")},
 }
 
 

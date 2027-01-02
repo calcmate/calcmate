@@ -57,13 +57,12 @@ class TestActiveFiltering:
 
 
 class TestProductionSnapshotCount:
-    def test_current_production_active_count_is_15(self):
+    def test_current_production_active_count_matches_registry(self):
         """production DB(READ-ONLY)를 실제로 조회해 현재 active calculator 수를 확인한다.
         쓰기는 전혀 발생하지 않는다(get_active()는 SELECT만 수행)."""
         from modules.config_loader import load_config
         cfg = load_config("config/config.yaml")
         block = _load_valid_calculators_block(cfg)
         lines = [l for l in block.strip().split("\n") if l.strip()]
-        # 15: 2026-09-29 loan-repayment-calculator 추가 후 2026-10-05 정리(5cb8800·cc4fd81)까지
-        # 반영한 현재 active 수. 이전 기대값 14는 대출 계산기 추가 전 상태.
-        assert len(lines) == 16
+        from modules.registry_loader import load_registry_v3
+        assert len(lines) == len(load_registry_v3())
