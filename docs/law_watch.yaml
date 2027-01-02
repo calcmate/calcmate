@@ -36,7 +36,8 @@ targets:
   - {id: "001649", kind: 법령, name: "지방세법", calculators: [자동차_취등록세_계산기], check: "제10조의5 과세표준, 제12조 세율, 제17조 면세점"}
   - {id: "005077", kind: 법령, name: "지방세법 시행령", calculators: [자동차_취등록세_계산기], check: "제18조 부가세 제외, 제23조 비영업용 승용자동차와 이륜차"}
   - {id: "011178", kind: 법령, name: "지방세특례제한법", calculators: [자동차_취등록세_계산기], check: "제22조의2 다자녀, 제66조 친환경차, 제67조 경차, 제180조 중복 감면"}
-  - {id: "001571", kind: 법령, name: "부가가치세법", calculators: [vat-calculator, real-estate-brokerage-fee], check: "제29조 공급가액, 제30조 세율, 제48조·제49조·제67조 신고 기한"}
+  - {id: "001571", kind: 법령, name: "부가가치세법", calculators: [vat-calculator, real-estate-brokerage-fee], check: "제26조 면세, 제29조 공급가액, 제30조 세율, 제36조 영수증, 제48조·제49조·제66조·제67조 신고 기한"}
+  - {id: "003666", kind: 법령, name: "부가가치세법 시행령", calculators: [vat-calculator], check: "제37조 면세하지 않는 여객운송, 제90조 예정고지 기준"}
 
 # 감시할 법령을 두지 않은 계산기와 이유
 not_watched:

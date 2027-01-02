@@ -37,7 +37,7 @@
       "name": "영수증에 부가세가 따로 적혀 있지 않은 가게도 있나요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "네. 간이과세자 가운데 직전 연도 매출이 4,800만 원보다 적은 곳 등은 세금계산서 대신 영수증을 발급합니다. 이런 영수증의 금액을 나누어 나온 부가세를 매입세액으로 공제받을 수 있는 것은 아닙니다."
+        "text": "네. 간이과세자 가운데 직전 연도 매출이 4,800만 원보다 적은 곳 등은 세금계산서 대신 영수증을 발급합니다. 이런 영수증의 금액을 나누어 나온 부가세를 매입세액으로 공제받을 수 있는 것은 아닙니다. 일반과세자인 가게에서 받은 카드전표나 현금영수증은 부가세가 따로 적혀 있고 요건을 갖추면 공제받을 수 있습니다."
       }
     },
     {
@@ -174,7 +174,7 @@
     <h2 class="sm-card-title">다음에 할 일</h2>
     <ol class="pg-next">
       <li>견적서나 계약서에서 &#x27;부가세 별도&#x27;라는 말이 있는지 확인합니다. 없으면 상대방에게 물어보고 문서에 적어 둡니다.</li>
-      <li>세금계산서를 받았다면 공급가액과 세액을 이 결과와 비교합니다. 1원 차이면 세금계산서에 적힌 금액을 따르고, 더 크게 다르면 발행한 곳에 확인하세요.</li>
+      <li>세금계산서를 받았다면 공급가액과 세액을 이 결과와 비교합니다. 1원 차이거나 품목이 여러 개여서 몇 원 다르면 세금계산서에 적힌 금액을 따르고, 그보다 크게 다르면 발행한 곳에 확인하세요.</li>
       <li>일반과세 사업자라면 과세기간이 끝난 다음 달 25일까지 홈택스에서 부가세를 신고합니다. <a href="https://www.hometax.go.kr/">국세청 홈택스 열기</a></li>
     </ol>
   </section>
@@ -213,7 +213,7 @@
 <tbody>
 <tr><td>가공하지 않은 쌀, 채소, 고기, 생선</td><td>가공식품, 식당에서 파는 음식</td></tr>
 <tr><td>책, 신문</td><td>책과 신문에 싣는 광고</td></tr>
-<tr><td>시내버스, 지하철</td><td>택시, 고속버스, 항공기</td></tr>
+<tr><td>시내버스, 지하철, 일반 고속버스</td><td>택시, 우등·프리미엄 고속버스, 고속철도, 항공기</td></tr>
 <tr><td>주택 임대, 토지 판매</td><td>상가 임대</td></tr>
 </tbody>
 </table>
@@ -231,7 +231,7 @@
 
   <section class="sm-card" id="criteria-card">
     <h2 class="sm-card-title">계산 기준</h2>
-    <table class="pg-table"><tbody><tr><th scope="row">적용 기간</th><td>2027년 1월 1일 ~ 2027년 12월 31일</td></tr><tr><th scope="row">부가세율</th><td>10%</td></tr><tr><th scope="row">포함 금액에서 부가세를 구하는 방법</th><td>합계의 110분의 10</td></tr><tr><th scope="row">1원 미만 처리</th><td>부가세를 한 번만 반올림. 확인한 부가가치세법 조문에는 처리 규칙이 없음</td></tr></tbody></table>
+    <table class="pg-table"><tbody><tr><th scope="row">적용 기간</th><td>2027년 1월 1일 ~ 2027년 12월 31일</td></tr><tr><th scope="row">부가세율</th><td>10%</td></tr><tr><th scope="row">포함 금액에서 부가세를 구하는 방법</th><td>합계의 110분의 10</td></tr><tr><th scope="row">1원 미만 처리</th><td>부가세를 한 번만 반올림합니다. 법에서 정한 방식이 아니라 이 계산기의 기준입니다</td></tr></tbody></table>
     <ul class="pg-links"><li><a href="https://www.law.go.kr/법령/부가가치세법" rel="noopener">부가가치세법</a></li><li><a href="https://www.hometax.go.kr/" rel="noopener">국세청 홈택스</a></li></ul>
   </section>
 
@@ -253,11 +253,11 @@
 <tbody>
 <tr><td>1월 25일(월)</td><td>일반과세자 2026년 7~12월분, 간이과세자 2026년 1년분</td></tr>
 <tr><td>4월 26일(월)</td><td>법인 등 1~3월분 예정신고</td></tr>
-<tr><td>7월 26일(월)</td><td>일반과세자 2027년 상반기분 확정신고</td></tr>
+<tr><td>7월 26일(월)</td><td>일반과세자 2027년 상반기분 확정신고, 1~6월에 세금계산서를 발급한 간이과세자의 신고</td></tr>
 <tr><td>10월 25일(월)</td><td>법인 등 7~9월분 예정신고</td></tr>
 </tbody>
 </table>
-<p>개인 일반과세자와 규모가 작은 법인은 4월과 10월에 신고하는 대신 세무서가 보낸 고지서로 내는 경우가 많습니다. 사업을 새로 시작했거나 그만두었다면 기한이 다를 수 있으니 홈택스에서 확인하세요.</p>
+<p>4월이나 10월에 이미 신고한 금액은 다음 확정신고에서 뺍니다. 개인 일반과세자와 직전 6개월 공급가액이 1억 5천만 원보다 적은 법인은 4월과 10월에 신고하는 대신 보통 세무서가 보낸 고지서로 냅니다. 세금계산서를 발급하지 않은 간이과세자도 7월에 고지서로 냅니다. 고지할 세금이 50만 원보다 적으면 고지서가 오지 않습니다. 사업을 새로 시작했거나 그만두었다면 기한이 다를 수 있으니 홈택스에서 확인하세요.</p>
 
   </section>
 
@@ -269,7 +269,7 @@
     <div id="sm-dynamic-faq"></div>
     <div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">계약서에 부가세 이야기가 없으면 포함인가요, 별도인가요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">세금을 계산할 때는 받은 금액에 부가세가 들어 있는 것으로 봅니다(부가가치세법 제29조제7항). 하지만 상대방에게 부가세를 더 받을 수 있는지는 계약 내용에 따라 다릅니다. 계약 전에 &#x27;포함&#x27;이나 &#x27;별도&#x27;를 적어 두세요.</div></div>
 <div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">공급가액과 공급대가는 어떻게 다른가요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">공급가액은 부가세를 뺀 금액이고, 공급대가는 부가세까지 더한 금액입니다. 이 계산기의 &#x27;합계&#x27;가 공급대가입니다.</div></div>
-<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">영수증에 부가세가 따로 적혀 있지 않은 가게도 있나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">네. 간이과세자 가운데 직전 연도 매출이 4,800만 원보다 적은 곳 등은 세금계산서 대신 영수증을 발급합니다. 이런 영수증의 금액을 나누어 나온 부가세를 매입세액으로 공제받을 수 있는 것은 아닙니다.</div></div>
+<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">영수증에 부가세가 따로 적혀 있지 않은 가게도 있나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">네. 간이과세자 가운데 직전 연도 매출이 4,800만 원보다 적은 곳 등은 세금계산서 대신 영수증을 발급합니다. 이런 영수증의 금액을 나누어 나온 부가세를 매입세액으로 공제받을 수 있는 것은 아닙니다. 일반과세자인 가게에서 받은 카드전표나 현금영수증은 부가세가 따로 적혀 있고 요건을 갖추면 공제받을 수 있습니다.</div></div>
 <div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">간이과세자가 낼 부가세도 이 계산기로 알 수 있나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">아니요. 간이과세자는 업종마다 다른 비율을 곱해 낼 세금을 계산합니다. 이 계산기는 한 거래의 금액에서 부가세를 나누거나 더하는 데만 쓰세요.</div></div>
   </section>
 
@@ -298,6 +298,6 @@
 </div>
 
 <script>window.SM_CONFIG = {"name": "부가세 계산기", "slug": "vat-calculator", "primaryOutput": "vat", "resultUnit": "원", "inputs": [{"name": "price_type", "label": "금액 구분", "type": "number", "unit": ""}, {"name": "amount", "label": "금액", "type": "number", "unit": "원"}], "outputs": [{"key": "vat", "label": "부가세", "unit": "원"}, {"key": "supply", "label": "공급가액", "unit": "원"}, {"key": "total", "label": "합계", "unit": "원"}], "show_adsense": false, "show_cpa": false, "show_share": true, "show_pwa": false, "show_result_save": true, "show_faq": true, "show_notice": true, "show_related": true, "show_detail": true, "show_article": true, "site_mode": "cpa", "result_export_type": "pdf", "kakao_js_key": "test_key", "calculator_version": "3.0.0", "law_version": "2027-01", "ga4_id": "G-EP2Q8035VF"};</script>
-<script src="script.js?v=a65498ede1"></script>
+<script src="script.js?v=50cba8895a"></script>
 </body>
 </html>
