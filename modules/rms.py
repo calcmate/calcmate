@@ -450,7 +450,7 @@ def _year() -> str:
 # 새 계산기가 추가되거나 요율 구조 변경 시 이 테이블도 갱신 필요
 IMPACT_MAP: dict[str, list[str]] = {
     # 최저임금 — weekly-holiday-allowance(주휴수당 최저임금 경고) + unemployment-benefit(하한 = min_wage×8×0.8)
-    "min_wage_hourly": ["weekly-holiday-allowance", "unemployment-benefit"],
+    "min_wage_hourly": ["weekly-holiday-allowance", "hourly-monthly-wage", "unemployment-benefit"],
     # 국민연금 요율/상하한 — four-insurances + 연말정산(4대보험 자동계산)
     "np_rate":   ["four-insurances", "연말정산_환급액_계산기"],
     "np_min":    ["four-insurances", "연말정산_환급액_계산기"],

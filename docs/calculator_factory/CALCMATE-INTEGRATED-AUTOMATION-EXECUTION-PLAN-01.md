@@ -737,7 +737,7 @@ flowchart TD
 | E2 | 원문 스냅샷 저장 위치 | 저장소 밖 또는 비추적 `data/legal_snapshots/` | PROPOSED |
 | E3 | 자동 진행 신뢰도 기준 | 결정적 추출 = AI 추출 = 공식 사례 3자 일치 | PROPOSED |
 | E4 | 공식 사례 최소 건수(계산기별) | 3건 이상 + 경계 케이스 | PROPOSED |
-| E5 | 실증 대상 신규 계산기 | 1단계 결과로 후보 제시 | PENDING |
+| E5 | 실증 대상 신규 계산기 | 시급 월급 계산기 (2027-01-02 사용자 결정) | DECIDED |
 | E6 | 수집 예약 실행 위치 | FastAPI worker (기존 worker_manager 재사용) | PROPOSED |
 | E7 | Gemini 경로 사용 여부(`google.generativeai` 미설치) | 사용 안 하면 설정에서 제외 | PENDING |
 | E8 | 전기차 감면 2027년 처리 | 공포 확인(법률 제22178호, 2026-12-31). 2027년 90만원, 2028~2029년 70만원 적용 | 확정 |
@@ -832,7 +832,7 @@ flowchart TD
 | AP-3.8 | 근거 추적 체인 (자동화) | CODE (+DATA) | HOLD | | | 2026-12-22 | 개정 03: 자동화 보류. 근거 기록은 AP-8.6 절차로 유지 |
 | AP-3.9-A | PR 자동화 | CODE·GIT·EXT | HOLD | | | 2026-12-22 | 개정 03: 보류. PR은 수동 절차 |
 | AP-3.9-B | 직접 push 정리 | CODE·GIT | DONE | Claude | PR #110(dd44d07), tests/test_ap39b_no_direct_push.py | 2026-12-23 | 계산기 배포와 사이트 페이지 배포의 master 직접 push를 모두 차단. 2026-12-23 12:01 서비스 다시 시작 후 적용. 터미널 push는 AP-6.3에서 다룸 |
-| AP-4.1 | 신규 계산기 AI 직접 제작 실증 | CODE·DATA·GIT | BLOCKED | | | 2026-12-22 | 개정 03: AP-9.1 선행, E5 결정. 3단계 완료 조건은 제외 |
+| AP-4.1 | 신규 계산기 AI 직접 제작 실증 | CODE·DATA·GIT | IN_PROGRESS | Claude (feat/ap-4.1-wage-converter) | AP-4.1_첫_새_계산기_선정과_제작순서_초안.md(8절 결과), AP-4.1_시급월급_정답.json, tests/test_ap41_wage_converter.py | 2027-01-02 | 시급 월급 계산기 구현. 독립 정답 62건 일치, 다른 에이전트 검토 반영, 전체 시험 통과. 공개와 운영 DB 등록은 PR 승인 뒤. 3단계 완료 조건은 제외 |
 | AP-5.1 | example_builder 일원화 확인 | CODE·GIT | BLOCKED | | | 2026-12-20 | AP-4.1 이후 |
 | AP-5.2 | 테스트 mirror → GT JSON | CODE·GIT | BLOCKED | | | 2026-12-20 | AP-4.1 이후 |
 | AP-5.3 | `_compute_js` 분기 → 계산 유형 | CODE·GIT | BLOCKED | | | 2026-12-20 | AP-3.3·AP-4.1 이후 |
@@ -869,7 +869,7 @@ flowchart TD
 | AP-8.6 | AI 공통 제작 안내서 | DOC·GIT | DONE | Claude (docs/ap-8.6-direct-authoring) | AP-8.6_AI_공통_제작_안내서.md, PR #92, 병합 `0f7c635` | 2026-12-22 | CI 통과. 문서만 변경 |
 | AP-8.7 | 공통 템플릿에 새 페이지 구조 반영 | CODE·GIT | DONE | Claude | templates/calculators/calculator_v3.html, assets/page_v3.css·page_v3.js, modules/page_display.py, docs/page_display/README.md, tests/test_ap87_page_structure.py | 2027-01-01 | 표시 정의가 없는 기존 15개는 생성 결과가 변경 전과 같음. 운영 정의는 아직 없음(AP-8.2에서 추가). PR #133, 병합 `7793361`, CI 전체 통과 |
 | AP-8.8 | 본문 예시 검증 1단계 | CODE·GIT | DONE | Claude (feat/ap-8.8-content-examples) | PR #132, 병합 `8139107`. 설계: CQ-20_본문_예시_검증_설계.md, modules/content_examples.py, docs/content_examples/, tests/test_ap88_*.py | 2027-01-01 | 개정 03c에서 추가. AP-7.3 선행, AP-8.2보다 먼저. 관련 CQ-20. 본문 예시는 보고만 하고, 정답과 다른 계산기는 전체 재빌드·예약 실행·READY 승격에서 차단. 구현 승인 2026-12-26, PR 생성과 병합 승인 2027-01-01 |
-| AP-9.1 | 기존 13개 개선 | CODE·DATA·GIT | IN_PROGRESS | Claude (feat/ap-9.1-batch6) | AP-9.1_현황과_1묶음_개선안.md, AP-9.1_2묶음_개선안.md, AP-9.1_3묶음_개선안.md, AP-9.1_4묶음_개선안.md, AP-9.1_5묶음_개선안.md, AP-9.1_6묶음_개선안.md | 2027-01-02 | AP-8.2·8.3 완료. 6개 묶음으로 나눔. 1묶음(퇴직금·주휴수당) 완료(PR #136, 정답 99건 일치). 2묶음(연말정산·프리랜서) 완료(PR #137, 병합 `717f347`, 정답 112건 일치). 3묶음(연차 잔여일·연차수당) 완료(PR #138, 병합 `56a5157`, 정답 157건 일치). 4묶음(육아휴직 급여·자동차 취득세) 완료(PR #139, 병합 `dbd6b94`, 정답 101건 일치). 5묶음(중개보수·전세 월세 비교·대출 상환) 완료(PR #140, 병합 `5cb63c4`, 정답 105건 일치). 6묶음(군인 전역일·BMI) 구현(정답 82건 일치), PR 승인 대기 |
+| AP-9.1 | 기존 13개 개선 | CODE·DATA·GIT | DONE | Claude (feat/ap-9.1-batch6) | AP-9.1_현황과_1묶음_개선안.md, AP-9.1_2묶음_개선안.md, AP-9.1_3묶음_개선안.md, AP-9.1_4묶음_개선안.md, AP-9.1_5묶음_개선안.md, AP-9.1_6묶음_개선안.md | 2027-01-02 | AP-8.2·8.3 완료. 6개 묶음으로 나눔. 1묶음(퇴직금·주휴수당) 완료(PR #136, 정답 99건 일치). 2묶음(연말정산·프리랜서) 완료(PR #137, 병합 `717f347`, 정답 112건 일치). 3묶음(연차 잔여일·연차수당) 완료(PR #138, 병합 `56a5157`, 정답 157건 일치). 4묶음(육아휴직 급여·자동차 취득세) 완료(PR #139, 병합 `dbd6b94`, 정답 101건 일치). 5묶음(중개보수·전세 월세 비교·대출 상환) 완료(PR #140, 병합 `5cb63c4`, 정답 105건 일치). 6묶음(군인 전역일·BMI) 완료(PR #141, 병합 `0498fbb`, 정답 82건 일치). 13개 모두 공개 |
 | AP-9.2 | 주제 선정 | RO·DOC | BLOCKED | | | 2026-12-22 | AP-9.4 선행 |
 | AP-9.3 | 10개 단위 확장 | EXT·DATA·GIT | BLOCKED | | | 2026-12-22 | AP-4.1·9.1·9.2 선행, E9 결정 |
 | AP-9.4 | 검색 색인·유입 데이터 수집 | RO·DOC | TODO | | | 2026-12-22 | 병행. 사용자가 데이터 제공 |

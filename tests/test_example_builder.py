@@ -49,8 +49,8 @@ def active_calcs(repo):
 
 # ─── 1. Provider registry coverage invariant ────────────────────────────────
 
-def test_provider_registry_has_exactly_14_entries():
-    assert len(EB.PROVIDERS) == 15
+def test_provider_registry_count():
+    assert len(EB.PROVIDERS) == 16
 
 
 def test_provider_registry_no_duplicate_keys():

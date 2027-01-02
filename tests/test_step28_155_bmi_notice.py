@@ -51,8 +51,8 @@ def test_existing_11_calculators_unchanged():
         assert AG._NOTICE_BY_SLUG.get(slug) == expected, f"{slug}의 notice가 변경됨"
 
 
-def test_notice_by_slug_count_is_exactly_17():
-    assert len(AG._NOTICE_BY_SLUG) == 17
+def test_notice_by_slug_count():
+    assert len(AG._NOTICE_BY_SLUG) == 18
 
 
 def test_non_registered_slug_still_falls_back_to_salary_default():

@@ -55,6 +55,7 @@ CODE_BASED_SLUGS = frozenset({
     "annual-leave-remaining",
     "freelancer-tax-3p3",
     "jeonse-vs-monthly",            # AP-9.1: 내 돈과 대출을 나누므로 식 한 줄로 나타낼 수 없다
+    "hourly-monthly-wage",          # AP-4.1: 방향에 따라 식이 다르고 최저임금과 비교한다
     "bmi-calculator",               # AP-9.1: 반올림 전 값으로 판정하고 정상체중 범위를 함께 구한다
     "military-discharge-date",      # AP-9.1: 날짜를 센다
 })
@@ -227,6 +228,16 @@ CODE_BASED_EVIDENCE = {
         "rate_constant": (
             "⚠️ 법정 요율 상수 없음 — 통상임금과 쓰지 않은 연차는 사용자 입력값 "
             "(modules/app_generator.py)."
+        ),
+    },
+    "hourly-monthly-wage": {
+        "formula_accuracy": (
+            "⚠️ DB formula 없음 — 실제 계산 로직은 modules/app_generator.py의 _wage_convert_js에 구현됨. 검증 테스트: "
+            "tests/test_ap41_wage_converter.py."
+        ),
+        "rate_constant": (
+            "⚠️ 최저임금은 docs/legal_basis.master.yaml의 weekly-holiday-allowance.compute_rules를 함께 읽음"
+            "(고용노동부 고시). 수습 감액 비율은 docs/registry_auto.yaml의 wage_rules(최저임금법 시행령 제3조)."
         ),
     },
     "bmi-calculator": {
@@ -778,6 +789,7 @@ CODE_BASED_SMOKE_INPUTS = {
                           "own_money": 100000000, "loan_rate": 4, "savings_rate": 2.5},
     "annual-leave-remaining": {"start_date": "2025-01-01", "as_of": "2027-01-01", "used_days": 5},
     "freelancer-tax-3p3": {"gross_income": 1000000},
+    "hourly-monthly-wage": {"direction": 1, "amount": 12000, "weekly_hours": 40, "probation": 0},
     "bmi-calculator": {"height_cm": 170, "weight_kg": 70, "sex": 0, "waist_cm": 0},
     "military-discharge-date": {"enlistment_date": "2026-07-06", "branch": 1, "reference_date": "2027-01-02", "extra_days": 0},
 }

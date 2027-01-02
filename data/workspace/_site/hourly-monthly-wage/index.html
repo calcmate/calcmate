@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2563EB">
+<meta name="naver-site-verification" content="de4ad3f1575284b5a8ea58baab7bc7a77b7cf07e">
+<meta name="description" content="시급과 월급을 서로 바꾸고 2027년 최저임금(시간당 10,700원)보다 적지 않은지 확인합니다. 주휴시간을 더한 월 209시간 기준이며, 주 40시간보다 짧게 일해도 계산합니다.">
+<title>2027 시급 월급 계산기 | 209시간 환산과 최저임금 확인</title>
+<link rel="canonical" href="https://calcmate.kr/hourly-monthly-wage/">
+<link rel="stylesheet" href="style.css">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-EP2Q8035VF"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","G-EP2Q8035VF");</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "연봉으로 계약했으면 어떻게 넣나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "연봉에서 매월 받지 않는 상여금과 연장·야간·휴일근로 수당, 퇴직금을 먼저 빼세요. 남은 금액을 12로 나누어 월급으로 넣으면 됩니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "최저임금보다 적게 받기로 계약했으면 어떻게 되나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "그 부분의 약속은 효력이 없고, 최저임금을 받기로 한 것으로 봅니다(최저임금법 제6조제3항)."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "직원이 5명보다 적은 가게도 최저임금을 지켜야 하나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "네. 직원 수와 상관없이 지켜야 합니다. 함께 사는 친족만 일하는 사업장, 가사 사용인, 선원법을 적용받는 선원은 예외입니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "택시 기사나 일한 양만큼 받는 사람도 이 계산기를 쓸 수 있나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "맞지 않습니다. 택시 운전과 도급제는 최저임금에 넣는 임금이나 시간을 세는 방법이 다릅니다. 고용노동부 상담(국번 없이 1350)으로 확인하세요."
+      }
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "name": "CalcMate",
+  "url": "https://calcmate.kr",
+  "description": "CalcMate — 실생활 계산기 모음. 필요한 계산을 쉽고 빠르게, 한곳에서 확인하세요."
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "CalcMate",
+      "item": "https://calcmate.kr"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "노무/급여",
+      "item": "https://calcmate.kr/#calculators"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "시급 월급 계산기",
+      "item": "https://calcmate.kr/hourly-monthly-wage/"
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<div class="sm-wrap">
+
+  <!-- 1 소개 -->
+  <header class="sm-hero">
+        <nav class="sm-hero-nav" aria-label="사이트 내비게이션">
+      <a class="sm-hero-nav-link" href="https://calcmate.kr/">홈</a>
+      <a class="sm-hero-nav-link" href="https://calcmate.kr/#calculators">계산기 목록</a>
+    </nav>
+    <div class="sm-hero-badge">💰 노무/급여</div>
+    <h1>시급 월급 계산기</h1>
+    <p class="sm-hero-sub">시급을 월급으로, 월급을 시급으로 바꾸고 2027년 최저임금보다 적지 않은지 확인합니다.</p>
+    <p class="pg-basis">적용 기준: 2027년 1월 1일 ~ 2027년 12월 31일</p>
+  </header>
+
+  <!-- 2 입력 -->
+  <section class="sm-card" id="input-card" aria-label="계산 입력">
+    <div class="pg-card-head">
+      <h2 class="sm-card-title">계산 입력</h2>
+      <button class="pg-text-btn" type="button" onclick="smLoadExample()">예시 불러오기</button>
+    </div>
+    <div class="sm-field"><label class="sm-label" for="in_direction">바꿀 방향</label><div class="sm-input-wrap"><select class="sm-input" id="in_direction" aria-describedby="help_direction" name="in_direction"><option value="1">시급을 월급으로</option><option value="2">월급을 시급으로</option></select></div><p class="pg-help" id="help_direction">아는 금액이 시급이면 &#x27;시급을 월급으로&#x27;, 월급이면 &#x27;월급을 시급으로&#x27;를 고르세요.</p></div>
+    <div class="sm-field"><label class="sm-label" for="in_amount">금액</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="numeric" data-comma id="in_amount" aria-describedby="help_amount" name="in_amount" placeholder="예) 12000"><span class="sm-unit">원</span></div><p class="pg-help" id="help_amount">세금을 떼기 전 금액입니다. 시급은 주휴수당을 뺀 금액을, 월급은 주휴수당을 더한 금액을 넣으세요. 연장·야간·휴일근로 수당과 매월 받지 않는 상여금은 뺍니다.</p></div>
+    <div class="sm-field"><label class="sm-label" for="in_weekly_hours">1주 소정근로시간</label><div class="sm-input-wrap"><input class="sm-input" type="text" inputmode="decimal" data-comma id="in_weekly_hours" aria-describedby="help_weekly_hours" name="in_weekly_hours" placeholder="예) 40"><span class="sm-unit">시간</span></div><p class="pg-help" id="help_weekly_hours">근로계약서에 적힌 1주 근무시간에서 쉬는 시간과 연장근무를 뺀 시간입니다. 주마다 다르면 4주를 평균해 넣습니다.</p></div>
+    <details class="pg-more" id="more-fields">
+      <summary>상세 조건<span class="pg-more-now" id="more-now"></span></summary>
+    <div class="sm-field"><label class="sm-label" for="in_probation">수습 감액</label><div class="sm-input-wrap"><select class="sm-input" id="in_probation" aria-describedby="help_probation" name="in_probation"><option value="0" selected>해당 없음</option><option value="1">감액 대상</option></select></div><p class="pg-help" id="help_probation">1년 이상 일하기로 계약했고, 수습을 시작한 지 3개월 안이며, 단순노무 직종이 아닐 때만 고르세요. 기간을 정하지 않은 계약이면 고용노동부 상담(국번 없이 1350)으로 먼저 확인하세요.</p></div>
+    </details>
+    <button class="sm-btn" id="calc-btn" type="button" onclick="calculate()">시급 월급 계산하기</button>
+    <p class="pg-error" id="calc-error" role="alert"></p>
+    <button class="pg-text-btn pg-reset" type="button" onclick="smResetForm()">입력 초기화</button>
+  </section>
+
+  <!-- 3 결과 -->
+  <p class="pg-stale" id="result-stale" role="status" hidden>입력을 바꾸었습니다. 아래는 바꾸기 전 값으로 계산한 결과이니 다시 계산해 주세요.</p>
+  <p class="pg-sr" id="result-live" role="status"></p>
+  <section class="sm-result-card pg-result" id="result-card" aria-label="계산 결과">
+    <div id="pg-ok">
+      <p class="pg-label" id="pg-label"></p>
+      <p class="pg-main" id="pg-main" data-out="monthly_wage">-</p>
+      <p class="pg-note" id="pg-note" hidden></p>
+      <ul class="pg-status" id="pg-status" hidden></ul>
+      <dl class="pg-rows">
+        <div><dt>시급</dt><dd data-out="hourly_wage">-</dd></div>
+        <div><dt>월 기준시간</dt><dd data-out="month_hours">-</dd></div>
+        <div><dt>최저임금으로 계산한 월급</dt><dd data-out="min_monthly">-</dd></div>
+        <div><dt>최저임금보다 모자란 시급</dt><dd data-out="gap_hourly">-</dd></div>
+        <div><dt>최저임금보다 모자란 월급</dt><dd data-out="gap_monthly">-</dd></div>
+      </dl>
+      <details class="pg-steps" id="pg-steps" hidden>
+        <summary>이렇게 계산했습니다</summary>
+        <ol id="pg-steps-list"></ol>
+      </details>
+      <div class="pg-premises"><ul id="pg-premises-list"></ul></div>
+      <p class="pg-caution">예상 금액입니다. 최저임금 위반 여부는 임금의 구성과 근로계약에 따라 달라질 수 있습니다.</p>
+    </div>
+    <div id="pg-blocked" hidden>
+      <p class="pg-label">계산할 수 없습니다</p>
+      <p class="pg-main is-text" id="pg-blocked-text"></p>
+    </div>
+  </section>
+  <div class="sm-result-actions pg-actions" id="result-actions">
+    <button class="sm-action-btn" type="button" data-action="result_save" onclick="saveResultPng()">
+      <span class="sm-action-icon" aria-hidden="true">📄</span>이미지 저장
+    </button>
+    <button class="sm-action-btn" type="button" data-action="copy" onclick="smCopyResult()">
+      <span class="sm-action-icon" aria-hidden="true">📋</span>결과 복사
+    </button>
+    <button class="sm-action-btn" type="button" data-action="share" onclick="kakaoShare()">
+      <span class="sm-action-icon" aria-hidden="true">💬</span>공유
+    </button>
+    <button class="sm-action-btn" type="button" data-action="pwa" id="pwa-btn" onclick="pwaInstall()">
+      <span class="sm-action-icon" aria-hidden="true">📱</span>홈 화면 추가
+    </button>
+  </div>
+  <div class="pg-after" id="result-after" hidden>
+    <p class="pg-toast" id="result-toast" role="status"></p>
+    <details class="pg-notices" id="page-notices" hidden>
+      <summary>함께 확인할 내용 <span id="page-notices-count"></span></summary>
+      <ul id="page-notices-list"></ul>
+    </details>
+    <p class="pg-report"><a href="https://calcmate.kr/contact/">계산이 이상한가요? 알려 주세요</a></p>
+  </div>
+
+  <!-- 4 비교와 다음 할 일 -->
+  <section class="sm-card" id="compare-card" hidden>
+    <h2 class="sm-card-title">근무시간이 달라지면</h2>
+    <table class="pg-table"><tbody id="compare-rows"></tbody></table>
+    <p class="pg-sub">넣은 금액은 그대로 두고 1주 소정근로시간만 바꾼 결과입니다.</p>
+  </section>
+
+  <section class="sm-card" id="next-card">
+    <h2 class="sm-card-title">다음에 할 일</h2>
+    <ol class="pg-next">
+      <li>근로계약서에서 1주 소정근로시간과 기본급을, 임금명세서에서 수당이 따로 적혀 있는지를 확인합니다.</li>
+      <li>기본급과 주휴수당에 매월 받는 수당만 더해 다시 넣어 봅니다. 연장근로 수당은 뺍니다.</li>
+      <li>최저임금보다 적게 받았다면 고용노동부에 임금체불 진정을 낼 수 있습니다. 임금은 받기로 한 날부터 3년이 지나면 청구할 수 없게 되니, 오래된 임금이면 먼저 상담하세요. <a href="https://labor.moel.go.kr/">고용노동부 노동포털 열기</a></li>
+    </ol>
+  </section>
+
+
+
+  <!-- 5~7 적용 대상, 계산 기준, 자주 하는 실수 -->
+  <!-- ⑧ 본문 -->
+  <section class="sm-card sm-article">
+    <h2>209시간은 어디서 나온 숫자인가요</h2>
+<p>월급에는 일한 시간뿐 아니라 유급으로 쉬는 주휴일의 임금도 들어 있습니다. 그래서 시급과 월급을 바꿀 때는 주휴시간까지 더한 한 달 평균 시간을 씁니다. 주휴수당이 얼마인지만 알고 싶으면 <a href="https://calcmate.kr/weekly-holiday-allowance/" class="sm-internal-link">주휴수당 계산기</a>를 쓰세요.</p>
+<table>
+<thead><tr><th>1주 소정근로시간</th><th>주휴시간</th><th>월 기준시간</th></tr></thead>
+<tbody>
+<tr><td>40시간</td><td>8시간</td><td>209시간</td></tr>
+<tr><td>30시간</td><td>6시간</td><td>156시간</td></tr>
+<tr><td>20시간</td><td>4시간</td><td>104시간</td></tr>
+<tr><td>15시간</td><td>3시간</td><td>78시간</td></tr>
+<tr><td>14시간</td><td>없음</td><td>61시간</td></tr>
+</tbody>
+</table>
+<p>주 40시간의 209시간은 최저임금 고시에서 쓰는 값입니다. 나머지는 같은 방법으로 계산해 반올림했습니다. 반올림 때문에 판단이 달라질 수 있는 금액이면 결과에 따로 알려 드립니다.</p>
+
+<h2>최저임금과 비교할 때 넣는 돈, 빼는 돈</h2>
+<table>
+<thead><tr><th>넣습니다</th><th>뺍니다</th></tr></thead>
+<tbody>
+<tr><td>기본급과 주휴수당</td><td>연장·야간·휴일근로 수당</td></tr>
+<tr><td>매월 받는 직무수당, 직책수당</td><td>쓰지 않은 연차의 수당, 회사가 따로 정한 유급휴일의 임금</td></tr>
+<tr><td>매월 현금으로 받는 식비와 교통비</td><td>밥이나 숙소처럼 현물로 받는 것</td></tr>
+<tr><td>매월 나누어 받는 상여금</td><td>명절이나 분기마다 받는 상여금</td></tr>
+</tbody>
+</table>
+<p>상여금의 계산 기간이 1년이어도 매월 나누어 받으면 넣습니다. 매월 받는 상여금과 현금 식비는 예전에는 일부만 넣었지만 2024년부터 모두 넣습니다.</p>
+
+<h2>수습이라고 모두 덜 받는 것은 아닙니다</h2>
+<p>1년 이상 일하기로 계약한 사람만 수습을 시작한 날부터 3개월까지 최저임금의 10%를 뺄 수 있습니다. 계약 기간이 1년보다 짧거나 고용노동부가 정한 단순노무 직종이면 수습이어도 전액을 받습니다.</p>
+
+<h2>자주 하는 실수</h2>
+<ul>
+<li><strong>주휴수당이 들어 있는 시급을 월급으로 바꿉니다.</strong> 주휴수당이 두 번 더해집니다. 주휴수당을 뺀 시급을 넣으세요.</li>
+<li><strong>통장에 들어온 금액을 넣습니다.</strong> 세금과 보험료를 떼기 전 금액으로 비교해야 합니다.</li>
+<li><strong>월급을 일한 시간으로만 나눕니다.</strong> 주휴시간을 빼고 나누면 시급이 실제보다 높게 나옵니다.</li>
+</ul>
+
+
+  </section>
+
+  <section class="sm-card" id="criteria-card">
+    <h2 class="sm-card-title">계산 기준</h2>
+    <table class="pg-table"><tbody><tr><th scope="row">적용 기간</th><td>2027년 1월 1일 ~ 2027년 12월 31일</td></tr><tr><th scope="row">2027년 최저임금 (시간당)</th><td>10,700원</td></tr><tr><th scope="row">주 40시간의 월 기준시간</th><td>209시간 (최저임금 고시 기준)</td></tr><tr><th scope="row">그 밖의 월 기준시간</th><td>주휴시간을 더한 1주 시간을 한 달 평균으로 바꿔 반올림. 법령에는 반올림 규정이 없음</td></tr><tr><th scope="row">수습 기간에 뺄 수 있는 비율(%)</th><td>10</td></tr></tbody></table>
+    <ul class="pg-links"><li><a href="https://www.minimumwage.go.kr/minWage/policy/decisionMain.do" rel="noopener">최저임금위원회 연도별 최저임금</a></li><li><a href="https://www.law.go.kr/법령/최저임금법" rel="noopener">최저임금법</a></li><li><a href="https://www.law.go.kr/법령/최저임금법시행령" rel="noopener">최저임금법 시행령</a></li><li><a href="https://www.law.go.kr/법령/최저임금법시행규칙" rel="noopener">최저임금법 시행규칙</a></li></ul>
+  </section>
+
+  <!-- ⑧ 본문 -->
+  <section class="sm-card sm-article">
+    
+<h2>계산 예시</h2>
+<h3>예시 1 — 시급 12,000원, 1주 40시간</h3>
+<p>월급 = 12,000원 × 209시간 = <strong>2,508,000원</strong><br>
+2027년 최저임금 10,700원보다 높음</p>
+
+<h3>예시 2 — 월급 1,100,000원, 1주 20시간</h3>
+<p>시급 = 1,100,000원 ÷ 104시간 → <strong>10,576원</strong><br>
+최저임금으로 계산한 월급 = 10,700원 × 104시간 = 1,112,800원<br>
+한 달에 <strong>12,800원</strong> 모자람</p>
+
+  </section>
+
+
+
+  <!-- ⑨ FAQ -->
+  <section class="sm-card" id="faq-card">
+    <h2 class="sm-card-title">자주 묻는 질문</h2>
+    <div id="sm-dynamic-faq"></div>
+    <div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">연봉으로 계약했으면 어떻게 넣나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">연봉에서 매월 받지 않는 상여금과 연장·야간·휴일근로 수당, 퇴직금을 먼저 빼세요. 남은 금액을 12로 나누어 월급으로 넣으면 됩니다.</div></div>
+<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">최저임금보다 적게 받기로 계약했으면 어떻게 되나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">그 부분의 약속은 효력이 없고, 최저임금을 받기로 한 것으로 봅니다(최저임금법 제6조제3항).</div></div>
+<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">직원이 5명보다 적은 가게도 최저임금을 지켜야 하나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">네. 직원 수와 상관없이 지켜야 합니다. 함께 사는 친족만 일하는 사업장, 가사 사용인, 선원법을 적용받는 선원은 예외입니다.</div></div>
+<div class="sm-faq-item"><button class="sm-faq-q" onclick="toggleFaq(this)">택시 기사나 일한 양만큼 받는 사람도 이 계산기를 쓸 수 있나요?<span class="sm-faq-icon">+</span></button><div class="sm-faq-a">맞지 않습니다. 택시 운전과 도급제는 최저임금에 넣는 임금이나 시간을 세는 방법이 다릅니다. 고용노동부 상담(국번 없이 1350)으로 확인하세요.</div></div>
+  </section>
+
+  <!-- 8 관련 계산기 -->
+  <section class="sm-card" id="related-card">
+    <h2 class="sm-card-title">관련 계산기</h2>
+    <div class="sm-related-grid"><a class="sm-related-item" href="../weekly-holiday-allowance/" target="_self"><span class="sm-related-emoji" aria-hidden="true">💰</span><span class="sm-related-name">주휴수당 계산기</span><span class="pg-reason">주휴수당만 따로 볼 때</span></a><a class="sm-related-item" href="../four-insurances/" target="_self"><span class="sm-related-emoji" aria-hidden="true">🏢</span><span class="sm-related-name">4대보험 계산기</span><span class="pg-reason">바꾼 월급에서 얼마를 떼는지 볼 때</span></a><a class="sm-related-item" href="../severance-pay/" target="_self"><span class="sm-related-emoji" aria-hidden="true">💼</span><span class="sm-related-name">퇴직금 계산기</span><span class="pg-reason">이 월급으로 일하고 그만둘 때</span></a></div>
+  </section>
+
+
+
+
+  <!-- ⑫ Footer -->
+  <footer style="text-align:center;padding-top:var(--sp-3);border-top:1px solid var(--c-border);margin-top:var(--sp-3)">
+    <p style="font-size:13px;color:var(--c-text-light);margin-bottom:var(--sp-1)">본 계산 결과는 참고용이며, 정확한 정보는 관련 기관 또는 전문가에게 확인하시기 바랍니다.</p>
+    <div style="font-size:16px;font-weight:800;color:var(--c-primary);margin-bottom:var(--sp-1)">CalcMate</div>
+    <nav style="display:flex;gap:var(--sp-2);justify-content:center;flex-wrap:wrap;margin-bottom:var(--sp-1)"><a href="https://calcmate.kr/about/" style="font-size:13px;color:var(--c-text-sub);text-decoration:none">소개</a><a href="https://calcmate.kr/privacy/" style="font-size:13px;color:var(--c-text-sub);text-decoration:none">개인정보처리방침</a><a href="https://calcmate.kr/terms/" style="font-size:13px;color:var(--c-text-sub);text-decoration:none">이용약관</a><a href="https://calcmate.kr/contact/" style="font-size:13px;color:var(--c-text-sub);text-decoration:none">문의하기</a></nav>
+    <p style="font-size:12px;color:var(--c-text-light)">© 2026 CalcMate. All rights reserved.</p>
+  </footer>
+
+</div>
+
+<!-- 휴대폰 고정 버튼: 입력란의 계산 버튼이 보이면 숨긴다 -->
+<div class="sm-mobile-cta" id="mobile-cta">
+  <button class="sm-btn" id="mobile-cta-btn" type="button" onclick="smPrimaryAction()">지금 계산하기</button>
+</div>
+
+<script>window.SM_CONFIG = {"name": "시급 월급 계산기", "slug": "hourly-monthly-wage", "primaryOutput": "monthly_wage", "resultUnit": "원", "inputs": [{"name": "direction", "label": "바꿀 방향", "type": "number", "unit": ""}, {"name": "amount", "label": "금액", "type": "number", "unit": "원"}, {"name": "weekly_hours", "label": "1주 소정근로시간", "type": "number", "unit": "시간"}, {"name": "probation", "label": "수습 감액", "type": "number", "unit": ""}], "outputs": [{"key": "monthly_wage", "label": "월급", "unit": "원"}, {"key": "hourly_wage", "label": "시급", "unit": "원"}, {"key": "month_hours", "label": "월 기준시간", "unit": "시간"}, {"key": "min_monthly", "label": "최저임금으로 계산한 월급", "unit": "원"}, {"key": "gap_hourly", "label": "최저임금보다 모자란 시급", "unit": "원"}, {"key": "gap_monthly", "label": "최저임금보다 모자란 월급", "unit": "원"}], "show_adsense": false, "show_cpa": false, "show_share": true, "show_pwa": false, "show_result_save": true, "show_faq": true, "show_notice": true, "show_related": true, "show_detail": true, "show_article": true, "site_mode": "cpa", "result_export_type": "pdf", "kakao_js_key": "test_key", "calculator_version": "3.0.0", "law_version": "2027-01", "ga4_id": "G-EP2Q8035VF"};</script>
+<script src="script.js?v=a796439229"></script>
+</body>
+</html>

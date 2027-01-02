@@ -62,5 +62,9 @@
   "자동차_취등록세_계산기": {
     "category": "세금",
     "name": "자동차 취득세 계산기"
+  },
+  "hourly-monthly-wage": {
+    "category": "노무/급여",
+    "name": "시급 월급 계산기"
   }
 }

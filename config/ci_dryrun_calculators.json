@@ -133,5 +133,14 @@
     "output_schema": "{\"acquisition_tax\": \"number\", \"tax_base\": \"number\", \"standard_acquisition_tax\": \"number\", \"exemption_amount\": \"number\"}",
     "labels": "",
     "status": "active"
+  },
+  {
+    "slug": "hourly-monthly-wage",
+    "name": "시급 월급 계산기",
+    "formula": "",
+    "input_schema": "{\"direction\": \"select:1=시급을 월급으로,2=월급을 시급으로\", \"amount\": \"number\", \"weekly_hours\": \"number\", \"probation\": \"select:0=해당 없음,1=감액 대상\"}",
+    "output_schema": "{\"monthly_wage\": \"number\", \"hourly_wage\": \"number\", \"month_hours\": \"number\", \"min_monthly\": \"number\", \"gap_hourly\": \"number\", \"gap_monthly\": \"number\"}",
+    "labels": "",
+    "status": "active"
   }
 ]

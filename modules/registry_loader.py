@@ -119,6 +119,29 @@ def apply_rate_schedule(entry: dict, as_of) -> dict:
     return out
 
 
+def _share_values(entries: dict) -> dict:
+    """shared_values: {이름: "다른 slug.경로"}에 적은 값을 그 계산기에서 가져온다(AP-4.1).
+    같은 법정 값을 두 곳에 적지 않으려는 것이다. 기준일을 적용한 뒤에 가져오므로 요율 전환도 함께 따라간다.
+    가리킨 값이 없으면 넣지 않는다 — 계산 코드가 누락으로 멈춘다."""
+    out = dict(entries)
+    for slug, entry in entries.items():
+        refs = entry.get("shared_values") if isinstance(entry, dict) else None
+        if not refs:
+            continue
+        filled = dict(entry)
+        for name, ref in refs.items():
+            if name in entry:
+                raise ValueError(f"{slug}: shared_values의 이름 '{name}'이(가) 이미 있는 값과 겹칩니다")
+            source, *path = str(ref).split(".")
+            value = entries.get(source)
+            for part in path:
+                value = value.get(part) if isinstance(value, dict) else None
+            if value is not None:
+                filled[name] = copy.deepcopy(value)
+        out[slug] = filled
+    return out
+
+
 def load_registry(force: bool = False, as_of=None) -> dict:
     """slug→entry. auto 위에 curated를 덮어써 curated 우선. 캐시(force=True 또는
     소스 파일 stat 지문이 바뀌면 재로딩 — P0-3). 반환값에는 기준일의 rate_schedule이 적용돼 있다."""
@@ -132,7 +155,7 @@ def load_registry(force: bool = False, as_of=None) -> dict:
         _resolved = None
     day = rate_as_of(as_of)
     if _resolved is None or _resolved_key != day:
-        _resolved = {k: apply_rate_schedule(v, day) for k, v in _cache.items()}
+        _resolved = _share_values({k: apply_rate_schedule(v, day) for k, v in _cache.items()})
         _resolved_key = day
     return _resolved
 
